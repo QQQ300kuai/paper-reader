@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Agentic RAG · 教学可视化 | SoK 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg-2:#f4ead7;
+  --bg-3:#e8dcc7;
+  --line:#d9c9a8;
+  --text:#2b241b;
+  --text-soft:#5a4f3f;
+  --text-mute:#8a7d68;
+  --accent:#a8531a;       /* 低饱和暖橙赭 */
+  --accent-soft:#f1d9c2;
+  --code-bg:#efe3cc;
+  --warn:#a8531a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans SC",system-ui,-apple-system,sans-serif;line-height:1.75;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+a:hover{border-bottom-color:var(--accent)}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace}
+img{max-width:100%;height:auto;display:block}
+
+/* layout */
+.wrap{max-width:880px;margin:0 auto;padding:48px 28px 96px}
+header.top{display:flex;flex-direction:column;gap:14px;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:36px}
+.eyebrow{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-mute);font-weight:500}
+h1{font-size:34px;line-height:1.25;margin:0;font-weight:700;letter-spacing:-.01em}
+.meta{display:flex;flex-wrap:wrap;gap:14px 22px;font-size:14px;color:var(--text-soft)}
+.meta a{font-weight:500}
+.meta .pill{background:var(--bg-2);border:1px solid var(--line);padding:3px 10px;border-radius:999px;font-size:13px;color:var(--text-soft)}
+
+/* tldr */
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--accent);padding:22px 24px;border-radius:6px;margin:0 0 44px}
+.tldr h2{margin:0 0 8px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.tldr p{margin:8px 0 0;font-size:16.5px;color:var(--text)}
+
+/* sections */
+section{margin:48px 0}
+section h2{font-size:24px;font-weight:700;margin:0 0 8px;letter-spacing:-.005em}
+section h2 .num{color:var(--text-mute);font-weight:500;font-size:18px;margin-right:10px;font-variant-numeric:tabular-nums}
+section .sub{color:var(--text-mute);font-size:14px;margin:0 0 22px;letter-spacing:.04em}
+section h3{font-size:18px;font-weight:600;margin:32px 0 8px}
+p{margin:14px 0}
+
+/* figure */
+figure{margin:24px 0;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:14px}
+figure img{border-radius:4px;background:#fff}
+figcaption{font-size:13.5px;color:var(--text-soft);margin-top:10px;line-height:1.6}
+figcaption .src{display:block;color:var(--text-mute);font-size:12px;margin-top:4px}
+
+/* expandable prior-work cards */
+.cards{display:flex;flex-direction:column;gap:12px;margin:18px 0}
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;overflow:hidden;transition:border-color .2s}
+.card:hover{border-color:var(--accent-soft)}
+.card-head{padding:16px 20px;cursor:pointer;display:flex;align-items:center;gap:14px;user-select:none}
+.card-head .tag{background:var(--bg-3);color:var(--text-soft);font-size:12px;padding:2px 8px;border-radius:4px;font-weight:500;letter-spacing:.04em;flex-shrink:0}
+.card-head .title{font-weight:600;font-size:16px;flex-shrink:0}
+.card-head .one{color:var(--text-soft);font-size:14.5px;flex:1;min-width:0}
+.card-head .chev{color:var(--text-mute);font-size:14px;transition:transform .25s;flex-shrink:0}
+.card.open .chev{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease, opacity .25s ease;padding:0 20px}
+.card.open .card-body{max-height:1600px;opacity:1;padding:4px 20px 20px}
+.card-body p{font-size:15px;margin:10px 0}
+.mini-diagram{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:14px;margin:14px 0;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--text-soft);line-height:1.8;white-space:pre;overflow-x:auto}
+
+/* taxonomy grid */
+.tax-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:18px 0}
+.tax-grid .tax{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px}
+.tax h4{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--accent)}
+.tax ul{margin:0;padding-left:18px;font-size:14px;color:var(--text-soft);line-height:1.85}
+.tax ul li b{color:var(--text);font-weight:600}
+
+/* pattern stepper */
+.stepper{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0}
+.stepper .tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+.stepper .tab{font-size:13.5px;padding:6px 12px;border-radius:999px;background:transparent;border:1px solid transparent;color:var(--text-soft);cursor:pointer;font-family:inherit}
+.stepper .tab.active{background:var(--bg);border-color:var(--line);color:var(--accent);font-weight:600}
+.stepper .panel{display:none}
+.stepper .panel.active{display:block}
+.stepper .panel h5{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--text)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:8px 0 4px}
+.flow .step{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:13.5px;color:var(--text);flex:1;min-width:120px;text-align:center;line-height:1.45}
+.flow .arrow{display:flex;align-items:center;justify-content:center;color:var(--text-mute);padding:0 6px;font-size:14px}
+.panel .note{font-size:14px;color:var(--text-soft);margin-top:10px}
+
+/* pomdp math box */
+.math-box{background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:18px 20px;margin:18px 0;font-family:"JetBrains Mono",monospace;font-size:14px;line-height:1.9;color:var(--text);overflow-x:auto}
+.math-box .label{display:inline-block;min-width:90px;color:var(--accent);font-weight:600}
+.math-box .top{font-size:15.5px;margin-bottom:10px;color:var(--text);font-weight:600}
+
+/* risk grid */
+.risks{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
+.risk{background:var(--bg-2);border:1px solid var(--line);border-radius:6px;padding:14px}
+.risk h5{margin:0 0 4px;font-size:14.5px;font-weight:600;color:var(--warn)}
+.risk p{margin:0;font-size:13.5px;color:var(--text-soft);line-height:1.6}
+
+/* metric */
+.metric{display:flex;gap:18px;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:20px;margin:18px 0;align-items:center}
+.metric .big{font-size:42px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace;line-height:1}
+.metric .lbl{font-size:14px;color:var(--text-soft);line-height:1.55}
+.metric .lbl b{color:var(--text);font-weight:600}
+
+/* footer */
+footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);font-size:13.5px;color:var(--text-mute);display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--text-soft)}
+
+/* responsive */
+@media (max-width:880px){
+  .wrap{padding:32px 18px 80px}
+  h1{font-size:26px}
+  section h2{font-size:21px}
+  .tax-grid{grid-template-columns:1fr}
+  .risks{grid-template-columns:1fr}
+  .card-head{flex-wrap:wrap}
+  .card-head .one{flex-basis:100%;font-size:13.5px}
+  .metric{flex-direction:column;align-items:flex-start}
+  .metric .big{font-size:32px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">论文导读 · Systemization of Knowledge</div>
+  <h1>当 RAG 长出大脑：从静态检索到 Agentic RAG</h1>
+  <div class="meta">
+    <span class="pill">arXiv:2603.07379</span>
+    <span>Mishra et al.</span>
+    <span><a href="https://arxiv.org/abs/2603.07379" target="_blank" rel="noopener">阅读原文 ↗</a></span>
+    <span><a href="https://ar5iv.labs.arxiv.org/html/2603.07379" target="_blank" rel="noopener">ar5iv HTML 版 ↗</a></span>
+  </div>
+</header>
+
+<div class="tldr">
+  <h2>TL;DR</h2>
+  <p>传统 RAG 是「检索一次 → 拼到 prompt → 一次性生成」，碰到多跳推理、证据冲突就崩。<b>Agentic RAG</b> 把这条直线弯成一个闭环：让 LLM 自己决定「再查一次 / 换工具 / 反思一下 / 停下回答」。本文用 POMDP 形式化这个闭环，给出一套架构与设计模式的分类法，并指出自治回路带来的新风险（幻觉传播、记忆投毒、工具乱调）以及为何旧的评估指标失效。</p>
+</div>
+
+<section id="problem">
+  <h2><span class="num">01</span>问题：单次检索为什么不够用</h2>
+  <p class="sub">从 one-shot 到 iterative，从被动拼接到主动控制</p>
+
+  <p>标准 RAG 假设「一个问题对应一组文档」：embedding 把 query 映射到向量空间，取 top-k，塞进 prompt，让 LLM 一次性写答案。这套流程对单跳事实问答足够好，但只要任务里出现下面这些情况，它就会原地坐死：</p>
+
+  <p>① <b>多跳推理</b>。要回答「A 公司在 B 国的子公司谁是 CEO」，第一次检索能找到子公司名字，但接下来需要拿这个名字再查一次——单轮检索没有「再查一次」的余地。② <b>证据噪声</b>。如果首轮检索召回质量差，模型只能在垃圾上做生成；它没有「我觉得证据不够，再换个 query 试试」的机会。③ <b>跨工具协同</b>。真实任务往往不只是文档检索，还要查表、调 API、跑代码；one-shot RAG 没有调度位置。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2603.07379/assets/diagrams/Introduction.png" alt="从一次性 RAG 到迭代检索再到 Agentic RAG 的演进示意" />
+    <figcaption>从「单次检索 → 迭代检索 → Agentic RAG」的演化路径：检索不再是流水线的一个固定环节，而是 LLM 自己在循环里主动调度的动作之一。
+      <span class="src">Figure 1 from the original paper</span>
+    </figcaption>
+  </figure>
+
+  <p>这篇 SoK（Systemization of Knowledge）想做的事情，是给「让 LLM 自己控制检索回路」这件正在快速演化的事情<b>立一个地基</b>：形式化定义、统一术语、列清架构组件、点名新风险。</p>
+</section>
+
+<section id="prior">
+  <h2><span class="num">02</span>已有方案：检索如何一步步走向自治</h2>
+  <p class="sub">三种典型形态，点开看图与点评</p>
+
+  <p>本文的方法是站在三类既有形态之上的。读懂它们能让你看清 Agentic RAG 「为什么必须长成现在这个样子」。</p>
+
+  <div class="cards">
+
+    <div class="card" data-card>
+      <div class="card-head">
+        <span class="tag">A</span>
+        <span class="title">Vanilla RAG</span>
+        <span class="one">embedding 检索 → 拼 context → 一次性生成。简单，但脆。</span>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <div class="mini-diagram">[query] ──► [retriever] ──► top-k docs ──► [LLM] ──► answer</div>
+        <p>检索是一次性的「贴材料」动作，LLM 没有干预检索的能力。一旦首轮召回错了，整条链就废了，模型甚至意识不到自己拿到的是噪声。</p>
+        <p>当任务需要跨多个文档拼接事实、或者答案依赖中间结果时，这种被动消费 context 的方式无法表达「我需要再查一次」。</p>
+        <p>它的 failure mode 也最经典：<b>幻觉</b>（context 不够时硬编）与 <b>误归因</b>（强行把不相关的证据写进答案）。</p>
+      </div>
+    </div>
+
+    <div class="card" data-card>
+      <div class="card-head">
+        <span class="tag">B</span>
+        <span class="title">Iterative / Multi-Hop RAG</span>
+        <span class="one">多轮检索，每轮根据上一轮结果改写 query。</span>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <div class="mini-diagram">[query] ──► [retrieve] ──► [LLM 改写] ──► [retrieve] ──► [LLM 改写] ──► answer</div>
+        <p>典型代表是 IRCoT、Self-Ask 这类把 chain-of-thought 与检索交错的工作。它解决了「单轮不够」的问题，让模型可以基于阶段性结论发起下一次检索。</p>
+        <p>但它仍有两个硬伤：第一，<b>循环何时终止</b>通常是固定步数或简单启发式；第二，模型只能用「检索」这一种动作，无法调用其他工具，也没有显式的反思和自我纠正环节。</p>
+        <p>换句话说：它能多走几步，但还没学会「该停了 / 该换工具了 / 我刚才那步错了」。</p>
+      </div>
+    </div>
+
+    <div class="card" data-card>
+      <div class="card-head">
+        <span class="tag">C</span>
+        <span class="title">Tool-Augmented LLM Agent</span>
+        <span class="one">ReAct 等：能调多种工具，但检索只是其中一个。</span>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <div class="mini-diagram">[LLM] ──► action ∈ {search, calc, code, …} ──► obs ──► [LLM] ──► …</div>
+        <p>ReAct / Toolformer 把 LLM 当作控制器，让它在 thought–action–observation 的循环里选择动作。检索只是众多工具之一。</p>
+        <p>问题在于：通用 agent 框架并没有专门为「<b>知识获取</b>」这件事做优化——它不区分检索的多种语义（embedding 检索 vs. 结构化查询 vs. 工具型 API），也没系统讨论怎么管理跨轮的证据记忆、怎么验证生成是否真的 grounded 在检索到的内容上。</p>
+        <p>Agentic RAG 可以看作把通用 agent 框架「下沉」到知识密集型场景，专门处理检索动作的丰富语义、记忆管理与可验证性。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <h2><span class="num">03</span>本文方法：把检索回路写成 POMDP</h2>
+  <p class="sub">形式化定义 + 架构组件 + 设计模式</p>
+
+  <p>这是论文的重头戏。作者做了三件事：(1) 用 POMDP 给 Agentic RAG 一个数学形式；(2) 列清一个 Agentic RAG 系统由哪些「核心组件」组成；(3) 总结出几类已经稳定下来的「设计模式」。</p>
+
+  <h3>3.1 形式化：Agentic RAG = 部分可观测 MDP</h3>
+
+  <p>静态 RAG 没有「状态」概念——一次输入一次输出。而 Agentic RAG 是个闭环：每一步动作（继续检索 / 反思 / 调工具 / 停止）都依赖当前对世界的<b>信念</b>，并改变下一步的可选动作。作者用一个 POMDP 七元组刻画它：</p>
+
+  <div class="math-box">
+    <div class="top">𝒮<sub>ARAG</sub> = ⟨ 𝒮<sub>env</sub>, 𝒜, Ω, 𝒪, π<sub>θ</sub>, ℳ, 𝒯 ⟩</div>
+    <span class="label">𝒮<sub>env</sub></span> 语料 𝒞 中「真实但不可直接观测」的知识状态<br>
+    <span class="label">𝒜</span> 动作空间 = 𝒜<sub>ret</sub> ∪ 𝒜<sub>reason</sub> ∪ 𝒜<sub>tool</sub> ∪ {STOP}<br>
+    <span class="label">Ω, 𝒪</span> 观测空间（文本片段 / 工具返回）与观测函数<br>
+    <span class="label">π<sub>θ</sub></span> LLM 参数化的随机控制策略 π<sub>θ</sub>(a<sub>t</sub> | ℳ<sub>t</sub>)<br>
+    <span class="label">ℳ<sub>t</sub></span> 动态工作记忆，近似 belief state b<sub>t</sub><br>
+    <span class="label">𝒯</span> 隐状态转移函数<br><br>
+    <span class="label">目标</span> max<sub>π<sub>θ</sub></sub> 𝔼<sub>τ ~ π<sub>θ</sub></sub> [ R<sub>task</sub>(y, y*) − λ Σ C(a<sub>t</sub>) ]
+  </div>
+
+  <p>这里关键的「思想转换」有三个：① 知识库不是「输入」而是「环境」；② LLM 不是「生成器」而是「策略」；③ context window 不是被动堆积的 prompt，而是<b>近似 belief 的工作记忆</b>。目标函数里那个 <code>−λ Σ C(a)</code> 也很重要——它显式承认「每个动作（多调一次 API、多检索一次）都有成本」，所以代理需要学会节制。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2603.07379/assets/figures/rag_evolution.png" alt="从静态 RAG 到 Agentic RAG POMDP 形式化的架构演进" />
+    <figcaption>架构演进：从一次性流水线，到引入反思与多轮检索，再到把整套流程显式写成 POMDP 控制问题。
+      <span class="src">Figure 2 from the original paper</span>
+    </figcaption>
+  </figure>
+
+  <h3>3.2 分类法：从四个维度切 Agentic RAG</h3>
+
+  <p>有了形式化，下一步是把工程实现切片。论文沿四个维度给出分类：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2603.07379/assets/figures/section4_taxonomy.png" alt="Agentic RAG 在架构、检索策略、推理范式、记忆与上下文管理四个维度的分类" />
+    <figcaption>Agentic RAG 系统的分类法：架构形态 × 检索策略 × 推理范式 × 记忆与上下文管理。
+      <span class="src">Figure 3 from the original paper</span>
+    </figcaption>
+  </figure>
+
+  <div class="tax-grid">
+    <div class="tax">
+      <h4>① 架构形态</h4>
+      <ul>
+        <li><b>Single-Agent</b>：一个 LLM 兼任规划与生成</li>
+        <li><b>Planner–Executor</b>：拆出独立 planner</li>
+        <li><b>Multi-Agent</b>：多个角色协作决策</li>
+      </ul>
+    </div>
+    <div class="tax">
+      <h4>② 检索策略</h4>
+      <ul>
+        <li><b>One-Shot</b>：单次取材</li>
+        <li><b>Iterative</b>：按状态多轮检索</li>
+        <li><b>Self-Refining</b>：检索 + 自我批判 + 重写</li>
+      </ul>
+    </div>
+    <div class="tax">
+      <h4>③ 推理范式</h4>
+      <ul>
+        <li><b>CoT / ReAct</b>：思考与动作交错</li>
+        <li><b>Reflection</b>：显式回看与纠错</li>
+        <li><b>Tree-based</b>：分支探索 + 评分</li>
+      </ul>
+    </div>
+    <div class="tax">
+      <h4>④ 记忆与上下文</h4>
+      <ul>
+        <li><b>Short-term</b>：当前回合工作记忆</li>
+        <li><b>Episodic</b>：单次轨迹内的事件流</li>
+        <li><b>Persistent</b>：跨会话长期记忆</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>3.3 核心组件：一个 Agentic RAG 系统由什么搭成</h3>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2603.07379/assets/diagrams/System_Architecture_Overview.png" alt="Agentic RAG 系统核心组件及其控制流" />
+    <figcaption>核心组件：<b>Planner</b>（拆任务）、<b>Retrieval Engine</b>（异构数据源接入）、<b>Reasoning Controller</b>（决定下一步动作）、<b>Memory</b>（短期 / 长期）、<b>Tool Orchestration</b>（外部 API）、<b>Verification</b>（自检与自纠）。
+      <span class="src">Figure 4 from the original paper</span>
+    </figcaption>
+  </figure>
+
+  <p>把它们装配起来时，Reasoning Controller 是整张图的「心脏」——它读 memory、产生下一个 action、写回 memory；Planner 负责长程目标拆分；Verification 模块负责在生成前把答案打回去重做。这种<b>感知—规划—行动—反思</b>的闭环被作者总结成 PPAR（Perception–Planning–Action–Reflection）：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2603.07379/assets/diagrams/PPAR_Verification_Loop_with_HITL.png" alt="PPAR 验证闭环与 Human-in-the-Loop 升级路径" />
+    <figcaption>PPAR 闭环：当验证模块判断答案不合格，生成结构化反馈打回 Reasoning Engine；若多轮无法收敛，则升级到 Human-in-the-Loop（HITL）。
+      <span class="src">Figure 5 from the original paper</span>
+    </figcaption>
+  </figure>
+
+  <h3>3.4 设计模式：常见组合的「招式」</h3>
+
+  <p>论文列举的若干设计模式，可以视作把上面组件拼装成不同形态的「招式手册」。下面把核心几种拆成可切换的步骤视图：</p>
+
+  <div class="stepper" id="patterns">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="p1">Plan-Then-Retrieve</button>
+      <button class="tab" data-tab="p2">Retrieve-Reflect-Refine</button>
+      <button class="tab" data-tab="p3">Decomposition</button>
+      <button class="tab" data-tab="p4">PPAR Verification</button>
+    </div>
+
+    <div class="panel active" data-panel="p1">
+      <h5>先规划，再分别检索</h5>
+      <div class="flow">
+        <div class="step">拆解任务<br><span style="color:var(--text-mute);font-size:12px">subtask 列表</span></div>
+        <div class="arrow">▸</div>
+        <div class="step">逐项检索证据</div>
+        <div class="arrow">▸</div>
+        <div class="step">写中间笔记</div>
+        <div class="arrow">▸</div>
+        <div class="step">汇总成答</div>
+      </div>
+      <p class="note">适合可清晰拆分的复杂问题；缺点是 planner 一旦拆错，下游全错。</p>
+    </div>
+
+    <div class="panel" data-panel="p2">
+      <h5>检索—反思—重写循环</h5>
+      <div class="flow">
+        <div class="step">检索</div>
+        <div class="arrow">▸</div>
+        <div class="step">起草部分答案</div>
+        <div class="arrow">▸</div>
+        <div class="step">反思证据是否够</div>
+        <div class="arrow">▸</div>
+        <div class="step">改 query → 回到检索</div>
+      </div>
+      <p class="note">适合不知道一开始 query 该怎么写的开放问题；要小心「无限循环」——拿不到新东西也不停。</p>
+    </div>
+
+    <div class="panel" data-panel="p3">
+      <h5>边推理边检索（Decomposition）</h5>
+      <div class="flow">
+        <div class="step">生成下一步思考</div>
+        <div class="arrow">▸</div>
+        <div class="step">构造检索动作</div>
+        <div class="arrow">▸</div>
+        <div class="step">把观测并入记忆</div>
+        <div class="arrow">▸</div>
+        <div class="step">直到 STOP</div>
+      </div>
+      <p class="note">ReAct 风格在 RAG 场景的特化：动作不止是「想」，还包含具体的检索语义。</p>
+    </div>
+
+    <div class="panel" data-panel="p4">
+      <h5>PPAR：带反思与人类兜底</h5>
+      <div class="flow">
+        <div class="step">Reasoning 提出答案</div>
+        <div class="arrow">▸</div>
+        <div class="step">Verifier 评估</div>
+        <div class="arrow">▸</div>
+        <div class="step">结构化反馈</div>
+        <div class="arrow">▸</div>
+        <div class="step">回炉 / HITL 升级</div>
+      </div>
+      <p class="note">把「自检」做成一等公民；多轮自检仍不过关时主动升级到人，避免「自信地胡说」。</p>
+    </div>
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2603.07379/assets/diagrams/Section-6-top-to-bottom.png" alt="多种设计模式如何组合成更大的控制流" />
+    <figcaption>设计模式不是互斥菜单：复杂系统通常把多种模式嵌在一张控制流图里——比如外层 Plan-Then-Retrieve，子任务里跑 Retrieve-Reflect-Refine，最后再过一道 PPAR 验证。
+      <span class="src">Figure 6 from the original paper</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="interesting">
+  <h2><span class="num">04</span>有意思的点：自治带来的新风险</h2>
+  <p class="sub">回路越长，错误越可能复利</p>
+
+  <p>静态 RAG 错就错一次。Agentic RAG 错了会<b>沿着回路放大</b>：上一步的幻觉变成下一步的检索 query，下一步的坏证据又喂进生成。论文列了一组系统性风险，这是这篇 SoK 我觉得最有价值的部分——它说清了「为什么不能直接照搬 agent 框架做生产」。</p>
+
+  <div class="risks">
+    <div class="risk"><h5>幻觉复利</h5><p>一步幻觉污染记忆，影响后续所有决策。</p></div>
+    <div class="risk"><h5>记忆投毒</h5><p>持久记忆里的错误证据会跨会话发作。</p></div>
+    <div class="risk"><h5>检索错位</h5><p>初始 embedding 把 query 映射到次优文档，模型却照单全收。</p></div>
+    <div class="risk"><h5>工具幻觉</h5><p>代理「发明」根本不存在的 API。</p></div>
+    <div class="risk"><h5>无限循环</h5><p>反复改写 query 但召回的总是同一批没用的文档。</p></div>
+    <div class="risk"><h5>推理漂移</h5><p>长序列后忘掉原始目标，跑题。</p></div>
+    <div class="risk"><h5>上下文过载</h5><p>把所有检索结果都塞进 context，反而拉低推理质量。</p></div>
+    <div class="risk"><h5>误归因</h5><p>把不相关证据强行写进答案以「凑齐引用」。</p></div>
+  </div>
+
+  <p>这些风险共同指向一个判断：<b>Agentic RAG 需要新的评估范式</b>。BLEU / ROUGE / Exact Match 这类只看最终答案的指标，看不到中间是不是抄近道、是不是绕了死循环。论文为此提议从「终点正确率」转向「轨迹质量」。</p>
+</section>
+
+<section id="exp">
+  <h2><span class="num">05</span>评估：从答案对错到轨迹质量</h2>
+  <p class="sub">这是一篇 SoK，不刷榜，但给出了新的度量主张</p>
+
+  <p>作为综述/系统化论文，它没有报数字 leaderboard，而是论证<b>旧指标为什么不够</b>，并提出以「过程」为中心的度量。其中最具代表性的就是 Progress Rate：</p>
+
+  <div class="metric">
+    <div class="big">PR = succ / total</div>
+    <div class="lbl"><b>Progress Rate（进度率）</b>：在整个推理轨迹中，「真正推进任务的有效步骤数」占「总步骤数」的比例。它直接惩罚无限循环、推理漂移和工具空调用——这些行为在最终答案准确率里完全看不出来。</div>
+  </div>
+
+  <p>配套的，作者建议把<b>成本 C(a<sub>t</sub>)</b>（token / 调用次数 / 延迟）作为一等公民显式纳入评估——一个答对了但烧了 50 次 API 的系统，不该和一次答对的系统拿同一个分数。</p>
+</section>
+
+<section id="takeaway">
+  <h2><span class="num">06</span>读完应该 get 到什么</h2>
+  <p class="sub">三句话总结</p>
+  <p>① <b>Agentic RAG 的本质</b>是把 RAG 从「函数调用」升格为「控制策略」，因此可以也应该用 POMDP 形式来刻画。</p>
+  <p>② 系统可沿四个维度切片：架构形态 / 检索策略 / 推理范式 / 记忆管理；常见的可复用招式（Plan-Then-Retrieve、Retrieve-Reflect-Refine、PPAR 验证…）都是这些维度的特定组合。</p>
+  <p>③ 自治带来的风险是<b>沿回路复利</b>的，所以评估必须从终点正确率扩展到轨迹质量与成本敏感性——这是这篇 SoK 留给后续工作的关键缺口。</p>
+</section>
+
+<footer>
+  <div>原文：<a href="https://arxiv.org/abs/2603.07379" target="_blank" rel="noopener">SoK: Agentic Retrieval-Augmented Generation — Taxonomy, Architectures, Evaluation, and Research Directions</a> · arXiv</div>
+  <div>图片来源：<a href="https://ar5iv.labs.arxiv.org/html/2603.07379" target="_blank" rel="noopener">ar5iv.labs.arxiv.org/html/2603.07379</a>（Figures 1–6, © original authors）</div>
+  <div style="margin-top:6px">本页为中文导读，不可替代原文。术语翻译有差异时以原文为准。</div>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  // 卡片展开/折叠
+  var cards = document.querySelectorAll('[data-card]');
+  cards.forEach(function(card){
+    var head = card.querySelector('.card-head');
+    head.addEventListener('click', function(){
+      card.classList.toggle('open');
+    });
+  });
+
+  // 设计模式 tab 切换
+  var stepper = document.getElementById('patterns');
+  if(stepper){
+    var tabs = stepper.querySelectorAll('.tab');
+    var panels = stepper.querySelectorAll('.panel');
+    tabs.forEach(function(tab){
+      tab.addEventListener('click', function(){
+        var key = tab.getAttribute('data-tab');
+        tabs.forEach(function(t){ t.classList.remove('active'); });
+        panels.forEach(function(p){ p.classList.remove('active'); });
+        tab.classList.add('active');
+        var target = stepper.querySelector('[data-panel="' + key + '"]');
+        if(target) target.classList.add('active');
+      });
+    });
+  }
+})();
+</script>
+
+</body>
+</html>

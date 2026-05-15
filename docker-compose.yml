@@ -1,0 +1,9 @@
+services:
+  paper-reader:
+    build: .
+    container_name: paper-reader
+    ports:
+      - "8765:8765"
+    volumes:
+      - ./data/output:/app/data/output:ro
+    restart: unless-stopped

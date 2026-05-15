@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepSeek-V4 论文导读 · 走向高效百万 Token 上下文</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg-2:#f4ead7;
+  --bg-3:#ece1c6;
+  --line:#e3d6b8;
+  --ink:#23211c;
+  --ink-2:#4f4a3f;
+  --ink-3:#7a7464;
+  --accent:#b25a2b;    /* warm terracotta */
+  --accent-soft:#e9d4c3;
+  --code-bg:#f0e6cf;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Inter","Noto Sans SC",system-ui,-apple-system,Segoe UI,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  font-size:16.5px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+.container{max-width:860px;margin:0 auto;padding:48px 28px 96px}
+nav.topbar{
+  position:sticky;top:0;background:rgba(251,246,234,0.92);backdrop-filter:saturate(140%) blur(8px);
+  border-bottom:1px solid var(--line);
+  padding:14px 28px;font-size:14px;z-index:10;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+}
+nav.topbar .brand{font-weight:600;color:var(--ink)}
+nav.topbar a{color:var(--ink-2);text-decoration:none;border-bottom:1px dashed transparent;transition:border-color .15s}
+nav.topbar a:hover{border-bottom-color:var(--accent)}
+nav.topbar .spacer{flex:1}
+nav.topbar .src{color:var(--accent);font-weight:500}
+
+h1{font-size:34px;line-height:1.25;margin:0 0 12px;letter-spacing:-0.01em;font-weight:700}
+h1 .sub{display:block;font-size:18px;color:var(--ink-3);font-weight:500;margin-top:8px;letter-spacing:0}
+h2{font-size:24px;margin:64px 0 18px;font-weight:700;letter-spacing:-0.005em;border-bottom:1px solid var(--line);padding-bottom:10px}
+h3{font-size:18px;margin:36px 0 10px;font-weight:600;color:var(--ink)}
+h4{font-size:15px;margin:22px 0 6px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:0.06em}
+p{margin:0 0 14px;color:var(--ink)}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(178,90,43,0.3)}
+a:hover{border-bottom-color:var(--accent)}
+code,kbd{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;font-size:0.92em;background:var(--code-bg);padding:1px 6px;border-radius:4px;color:var(--ink)}
+em{font-style:normal;color:var(--ink-2);background:rgba(178,90,43,0.08);padding:0 3px;border-radius:3px}
+
+.byline{color:var(--ink-3);font-size:14px;margin-bottom:36px}
+.byline a{color:var(--accent)}
+
+.tldr{
+  background:var(--bg-2);
+  border:1px solid var(--line);
+  border-left:3px solid var(--accent);
+  padding:22px 26px;border-radius:8px;margin:24px 0 8px;
+}
+.tldr h3{margin-top:0;font-size:14px;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent);font-weight:700}
+.tldr p{margin-bottom:8px}
+.tldr p:last-child{margin-bottom:0}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0 8px}
+.metric{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px 16px}
+.metric .num{font-size:28px;font-weight:700;line-height:1.1;color:var(--ink);font-family:"Inter",sans-serif;letter-spacing:-0.02em}
+.metric .num .small{font-size:16px;color:var(--ink-2);font-weight:500;margin-left:2px}
+.metric .label{font-size:13px;color:var(--ink-3);margin-top:6px;line-height:1.4}
+@media(max-width:720px){.metrics{grid-template-columns:repeat(2,1fr)}}
+
+.figure{margin:22px 0 8px}
+.figure img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+.figure figcaption{font-size:13.5px;color:var(--ink-3);margin-top:8px;line-height:1.55;text-align:center;padding:0 12px}
+.figure figcaption strong{color:var(--ink-2);font-weight:600}
+
+.callout{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px 22px;margin:22px 0}
+.callout.warn{border-left:3px solid var(--accent)}
+.callout p:last-child{margin-bottom:0}
+.callout h4{margin-top:0;color:var(--accent)}
+
+.quote{border-left:3px solid var(--accent-soft);padding:6px 18px;color:var(--ink-2);font-style:italic;margin:18px 0}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
+@media(max-width:880px){.grid-2{grid-template-columns:1fr}}
+
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.card h4{margin:0 0 8px;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);font-weight:600}
+.card .tag{display:inline-block;font-size:11.5px;background:var(--bg-3);color:var(--ink-2);padding:2px 8px;border-radius:99px;margin-bottom:8px;letter-spacing:0.04em;text-transform:uppercase;font-weight:500}
+.card p{font-size:14.5px;color:var(--ink-2);margin-bottom:6px;line-height:1.65}
+.card p:last-child{margin-bottom:0}
+
+details.expand{
+  background:var(--bg-2);border:1px solid var(--line);border-radius:8px;
+  padding:0;margin:14px 0;overflow:hidden;
+  transition:background .15s;
+}
+details.expand[open]{background:var(--bg);box-shadow:0 1px 3px rgba(35,33,28,0.05)}
+details.expand>summary{
+  list-style:none;cursor:pointer;padding:14px 20px;
+  font-weight:600;color:var(--ink);display:flex;align-items:center;gap:10px;
+}
+details.expand>summary::-webkit-details-marker{display:none}
+details.expand>summary::before{
+  content:"›";display:inline-block;color:var(--accent);font-size:18px;
+  transition:transform .15s ease;line-height:1;
+}
+details.expand[open]>summary::before{transform:rotate(90deg)}
+details.expand>summary .tag{margin-left:auto;font-size:11.5px;background:var(--bg-3);color:var(--ink-3);padding:2px 8px;border-radius:99px;letter-spacing:0.04em;font-weight:500}
+details.expand .body{padding:0 20px 18px;border-top:1px solid var(--line);margin-top:0;padding-top:14px}
+details.expand .body p:last-child{margin-bottom:0}
+
+table{width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--bg-3);font-weight:600;color:var(--ink);font-size:13px;text-transform:uppercase;letter-spacing:0.04em}
+tbody tr:last-child td{border-bottom:none}
+td.num{font-variant-numeric:tabular-nums;text-align:right;font-family:"JetBrains Mono",monospace}
+td.best{color:var(--accent);font-weight:600}
+
+.pill{display:inline-block;font-size:12px;background:var(--bg-3);color:var(--ink-2);padding:2px 8px;border-radius:99px;letter-spacing:0.04em;font-weight:500;margin-right:4px}
+.pill.accent{background:var(--accent-soft);color:var(--accent)}
+
+footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-3)}
+footer a{color:var(--accent)}
+footer p{margin:4px 0}
+
+ul.clean{padding-left:22px;margin:8px 0 14px}
+ul.clean li{margin-bottom:6px;color:var(--ink-2);line-height:1.7}
+ul.clean li strong{color:var(--ink)}
+
+.eq{font-family:"JetBrains Mono",monospace;font-size:13.5px;background:var(--bg-2);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin:10px 0;color:var(--ink-2);white-space:pre-wrap;overflow-x:auto}
+
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 18px;font-size:13.5px}
+.flow .step{background:var(--bg-2);border:1px solid var(--line);border-radius:6px;padding:8px 12px;color:var(--ink-2)}
+.flow .arrow{color:var(--accent);font-weight:600}
+.flow .step strong{color:var(--ink);display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.04em}
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <span class="brand">DeepSeek-V4 论文导读</span>
+  <a href="#intro">问题</a>
+  <a href="#prior">已有方案</a>
+  <a href="#core">核心方法</a>
+  <a href="#infra">工程</a>
+  <a href="#training">训练</a>
+  <a href="#eval">评测</a>
+  <a href="#future">未来</a>
+  <span class="spacer"></span>
+  <a class="src" href="https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/DeepSeek_V4.pdf" target="_blank" rel="noopener">阅读原文 ↗</a>
+</nav>
+
+<div class="container">
+
+<h1>DeepSeek-V4：走向高效的百万 Token 上下文智能
+  <span class="sub">DeepSeek-AI · 2026 · 技术报告导读</span>
+</h1>
+
+<p class="byline">DeepSeek-V4 系列包含两个 MoE 模型：DeepSeek-V4-Pro（1.6T 总参 / 49B 激活）与 DeepSeek-V4-Flash（284B 总参 / 13B 激活），原生支持 1M token 上下文。原文：<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/DeepSeek_V4.pdf" target="_blank" rel="noopener">HuggingFace</a>。本文是一份中文导读，帮助你快速 get 这篇论文的核心思想——而不是综述。</p>
+
+<div class="tldr">
+  <h3>TL;DR · 一句话版</h3>
+  <p>普通注意力在序列长度上是二次复杂度，到了百万 token 就跑不动了。DeepSeek-V4 用一种<strong>双层混合注意力</strong>——大部分层用「重压缩 + 稠密」(HCA)、关键层用「轻压缩 + 稀疏 top-k」(CSA)——把 KV 缓存和 FLOPs 各砍掉一个数量级，加上 Muon 优化器、新的残差连接 mHC、以及一整套训练 / 推理基础设施，最终在百万上下文场景下把 V3.2 的成本压到 10% 以内，同时把 Pro-Max 推到开源 SOTA。</p>
+</div>
+
+<div class="metrics">
+  <div class="metric"><div class="num">1M<span class="small"> tokens</span></div><div class="label">原生支持的上下文长度</div></div>
+  <div class="metric"><div class="num">27%</div><div class="label">单 token FLOPs vs V3.2（@1M）</div></div>
+  <div class="metric"><div class="num">10%</div><div class="label">KV 缓存大小 vs V3.2（@1M）</div></div>
+  <div class="metric"><div class="num">32T+<span class="small"> tokens</span></div><div class="label">预训练语料规模</div></div>
+</div>
+
+<figure class="figure">
+  <img src="figs/fig1.png" alt="DeepSeek-V4 主要 benchmark 与效率对比图" />
+  <figcaption><strong>图 1 · 原文</strong> 左：Pro-Max 在 SimpleQA、Apex、Codeforces、SWE-Verified 等核心 benchmark 上对位顶级闭源模型。右：序列拉长时，V4 的 FLOPs 与 KV 缓存几乎是水平线，而 V3.2 沿对角线增长——这是整篇论文的故事。</figcaption>
+</figure>
+
+<h2 id="intro">1 · 问题：为什么百万上下文这么难？</h2>
+
+<p>推理模型靠「test-time scaling」——多花算力来思考，质量就更好。智能体、跨文档分析这些长程任务也都需要超长上下文。问题在于：标准 Transformer 注意力的计算成本随序列长度 <em>二次方</em> 增长，KV 缓存随序列 <em>线性</em> 增长但绝对量巨大。在百万 token 这种尺度上，这两条曲线让长上下文实质上不可部署。</p>
+
+<p>所以"如何让注意力在百万 token 下还跑得动"，就成了开源模型继续推进 test-time scaling 的瓶颈。DeepSeek-V4 这篇报告的整个架构都是围绕这一个目标设计的。</p>
+
+<h2 id="prior">2 · 已有方案：分别卡在哪？</h2>
+
+<p>在 V4 之前，业界减少 attention 成本主要有三条路。理解它们各自的取舍，才能 get 到 V4 为什么要做"混合"。</p>
+
+<details class="expand">
+  <summary>方案 A · 多查询 / 分组查询注意力（MQA / GQA）<span class="tag">压头数</span></summary>
+  <div class="body">
+    <p><strong>怎么做：</strong> 让多个 query head 共享同一组 K/V，把 KV 头数减少。从 MHA → GQA → MQA 是一条逐步激进的路。</p>
+    <p><strong>卡在哪：</strong> 只压"头维度"上的冗余，<em>序列维度上的 K/V 数量没动</em>。百万 token 时 KV 缓存依然是百万条，绝对量不可控。</p>
+  </div>
+</details>
+
+<details class="expand">
+  <summary>方案 B · 滑动窗口 / 局部稀疏注意力（SWA / Longformer 系列）<span class="tag">截视野</span></summary>
+  <div class="body">
+    <p><strong>怎么做：</strong> 每个 query 只看最近的 <code>n_win</code> 个 token；通过堆叠多层让信息逐渐传播。</p>
+    <p><strong>卡在哪：</strong> 对"远端精确检索"很差——百万 token 上下文常常需要从 50 万 token 之外的某段精确取信息，局部窗口拿不到。所以 SWA 一般只能作为<em>辅助分支</em>，没法独立承担全局建模。</p>
+  </div>
+</details>
+
+<details class="expand">
+  <summary>方案 C · DeepSeek-V3.2 / DSA：动态稀疏 top-k 选择<span class="tag">直接前作</span></summary>
+  <div class="body">
+    <p><strong>怎么做：</strong> 引入一个轻量"lightning indexer"快速给所有历史 token 打分，每个 query 只去算 top-k 个最相关 KV。即论文里多次引用的 DeepSeek Sparse Attention (DSA)。</p>
+    <p><strong>卡在哪：</strong> KV cache 依然要按 <em>每 token 一条</em> 存（top-k 是"选"不是"压"），1M 上下文的 KV 内存仍然爆。同时所有层都做稀疏选择，会损失一部分对局部上下文的稠密建模能力。</p>
+    <p>V4 的 CSA 直接继承并升级了这条路；HCA 则是为了把 KV cache 进一步压下来而新设计的对偶分支。</p>
+  </div>
+</details>
+
+<div class="callout">
+  <h4>V4 的取舍</h4>
+  <p>压头数（A）和截视野（B）都不够，必须沿 <em>序列维度本身</em> 压。但单一压缩方案会牺牲精度。V4 的做法是<strong>把两种压缩方式分给两类层</strong>：少量层做"轻压缩 + 稀疏 top-k"保留高分辨率信息（CSA），多数层做"重压缩 + 稠密"控制总成本（HCA）；两者交错使用。</p>
+</div>
+
+<h2 id="core">3 · 核心方法</h2>
+
+<h3>3.1 整体架构</h3>
+
+<p>V4 保留了 V3 的骨架（DeepSeekMoE + MTP + Transformer block），在三个地方做了关键改动：</p>
+
+<ul class="clean">
+  <li><strong>注意力层</strong>：原来的 MLA → 现在是 <em>CSA 与 HCA 交错混合</em>。</li>
+  <li><strong>残差连接</strong>：原来的简单 residual → 现在是 <em>mHC（流形约束超连接）</em>。</li>
+  <li><strong>优化器</strong>：原来的 AdamW（大部分参数）→ 现在是 <em>Muon</em>（embedding / head / norm 之外的几乎所有参数）。</li>
+</ul>
+
+<figure class="figure" style="max-width:520px;margin-left:auto;margin-right:auto">
+  <img src="figs/fig2.png" alt="DeepSeek-V4 整体架构图" />
+  <figcaption><strong>图 2 · 原文</strong> Pre-Block Mixing / Residual Mixing / Post-Block Mixing 三处的"Mixing"就是 mHC 把当前残差流和子层输出按可学习矩阵混合；CSA / HCA 和 DeepSeekMoE 分别是注意力子层和 FFN 子层。</figcaption>
+</figure>
+
+<h3>3.2 CSA：压缩稀疏注意力</h3>
+
+<p>CSA 是 V4 在长上下文最 aggressive 那一头：它先做"温和压缩"再做"动态稀疏选择"。一句话——<em>压完一遍 KV 序列，再从压完的序列里选 top-k</em>。</p>
+
+<figure class="figure">
+  <img src="figs/fig3.png" alt="CSA 核心架构" />
+  <figcaption><strong>图 3 · 原文</strong> 左侧 token-level compressor 将每 m 个 token 的 KV 合并成一条；中间 lightning indexer（虚线框内）给每个 query 算每个压缩块的分数；top-k selector 选出真正参与核心注意力的少量压缩条目；最后还拼上一小段最近的 sliding window KV 作为局部细粒度补充。</figcaption>
+</figure>
+
+<p>分三步看：</p>
+
+<ol>
+  <li><strong>序列压缩</strong>：把每 <code>m</code> 个 token 的 KV 用一组可学习权重做加权融合，长度变成 <code>n/m</code>。V4 里 <code>m=4</code>。</li>
+  <li><strong>Lightning Indexer 打分</strong>：一个 FP4 精度的小模块，对所有压缩块快速打分。注意 indexer 用的是<em>独立的低秩 query / key</em>，跟正式注意力分开。</li>
+  <li><strong>Top-k + 核心注意力</strong>：query 只对得分最高的 k 个压缩块（Pro 里 k=1024）做 MQA，再加上 sliding window 的最近 128 token。</li>
+</ol>
+
+<p>这个组合的好处是 KV cache 已经被压成 <code>1/m</code>，再选 top-k 上去算，FLOPs 就只跟 k 有关、和总序列长几乎解耦。</p>
+
+<h3>3.3 HCA：重压缩注意力</h3>
+
+<p>HCA 是 CSA 的对偶：<em>放弃稀疏选择，换更激进的压缩比</em>。每 <code>m' = 128</code> 个 token 才合成一条 KV，但所有 query 都跟所有压缩块做稠密注意力。</p>
+
+<figure class="figure">
+  <img src="figs/fig4.png" alt="HCA 核心架构" />
+  <figcaption><strong>图 4 · 原文</strong> HCA 没有 indexer / 没有 top-k 选择，结构比 CSA 简单很多——但压缩比从 4 一下到 128，KV cache 直接小一个量级。同样保留一支 sliding window 作为局部细节。</figcaption>
+</figure>
+
+<div class="grid-2">
+  <div class="card">
+    <span class="tag">CSA</span>
+    <h4>轻压缩 + 稀疏 top-k</h4>
+    <p>m=4，再 top-k=1024。</p>
+    <p>保留高分辨率，能精确"指向"远端某个块。</p>
+    <p><strong>定位</strong>：少数层，承担细粒度全局检索。</p>
+  </div>
+  <div class="card">
+    <span class="tag">HCA</span>
+    <h4>重压缩 + 稠密</h4>
+    <p>m'=128，全部参与。</p>
+    <p>看到所有内容，但每"块"是 128 token 的粗略摘要。</p>
+    <p><strong>定位</strong>：多数层，承担粗粒度全局聚合。</p>
+  </div>
+</div>
+
+<p>在 1M 上下文下，相对 BF16 GQA-8 的基线，<em>V4 的 KV cache 体积下降到约 2%</em>。这是题目里"高效百万上下文"的来源。</p>
+
+<details class="expand">
+  <summary>更多技术细节<span class="tag">展开看</span></summary>
+  <div class="body">
+    <p><strong>Partial RoPE：</strong> 对每个 query / KV 的最后 64 维施加 RoPE。但因为压缩 KV 同时充当 key 和 value，朴素做法会让输出携带"绝对位置"信息——V4 在输出 <code>o_t,i</code> 的最后 64 维上反向施加位置 -i 的 RoPE，把它转化为相对位置。这个细节蛮巧妙。</p>
+    <p><strong>Attention Sink：</strong> 给每个 head 一个可学习的 sink logit，加进 softmax 的分母。允许某些 head "几乎不关注任何 token"，避免被迫给随便某个位置分配关注权重。</p>
+    <p><strong>Grouped Output Projection：</strong> V4 head 数很多（Pro 128 个），直接把 <code>c × n_h</code> 维投回 <code>d</code> 维太昂贵。V4 把 head 分组（Pro 16 组），每组先投到一个中间维度再合并，减少这一步的 FLOPs。</p>
+    <p><strong>混合精度 KV：</strong> RoPE 维度用 BF16，其余用 FP8，KV cache 几乎再减半。Indexer 整条路径用 FP4。</p>
+  </div>
+</details>
+
+<h3>3.4 mHC：流形约束超连接</h3>
+
+<p>普通残差连接 <code>x_{l+1} = x_l + F_l(x_l)</code> 只能做一条 1 维的信息通道。Hyper-Connections (HC) 把残差流扩成 <code>n_hc</code> 倍宽，用一个矩阵 <code>B_l</code> 在各路之间做线性混合。HC 表达力更强，但论文报告说<em>堆深之后训练数值会不稳</em>。</p>
+
+<p>mHC 的核心修正：<strong>把 B_l 强制限制在双随机矩阵流形上</strong>（每行每列都和为 1，元素非负，即 Birkhoff 多面体 M）。</p>
+
+<div class="eq">B_l ∈ M  ⟺  B_l 1 = 1 ,  1ᵀ B_l = 1ᵀ ,  B_l ≥ 0</div>
+
+<p>这一约束保证 B_l 的谱范数 ≤ 1，残差变换<em>非扩张</em>，于是数值在深堆栈里也不会爆炸。实现上用 Sinkhorn-Knopp 迭代 20 步把任意矩阵投影到 M。</p>
+
+<div class="callout">
+  <h4>为什么值得花一节讲这个</h4>
+  <p>训练 1.6T 参数的 MoE 本身就极不稳定，mHC 让"残差路径"这一最常见的不稳定源头被理论上控住——这跟后面要讲的 Anticipatory Routing、SwiGLU Clamp 一起，构成了 V4 训练 stability stack 的关键支柱。</p>
+</div>
+
+<h3>3.5 Muon 优化器</h3>
+
+<p>Muon 是相对 AdamW 较新的优化器，核心区别是：对每个 2D 权重矩阵，<em>用 Newton-Schulz 迭代把动量更新方向做"正交化"</em>再施加。直觉上是把更新方向均匀分配到所有奇异值方向上，避免某些方向"过度更新"。</p>
+
+<p>V4 的具体改动：</p>
+<ul class="clean">
+  <li><strong>混合系数 Newton-Schulz</strong>：前 8 步用 <code>(3.4445, -4.7750, 2.0315)</code> 快速收敛，后 2 步切到 <code>(2, -1.5, 0.5)</code> 稳定在 1。</li>
+  <li><strong>不用 QK-Clip</strong>：因为 V4 的注意力架构本来就允许在 query / KV 上直接做 RMSNorm，logits 不会爆炸。</li>
+  <li><strong>非 Muon 模块</strong>（embedding / 预测头 / 各种 RMSNorm 权重 / mHC 的静态偏置）仍然走 AdamW。</li>
+</ul>
+
+<h2 id="infra">4 · 工程亮点（值得拎出来说的几个点）</h2>
+
+<h3>4.1 MegaMoE：通信和计算完全 overlap 的 EP 内核</h3>
+
+<p>MoE 大模型的痛点是 Expert Parallelism 里跨节点 all-to-all 通信。V4 的想法：<em>把 expert 切成多个 wave，wave 内的通信完成就立刻开始计算，下一 wave 的 token 同时在跑通信</em>——形成 wave 级别的流水线。</p>
+
+<figure class="figure">
+  <img src="figs/fig5.png" alt="MegaMoE 流水线" />
+  <figcaption><strong>图 5 · 原文</strong> 朴素方案是串行：Dispatch → L1 → Act → L2 → Combine。Comet（之前的 SOTA）做了粗粒度 overlap。V4 的 (c) 把 expert 切成 3 个 wave，3 段流水线连续推进，理论加速 1.92×，实际生产负载 1.5–1.73×。</figcaption>
+</figure>
+
+<p>论文还顺手抛出一组对硬件厂商的建议：<em>每 GBps 跨卡带宽能 hide 大约 6.1 TFLOPs 的计算</em>——超过这个阈值再堆带宽就是浪费硅面积，应该把预算转向算力或电源。</p>
+
+<h3>4.2 异构 KV cache 与磁盘缓存</h3>
+
+<p>因为 CSA / HCA / SWA 各有不同的 cache 形态和淘汰策略，朴素的 PagedAttention 假设全垮了。V4 设计了一个分层布局：</p>
+
+<figure class="figure">
+  <img src="figs/fig6.png" alt="KV cache 布局" />
+  <figcaption><strong>图 6 · 原文</strong> 左半 "State Cache" 给每个请求一块固定大小的 block，放 SWA 的窗口和还不够 m 个 token 攒不齐压缩条目的"尾部状态"。右半 "KV Cache" 按 block 存正式的 CSA / HCA 压缩条目，每个 block 包 <code>lcm(m, m')</code> 个原 token，正好对齐两种压缩比。</figcaption>
+</figure>
+
+<p>更进一步，<em>压缩后的 CSA / HCA KV 体积很小，可以直接落盘</em>——下次遇到共享 prefix 的请求时（聊天界面常态）直接从 SSD 读，省掉 prefill。对 SWA 由于不压缩、体积大 8 倍，论文给了三种策略（全存 / 周期 checkpoint / 完全不存重算）按场景选。</p>
+
+<h3>4.3 训练稳定性的两个偏方</h3>
+
+<div class="grid-2">
+  <div class="card">
+    <span class="tag">Anticipatory Routing</span>
+    <h4>解耦骨干和路由的更新</h4>
+    <p>在 step t，<em>用当前参数 θ_t 做前向，但路由索引用历史参数 θ_{t-Δt} 算好的</em>。这样如果出现 loss spike，short rollback 之后切到这个模式跑一阵就能恢复。</p>
+    <p>额外开销 ~20% wall time，按需触发后总体可忽略。</p>
+  </div>
+  <div class="card">
+    <span class="tag">SwiGLU Clamping</span>
+    <h4>把 SwiGLU 的两条线裁回去</h4>
+    <p>实证发现 loss spike 一定伴随 MoE 层的离群值。把 SwiGLU 的线性分支 clamp 到 [-10, 10]、gate 分支封顶到 10，能直接压住离群——不损失性能。</p>
+    <p>论文坦白：理论还不完全理解，但写出来希望社区一起研究。</p>
+  </div>
+</div>
+
+<h2 id="training">5 · 训练流程</h2>
+
+<h3>5.1 预训练</h3>
+
+<p>32T+ token，按序列长度做课程式扩展：</p>
+
+<div class="flow">
+  <div class="step"><strong>Stage 1</strong>4K，稠密注意力 1T tok</div>
+  <span class="arrow">→</span>
+  <div class="step"><strong>Stage 2</strong>16K</div>
+  <span class="arrow">→</span>
+  <div class="step"><strong>Stage 3</strong>64K，引入稀疏注意力</div>
+  <span class="arrow">→</span>
+  <div class="step"><strong>Stage 4</strong>1M</div>
+</div>
+
+<p>关键超参：Muon momentum 0.95，权重衰减 0.1；Pro 峰值学习率 2.0×10⁻⁴，Flash 2.7×10⁻⁴；MTP 损失权重 0.3（学习率衰减开始后降到 0.1）；最大 batch size Flash 75.5M tokens / Pro 94.4M tokens。</p>
+
+<h3>5.2 后训练：Specialist + On-Policy Distillation</h3>
+
+<p>这是 V4 和 V3.2 最大的方法学改动——<em>把后训练阶段的"混合 RL"完全替换为多教师 OPD（On-Policy Distillation）</em>。</p>
+
+<div class="flow">
+  <div class="step"><strong>1 · SFT</strong>每个领域分别 SFT</div>
+  <span class="arrow">→</span>
+  <div class="step"><strong>2 · GRPO</strong>每个领域 RL 出一个专家</div>
+  <span class="arrow">→</span>
+  <div class="step"><strong>3 · OPD</strong>统一学生模型用反向 KL 蒸馏 10+ 教师</div>
+</div>
+
+<p>OPD 的关键是<em>学生自己采 trajectory，再让多个教师对学生轨迹打 logits</em>，损失是各教师上的反向 KL 加权和。V4 用<strong>全词表 logit 蒸馏</strong>（而非常见的 token 级 KL 近似），梯度更稳定。</p>
+
+<p>三种思考模式由 RL 时的长度惩罚 / 上下文窗口区分：<span class="pill">Non-think</span><span class="pill">Think High</span><span class="pill accent">Think Max</span>。Max 模式甚至会在 system prompt 里注入一段"绝对最大推理强度，不许走捷径"的指令。</p>
+
+<details class="expand">
+  <summary>顺带值得一提的几个工程点<span class="tag">展开看</span></summary>
+  <div class="body">
+    <p><strong>FP4 QAT：</strong> 后训练阶段对 MoE 专家权重和 CSA indexer 的 QK 路径做 FP4 量化感知训练，推理时直接吃原生 FP4，显著省显存。</p>
+    <p><strong>Teacher 调度：</strong> 教师权重放在中心化存储按需加载，只缓存最后一层 hidden state（不缓存 logits，因为词表 100k+ 太大），训练时再过 prediction head 重建 logits。同 teacher 的样本排在一起，避免反复换头。</p>
+    <p><strong>Token 级 WAL：</strong> rollout 服务可被抢占——每生成一个 token 就追加到 Write-Ahead Log，被抢占时保存 KV cache，恢复后继续 decode。避免"重头生成"带来的长度偏差。</p>
+    <p><strong>DSec 沙箱：</strong> 自研 agent 沙箱平台，单集群跑数十万并发 sandbox，四种执行底座（function call / container / microVM / fullVM）一套 API，配合 EROFS + 3FS 实现毫秒级镜像加载。</p>
+  </div>
+</details>
+
+<h2 id="eval">6 · 评测：粗略看一眼数字</h2>
+
+<p>论文的评测部分非常详尽，这里只拎最能体现"这模型大概什么水平"的几个：</p>
+
+<table>
+  <thead><tr><th>Benchmark</th><th class="num">V4-Pro-Max</th><th class="num">Opus-4.6-Max</th><th class="num">GPT-5.4-xHigh</th><th class="num">Gemini-3.1-Pro</th></tr></thead>
+  <tbody>
+    <tr><td>SimpleQA-Verified</td><td class="num best">57.9</td><td class="num">46.2</td><td class="num">45.3</td><td class="num">75.6</td></tr>
+    <tr><td>HLE (Pass@1)</td><td class="num">37.7</td><td class="num">40.0</td><td class="num">39.8</td><td class="num">44.4</td></tr>
+    <tr><td>Apex Shortlist</td><td class="num best">90.2</td><td class="num">85.9</td><td class="num">89.1</td><td class="num">78.1</td></tr>
+    <tr><td>Codeforces (Rating)</td><td class="num">3206</td><td class="num">—</td><td class="num">3168</td><td class="num">3052</td></tr>
+    <tr><td>SWE-Verified</td><td class="num">80.6</td><td class="num">80.8</td><td class="num">75.1</td><td class="num">80.6</td></tr>
+    <tr><td>Terminal Bench 2.0</td><td class="num">67.9</td><td class="num">65.4</td><td class="num">75.1</td><td class="num">68.5</td></tr>
+    <tr><td>Toolathlon</td><td class="num best">51.8</td><td class="num">47.2</td><td class="num">54.6</td><td class="num">48.8</td></tr>
+  </tbody>
+</table>
+
+<p class="byline">注：数值来自原文表 6。"best" 高亮仅在该行四个模型间比较；论文里还包括 K2.6 / GLM-5.1 等开源对手，整体定位是<em>开源 SOTA、追赶但仍略落后前沿闭源 3-6 个月</em>。</p>
+
+<h3>百万上下文的真实表现</h3>
+
+<figure class="figure">
+  <img src="figs/fig9.png" alt="MRCR 长上下文检索曲线" />
+  <figcaption><strong>图 9 · 原文</strong> 在 8-needle MRCR 上，128K 以内 V4 几乎平稳；256K 之后开始下滑但仍可用；1M 处 Pro-Max 还有 0.59 MMR。在 CorpusQA-1M 上 Pro-Max（62.0）甚至超过 Gemini-3.1-Pro（53.8）。</figcaption>
+</figure>
+
+<h3>形式化数学：Putnam-2025 直接 120/120</h3>
+
+<figure class="figure">
+  <img src="figs/fig8.png" alt="Putnam-200 与 Putnam-2025 表现" />
+  <figcaption><strong>图 8 · 原文</strong> 左：Putnam-200 实用设置下 Flash-Max 拿 81/120，远超 Seed-2.0-Pro（35.5）。右：Putnam-2025 在 hybrid 形式化-非形式化 pipeline 下，DeepSeek-V4 达成 120/120。</figcaption>
+</figure>
+
+<h2 id="future">7 · 局限与未来</h2>
+
+<p>论文最后一节直接说了几件事，挺难得：</p>
+
+<ul class="clean">
+  <li><strong>架构还是太复杂</strong>。为了控风险保留了大量 V3 时代验证过的小 trick；下一版会尝试"蒸馏"出更简洁的设计。</li>
+  <li><strong>Anticipatory Routing / SwiGLU Clamp 为什么有效，理论上还说不清</strong>。论文把这两条作为工程偏方公开，希望社区跟进。</li>
+  <li><strong>稀疏性还可以沿更多维度扩展</strong>（不仅是 MoE 和 attention，例如 embedding 的稀疏访问）。</li>
+  <li><strong>低延迟、多模态、更好的数据 curation</strong>——下一步明牌。</li>
+</ul>
+
+<div class="quote">"In future iterations, we will carry out more comprehensive and principled investigations to distill the architecture down to its most essential designs, making it more elegant without sacrificing performance."<br>—— 把现在的复杂当成阶段性必要，明年再想办法做减法。</div>
+
+<footer>
+  <p>原文：<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/DeepSeek_V4.pdf" target="_blank" rel="noopener">DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence</a> · DeepSeek-AI · 2026 年 5 月</p>
+  <p>模型与开源实现：<a href="https://huggingface.co/collections/deepseek-ai/deepseek-v4" target="_blank" rel="noopener">HuggingFace Collection</a> · 推理代码：<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/tree/main/inference" target="_blank" rel="noopener">DeepSeek-V4-Pro/inference</a></p>
+  <p>本页面是中文导读，并非原文翻译；图片均来自论文，标注 "图 X · 原文"。</p>
+</footer>
+
+</div>
+</body>
+</html>

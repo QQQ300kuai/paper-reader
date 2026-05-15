@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fast R-CNN 论文导读 · 把目标检测训练和测试都做快</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg-2:#f4ead7;
+  --bg-3:#ece1c6;
+  --line:#e3d6b8;
+  --ink:#23211c;
+  --ink-2:#4f4a3f;
+  --ink-3:#7a7464;
+  --accent:#b25a2b;
+  --accent-soft:#e9d4c3;
+  --code-bg:#f0e6cf;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Inter","Noto Sans SC",system-ui,-apple-system,Segoe UI,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  font-size:16.5px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+.container{max-width:860px;margin:0 auto;padding:48px 28px 96px}
+nav.topbar{
+  position:sticky;top:0;background:rgba(251,246,234,0.92);backdrop-filter:saturate(140%) blur(8px);
+  border-bottom:1px solid var(--line);
+  padding:14px 28px;font-size:14px;z-index:10;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+}
+nav.topbar .brand{font-weight:600;color:var(--ink)}
+nav.topbar a{color:var(--ink-2);text-decoration:none;border-bottom:1px dashed transparent;transition:border-color .15s}
+nav.topbar a:hover{border-bottom-color:var(--accent)}
+nav.topbar .spacer{flex:1}
+nav.topbar .src{color:var(--accent);font-weight:500}
+
+h1{font-size:34px;line-height:1.25;margin:0 0 12px;letter-spacing:-0.01em;font-weight:700}
+h1 .sub{display:block;font-size:18px;color:var(--ink-3);font-weight:500;margin-top:8px;letter-spacing:0}
+h2{font-size:24px;margin:64px 0 18px;font-weight:700;letter-spacing:-0.005em;border-bottom:1px solid var(--line);padding-bottom:10px}
+h3{font-size:18px;margin:36px 0 10px;font-weight:600;color:var(--ink)}
+h4{font-size:15px;margin:22px 0 6px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:0.06em}
+p{margin:0 0 14px;color:var(--ink)}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(178,90,43,0.3)}
+a:hover{border-bottom-color:var(--accent)}
+code,kbd{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;font-size:0.92em;background:var(--code-bg);padding:1px 6px;border-radius:4px;color:var(--ink)}
+em{font-style:normal;color:var(--ink-2);background:rgba(178,90,43,0.08);padding:0 3px;border-radius:3px}
+
+.byline{color:var(--ink-3);font-size:14px;margin-bottom:36px}
+.byline a{color:var(--accent)}
+
+.tldr{
+  background:var(--bg-2);
+  border:1px solid var(--line);
+  border-left:3px solid var(--accent);
+  padding:22px 26px;border-radius:8px;margin:24px 0 8px;
+}
+.tldr h3{margin-top:0;font-size:14px;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent);font-weight:700}
+.tldr p{margin-bottom:8px}
+.tldr p:last-child{margin-bottom:0}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0 8px}
+.metric{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px 16px}
+.metric .num{font-size:28px;font-weight:700;line-height:1.1;color:var(--ink);font-family:"Inter",sans-serif;letter-spacing:-0.02em}
+.metric .num .small{font-size:16px;color:var(--ink-2);font-weight:500;margin-left:2px}
+.metric .label{font-size:13px;color:var(--ink-3);margin-top:6px;line-height:1.4}
+@media(max-width:720px){.metrics{grid-template-columns:repeat(2,1fr)}}
+
+.figure{margin:22px 0 8px}
+.figure img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+.figure figcaption{font-size:13.5px;color:var(--ink-3);margin-top:8px;line-height:1.55;text-align:center;padding:0 12px}
+.figure figcaption strong{color:var(--ink-2);font-weight:600}
+
+.callout{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px 22px;margin:22px 0}
+.callout.warn{border-left:3px solid var(--accent)}
+.callout p:last-child{margin-bottom:0}
+.callout h4{margin-top:0;color:var(--accent)}
+
+.quote{border-left:3px solid var(--accent-soft);padding:6px 18px;color:var(--ink-2);font-style:italic;margin:18px 0}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
+@media(max-width:880px){.grid-2{grid-template-columns:1fr}}
+
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.card h4{margin:0 0 8px;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);font-weight:600}
+.card .tag{display:inline-block;font-size:11.5px;background:var(--bg-3);color:var(--ink-2);padding:2px 8px;border-radius:99px;margin-bottom:8px;letter-spacing:0.04em;text-transform:uppercase;font-weight:500}
+.card p{font-size:14.5px;color:var(--ink-2);margin-bottom:6px;line-height:1.65}
+.card p:last-child{margin-bottom:0}
+
+details.expand{
+  background:var(--bg-2);border:1px solid var(--line);border-radius:8px;
+  padding:0;margin:14px 0;overflow:hidden;
+  transition:background .15s;
+}
+details.expand[open]{background:var(--bg);box-shadow:0 1px 3px rgba(35,33,28,0.05)}
+details.expand>summary{
+  list-style:none;cursor:pointer;padding:14px 20px;
+  font-weight:600;color:var(--ink);display:flex;align-items:center;gap:10px;
+}
+details.expand>summary::-webkit-details-marker{display:none}
+details.expand>summary::before{
+  content:"›";display:inline-block;color:var(--accent);font-size:18px;
+  transition:transform .15s ease;line-height:1;
+}
+details.expand[open]>summary::before{transform:rotate(90deg)}
+details.expand>summary .tag{margin-left:auto;font-size:11.5px;background:var(--bg-3);color:var(--ink-3);padding:2px 8px;border-radius:99px;letter-spacing:0.04em;font-weight:500}
+details.expand .body{padding:0 20px 18px;border-top:1px solid var(--line);margin-top:0;padding-top:14px}
+details.expand .body p:last-child{margin-bottom:0}
+
+table{width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--bg-3);font-weight:600;color:var(--ink);font-size:13px;text-transform:uppercase;letter-spacing:0.04em}
+tbody tr:last-child td{border-bottom:none}
+td.num{font-variant-numeric:tabular-nums;text-align:right;font-family:"JetBrains Mono",monospace}
+td.best{color:var(--accent);font-weight:600}
+
+.pill{display:inline-block;font-size:12px;background:var(--bg-3);color:var(--ink-2);padding:2px 8px;border-radius:99px;letter-spacing:0.04em;font-weight:500;margin-right:4px}
+.pill.accent{background:var(--accent-soft);color:var(--accent)}
+
+footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-3)}
+footer a{color:var(--accent)}
+footer p{margin:4px 0}
+
+ul.clean{padding-left:22px;margin:8px 0 14px}
+ul.clean li{margin-bottom:6px;color:var(--ink-2);line-height:1.7}
+ul.clean li strong{color:var(--ink)}
+
+.eq{font-family:"JetBrains Mono",monospace;font-size:13.5px;background:var(--bg-2);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin:10px 0;color:var(--ink-2);white-space:pre-wrap;overflow-x:auto}
+
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 18px;font-size:13.5px}
+.flow .step{background:var(--bg-2);border:1px solid var(--line);border-radius:6px;padding:8px 12px;color:var(--ink-2)}
+.flow .arrow{color:var(--accent);font-weight:600}
+.flow .step strong{color:var(--ink);display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.04em}
+
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0}
+.diagram svg{display:block;width:100%;height:auto}
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <span class="brand">Fast R-CNN 论文导读</span>
+  <a href="#problem">问题</a>
+  <a href="#prior">前作</a>
+  <a href="#arch">架构</a>
+  <a href="#train">训练</a>
+  <a href="#detail">细节</a>
+  <a href="#findings">发现</a>
+  <a href="#results">结果</a>
+  <span class="spacer"></span>
+  <a class="src" href="https://arxiv.org/abs/1504.08083" target="_blank" rel="noopener">阅读原文 ↗</a>
+</nav>
+
+<div class="container">
+
+<h1>Fast R-CNN：把目标检测的训练和测试都做快
+  <span class="sub">Ross Girshick · Microsoft Research · ICCV 2015</span>
+</h1>
+
+<p class="byline">这是一篇承上启下的论文：它继承 R-CNN 的「区域提议 + ConvNet 分类」框架、吸收 SPPnet 的「特征图共享」思路，但把整个训练流程从三阶段塞回了一阶段，并且让卷积层也能跟着一起更新。原文：<a href="https://arxiv.org/abs/1504.08083" target="_blank" rel="noopener">arXiv:1504.08083</a> · 代码：<a href="https://github.com/rbgirshick/fast-rcnn" target="_blank" rel="noopener">rbgirshick/fast-rcnn</a>。</p>
+
+<div class="tldr">
+  <h3>TL;DR · 一句话版</h3>
+  <p>R-CNN 把每个候选框单独跑一遍 ConvNet，所以慢；SPPnet 让所有候选框共享一张特征图，所以快了 10–100×，但训练仍是三阶段且无法回传梯度到卷积层。Fast R-CNN 用 <strong>RoI pooling</strong>（SPP 的单层特例）+ <strong>多任务损失</strong>（分类 softmax 与边框回归 smooth-L1 一起学）+ <strong>层级 mini-batch 采样</strong>（同一张图里采 64 个 RoI 共享前向），把训练做成单阶段、端到端、可更新所有层，最终 VGG16 训练快 9×、推理快 213×（含截断 SVD），mAP 还更高。</p>
+</div>
+
+<div class="metrics">
+  <div class="metric"><div class="num">9×</div><div class="label">训练加速 vs R-CNN（VGG16）</div></div>
+  <div class="metric"><div class="num">213×</div><div class="label">推理加速 vs R-CNN（含截断 SVD）</div></div>
+  <div class="metric"><div class="num">66.9<span class="small"> mAP</span></div><div class="label">VOC07，VGG16，单尺度</div></div>
+  <div class="metric"><div class="num">0.3<span class="small"> s/img</span></div><div class="label">检测耗时（不含候选框生成）</div></div>
+</div>
+
+<h2 id="problem">1 · 问题：为什么目标检测又慢又难训？</h2>
+
+<p>图像分类只要回答「这张图是什么」；目标检测多了一步——还要回答「在哪里」。当时主流做法是先用 selective search 这类算法生成约 2000 个候选框（object proposals），再对每个框做分类和位置精修。问题在于：</p>
+
+<ul class="clean">
+  <li><strong>训练是多阶段拼装</strong>：先 fine-tune ConvNet，再训练 SVM 分类器，再训练边框回归器——三个目标互相错开，工程上也割裂。</li>
+  <li><strong>空间和时间都贵</strong>：训练时要把每个候选框的特征写盘，VGG16 在 VOC07 trainval 上要几百 GB 磁盘和 2.5 GPU·天。</li>
+  <li><strong>测试更慢</strong>：VGG16 + R-CNN 每张图要 47 秒，因为 2000 个候选框各自跑一遍 ConvNet 前向。</li>
+</ul>
+
+<p>这篇论文要解决的核心问题就是：<em>能不能用一个单阶段、端到端的训练流程，同时把训练和测试都做快，准确率还更高？</em></p>
+
+<h2 id="prior">2 · 前作：R-CNN 和 SPPnet 卡在哪？</h2>
+
+<p>理解 Fast R-CNN 的设计动机，必须先看清它的两个直接前作各自的取舍。</p>
+
+<details class="expand">
+  <summary>R-CNN（Girshick et al., 2014）· 每个候选框单独跑 ConvNet<span class="tag">慢但准</span></summary>
+  <div class="body">
+    <p><strong>怎么做：</strong>对每张图先用 selective search 提 ~2000 个候选框，把每个框 warp 到 227×227，分别送进 ConvNet 提特征；然后训一组「一对多」线性 SVM 做分类，再训一组边框回归器精修位置。</p>
+    <p><strong>三个阶段：</strong>① log loss fine-tune ConvNet；② 用 ConvNet 抽特征训 SVM；③ 训边框回归器。各阶段目标不一致，工程链条长。</p>
+    <p><strong>卡在哪：</strong>2000 个候选框的卷积计算完全不共享，VGG16 推理 47 s/图。SVM 训练要把所有候选框特征落盘，几百 GB。fine-tune 阶段也不知道 SVM 和回归器在乎什么，目标错位。</p>
+  </div>
+</details>
+
+<details class="expand">
+  <summary>SPPnet（He et al., 2014）· 整图卷积 + 空间金字塔池化<span class="tag">快但训练受限</span></summary>
+  <div class="body">
+    <p><strong>怎么做：</strong>整张图过一次 ConvNet 得到特征图，每个候选框只在<em>特征图上</em>裁出对应区域，用 <strong>空间金字塔池化（SPP）</strong> 把任意大小的区域池化成固定长度向量（比如 6×6 等多尺度 grid 拼起来），再送 FC 层分类。</p>
+    <p><strong>提速从哪来：</strong>所有候选框共享同一张特征图，前向时间从 「2000 次 ConvNet」 降到 「1 次 ConvNet + 2000 次轻量池化」，测试加速 10–100×，训练也快约 3×。</p>
+    <p><strong>卡在哪：</strong>训练依然是三阶段（fine-tune → SVM → 边框回归），仍然要写盘。更关键的是——<em>它没法回传梯度到 SPP 层之下的卷积层</em>。因为不同图像的 RoI 共享卷积计算时感受野往往覆盖整张图，回传效率极差。所以 SPPnet 在很深的网络（如 VGG16）上只能 fine-tune FC 层，准确率上不去。</p>
+  </div>
+</details>
+
+<div class="callout">
+  <h4>Fast R-CNN 的取舍</h4>
+  <p>SPPnet 的「共享特征图」方向是对的，必须保留；但它的训练范式必须重做。Fast R-CNN 的关键判断是：<strong>只要 mini-batch 采样方式改对了，反向传播完全可以穿过 RoI 池化层，把卷积层一起训进来</strong>——再加上把分类和回归合成一个多任务损失，三阶段就能压成一阶段。</p>
+</div>
+
+<h2 id="arch">3 · Fast R-CNN 架构</h2>
+
+<figure class="figure">
+  <img src="figs/x1.png" alt="Fast R-CNN 架构图：整图过 ConvNet 得到特征图，RoI 投影到特征图后经 RoI pooling 变成固定长度特征向量，再过 FC 层，分别输出 softmax 类别概率和每类的边框回归偏移。" />
+  <figcaption><strong>图 1 · 原文 Figure 1</strong> Fast R-CNN 的整体结构。输入是<em>一整张图</em>外加一组候选 RoI；ConvNet 对整图卷积一次得到特征图，每个 RoI 被「投影」到特征图上，经 RoI pooling 池化成固定 H×W 网格，展平后过若干 FC 层，最后<strong>分成两个 sibling 分支</strong>——softmax 给出 K+1 类（含背景）概率，bbox regressor 给出每类的 4 维位置偏移。整网用一个多任务损失端到端训练。</figcaption>
+</figure>
+
+<h3>3.1 RoI pooling 层：SPP 的单层特例</h3>
+
+<p>RoI 用一个四元组 <code>(r, c, h, w)</code> 描述：左上角加宽高。给定一个 h×w 的 RoI，RoI pooling 把它划成 H×W 个子窗口（每个约 h/H × w/W 大小），对每个子窗口取 max。这就是 <strong>SPP 只有一层金字塔的特例</strong>——一个简单到能反向传播的版本。</p>
+
+<p>反向传播的关键：对每个输入位置 <code>x_i</code>，只要它在某个 RoI 的某个子窗口里被选成了 argmax，对应输出 <code>y_rj</code> 的梯度就会累加回来：</p>
+
+<div class="eq">∂L/∂x_i = Σ_r Σ_j  [i = i*(r,j)] · ∂L/∂y_rj</div>
+
+<p>这条公式平平无奇，但它是<em>整个 SPPnet 训练范式被翻新</em>的支点：只要前向定义清楚 argmax 路由，反向就能像普通 max pooling 一样把梯度送回卷积层。</p>
+
+<h3>3.2 从预训练模型怎么改造</h3>
+
+<p>实验用了三个 ImageNet 预训练网络：CaffeNet（S, 小）、VGG_CNN_M_1024（M, 中）、VGG16（L, 大）。改造一个预训练网络需要三步：</p>
+
+<ul class="clean">
+  <li><strong>替换最后一层 max pool</strong> 为 RoI pooling，H、W 设成与第一层 FC 兼容（VGG16 是 7×7）。</li>
+  <li><strong>替换最后一层 FC + 1000 类 softmax</strong> 为<em>两个 sibling 分支</em>：K+1 类 softmax + 每类边框回归。</li>
+  <li><strong>改 forward 接口</strong>：网络同时接收一组图和这些图上的 RoI 列表。</li>
+</ul>
+
+<h2 id="train">4 · 训练：让端到端真正成立</h2>
+
+<h3>4.1 多任务损失</h3>
+
+<p>每个 RoI 有真实类别 <code>u</code> 和真实框回归目标 <code>v</code>。两个分支同时学：</p>
+
+<div class="eq">L(p, u, t^u, v) = L_cls(p, u) + λ · [u ≥ 1] · L_loc(t^u, v)</div>
+
+<ul class="clean">
+  <li><strong>分类损失</strong> <code>L_cls = -log p_u</code>：交叉熵。</li>
+  <li><strong>定位损失</strong> <code>L_loc</code>：仅对前景类（<code>u ≥ 1</code>）计算；背景类不参与定位训练。</li>
+  <li>定位损失用 <em>smooth-L1</em>：当 |x|&lt;1 时是 0.5x²，否则是 |x|-0.5。比 R-CNN 用的 L2 对异常值更鲁棒，不用为防梯度爆炸去精心调学习率。</li>
+  <li>所有实验 <code>λ = 1</code>，回归目标先做零均值、单位方差归一化。</li>
+</ul>
+
+<h3>4.2 层级 mini-batch 采样：让训练快 64×</h3>
+
+<p>这是论文里最务实的一招。SPPnet 之所以没法穿透 RoI 池化更新卷积层，根本原因是：它训练时每个 batch 的 RoI 来自<em>不同的图像</em>，每个 RoI 的感受野又覆盖整张图，于是前向要重复跑很多张图的卷积——梯度回传也无法共享。</p>
+
+<p>Fast R-CNN 反其道而行：<strong>先采 N 张图，再从每张图里采 R/N 个 RoI</strong>。同一张图里的 RoI 在前向和反向时<em>共享卷积计算</em>。论文用 <code>N = 2, R = 128</code>（每图 64 个 RoI），相比 SPPnet 「128 张图各采 1 个 RoI」的策略，前向计算量直接降 64×。</p>
+
+<div class="flow">
+  <span class="step"><strong>step 1</strong>采 2 张图</span>
+  <span class="arrow">→</span>
+  <span class="step"><strong>step 2</strong>每图采 64 RoI</span>
+  <span class="arrow">→</span>
+  <span class="step"><strong>step 3</strong>整图共享 conv 前向</span>
+  <span class="arrow">→</span>
+  <span class="step"><strong>step 4</strong>RoI pooling × 128</span>
+  <span class="arrow">→</span>
+  <span class="step"><strong>step 5</strong>多任务损失 + 反传</span>
+</div>
+
+<p>一个直觉上的担心：同一张图里的 RoI 强相关，会不会让 SGD 收敛变慢？作者实测下来<em>并没有</em>，反而用比 R-CNN 更少的 SGD 迭代就拿到了更好的结果。</p>
+
+<p>RoI 采样的细节：每个 mini-batch 的 64 个 RoI 里，25% 是与 ground truth IoU ≥ 0.5 的前景框（<code>u ≥ 1</code>），其余 75% 从 IoU 在 [0.1, 0.5) 的候选框里采，标为背景（<code>u = 0</code>）。下界 0.1 起到了「困难负样本挖掘」的作用。训练时图像 50% 水平翻转，没有别的数据增强。</p>
+
+<h3>4.3 SGD 超参数</h3>
+
+<p>FC 分类层用零均值高斯（σ=0.01）初始化，回归层用 σ=0.001；偏置初始化为 0。每层权重 lr=1、偏置 lr=2，全局 lr=0.001。VOC07/12 trainval 上跑 30k 迭代后把 lr 降到 0.0001 再跑 10k；momentum 0.9，weight decay 5×10⁻⁴。</p>
+
+<h2 id="detail">5 · 测试时的两个工程细节</h2>
+
+<h3>5.1 推理流程</h3>
+
+<p>测试阶段做一次整图卷积，对每个候选 RoI 拿到类概率分布和每类的边框修正，最后对每个类独立做 NMS（非极大抑制）。在<em>多尺度</em>下，每个 RoI 会被分配到面积最接近 224² 的那个尺度上，与 SPPnet 一致。</p>
+
+<h3>5.2 截断 SVD：把 FC 层再压一刀</h3>
+
+<figure class="figure">
+  <img src="figs/x2.png" alt="VGG16 在做截断 SVD 之前各层前向耗时占比饼图：fc6 38.7%、fc7 6.2%、conv 46.3%、roi_pool5 5.4%、其他 3.5%。" />
+  <figcaption><strong>图 2a · 原文</strong> 没做 SVD 时 VGG16 的前向耗时分布：<em>fc6 + fc7 占 45% 的时间</em>。检测和分类不同——分类只有一张图过一次 FC，而检测有几千个 RoI 都要过 FC，所以 FC 反而成了大头。</figcaption>
+</figure>
+
+<p>做法：把一个 u×v 的 FC 权重矩阵 W 用 <code>W ≈ U Σ_t V^T</code> 截断 SVD 近似，保留前 t 个奇异值。原来的一层 FC 拆成两层：第一层权重 <code>Σ_t V^T</code> 无偏置，第二层权重 U 带原偏置。参数从 <code>uv</code> 降到 <code>t(u+v)</code>。VGG16 的 fc6（25088×4096）保留 top 1024、fc7（4096×4096）保留 top 256，整体推理快 30% 以上，mAP 只掉 0.3。</p>
+
+<figure class="figure">
+  <img src="figs/x3.png" alt="VGG16 在做截断 SVD 之后各层前向耗时占比饼图：conv 67.8%、fc6 17.5%、fc7 1.7%、roi_pool5 7.9%、其他 5.1%。整体从 320ms 降到 223ms。" />
+  <figcaption><strong>图 2b · 原文</strong> 做完截断 SVD 后 FC 加起来只剩 19%，整体前向时间从 320ms 降到 223ms。一个工程层面的小动作，免训练直接换 30% 加速。</figcaption>
+</figure>
+
+<h2 id="findings">6 · 几个有意思的设计验证</h2>
+
+<p>论文有一整章「Design evaluation」做受控消融，回答了几个长期争议的问题。这里挑选三个最有信息量的。</p>
+
+<details class="expand">
+  <summary>Q1 · 多任务训练真的有用，还是只是把流水线缝起来？<span class="tag">有用</span></summary>
+  <div class="body">
+    <p>作者做了四种对照：① 只用 cls；② 多任务训练但测试时关掉回归；③ 用 cls 训 + 之后单独训回归（stage-wise）；④ 完整多任务训练。</p>
+    <p>结论：跨三个模型（S/M/L），② 比 ① 始终高 +0.8 ~ +1.1 mAP——<em>多任务训练本身就提分</em>，不是因为顺便用了回归。④ 又比 ③（stage-wise）更高，证明端到端联训优于阶段拼接。VGG16 上从 62.6（仅 cls）→ 66.9（多任务+回归）。</p>
+  </div>
+</details>
+
+<details class="expand">
+  <summary>Q2 · VGG16 上应该 fine-tune 哪些层？<span class="tag">conv3_1 起</span></summary>
+  <div class="body">
+    <p>对 VGG16 做 ablation：只 fine-tune fc6 以上时 mAP=61.4；放开 conv3_1 起的所有层 mAP=66.9；再放开 conv2_1 只多 +0.3 mAP，但训练时间多 1.3×。conv1 完全是通用低级特征，开不开没区别。</p>
+    <p>结论：很深的网络<em>必须</em>让卷积层一起更新，这正是 Fast R-CNN 相对 SPPnet 的核心优势。所以论文所有 VGG16 实验都从 conv3_1 起 fine-tune。</p>
+  </div>
+</details>
+
+<details class="expand">
+  <summary>Q3 · 候选框是不是越多越好？<span class="tag">不是</span></summary>
+  <div class="body">
+    <p>把 selective search 候选框数量从 1k 扫到 10k，mAP 先升后<em>略降</em>。说明把更多候选框塞给深度分类器并不会更准，反而稍稍变差。</p>
+    <p>另一个相关问题：用 45k 的密集框替换 selective search，mAP 只掉 1 个点（57.7 vs 58.7）；但完全用密集框单独训测时只有 52.9。结论：<strong>稀疏 + 高质量</strong>的候选框比密集铺设更有效——这预示了后续 RPN（Faster R-CNN）的方向。</p>
+  </div>
+</details>
+
+<details class="expand">
+  <summary>Q4 · softmax vs SVM<span class="tag">softmax 略优</span></summary>
+  <div class="body">
+    <p>对所有三个模型，softmax 比事后训的一对多 SVM 高 +0.1 ~ +0.8 mAP。差距不大，但说明 R-CNN 那套「fine-tune 之后再训 SVM」是没必要的——softmax 在多类之间引入了竞争，反而更适合多类检测。这一刀让训练流程从三阶段降到一阶段。</p>
+  </div>
+</details>
+
+<details class="expand">
+  <summary>Q5 · 多尺度训练值得吗？<span class="tag">不值</span></summary>
+  <div class="body">
+    <p>对比单尺度（s=600）和 5 尺度金字塔训练：M 网络多尺度只比单尺度高 +0.8 mAP，但训练和测试都慢得多。深度 ConvNet 自己<em>能学到尺度不变性</em>，多尺度只是边际增益。所以正式实验全部用单尺度。</p>
+  </div>
+</details>
+
+<h2 id="results">7 · 主结果</h2>
+
+<p>挑一组最能说明问题的数字。完整对比表见原文 Table 1–4。</p>
+
+<table>
+  <thead><tr><th>方法</th><th>VOC07 mAP</th><th>训练时间</th><th>测试时间</th></tr></thead>
+  <tbody>
+    <tr><td>R-CNN (VGG16)</td><td class="num">66.0</td><td class="num">84 h</td><td class="num">47 s/img</td></tr>
+    <tr><td>SPPnet (VGG16)</td><td class="num">63.1</td><td class="num">25 h</td><td class="num">2.3 s/img</td></tr>
+    <tr><td>Fast R-CNN (VGG16)</td><td class="num best">66.9</td><td class="num best">9.5 h</td><td class="num">0.32 s/img</td></tr>
+    <tr><td>Fast R-CNN + SVD</td><td class="num">66.6</td><td class="num best">9.5 h</td><td class="num best">0.22 s/img</td></tr>
+  </tbody>
+</table>
+
+<p>三件事同时拿下：训练快 9×、推理快 213×、mAP 还提升。VOC12 上 mAP 68.4（07++12 训练集），登顶当时的 comp4 leaderboard。</p>
+
+<figure class="figure">
+  <img src="figs/x4.png" alt="VOC07 测试集 mAP 与平均召回率（AR）随候选框数量变化的曲线图。selective search 曲线呈先升后降，密集采样曲线整体偏低，AR 与 mAP 不严格相关。" />
+  <figcaption><strong>图 3 · 原文</strong> mAP（蓝实线）随 selective search 候选框数变化呈先升后微降；红色 AR（Average Recall）反而单调上升——说明 <em>AR 不能简单作为 mAP 的代理指标</em>，候选框评估要看 mAP。三角和菱形分别是 selective search 被换成密集框、纯密集框的结果。</figcaption>
+</figure>
+
+<h2 id="closing">8 · 留给后人的两条线</h2>
+
+<p>Fast R-CNN 把 R-CNN 流水线压成一阶段，但还<em>不是真正的端到端</em>——候选框仍由独立的 selective search 生成，不在网络里。论文最后一节明确指出两个方向：</p>
+
+<ul class="clean">
+  <li><strong>把候选框生成也放进网络</strong>：稀疏候选框比密集采样更高效，但 selective search 本身是 CPU 算法，成了新的瓶颈。这条线一年后就由 Faster R-CNN 的 RPN 走通。</li>
+  <li><strong>探索让密集框也能工作的技术</strong>：当前密集框比稀疏候选框差，但如果能弥合差距，整个检测流程能再快一档。后来的 SSD / YOLO / RetinaNet 沿这条路展开。</li>
+</ul>
+
+<p>所以这篇论文真正的位置，不只是「一个更快的检测器」，而是把现代两阶段检测的训练范式定型——多任务损失、RoI pooling、特征共享、端到端联训——后续 Faster R-CNN、Mask R-CNN 都直接搭在这个骨架之上。</p>
+
+<footer>
+  <p><strong>原文：</strong>Girshick, R. <em>Fast R-CNN.</em> ICCV 2015 · <a href="https://arxiv.org/abs/1504.08083" target="_blank" rel="noopener">arXiv:1504.08083</a> · <a href="https://github.com/rbgirshick/fast-rcnn" target="_blank" rel="noopener">github.com/rbgirshick/fast-rcnn</a></p>
+  <p><strong>图片来源：</strong>Figure 1/2/3 取自原文 ar5iv HTML 渲染版（<a href="https://ar5iv.labs.arxiv.org/html/1504.08083" target="_blank" rel="noopener">ar5iv.labs.arxiv.org/html/1504.08083</a>），仅用于学习导读。</p>
+  <p>本文是一份中文导读，目的是帮助读者快速 get 论文的核心思想，不是综述也不是逐句翻译。</p>
+</footer>
+
+</div>
+</body>
+</html>

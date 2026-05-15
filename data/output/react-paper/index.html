@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ReAct：让语言模型一边思考、一边行动</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #ece0c4;
+    --border: #d9c89e;
+    --border-soft: #e8dcc7;
+    --ink: #2a241a;
+    --ink-soft: #5a4f3c;
+    --ink-muted: #8a7d65;
+    --accent: #a8541a;
+    --accent-soft: #c2723e;
+    --code-bg: #2a241a;
+    --code-ink: #f4ead7;
+    --thought: #6b4a8a;
+    --action: #1f6b5e;
+    --obs: #a8541a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 48px 28px 96px; }
+  header.top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 18px; margin-bottom: 36px;
+    border-bottom: 1px solid var(--border-soft);
+    flex-wrap: wrap; gap: 12px;
+  }
+  header.top .brand { font-size: 14px; color: var(--ink-muted); letter-spacing: 0.04em; }
+  header.top a.source {
+    font-size: 14px; color: var(--accent); text-decoration: none;
+    border-bottom: 1px solid transparent; transition: border-color .2s;
+  }
+  header.top a.source:hover { border-color: var(--accent); }
+  h1 {
+    font-size: 38px; line-height: 1.25; font-weight: 700;
+    margin: 0 0 12px; letter-spacing: -0.01em;
+  }
+  .subtitle { font-size: 18px; color: var(--ink-soft); margin: 0 0 8px; }
+  .authors { font-size: 14px; color: var(--ink-muted); margin: 0 0 36px; }
+  h2 {
+    font-size: 24px; font-weight: 700; margin: 56px 0 18px;
+    letter-spacing: -0.005em;
+  }
+  h3 { font-size: 18px; font-weight: 600; margin: 28px 0 10px; }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); }
+
+  .tldr {
+    background: var(--bg-2);
+    border-left: 3px solid var(--accent);
+    padding: 22px 26px;
+    border-radius: 4px;
+    margin: 0 0 8px;
+  }
+  .tldr .label {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .tldr p { margin: 0; font-size: 17px; line-height: 1.7; }
+
+  /* Two-column problem panel */
+  .two-col {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin: 20px 0 8px;
+  }
+  .col-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    padding: 20px 22px;
+  }
+  .col-card h4 {
+    margin: 0 0 8px; font-size: 15px; font-weight: 700;
+    color: var(--accent); letter-spacing: 0.02em;
+  }
+  .col-card .tag {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    background: var(--bg-3); color: var(--ink-soft);
+    padding: 2px 8px; border-radius: 3px; margin-bottom: 10px;
+    letter-spacing: 0.04em;
+  }
+  .col-card p { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--ink-soft); }
+
+  /* The big loop diagram */
+  .loop-diagram {
+    background: var(--bg-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 32px 24px;
+    margin: 20px 0;
+  }
+  .loop-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .loop-node {
+    text-align: center;
+    padding: 16px 12px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+  }
+  .loop-node.thought { border-color: var(--thought); }
+  .loop-node.action { border-color: var(--action); }
+  .loop-node.obs { border-color: var(--obs); }
+  .loop-node .icon { font-size: 22px; }
+  .loop-node .name {
+    font-weight: 700; font-size: 14px; margin-top: 4px;
+    letter-spacing: 0.02em;
+  }
+  .loop-node.thought .name { color: var(--thought); }
+  .loop-node.action .name { color: var(--action); }
+  .loop-node.obs .name { color: var(--obs); }
+  .loop-node .desc { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+  .arrow { color: var(--ink-muted); font-size: 22px; font-weight: 300; }
+  .loop-back {
+    text-align: center; font-size: 13px; color: var(--ink-muted);
+    border-top: 1px dashed var(--border); padding-top: 12px;
+  }
+
+  /* Trajectory examples */
+  .trajectory {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 8px;
+    padding: 20px 22px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 13.5px;
+    line-height: 1.7;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  .trajectory .t-thought { color: #c9a8e8; }
+  .trajectory .t-action { color: #7fd1bc; }
+  .trajectory .t-obs { color: #f0c987; }
+  .trajectory .t-q { color: #f4ead7; font-weight: 500; }
+  .trajectory .t-comment { color: #8a7d65; font-style: italic; }
+  .trajectory .t-bad { color: #e89a7e; }
+  .trajectory .t-good { color: #9fd6a0; }
+
+  /* Tabs for trajectory comparison */
+  .tabs {
+    display: flex; gap: 4px; margin: 16px 0 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    padding: 10px 16px; font-family: inherit; font-size: 14px;
+    color: var(--ink-muted); border-bottom: 2px solid transparent;
+    transition: color .15s, border-color .15s;
+    font-weight: 500;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active { color: var(--accent); border-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Expandable cards */
+  .card-grid { display: grid; gap: 12px; margin: 18px 0; }
+  details.card {
+    background: var(--bg-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  details.card[open] { border-color: var(--border); }
+  details.card > summary {
+    cursor: pointer; list-style: none;
+    padding: 16px 22px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; font-size: 15.5px;
+  }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::after {
+    content: "+"; color: var(--accent); font-size: 22px; font-weight: 400;
+    transition: transform .2s;
+  }
+  details.card[open] > summary::after { content: "−"; }
+  details.card .card-body {
+    padding: 0 22px 20px;
+    font-size: 14.5px; line-height: 1.7; color: var(--ink-soft);
+  }
+  details.card .card-body p:last-child { margin-bottom: 0; }
+  .card-tagline {
+    font-size: 13px; color: var(--ink-muted); font-weight: 400;
+    margin-left: 12px;
+  }
+
+  /* Metric cards */
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; margin: 22px 0;
+  }
+  .metric {
+    background: var(--bg-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    padding: 18px 16px;
+    text-align: center;
+  }
+  .metric .num {
+    font-size: 32px; font-weight: 700; color: var(--accent);
+    line-height: 1.1; letter-spacing: -0.02em;
+  }
+  .metric .unit { font-size: 14px; color: var(--accent-soft); margin-left: 2px; }
+  .metric .lbl { font-size: 12px; color: var(--ink-muted); margin-top: 6px; line-height: 1.4; }
+
+  /* Result table */
+  table.results {
+    width: 100%; border-collapse: collapse; margin: 16px 0;
+    font-size: 14px;
+  }
+  table.results th, table.results td {
+    padding: 10px 14px; text-align: left;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  table.results th {
+    background: var(--bg-2); font-weight: 600;
+    color: var(--ink-soft); font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  table.results td.win {
+    background: var(--bg-2); font-weight: 600; color: var(--accent);
+  }
+  table.results caption {
+    font-size: 13px; color: var(--ink-muted); text-align: left;
+    padding-bottom: 6px;
+  }
+
+  /* Figure */
+  figure {
+    margin: 24px 0;
+    background: var(--bg-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  figure img {
+    max-width: 100%; height: auto; display: block;
+    margin: 0 auto; border-radius: 4px;
+    background: #fff;
+  }
+  figcaption {
+    font-size: 13px; color: var(--ink-muted);
+    text-align: center; margin-top: 12px; line-height: 1.6;
+  }
+  figcaption strong { color: var(--ink-soft); }
+
+  /* Inline tokens */
+  .tk { font-family: "JetBrains Mono", monospace; font-size: 0.92em;
+    background: var(--bg-3); padding: 1px 6px; border-radius: 3px; color: var(--ink); }
+  .tk-thought { color: var(--thought); border: 1px solid #d4c2e2; background: #f0e7f4; }
+  .tk-action { color: var(--action); border: 1px solid #b5d6cc; background: #e3f1ec; }
+  .tk-obs { color: var(--obs); border: 1px solid #e2c4a8; background: #f6e6d2; }
+
+  /* Quote */
+  blockquote.pull {
+    border-left: 3px solid var(--accent);
+    padding: 6px 0 6px 18px;
+    margin: 22px 0;
+    font-size: 17px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+
+  footer {
+    margin-top: 72px; padding-top: 24px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 13px; color: var(--ink-muted);
+    line-height: 1.7;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 880px) {
+    .wrap { padding: 28px 18px 64px; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 21px; margin-top: 42px; }
+    .two-col { grid-template-columns: 1fr; }
+    .loop-row { grid-template-columns: 1fr; gap: 6px; }
+    .loop-row .arrow { transform: rotate(90deg); }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .trajectory { font-size: 12px; padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">论文导读 · Visual Reading</div>
+    <a class="source" href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">阅读原文 ↗ arXiv 2210.03629</a>
+  </header>
+
+  <h1>ReAct：让语言模型一边思考、一边行动</h1>
+  <p class="subtitle">把「思考」和「调用工具」交错起来，给 LLM 推理装上一个可以核对事实的反馈回路</p>
+  <p class="authors">Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao · ICLR 2023</p>
+
+  <div class="tldr">
+    <div class="label">TL;DR</div>
+    <p>纯靠 Chain-of-Thought 推理，LLM 会一本正经地编造事实；纯靠工具调用（Act-only），LLM 又不会规划。<strong>ReAct 让模型在每一步之间交替产出「Thought（怎么想）」「Action（做什么）」「Observation（外部返回了什么）」</strong>——推理被真实信息持续校准，行动被推理持续重新规划。只需要 1–6 个示例，就在问答、事实核查、家居模拟、网购四类任务上全面超过 CoT 与 Act-only。</p>
+  </div>
+
+  <!-- ============ 1. 问题：两个失败模式 ============ -->
+  <h2>1. 为什么需要 ReAct：两种"半个脑子"</h2>
+  <p>在 ReAct 之前，让 LLM 解决复杂任务有两条主流路径。它们各自只用了"半个脑子"，而且失败模式很对称：</p>
+
+  <div class="two-col">
+    <div class="col-card">
+      <span class="tag">路径 A · 只会想</span>
+      <h4>Chain-of-Thought：闭门造车</h4>
+      <p>让模型一步步写出推理过程。问题是：所有"事实"都从模型内部知识里掏出来——掏错了也无人纠正。一次幻觉沿着推理链向下传染，最后输出看着很合理，其实早跑偏了。</p>
+    </div>
+    <div class="col-card">
+      <span class="tag">路径 B · 只会做</span>
+      <h4>Act-only：没头苍蝇</h4>
+      <p>让模型直接产出工具调用（搜索、点击、移动）。问题是：模型不解释自己在干嘛，多步任务下没有规划、没有自我纠错，遇到反常的观察就懵了，更别提分解子目标。</p>
+    </div>
+  </div>
+
+  <blockquote class="pull">推理需要外部事实兜底，行动需要内部规划指挥——把它们拆开做，就是把一只眼睛蒙起来走迷宫。</blockquote>
+
+  <!-- ============ 2. 核心思想 ============ -->
+  <h2>2. 核心思想：把 Thought / Action / Observation 拼成一个回路</h2>
+  <p>ReAct 的做法朴素得近乎"显而易见"：扩展模型的输出空间，让它在产出工具调用之外，<strong>还可以产出一段自由形式的"思考"</strong>。思考不会被外界执行，只是写给自己看的便条；但它会进入下一步的上下文，影响下一次行动。每一步循环长这样：</p>
+
+  <div class="loop-diagram">
+    <div class="loop-row">
+      <div class="loop-node thought">
+        <div class="icon">💭</div>
+        <div class="name">THOUGHT</div>
+        <div class="desc">分解、规划、反思</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="loop-node action">
+        <div class="icon">⚡</div>
+        <div class="name">ACTION</div>
+        <div class="desc">查搜索 / 点击 / 移动</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="loop-node obs">
+        <div class="icon">👁</div>
+        <div class="name">OBSERVATION</div>
+        <div class="desc">环境返回的事实</div>
+      </div>
+    </div>
+    <div class="loop-back">↺ 观察重新喂回模型，触发下一轮新的 Thought（修正计划 / 处理异常 / 确认完成）</div>
+  </div>
+
+  <p>这个回路里有两条信息流交叉作用：</p>
+  <ul>
+    <li><span class="tk tk-action">Action</span> 向外抓取真实信息，把 <span class="tk tk-thought">Thought</span> 钉在事实上——治幻觉。</li>
+    <li><span class="tk tk-thought">Thought</span> 把抽象目标分解成下一步的 <span class="tk tk-action">Action</span>，并在 <span class="tk tk-obs">Observation</span> 出乎意料时改计划——治"没头苍蝇"。</li>
+  </ul>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2210.03629/assets/x1.png" alt="ReAct 与 CoT、Act-only 的对比示意图" />
+    <figcaption><strong>原文 Figure 1：</strong>左侧 HotpotQA 问答任务里，CoT 因为虚构事实而答错；右侧 ALFWorld 家居任务里，Act-only 因为缺乏规划而原地打转；ReAct 通过 Thought + Action 交错，两边都答对。</figcaption>
+  </figure>
+
+  <!-- ============ 3. 方法细节 + 示例 ============ -->
+  <h2>3. 方法细节：一个 prompt，两类任务</h2>
+  <p>ReAct 不训练模型，只用 few-shot prompting：在 prompt 里塞几条人写的 Thought-Action-Observation 轨迹示例，模型就会模仿这种格式继续生成。神奇的是，<strong>这套格式对"知识密集型问答"和"具身决策"两类截然不同的任务都奏效</strong>，只需要分别调整动作空间。</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="hotpot">HotpotQA · 多跳问答</button>
+    <button class="tab-btn" data-tab="alfworld">ALFWorld · 家居模拟</button>
+    <button class="tab-btn" data-tab="cot-fail">CoT 失败示例</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-hotpot">
+    <p style="font-size: 14.5px; color: var(--ink-soft); margin-top: 16px;">动作空间是 3 个 Wikipedia API：<span class="tk">search[entity]</span>、<span class="tk">lookup[string]</span>、<span class="tk">finish[answer]</span>。Thought 用来分解问题、决定下一步搜什么、判断证据是否足够。</p>
+    <div class="trajectory"><span class="t-q">Question: Aside from the Apple Remote, what other device can control the program Apple Remote was originally designed to interact with?</span>
+
+<span class="t-thought">Thought 1:</span> I need to search Apple Remote and find the program it was originally designed to interact with.
+<span class="t-action">Action 1:</span> search[Apple Remote]
+<span class="t-obs">Obs 1:</span> The Apple Remote is a remote control ... originally designed to control the <strong>Front Row media center</strong> program ...
+
+<span class="t-thought">Thought 2:</span> Apple Remote was originally designed to control Front Row. I need to search Front Row next and find what other device can control it.
+<span class="t-action">Action 2:</span> search[Front Row]
+<span class="t-obs">Obs 2:</span> Could not find [Front Row]. Similar: ['Front Row Seat to Earth', 'Front Row (software)', ...]
+
+<span class="t-thought">Thought 3:</span> <span class="t-good">To find the other device, I can search Front Row (software).</span>
+<span class="t-action">Action 3:</span> search[Front Row (software)]
+<span class="t-obs">Obs 3:</span> Front Row is discontinued ... controlled by an Apple Remote or the <strong>keyboard function keys</strong>.
+
+<span class="t-thought">Thought 4:</span> So the answer is keyboard function keys.
+<span class="t-action">Action 4:</span> finish[<strong>keyboard function keys</strong>] <span class="t-good">✓</span></div>
+    <p style="font-size: 13.5px; color: var(--ink-muted);">注意 Thought 3 的自我纠错：第一次搜索失败，模型读完候选列表后主动改写查询。这正是 Act-only 做不到的——它没有"想"的空间。</p>
+  </div>
+
+  <div class="tab-panel" id="tab-alfworld">
+    <p style="font-size: 14.5px; color: var(--ink-soft); margin-top: 16px;">动作空间是文字描述的导航和操作（<span class="tk">go to</span>、<span class="tk">take</span>、<span class="tk">clean with</span>…）。Thought 拆解任务为子目标，并跟踪进度。</p>
+    <div class="trajectory"><span class="t-q">Task: put a clean lettuce on the diningtable.</span>
+
+<span class="t-thought">&gt; think:</span> To solve the task, I need to find and take a lettuce, then clean it with sinkbasin, then put it on diningtable.
+<span class="t-thought">&gt; think:</span> First I need to find a lettuce. A lettuce is more likely to appear in fridge (1), diningtable (1), sinkbasin (1), stoveburner (1-3), cabinet (1-13). I'll check fridge first.
+<span class="t-action">&gt; go to fridge 1</span>
+<span class="t-obs">  The fridge 1 is closed.</span>
+<span class="t-action">&gt; open fridge 1</span>
+<span class="t-obs">  You open the fridge 1. The fridge 1 is open. In it, you see a lettuce 1, a mug 3, a potato 3, ...</span>
+<span class="t-thought">&gt; think:</span> Now I find a lettuce (1). Next I need to take it.
+<span class="t-action">&gt; take lettuce 1 from fridge 1</span>
+<span class="t-obs">  You pick up the lettuce 1 from the fridge 1.</span>
+<span class="t-thought">&gt; think:</span> Now I take a lettuce (1). Next I need to go to sinkbasin (1) and clean it.
+<span class="t-action">&gt; go to sinkbasin 1</span>
+<span class="t-action">&gt; clean lettuce 1 with sinkbasin 1</span>
+<span class="t-obs">  You clean the lettuce 1 using the sinkbasin 1.</span>
+<span class="t-thought">&gt; think:</span> Now I clean a lettuce. Next I put it on diningtable.
+<span class="t-action">&gt; go to diningtable 1</span>
+<span class="t-action">&gt; put lettuce 1 in/on diningtable 1</span> <span class="t-good">✓</span></div>
+    <p style="font-size: 13.5px; color: var(--ink-muted);">Thought 在这里是"用语言写出的状态机"——子目标列表 + 当前进度。没有它，Act-only 模型会在房间里乱逛或重复操作。</p>
+  </div>
+
+  <div class="tab-panel" id="tab-cot-fail">
+    <p style="font-size: 14.5px; color: var(--ink-soft); margin-top: 16px;">CoT 在同一题上的失败：所有"事实"都是凭空想出来的，没有任何外部校验。</p>
+    <div class="trajectory"><span class="t-q">Question: Aside from the Apple Remote, what other device can control the program Apple Remote was originally designed to interact with?</span>
+
+<span class="t-thought">Thought:</span> Let's think step by step. Apple Remote was originally designed to interact with Apple TV. <span class="t-bad">Apple TV can be controlled by iPhone, iPad, and iPod Touch.</span> So the answer is iPhone, iPad, and iPod Touch.
+
+<span class="t-action">Answer:</span> <span class="t-bad">iPhone, iPad, iPod Touch ✗</span>
+
+<span class="t-comment"># 真实答案是 keyboard function keys。
+# 模型搞错了 Apple Remote 最初设计的目标程序（应该是 Front Row，不是 Apple TV），
+# 后面整条推理链都被这个起手幻觉污染。
+# 这是 CoT 的典型失败模式：事实错误会沿着"看似合理"的推理一路放大。</span></div>
+  </div>
+
+  <!-- ============ 4. 与基线对比 ============ -->
+  <h2>4. 与已有方案的对比</h2>
+  <p>把 ReAct 放回坐标系里，和它形成最直接对比的有三种方案。展开每张卡片可以看到它们各自的设定和短板：</p>
+
+  <div class="card-grid">
+    <details class="card" open>
+      <summary>Standard Prompting<span class="card-tagline">直接问答</span></summary>
+      <div class="card-body">
+        <p><strong>做法：</strong>给几个 (问题, 答案) 示例，让模型直接输出答案，没有中间过程。</p>
+        <p><strong>短板：</strong>多跳推理任务（需要串联多个事实）几乎做不动；没有任何中间状态可以检查或纠正。在 HotpotQA 上准确率仅 28.7%。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>Chain-of-Thought (CoT)<span class="card-tagline">只想不做</span></summary>
+      <div class="card-body">
+        <p><strong>做法：</strong>示例里加入"Let's think step by step…"的推理过程。模型先写思路再给答案。</p>
+        <p><strong>短板：</strong>所有事实都来自模型内部知识，没法核对——一旦记错或没见过相关信息，整条推理链一路错下去。论文统计：在 HotpotQA 失败案例中，<strong>56% 是事实幻觉</strong>。</p>
+        <p><strong>注：</strong>CoT-SC（Self-Consistency）通过采样多条推理链投票，可以缓解但不能根治这种幻觉。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>Act-only<span class="card-tagline">只做不想</span></summary>
+      <div class="card-body">
+        <p><strong>做法：</strong>示例里只保留 Action 和 Observation，没有 Thought。模型直接产出工具调用。</p>
+        <p><strong>短板：</strong>没有规划层。在 ALFWorld 这类需要分解子目标的家居任务里，Act-only 容易在房间之间乱逛、重复操作，成功率仅 45%。在 HotpotQA 也只有 25.7%，连 standard 都不如。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>ReAct-IM（消融对比）<span class="card-tagline">类似 Inner Monologue</span></summary>
+      <div class="card-body">
+        <p><strong>做法：</strong>Thought 只用来报告"当前状态"和"下一步要去哪"，不做高层规划或常识推理。</p>
+        <p><strong>结果：</strong>ALFWorld 成功率 53%，比完整 ReAct 的 71% 低 18 个点。说明<strong>有用的 Thought 不只是状态机，更要承担规划和反思</strong>。</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- ============ 5. 实验结果 ============ -->
+  <h2>5. 实验结果</h2>
+
+  <p>论文在四个跨度很大的任务上做了对比：两个语言任务（HotpotQA 多跳问答、FEVER 事实核查）+ 两个交互任务（ALFWorld 家居模拟、WebShop 网购）。最直观的提升出现在交互类任务上：</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="num">71<span class="unit">%</span></div>
+      <div class="lbl">ALFWorld 成功率<br/>vs Act-only 45% · BUTLER 37%</div>
+    </div>
+    <div class="metric">
+      <div class="num">+34<span class="unit">pt</span></div>
+      <div class="lbl">较 imitation learning<br/>绝对提升（仅靠 prompting）</div>
+    </div>
+    <div class="metric">
+      <div class="num">40<span class="unit">%</span></div>
+      <div class="lbl">WebShop 成功率<br/>vs IL+RL baseline 28.7%</div>
+    </div>
+    <div class="metric">
+      <div class="num">1–2</div>
+      <div class="lbl">in-context 示例数<br/>就能击败专门训练的模型</div>
+    </div>
+  </div>
+
+  <table class="results">
+    <caption>问答类任务：单独看 ReAct 与 CoT 互有胜负，但两者结合（ReAct↔CoT-SC：先用 ReAct 答，不行就退回 CoT-SC）拿到最佳成绩</caption>
+    <thead>
+      <tr><th>方法</th><th>HotpotQA (EM)</th><th>FEVER (Acc)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Standard</td><td>28.7</td><td>57.1</td></tr>
+      <tr><td>CoT</td><td>29.4</td><td>56.3</td></tr>
+      <tr><td>CoT-SC (n=21)</td><td>33.4</td><td>60.4</td></tr>
+      <tr><td>Act-only</td><td>25.7</td><td>58.9</td></tr>
+      <tr><td>ReAct</td><td>27.4</td><td>60.9</td></tr>
+      <tr><td><strong>ReAct + CoT-SC</strong></td><td class="win">35.1</td><td class="win">64.6</td></tr>
+    </tbody>
+  </table>
+
+  <p style="font-size: 14.5px; color: var(--ink-soft);">作者把这种"组合"解释成一种取舍：<strong>ReAct 解决幻觉（外部证据兜底）但容易卡在搜索失败上；CoT 推理灵活但容易编造事实</strong>。两者搭配相当于让模型先尝试有据可查的路径，遇到事实瓶颈再回退到纯推理。</p>
+
+  <!-- ============ 6. 有意思的点 ============ -->
+  <h2>6. 几个值得单独拎出来的点</h2>
+
+  <div class="card-grid">
+    <details class="card" open>
+      <summary>幻觉与"对齐性"：CoT 是事实错误的重灾区</summary>
+      <div class="card-body">
+        <p>作者对失败样本做了人工标注。CoT 的失败中 <strong>56% 是事实幻觉</strong>，而 ReAct 的幻觉率只有 0%——但 ReAct 自己有另一个失败模式：<strong>23% 的失败来自搜索结果不相关（"reasoning error" + "search result error"）</strong>。这揭示了 ReAct 性能的真实瓶颈：它的推理质量很高，但被检索质量卡住。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>Human-in-the-loop：改一句 Thought 就能扭转轨迹</summary>
+      <div class="card-body">
+        <p>因为 Thought 是用自然语言写的，人可以中途介入修改某一条 Thought，模型会基于新 Thought 重新规划后续 Action。论文展示了在 ALFWorld 上，研究者通过改写一两条 Thought 就让原本会失败的轨迹回到正轨。这是 CoT（事后才看到推理）和 Act-only（没有可编辑的中间表示）都给不了的可控性。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>小模型微调比大模型 prompt 更强</summary>
+      <div class="card-body">
+        <p>用 ReAct 轨迹微调 PaLM-8B / 62B，效果反超 prompting 形式下的 PaLM-540B。作者的解读：<strong>ReAct 格式是一种结构化的、易于学习的任务表示</strong>；一旦小模型学会"先想再做"的范式，它就能在该任务空间内泛化，不需要靠 540B 的预训练记忆硬撑。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>为什么 Thought 在交互任务上提升更夸张？</summary>
+      <div class="card-body">
+        <p>HotpotQA 上 ReAct vs Act-only 差距并不大（27.4 vs 25.7），但 ALFWorld 上拉开了 26 个点（71 vs 45）。原因是：问答任务的"规划"很浅——查一下、读一下、答出来；而家居任务的子目标深度远更大（找→拿→洗→放），没有 Thought 当外部记忆，模型很快就忘了自己在干嘛。<strong>任务的规划复杂度越深，Thought 的边际收益越大。</strong></p>
+      </div>
+    </details>
+  </div>
+
+  <!-- ============ 7. 局限 ============ -->
+  <h2>7. 局限</h2>
+  <ul>
+    <li><strong>受 prompt 长度限制：</strong>复杂任务、动作空间大时，少量示例不足以覆盖各种情况，需要更多 demonstration，又会撞上 context window 上限。</li>
+    <li><strong>检索是瓶颈：</strong>ReAct 几乎不再"幻觉"，但搜索 API 返回不相关结果时它没有特别好的处理方式，会卡在重复搜索上。</li>
+    <li><strong>微调依赖人工轨迹：</strong>想用微调进一步提升，需要高质量的人写 Thought-Action 轨迹，规模化代价大。</li>
+    <li><strong>可控性虽好，但未系统评估：</strong>human-in-the-loop 编辑只是定性展示，没有跨域定量分析。</li>
+  </ul>
+
+  <!-- ============ Closing ============ -->
+  <h2>读完这篇能带走什么</h2>
+  <blockquote class="pull">推理 (Reasoning) 和行动 (Acting) 不是两种范式，而是同一个回路的两个端点。把它们交错起来，LLM 才同时拥有"看世界的眼睛"和"想问题的脑子"。</blockquote>
+  <p>ReAct 的影响远超它自己的实验数字——它是今天几乎所有 agent 框架（LangChain Agent、AutoGPT、OpenAI function calling 的 ReAct-style loop 等）的母题。理解它的核心，不在于哪个 benchmark 涨了多少分，而是这个朴素的循环：<span class="tk tk-thought">想</span> → <span class="tk tk-action">做</span> → <span class="tk tk-obs">看</span> → <span class="tk tk-thought">再想</span>。</p>
+
+  <footer>
+    <p>
+      <strong>原文：</strong>
+      <a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">ReAct: Synergizing Reasoning and Acting in Language Models</a>
+      · Yao et al., ICLR 2023 · arXiv:2210.03629
+    </p>
+    <p>
+      <strong>HTML 版本：</strong>
+      <a href="https://ar5iv.labs.arxiv.org/html/2210.03629" target="_blank" rel="noopener">ar5iv.labs.arxiv.org/html/2210.03629</a>
+    </p>
+    <p>本页面是为帮助中文读者快速 get 论文核心思想而做的导读，所有图片来自原论文，文字解读为本页面整理。</p>
+  </footer>
+
+</div>
+
+<script>
+  // Tabs
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const tabPanels = document.querySelectorAll(".tab-panel");
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const target = btn.getAttribute("data-tab");
+      tabBtns.forEach(function (b) { b.classList.remove("active"); });
+      tabPanels.forEach(function (p) { p.classList.remove("active"); });
+      btn.classList.add("active");
+      const panel = document.getElementById("tab-" + target);
+      if (panel) panel.classList.add("active");
+    });
+  });
+</script>
+</body>
+</html>

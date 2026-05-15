@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MAGMA：多图谱智能体记忆架构 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --surface: #f4ead7;
+    --surface-2: #e8dcc7;
+    --border: #d9c9ac;
+    --ink: #2b241c;
+    --ink-soft: #5a4f42;
+    --ink-mute: #8a7e6d;
+    --accent: #b6531a;
+    --accent-soft: #f0d9c5;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color .15s; }
+  a:hover { border-bottom-color: var(--accent); }
+  .container { max-width: 820px; margin: 0 auto; padding: 0 24px; }
+
+  /* Header */
+  header.top {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 0;
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(6px);
+  }
+  header.top .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  header.top .brand { font-weight: 600; font-size: 14px; color: var(--ink-soft); letter-spacing: .02em; }
+  header.top .src { font-size: 13px; }
+
+  /* Hero */
+  .hero { padding: 56px 0 24px; }
+  .tag { display: inline-block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 14px; }
+  h1 { font-size: 36px; line-height: 1.25; margin: 0 0 12px; font-weight: 700; letter-spacing: -.01em; }
+  .subtitle { color: var(--ink-soft); font-size: 17px; margin: 0 0 22px; }
+  .meta { font-size: 13px; color: var(--ink-mute); display: flex; gap: 14px; flex-wrap: wrap; }
+  .meta span::after { content: '·'; margin-left: 14px; color: var(--border); }
+  .meta span:last-child::after { content: ''; margin: 0; }
+
+  /* TL;DR */
+  .tldr {
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    padding: 22px 26px;
+    border-radius: 4px;
+    margin: 32px 0;
+  }
+  .tldr h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .tldr p { margin: 6px 0; font-size: 16px; color: var(--ink); }
+
+  /* Sections */
+  section { padding: 36px 0; border-top: 1px solid var(--border); }
+  section:first-of-type { border-top: none; }
+  h2 { font-size: 24px; font-weight: 700; margin: 0 0 18px; letter-spacing: -.005em; }
+  h2 .num { color: var(--accent); font-family: var(--mono); font-size: 18px; margin-right: 12px; font-weight: 500; }
+  h3 { font-size: 18px; font-weight: 600; margin: 28px 0 10px; }
+  p { margin: 12px 0; }
+
+  /* Cards */
+  .cards { display: grid; gap: 14px; margin: 18px 0; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+  .card:hover { border-color: var(--ink-mute); }
+  .card-head {
+    padding: 16px 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    user-select: none;
+  }
+  .card-head h4 { margin: 0; font-size: 16px; font-weight: 600; }
+  .card-head .sub { color: var(--ink-soft); font-size: 14px; margin-top: 4px; font-weight: 400; }
+  .card-head .arr { font-family: var(--mono); color: var(--ink-mute); transition: transform .25s; flex-shrink: 0; }
+  .card.open .card-head .arr { transform: rotate(90deg); }
+  .card-body {
+    max-height: 0; overflow: hidden; transition: max-height .35s ease;
+    padding: 0 20px;
+    border-top: 1px solid transparent;
+  }
+  .card.open .card-body { max-height: 1200px; padding: 4px 20px 20px; border-top-color: var(--border); }
+  .card-body p { font-size: 15px; color: var(--ink-soft); }
+  .card-body p strong { color: var(--ink); }
+
+  /* Method diagram blocks */
+  figure.fig { margin: 22px 0; padding: 0; }
+  figure.fig img { width: 100%; height: auto; display: block; background: white; border: 1px solid var(--border); border-radius: 6px; padding: 14px; }
+  figure.fig figcaption { font-size: 13px; color: var(--ink-mute); margin-top: 8px; text-align: center; line-height: 1.55; }
+  figure.fig figcaption strong { color: var(--ink-soft); }
+
+  /* Four-graph grid */
+  .four-graphs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 18px 0; }
+  .g-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px 18px; }
+  .g-card .ic { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: .08em; }
+  .g-card h5 { margin: 4px 0 6px; font-size: 15px; font-weight: 600; }
+  .g-card p { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
+
+  /* Pipeline steps */
+  .steps { display: grid; gap: 10px; margin: 18px 0; counter-reset: step; }
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 18px 14px 56px;
+    position: relative;
+  }
+  .step::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    left: 16px; top: 14px;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 500;
+  }
+  .step h5 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .step p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+  /* Code / formula */
+  pre.code {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 18px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-x: auto;
+    color: var(--ink);
+    margin: 14px 0;
+  }
+  .kw { color: var(--accent); font-weight: 500; }
+  .cm { color: var(--ink-mute); font-style: italic; }
+  code.inline { font-family: var(--mono); font-size: 13px; background: var(--surface-2); padding: 1px 6px; border-radius: 3px; color: var(--ink); }
+
+  /* Metrics */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 18px; text-align: center; }
+  .metric .num { font-size: 28px; font-weight: 700; color: var(--accent); font-family: var(--mono); letter-spacing: -.02em; }
+  .metric .unit { font-size: 14px; color: var(--ink-mute); font-family: var(--mono); }
+  .metric .label { font-size: 13px; color: var(--ink-soft); margin-top: 6px; line-height: 1.4; }
+
+  /* Quote */
+  blockquote {
+    margin: 18px 0;
+    padding: 14px 20px;
+    border-left: 3px solid var(--border);
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 15px;
+  }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    margin-top: 60px;
+    padding: 36px 0 60px;
+    font-size: 13px;
+    color: var(--ink-mute);
+  }
+  footer p { margin: 4px 0; }
+
+  @media (max-width: 880px) {
+    .container { padding: 0 18px; }
+    h1 { font-size: 28px; }
+    .hero { padding: 36px 0 16px; }
+    .four-graphs { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="container row">
+    <div class="brand">论文导读 · Paper Reader</div>
+    <div class="src"><a href="https://arxiv.org/abs/2601.03236" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+  </div>
+</header>
+
+<div class="container">
+
+<div class="hero">
+  <span class="tag">Agent Memory · arXiv 2601.03236</span>
+  <h1>MAGMA：用四张图重组智能体的长期记忆</h1>
+  <p class="subtitle">一个把语义、时间、因果、实体解耦成四张正交关系图的记忆架构，让 Agent 能回答「为什么」「什么时候」「谁是谁」。</p>
+  <div class="meta">
+    <span>Dongming Jiang, Yi Li, Guanpeng Li, Bingzhe Li</span>
+    <span>2026</span>
+    <span>Multi-Graph Agentic Memory Architecture</span>
+  </div>
+</div>
+
+<div class="tldr">
+  <h3>TL;DR</h3>
+  <p>当下大多数 Agent 记忆系统把所有信息揉进一个「按语义相似度检索」的向量库里，遇到「为什么 A 导致 B」「这个人上周说过什么」这类问题就翻车。</p>
+  <p>MAGMA 把记忆显式拆成 <strong>语义图 / 时间图 / 因果图 / 实体图</strong> 四张正交关系图，再用「策略引导的束搜索」按问题类型动态选边遍历——既能解释检索路径，也能精细控制召回。</p>
+  <p>在 LoCoMo 与 LongMemEval 上分别比此前 SOTA 提升 18.6%–45.5%，每次查询只用 3.4K token，比 A-MEM 快 40%。</p>
+</div>
+
+<!-- 1. Problem -->
+<section>
+  <h2><span class="num">01</span>问题：单一向量库装不下「长对话」</h2>
+  <p>LLM 上下文窗口再长，也装不下一个 Agent 几周、几个月积累的对话历史。<strong>Memory-Augmented Generation（MAG）</strong> 的常见做法是：把过去的事件切片，编码成向量，问问题时按语义相似度召回 Top-K，拼进 prompt。</p>
+  <p>这套思路在「找一段相关内容」时还行，但它把<strong>不同维度的信息全部压到同一个相似度空间里</strong>。于是出现这些尴尬：问「上周三之前发生了什么」时，向量检索完全不懂时间；问「他为什么改主意」时，找回来一堆只是字面相似、却没有因果关系的片段；问「Alice 这个人到底做过哪些事」时，多次出现的同一个实体被切成无关碎片。</p>
+  <p>MAGMA 想解决的核心就是：<strong>记忆的「表示方式」和「检索逻辑」必须解耦</strong>——不同问题需要走不同的关系，而不是统统问向量库要 Top-K。</p>
+
+  <figure class="fig">
+    <img src="https://ar5iv.labs.arxiv.org/html/2601.03236/assets/x1.png" alt="MAG 高层架构" />
+    <figcaption><strong>Figure 1</strong>：传统 Memory-Augmented Generation 的通用结构——所有记忆挤在同一个 store 里，按相似度召回。</figcaption>
+  </figure>
+</section>
+
+<!-- 2. Prior work -->
+<section>
+  <h2><span class="num">02</span>已有方案：三种典型路线，各自卡在哪</h2>
+  <p>论文挑了三类对比方案。它们都在「记忆怎么组织」上做了文章，但都没有把不同维度的关系彻底拆开。点开看每一种是怎么做的、卡在哪里。</p>
+
+  <div class="cards" id="prior-cards">
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h4>A-MEM ｜ 自演化的 Zettelkasten 笔记网</h4>
+          <div class="sub">用语义嵌入把记忆连成自组织笔记网络</div>
+        </div>
+        <span class="arr">›</span>
+      </div>
+      <div class="card-body">
+        <p>A-MEM 受卢曼卡片盒（Zettelkasten）启发，把每条记忆当作一张笔记，自动给笔记之间生成「相关」链接，形成一张随时间演化的网络。检索时从某个起点笔记开始扩散召回。</p>
+        <p>它的链接<strong>主要由语义嵌入相似度驱动</strong>。这意味着：网络里没有显式的时间方向，也没有「A 因为 B 所以发生」这种因果方向。问「为什么」时，A-MEM 找回的还是「看起来相关」而非「真的有因果链」的内容。</p>
+        <p><strong>卡点：</strong>把所有关系都塞进同一种「语义相关」边里，损失了时间序、因果、实体三种独立结构。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h4>Nemori ｜ 预测—校准式情景分段</h4>
+          <div class="sub">借鉴认知科学，把对话切成「事件」再连成图</div>
+        </div>
+        <span class="arr">›</span>
+      </div>
+      <div class="card-body">
+        <p>Nemori 用一个 predict-calibrate 机制：让模型先预测对话接下来会发生什么，再用真实内容校准。预测和现实偏离的地方就是一个新「事件」的边界。这样切出来的事件比简单按时间切窗口更贴近人类记忆的「情景」单元。</p>
+        <p>切完之后，它把事件连成图，作为长期记忆。但<strong>图的边主要表示「事件邻接 / 相关」，仍然没有把时间、因果、实体显式分开</strong>。</p>
+        <p><strong>卡点：</strong>分段做得好，但下游检索还是单一关系视图，对「为什么」「谁」这类问题的支持仍然有限。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h4>MemoryOS ｜ 操作系统式分层记忆</h4>
+          <div class="sub">仿照 OS，把记忆分成短时 / 中时 / 长时三层</div>
+        </div>
+        <span class="arr">›</span>
+      </div>
+      <div class="card-body">
+        <p>MemoryOS 把 Agent 记忆类比成操作系统的存储层次：高频访问的留在「快缓存」，老的、不常用的下沉到长期存储，配以一套调度策略。</p>
+        <p>这个抽象解决了「容量 vs 访问速度」的工程问题，但<strong>每一层内部仍以语义检索为主</strong>。它管的是「什么放哪里」，而不是「不同问题该顺着哪种关系去找」。</p>
+        <p><strong>卡点：</strong>记忆的「存储分层」和「关系组织」是两个独立维度，MemoryOS 只解了前者。</p>
+      </div>
+    </div>
+
+  </div>
+
+  <p>MAGMA 的差异在于：不再纠结「把记忆装在哪一层」，而是问一个更前置的问题——<strong>这条记忆和别的记忆，到底是哪种关系？</strong> 然后把每一种关系单独建一张图。</p>
+</section>
+
+<!-- 3. Method -->
+<section>
+  <h2><span class="num">03</span>方法：把记忆拆成四张正交图</h2>
+  <p>MAGMA 的整体架构分三层：上层是<strong>查询通路</strong>（拿到问题、走图、合成答案），中层是<strong>数据结构层</strong>（四张图共享一份事件节点），下层是<strong>写入与更新通路</strong>（双路径——快慢双写）。</p>
+
+  <figure class="fig">
+    <img src="https://ar5iv.labs.arxiv.org/html/2601.03236/assets/x2.png" alt="MAGMA 架构总览" />
+    <figcaption><strong>Figure 2</strong>：MAGMA 三层架构。中间是核心——同一批事件节点同时挂在四张不同语义的图上。</figcaption>
+  </figure>
+
+  <h3>核心数据结构：四张正交关系图</h3>
+  <p>每条「记忆」是一个节点（含原文、时间戳、向量嵌入、元数据），节点同时存在于下面四张图中。<strong>关键是边的语义不同</strong>，不再混在一起。</p>
+
+  <div class="four-graphs">
+    <div class="g-card">
+      <div class="ic">ℰ_temp</div>
+      <h5>时间图 Temporal Graph</h5>
+      <p>严格按时间排序的链，回答「之前 / 之后 / 那段时间」这类问题，保证因果方向不倒流。</p>
+    </div>
+    <div class="g-card">
+      <div class="ic">ℰ_causal</div>
+      <h5>因果图 Causal Graph</h5>
+      <p>有向边，表示「A 导致 / 蕴含 B」。专门服务「为什么」类型的查询，由 LLM 离线推理生成。</p>
+    </div>
+    <div class="g-card">
+      <div class="ic">ℰ_sem</div>
+      <h5>语义图 Semantic Graph</h5>
+      <p>无向边，按嵌入相似度连接概念相关的事件。负责开放式「关于 X 的内容」检索。</p>
+    </div>
+    <div class="g-card">
+      <div class="ic">ℰ_ent</div>
+      <h5>实体图 Entity Graph</h5>
+      <p>事件指向抽象实体节点（人、物、地点）。解决「Alice 是谁、做过什么」这种跨时间跨度的实体一致性。</p>
+    </div>
+  </div>
+
+  <h3>查询通路：策略引导的四步检索</h3>
+  <p>查询的关键不在于「检索一次」，而在于<strong>先看问题是什么类型，再决定优先走哪张图</strong>。</p>
+
+  <figure class="fig">
+    <img src="https://ar5iv.labs.arxiv.org/html/2601.03236/assets/x3.png" alt="查询流程" />
+    <figcaption><strong>Figure 3</strong>：自适应混合检索流水线——分解、锚定、遍历、合成四步。</figcaption>
+  </figure>
+
+  <div class="steps">
+    <div class="step">
+      <h5>Query Decomposition · 问题分解</h5>
+      <p>分类意图（Why / When / Entity / Open），解析时间表达式，抽取关键实体与嵌入。这一步决定后面要给哪张图加权。</p>
+    </div>
+    <div class="step">
+      <h5>Anchor Identification · 锚点定位</h5>
+      <p>用 RRF（Reciprocal Rank Fusion）融合向量召回、关键词召回、时间过滤的结果，得到一组高置信「入口节点」。</p>
+    </div>
+    <div class="step">
+      <h5>Adaptive Traversal · 自适应遍历</h5>
+      <p>从锚点出发做束搜索（beam search）。每一步给候选邻居打转移分：<code class="inline">S = exp(λ₁·φ(edge_type, Tq) + λ₂·sim(node, query))</code>。问「为什么」就调高因果边权重 φ，问「什么时候」就调高时间边权重。</p>
+    </div>
+    <div class="step">
+      <h5>Narrative Synthesis · 叙事合成</h5>
+      <p>把召回节点按时间拓扑排序，加上 provenance（出处标记），再按 token 预算裁剪，组成连贯叙事喂给 LLM。</p>
+    </div>
+  </div>
+
+  <h3>转移分公式（Eq. 5）</h3>
+  <p>这是整篇论文的一颗螺丝钉——它让「问题类型」直接体现在「走哪条边」上：</p>
+  <pre class="code"><span class="cm"># 从节点 i 走到邻居 j 的概率得分，给定 query q</span>
+S(n_j | n_i, q) = exp( <span class="kw">λ₁</span> · φ(type(e_ij), T_q)   <span class="cm"># 边类型与问题意图的对齐度</span>
+                    + <span class="kw">λ₂</span> · sim(n_j, q) )       <span class="cm"># 邻居与问题的语义相似度</span>
+
+<span class="cm"># φ 是按 query 意图调过的边权表：</span>
+<span class="cm">#   T_q = Why    → φ(causal) 高，其余压低</span>
+<span class="cm">#   T_q = When   → φ(temporal) 高</span>
+<span class="cm">#   T_q = Entity → φ(entity) 高</span></pre>
+
+  <h3>写入通路：快慢双路径</h3>
+  <p>记忆写入分两条路：<strong>Fast Path</strong> 把新事件即时切分、向量化、挂到时间链上，保证 Agent 即时可用；<strong>Slow Path</strong> 在后台异步用 LLM 推理因果与实体关系，逐步补完另外三张图。这样既不阻塞响应，又能慢慢长出结构化记忆。</p>
+</section>
+
+<!-- 4. Interesting points -->
+<section>
+  <h2><span class="num">04</span>几个值得注意的设计</h2>
+
+  <h3>为什么是「正交」四张图，而不是一张大图？</h3>
+  <p>如果把因果、时间、实体都塞成同一张图上不同类型的边，理论上信息量一样。但<strong>检索时无法对单一关系做高效裁剪</strong>——你得在巨大图上同时考虑所有边。分成四张独立视图后，「Why 问题就走因果图」这种策略才能落地。</p>
+
+  <h3>消融实验里最致命的是「策略」而不是「图」</h3>
+  <p>移除自适应策略让分数从 0.700 掉到 0.637，是所有消融里下滑最多的一项。这说明<strong>多图结构本身只是「材料」，让查询动态选择走哪张图的策略，才是性能的引擎</strong>。这也回应了论文反复强调的「表示与检索逻辑解耦」。</p>
+
+  <h3>因果与实体边由 LLM 离线推理</h3>
+  <p>这两类边并不容易从原始文本里直接抽取，MAGMA 用慢路径在背景线程里调 LLM 反复检查邻域，逐步把这些隐式关系显式化。代价是写入开销大一些，但分摊到查询阶段几乎没成本。</p>
+</section>
+
+<!-- 5. Experiments -->
+<section>
+  <h2><span class="num">05</span>实验：一句话结论 + 几个关键数</h2>
+  <p>在 LoCoMo 和 LongMemEval 两个长程对话 / 长上下文记忆基准上，MAGMA 全面超过 A-MEM、Nemori、MemoryOS、Full Context，<strong>同时显著更省 token、更快</strong>。在「对抗式」难题上优势尤其明显（0.742 vs. baseline 的 0.325–0.616）。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="num">0.700</div>
+      <div class="unit">LLM-as-Judge</div>
+      <div class="label">LoCoMo 总分，相对 baseline 提升 18.6%–45.5%</div>
+    </div>
+    <div class="metric">
+      <div class="num">3.4<span class="unit">K</span></div>
+      <div class="unit">tokens / query</div>
+      <div class="label">对比 Full Context 的 101K，省两个数量级</div>
+    </div>
+    <div class="metric">
+      <div class="num">1.47<span class="unit">s</span></div>
+      <div class="unit">查询延迟</div>
+      <div class="label">比 A-MEM 快约 40%</div>
+    </div>
+  </div>
+
+  <blockquote>
+    论文也坦白：四张图的构建依赖 LLM 离线推理，初次建图成本不算低；对极短对话或一次性问答场景，这种结构性投资可能并不划算。判断要不要上 MAGMA，关键看 Agent 是否真的处于「长程、多轮、需要溯源」的工作模式。
+  </blockquote>
+</section>
+
+</div>
+
+<footer>
+  <div class="container">
+    <p>原文：<a href="https://arxiv.org/abs/2601.03236" target="_blank" rel="noopener">MAGMA: A Multi-Graph based Agentic Memory Architecture for AI Agents</a> · arXiv:2601.03236</p>
+    <p>HTML 版本参考：<a href="https://ar5iv.labs.arxiv.org/html/2601.03236" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a> · 图 1–3 © 论文原作者</p>
+    <p style="margin-top:14px;">本页为中文导读，非论文官方内容。</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const cards = document.querySelectorAll('#prior-cards .card');
+  cards.forEach(function (card) {
+    const head = card.querySelector('.card-head');
+    head.addEventListener('click', function () {
+      card.classList.toggle('open');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attention Is All You Need · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2);
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 72px 0 40px; }
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 16px;
+}
+h1 {
+  font-size: 44px; line-height: 1.15; margin: 0 0 18px;
+  font-weight: 700; letter-spacing: -0.02em;
+}
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr {
+  background: var(--bg-2);
+  border-left: 3px solid var(--accent);
+  padding: 22px 26px;
+  border-radius: 4px;
+  margin: 32px 0;
+}
+.tldr-label {
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 10px;
+}
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 {
+  font-size: 28px; margin: 0 0 8px; font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 .num {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent); font-size: 16px; font-weight: 500;
+  margin-right: 12px; vertical-align: middle;
+}
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img {
+  display: block; max-width: 100%; height: auto; margin: 0 auto;
+  background: white; padding: 16px; border-radius: 6px;
+  border: 1px solid var(--line);
+}
+figure.compact img { padding: 8px; }
+figcaption {
+  text-align: center; font-size: 13px; color: var(--ink-mute);
+  margin-top: 12px; padding: 0 20px;
+}
+.fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+.fig-row figure { margin: 0; }
+
+/* equations */
+.eq {
+  background: var(--code-bg);
+  padding: 18px 22px;
+  border-radius: 6px;
+  margin: 18px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.eq .label { float: right; color: var(--ink-mute); font-size: 12px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+details.exp[open] { background: var(--bg); }
+details.exp > summary {
+  cursor: pointer;
+  padding: 16px 22px;
+  font-weight: 600;
+  font-size: 15px;
+  list-style: none;
+  display: flex; align-items: center; gap: 12px;
+  user-select: none;
+}
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+';
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag {
+  font-size: 11px; color: var(--ink-mute); font-weight: 500;
+  background: var(--bg-3); padding: 2px 8px; border-radius: 999px;
+  margin-left: auto;
+}
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp {
+  width: 100%; border-collapse: collapse; font-size: 14px;
+  background: var(--bg-2); border-radius: 6px; overflow: hidden;
+}
+table.cmp th, table.cmp td {
+  padding: 12px 14px; text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric {
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 20px;
+}
+.metric .num {
+  font-size: 32px; font-weight: 700; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; line-height: 1;
+}
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* stepper for attention computation */
+.stepper { margin: 24px 0; }
+.step-tabs {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  background: var(--bg-2); padding: 4px; border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.step-tab {
+  flex: 1; padding: 10px 14px; border: none;
+  background: transparent; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--ink-soft); border-radius: 5px;
+  transition: all 0.2s;
+}
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+
+/* role cards for the three attentions */
+.role-card {
+  display: grid; grid-template-columns: 90px 1fr;
+  gap: 18px; padding: 18px 20px;
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; margin: 12px 0;
+}
+.role-card .glyph {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--accent); font-weight: 600;
+  text-align: center;
+  background: var(--bg); border: 1px dashed var(--accent-soft);
+  border-radius: 6px; padding: 10px 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.role-card h4 { margin: 0 0 6px; color: var(--ink); font-size: 15px; }
+.role-card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+/* note callout */
+.note {
+  background: var(--bg-3);
+  padding: 14px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 18px 0;
+  border-left: 3px solid var(--accent-soft);
+}
+.note strong { color: var(--ink); }
+
+/* footer */
+footer {
+  border-top: 1px solid var(--line);
+  padding: 36px 0 60px;
+  font-size: 13px; color: var(--ink-mute);
+  text-align: center;
+}
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 48px 0 28px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .fig-row { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .role-card { grid-template-columns: 1fr; }
+  .role-card .glyph { padding: 8px; }
+  .step-tabs { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">Attention Is All You Need <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">NeurIPS 2017 · Vaswani et al.</div>
+  <h1>
+    一个完全靠注意力工作的序列模型
+    <span class="en">Attention Is All You Need</span>
+  </h1>
+  <div class="authors">Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, Illia Polosukhin · Google Brain / Google Research / U. Toronto</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>这篇论文提出了 <strong>Transformer</strong>——一个完全抛弃 RNN 和卷积、只用注意力机制的序列建模架构。</p>
+    <p>它的关键洞察是：句子里词与词之间的依赖关系，不必沿着时间步一个一个地传递，而是可以让<strong>每个位置直接和所有其他位置对话</strong>。这把一个本质上串行的过程，变成了一个高度并行的矩阵乘法。</p>
+    <p>结果：训练时间大幅缩短（几天 vs 几周），翻译质量同时刷新 SOTA。更深远的影响在论文发表之后才显现——它成了之后几乎所有大模型的底座。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>为什么需要一个新架构</h2>
+  <p class="section-lede">2017 年，序列建模的主流是 RNN 系（LSTM、GRU），近年也有人尝试用卷积。它们都能 work，但都被同一个枷锁束缚：<strong>必须沿着序列方向一步步走</strong>。</p>
+
+  <p>把一句长度为 <em>n</em> 的句子喂给 LSTM，它必须先算完位置 1 的隐状态，才能算位置 2，再算位置 3……第 <em>n</em> 个隐状态依赖第 <em>n−1</em> 个，整条链条无法并行。这带来两个具体痛点：</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">训练慢，GPU 吃不饱</div>
+      <div class="card-body">现代 GPU 喜欢大块矩阵乘法。RNN 一次只能处理一个时间步，硬件利用率天然低下。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">长距离依赖难学</div>
+      <div class="card-body">第 1 个词的信息要影响第 50 个词，必须经过 49 次状态传递，沿途任何一步衰减都会让信号变弱。</div>
+    </div>
+  </div>
+
+  <p>作者的提问很激进：<strong>能不能彻底拿掉「沿时间步传递」这件事？</strong>如果每个位置可以一步直达任意其他位置，并行度和长距离依赖问题就同时解决了。注意力机制刚好提供了这样的"直达"能力——之前它只是 seq2seq 里的一个辅助模块，现在被推到了 C 位。</p>
+</section>
+
+<!-- ============ 已有方案对比 ============ -->
+<section>
+  <h2><span class="num">02</span>已有方案在哪卡住</h2>
+  <p class="section-lede">在进入 Transformer 本身之前，先看一眼它要替代的两类方案——理解它们的瓶颈，是理解 Transformer 设计动机的关键。</p>
+
+  <details class="exp">
+    <summary>RNN / LSTM：沿时间展开的循环网络<span class="exp-tag">主流方案</span></summary>
+    <div class="exp-body">
+      <p>RNN 把句子看成一个时间序列，每个时刻 <em>t</em> 维护一个隐状态 <em>h<sub>t</sub></em>，递推公式大致是 <em>h<sub>t</sub> = f(h<sub>t-1</sub>, x<sub>t</sub>)</em>。LSTM 和 GRU 用门控机制缓解了梯度消失，让长序列也能训出来。</p>
+      <p><strong>它做对了什么</strong>：天然处理变长序列；参数量小；对短/中等长度的序列效果不错。在 2014–2016 年的机器翻译 SOTA 几乎全是 seq2seq + LSTM + attention 的组合。</p>
+      <p><strong>它卡在哪</strong>：训练阶段无法对时间维度并行——<em>h<sub>t</sub></em> 必须等 <em>h<sub>t-1</sub></em> 算完才能开始。当 batch 内序列变长，训练时间线性增长，且 GPU 大部分时间在等数据。任意两位置之间的"信息距离"是 O(n)，长依赖学习困难。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>ConvS2S / ByteNet：用卷积代替循环<span class="exp-tag">同期探索</span></summary>
+    <div class="exp-body">
+      <p>Facebook 的 ConvS2S 和 DeepMind 的 ByteNet 都尝试用卷积栈替代 RNN。卷积在时间维度上是局部窗口操作，每一层的不同位置之间互相独立，可以完全并行。</p>
+      <p><strong>它做对了什么</strong>：训练大幅加速；通过堆叠多层和空洞卷积，可以扩展感受野。</p>
+      <p><strong>它卡在哪</strong>：要让一个位置"看到"远处的另一个位置，必须经过 O(n/k) 或 O(log<sub>k</sub> n) 层卷积（k 是卷积核大小）。距离越远，路径越长，依赖关系越难学。论文里的复杂度对比表（见第 5 节）就是冲着这一点来的——Transformer 的 self-attention 让任意两位置间的路径长度变成 O(1)。</p>
+    </div>
+  </details>
+
+  <p>共同的问题是：<strong>位置 i 和位置 j 想要建立联系，要么沿时间走 |i−j| 步，要么沿卷积栈走 log(|i−j|) 步，总之都不是常数</strong>。Transformer 把这个常数变成了 1。</p>
+</section>
+
+<!-- ============ 核心方法 ============ -->
+<section>
+  <h2><span class="num">03</span>Transformer 的工作方式</h2>
+  <p class="section-lede">这是论文的重头戏。先看整体架构，再拆开看让它工作的核心机制：注意力。</p>
+
+  <h3>整体架构：标准的 Encoder–Decoder，但内部全是注意力</h3>
+  <p>Transformer 沿用了机器翻译里熟悉的 encoder-decoder 框架：encoder 读入源语言句子，输出一组表示；decoder 拿着这组表示，一个一个 token 地生成目标语言。</p>
+  <p>新意全在每个"layer"内部——它不再是一个 LSTM 单元或卷积块，而是 <strong>多头注意力 + 前馈网络</strong> 的组合，外加残差连接和 LayerNorm。Encoder 和 Decoder 各堆 6 层。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1706.03762/assets/Figures/ModalNet-21.png" alt="Transformer architecture">
+    <figcaption>Figure 1（原论文）· Transformer 整体架构。左半边是 encoder（6 层），右半边是 decoder（6 层）。每层都含有多头注意力（橙色）和前馈网络（蓝色），并都包了一层残差 + LayerNorm。</figcaption>
+  </figure>
+
+  <p>读这张图时，注意三种不同位置出现的注意力模块——它们用法不同，后面会单独讲：</p>
+  <ul>
+    <li>Encoder 内部的 <strong>自注意力</strong>：源句子里所有词互相看</li>
+    <li>Decoder 内部的 <strong>带掩码的自注意力</strong>：目标句子里每个位置只能看自己和之前的位置</li>
+    <li>Decoder 中间的 <strong>encoder-decoder 注意力</strong>：目标位置去问源句子"哪里和我有关"</li>
+  </ul>
+
+  <h3>核心机制一：Scaled Dot-Product Attention</h3>
+  <p>所有注意力模块的最底层都是同一个公式。理解了它，整个模型的核心就懂了一大半。</p>
+
+  <div class="eq">
+    Attention(Q, K, V) = softmax(Q Kᵀ / √d<sub>k</sub>) V
+    <span class="label">(Eq. 1)</span>
+  </div>
+
+  <p>这个公式直觉上做了一件事：<strong>对每个 query，去和所有 key 比相似度，按相似度的 softmax 加权求和对应的 value</strong>。下面分四步看清楚它发生了什么：</p>
+
+  <div class="stepper">
+    <div class="step-tabs" role="tablist">
+      <button class="step-tab active" data-step="1">① 三个角色</button>
+      <button class="step-tab" data-step="2">② 算相似度</button>
+      <button class="step-tab" data-step="3">③ 缩放 + softmax</button>
+      <button class="step-tab" data-step="4">④ 加权求和</button>
+    </div>
+
+    <div class="step-panel active" data-panel="1">
+      <h4>① Q / K / V 分别是什么</h4>
+      <p>对输入序列里的每个位置，我们用三个不同的线性变换得到三个向量：<strong>Query（查询）</strong>、<strong>Key（键）</strong>、<strong>Value（值）</strong>。</p>
+      <p>一个常用的类比是图书馆检索：你拿着 Query 走进图书馆，每本书贴着一个 Key 标签；你拿 Query 和所有 Key 比对，决定从哪些书（Value）里抽取信息、各抽多少。</p>
+      <p>实际操作中三者来自同一个输入序列（自注意力情形），所以 Q、K、V 都是 shape <code>[n, d]</code> 的矩阵。</p>
+    </div>
+
+    <div class="step-panel" data-panel="2">
+      <h4>② 用点积衡量相关性</h4>
+      <p>把 Q 和 Kᵀ 相乘，得到一个 <code>[n, n]</code> 的相似度矩阵 <em>S</em>。<em>S<sub>ij</sub></em> 是位置 i 的 query 和位置 j 的 key 的点积——值越大，说明 j 对 i 越"相关"。</p>
+      <p>为什么用点积而不是其他相似度？因为它只有一次矩阵乘法，可以用高度优化的 BLAS 实现，在 GPU 上极快。</p>
+    </div>
+
+    <div class="step-panel" data-panel="3">
+      <h4>③ 除以 √d<sub>k</sub>，再 softmax</h4>
+      <p>这里有个细节很关键：当 <em>d<sub>k</sub></em>（key 向量的维度）较大时，点积的方差也变大，softmax 的输出会被推到极端，导致梯度消失。</p>
+      <p>论文用 <strong>1/√d<sub>k</sub></strong> 做缩放，把方差拉回到 O(1)，softmax 才能稳定工作。这就是"Scaled" Dot-Product Attention 的来源。</p>
+      <p>softmax 沿着 key 维度做归一化，得到的每一行是一个概率分布——"对位置 i 来说，每个其他位置的重要性占比"。</p>
+    </div>
+
+    <div class="step-panel" data-panel="4">
+      <h4>④ 按权重加权 Value</h4>
+      <p>把上一步的权重矩阵和 V 相乘，得到输出。每个位置的输出向量，是所有位置的 value 按相关性加权得到的混合。</p>
+      <p>这一步的直观含义：<strong>每个位置都向全局收集了一份"它最关心的信息摘要"</strong>。任意两个位置之间的信息路径长度是 1——这就是 Transformer 解决长依赖的方式。</p>
+    </div>
+  </div>
+
+  <figure class="compact">
+    <img src="https://ar5iv.labs.arxiv.org/html/1706.03762/assets/Figures/ModalNet-19.png" alt="Scaled Dot-Product Attention" style="max-width: 280px;">
+    <figcaption>Figure 2 左（原论文）· Scaled Dot-Product Attention 的计算图：MatMul → Scale → (Mask 可选) → SoftMax → MatMul。</figcaption>
+  </figure>
+
+  <h3>核心机制二：Multi-Head Attention</h3>
+  <p>只用一组 Q/K/V 有什么问题？每个位置最终只能"关注"一种关系。但语言里同一个词可能同时和多个其他词有不同维度的关系——句法上的、语义上的、共指上的。</p>
+
+  <p>多头注意力的想法是：<strong>同时跑 h 组独立的注意力</strong>，每组用自己的一套投影矩阵，把输入投到一个较低维的子空间里做 attention，最后把 h 组输出拼接起来再过一个线性层。</p>
+
+  <div class="eq">
+    MultiHead(Q, K, V) = Concat(head₁, ..., head<sub>h</sub>) Wᴼ<br>
+    head<sub>i</sub> = Attention(Q W<sub>i</sub><sup>Q</sup>, K W<sub>i</sub><sup>K</sup>, V W<sub>i</sub><sup>V</sup>)
+  </div>
+
+  <p>论文设置 <em>h = 8</em>，每个头里 <em>d<sub>k</sub> = d<sub>v</sub> = d<sub>model</sub>/h = 64</em>。这样总计算量和单头全维度差不多，但模型获得了"从 8 个不同视角看同一句话"的能力。后面附录里的可视化会看到，不同的头确实学到了不同种类的语言关系。</p>
+
+  <figure class="compact">
+    <img src="https://ar5iv.labs.arxiv.org/html/1706.03762/assets/Figures/ModalNet-20.png" alt="Multi-Head Attention" style="max-width: 320px;">
+    <figcaption>Figure 2 右（原论文）· Multi-Head Attention：先把 V/K/Q 分别用 h 组不同的线性层投影，并行跑 h 个 Scaled Dot-Product Attention，把结果 Concat 起来再过一层 Linear。</figcaption>
+  </figure>
+
+  <h3>三种注意力用在哪里</h3>
+  <p>同一个多头注意力模块，根据 Q/K/V 来源不同，在 Transformer 里扮演三种角色。区分清楚这三种用法，是读懂架构图的关键。</p>
+
+  <div class="role-card">
+    <div class="glyph">Encoder<br>Self-Attn</div>
+    <div>
+      <h4>Encoder 自注意力</h4>
+      <p>Q、K、V 都来自上一层 encoder 的输出。源句子里每个词都能看到其他所有词，互相提取上下文信息。无需任何掩码。</p>
+    </div>
+  </div>
+
+  <div class="role-card">
+    <div class="glyph">Decoder<br>Masked<br>Self-Attn</div>
+    <div>
+      <h4>Decoder 带掩码的自注意力</h4>
+      <p>Q、K、V 都来自上一层 decoder 的输出，但加了一个上三角掩码——位置 i 只能看到位置 ≤ i 的内容。原因：训练时为了一次性算完整个目标句子，但又必须保证生成 token <em>t</em> 时模型看不到 <em>t+1</em> 之后的"未来"。</p>
+    </div>
+  </div>
+
+  <div class="role-card">
+    <div class="glyph">Encoder<br>Decoder<br>Attn</div>
+    <div>
+      <h4>Encoder–Decoder 注意力</h4>
+      <p>Q 来自 decoder，K 和 V 来自 encoder 顶层输出。这就是传统 seq2seq 里 attention 的角色——decoder 的每个位置去源句子里"找翻译相关的信息"。</p>
+    </div>
+  </div>
+
+  <h3>剩下的两块拼图</h3>
+
+  <h4>位置前馈网络（Position-wise FFN）</h4>
+  <p>每个注意力层后面接一个简单的两层 MLP，对每个位置独立作用（位置之间不共享信息，那是 attention 的活）。可以理解为给每个位置一次"独立加工"的机会。</p>
+  <div class="eq">FFN(x) = max(0, x W₁ + b₁) W₂ + b₂ <span class="label">(Eq. 2)</span></div>
+  <p>隐层维度 <em>d<sub>ff</sub> = 2048</em>，输入/输出 <em>d<sub>model</sub> = 512</em>。整个模型大部分参数其实在这里。</p>
+
+  <h4>位置编码（Positional Encoding）</h4>
+  <p>注意力本身对位置是<strong>完全对称</strong>的——打乱输入序列的顺序，输出也只是相应打乱，模型分不清"我爱你"和"你爱我"。</p>
+  <p>论文的解法是给每个位置一个固定的向量编码，加到词嵌入上：</p>
+  <div class="eq">
+    PE<sub>(pos, 2i)</sub> = sin(pos / 10000<sup>2i/d<sub>model</sub></sup>)<br>
+    PE<sub>(pos, 2i+1)</sub> = cos(pos / 10000<sup>2i/d<sub>model</sub></sup>)
+  </div>
+  <p>为什么选 sin/cos 这种形式？作者推测它有个好性质：对任意固定偏移 <em>k</em>，<em>PE<sub>pos+k</sub></em> 可以表示为 <em>PE<sub>pos</sub></em> 的线性变换——这让模型容易学到"相对位置"。论文也试过可学习的位置嵌入，效果差不多，但 sin/cos 版本可以外推到训练时没见过的更长序列。</p>
+</section>
+
+<!-- ============ 有意思的点 ============ -->
+<section>
+  <h2><span class="num">04</span>几个有意思的细节</h2>
+  <p class="section-lede">这些细节不出现在大多数综述里，但它们解释了 Transformer 为什么真的能 work、以及为什么后人会沿着它继续走下去。</p>
+
+  <h3>为什么 self-attention 更好：路径长度</h3>
+  <p>论文第 5 节给了一张关键对比表，用三个维度评价每层的"代价"：</p>
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead>
+        <tr><th>层类型</th><th>每层复杂度</th><th>串行操作数</th><th>最大路径长度</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Self-Attention</td><td>O(n²·d)</td><td class="hl">O(1)</td><td class="hl">O(1)</td></tr>
+        <tr><td>Recurrent</td><td>O(n·d²)</td><td>O(n)</td><td>O(n)</td></tr>
+        <tr><td>Convolutional</td><td>O(k·n·d²)</td><td>O(1)</td><td>O(log<sub>k</sub> n)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>「最大路径长度」这一列特别重要：它衡量两个相距最远位置之间，信号要经过多少层非线性变换才能影响彼此。<strong>Self-attention 的 O(1) 是它对长依赖学习的根本优势。</strong>代价是 O(n²) 的计算和显存——这也是后来一切"高效 Transformer"工作的起点。</p>
+
+  <h3>Warmup 学习率调度</h3>
+  <p>训练时学习率不是固定的，而是先线性升再按 step<sup>−0.5</sup> 衰减：</p>
+  <div class="eq">lrate = d<sub>model</sub><sup>−0.5</sup> · min(step<sup>−0.5</sup>, step · warmup<sup>−1.5</sup>) <span class="label">(Eq. 3)</span></div>
+  <p>warmup_steps = 4000。早期升温是为了让 Adam 的二阶矩估计稳定下来；之后衰减是为了精细收敛。这个 schedule 后来几乎成了 Transformer 训练的标配。</p>
+
+  <h3>Label Smoothing 反直觉地有用</h3>
+  <p>训练时把标签从 one-hot 改成 <em>(1−ε) · onehot + ε/V</em>（ε=0.1）。模型变得"不那么自信"，perplexity 反而变差——但 BLEU 和 accuracy 都更高。直觉：避免模型把概率全部押在一个 token 上，留出探索空间。</p>
+
+  <div class="note">
+    <strong>设计取舍的隐含信号</strong>：论文里大量的"具体数字"——<em>h</em>=8、<em>d<sub>ff</sub></em>=2048、warmup=4000、ε=0.1——大多是经验调出来的。Transformer 不是一个理论推导出的最优解，而是一组让大规模训练稳定 work 的工程选择的合集。后人沿用这些数字并不是因为它们是"对的"，而是因为换了就要重新调一遍。
+  </div>
+</section>
+
+<!-- ============ 实验结论 ============ -->
+<section>
+  <h2><span class="num">05</span>结果</h2>
+  <p class="section-lede">论文目标是机器翻译，主战场是 WMT 2014。一句话总结：质量更好，训练成本明显更低。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="num">28.4</span></div>
+      <div class="lbl">EN→DE BLEU<br><span style="color:var(--ink-mute)">先前 SOTA ensemble: 26.36</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">41.8</span></div>
+      <div class="lbl">EN→FR BLEU<br><span style="color:var(--ink-mute)">先前 SOTA single: 41.29</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">~1/4</span></div>
+      <div class="lbl">相对先前 SOTA 的训练成本<br><span style="color:var(--ink-mute)">8×P100 GPU · 3.5 天</span></div>
+    </div>
+  </div>
+
+  <p>论文还测了在英语句法分析（constituency parsing）上做 transfer 的效果——这是一个结构和翻译差异很大的任务。结果 F1 达到 91.3（仅 WSJ）/ 92.7（半监督），证明 Transformer 不是只在翻译上 work 的特化结构，而是一个通用的序列处理器。</p>
+
+  <p>论文里一个未被强调但事后看很关键的发现：<strong>把模型放大基本都能涨点</strong>——更大的 <em>d<sub>model</sub></em>、更多的层、更多的头。这条 scaling 的口子，是后来 GPT / BERT 一路放到几千亿参数的伏笔。</p>
+</section>
+
+<!-- ============ 可视化 ============ -->
+<section>
+  <h2><span class="num">06</span>注意力到底在看什么</h2>
+  <p class="section-lede">论文附录给了一些可视化，展示不同注意力头实际学到了什么样的"关注模式"。值得看一下，这是 Transformer 可解释性故事的开端。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1706.03762/assets/x1.png" alt="Long-distance dependency attention">
+    <figcaption>Figure 3（原论文）· Encoder 第 5 层一个头追踪长距离依赖：动词 making 的注意力分布在远处的修饰短语 more difficult 上，正确地把句法上分散但语义相关的部分连了起来。</figcaption>
+  </figure>
+
+  <p>更多类似可视化在原论文附录里能看到——有的头看共指（"its" 指向 "law"），有的头看句法结构。一个普遍现象是：<strong>不同头各司其职，没有谁是冗余的</strong>。这一观察后来催生了一个独立的研究方向：分析 Transformer 内部到底学到了什么。</p>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">07</span>为什么这篇论文影响这么大</h2>
+  <p>这篇论文本身的目标很朴素：把机器翻译做得更好、更快。它没有声称要重塑整个 NLP，更没有提"基础模型"或者"通用人工智能"。</p>
+
+  <p>但它的几个性质让它成了后来一切的起点：</p>
+  <ul>
+    <li><strong>对硬件友好</strong>：所有计算都是大矩阵乘法，GPU/TPU 越多越快。</li>
+    <li><strong>不依赖归纳偏置</strong>：没有循环、没有卷积假设、没有特定的位置先验。它放任模型从数据里学一切。这在数据不多时是劣势，数据多了就是优势。</li>
+    <li><strong>容易放大</strong>：层数、宽度、头数都是可以独立调的整数，扩展性极好。</li>
+  </ul>
+
+  <p>2017 年这篇论文落地后的两年里，BERT、GPT、T5 陆续出现，再之后是 GPT-3、ChatGPT，再之后是今天你在用的几乎所有大模型。Transformer 没有"解决" NLP，但它给整个领域提供了同一个底座，让后续工作可以专注在数据、规模和训练目标上。</p>
+
+  <div class="note">
+    <strong>读后建议</strong>：如果你想再深入一层，下一篇推荐读 <a href="https://arxiv.org/abs/1810.04805" target="_blank" rel="noopener">BERT (Devlin et al., 2018)</a> 看 encoder-only 的应用，以及 <a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf" target="_blank" rel="noopener">GPT-1 (Radford et al., 2018)</a> 看 decoder-only 怎么用同一个架构做生成式预训练——这三篇是后续所有大模型故事的开端。
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need · arXiv:1706.03762</a> · Vaswani et al., NeurIPS 2017</p>
+  <p>论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/1706.03762" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有</p>
+</footer>
+
+<script>
+(function() {
+  const tabs = document.querySelectorAll('.step-tab');
+  const panels = document.querySelectorAll('.step-panel');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const n = tab.getAttribute('data-step');
+      tabs.forEach(t => t.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelector('.step-panel[data-panel="' + n + '"]').classList.add('active');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

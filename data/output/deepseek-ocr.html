@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSeek-OCR：用图像来压缩文本 — 视觉即压缩</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --card: #f5eddc;
+  --card-hover: #efe5d0;
+  --border: #ebe0cc;
+  --text: #2c2420;
+  --text-secondary: #716b63;
+  --text-light: #9a9080;
+  --accent: #8a7a5a;
+  --accent-hover: #6d5f45;
+  --accent-light: #e8ddc8;
+  --success: #6b8e5a;
+  --warn: #b88a4a;
+  --font-sans: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --max-w: 760px;
+  --radius: 10px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; transition: color .15s; }
+a:hover { color: var(--accent-hover); text-decoration: underline; }
+img { max-width: 100%; height: auto; display: block; border-radius: var(--radius); }
+
+/* nav */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+  padding: 0 24px; height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.nav-title span { color: var(--text-secondary); font-weight: 400; }
+.nav-links { display: flex; gap: 16px; align-items: center; }
+.nav-links a { font-size: 13px; font-weight: 500; }
+.nav-src { 
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border: 1px solid var(--accent); border-radius: 6px;
+  font-size: 12px; font-weight: 500;
+}
+.nav-src:hover { background: var(--accent-light); text-decoration: none; }
+
+/* toc */
+.toc-bar {
+  position: fixed; top: 56px; left: 0; bottom: 0;
+  width: 200px; padding: 24px 16px; overflow-y: auto;
+  display: none;
+}
+.toc-bar a { display: block; font-size: 13px; line-height: 1.6; padding: 3px 0; color: var(--text-light); }
+.toc-bar a:hover, .toc-bar a.active { color: var(--accent); text-decoration: none; }
+@media (min-width: 1200px) {
+  .toc-bar { display: block; }
+  .main { margin-left: 200px; }
+}
+
+/* layout */
+.main { padding: 0 24px 80px; }
+.container { max-width: var(--max-w); margin: 0 auto; }
+.section { padding: 40px 0; }
+.section + .section { border-top: 1px solid var(--border); }
+h2 { font-size: 24px; font-weight: 700; margin-bottom: 16px; line-height: 1.3; color: var(--text); }
+h3 { font-size: 18px; font-weight: 600; margin: 28px 0 12px; line-height: 1.4; color: var(--text); }
+h4 { font-size: 15px; font-weight: 600; margin: 20px 0 8px; color: var(--text); }
+p { margin-bottom: 14px; }
+p.lead { font-size: 17px; line-height: 1.8; color: var(--text-secondary); }
+
+/* tldr */
+.tldr {
+  padding: 24px 0 8px;
+}
+.tldr-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  margin: 20px 0;
+}
+@media (max-width: 600px) { .tldr-grid { grid-template-columns: 1fr; } }
+.metric-card {
+  background: var(--card); border-radius: var(--radius); padding: 20px;
+  border: 1px solid var(--border);
+}
+.metric-card .num {
+  font-size: 32px; font-weight: 700; line-height: 1.1;
+  color: var(--accent);
+}
+.metric-card .num sup { font-size: 16px; font-weight: 500; }
+.metric-card .label { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+/* highlight quote */
+.quote-block {
+  background: var(--card); border-left: 4px solid var(--accent);
+  padding: 16px 20px; margin: 20px 0; border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 15px; line-height: 1.7; color: var(--text-secondary);
+}
+
+/* figure */
+.figure-wrap {
+  margin: 28px 0; text-align: center;
+}
+.figure-wrap img { margin: 0 auto; }
+.figure-caption {
+  font-size: 13px; color: var(--text-light); margin-top: 8px; line-height: 1.5;
+}
+
+/* expandable card */
+.exp-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  margin-bottom: 12px; overflow: hidden;
+}
+.exp-card-header {
+  padding: 14px 16px; cursor: pointer; display: flex; align-items: center;
+  justify-content: space-between; user-select: none; transition: background .15s;
+  font-weight: 500; font-size: 15px;
+}
+.exp-card-header:hover { background: var(--card-hover); }
+.exp-card-header .arrow { font-size: 12px; transition: transform .2s; color: var(--text-light); }
+.exp-card.open .exp-card-header .arrow { transform: rotate(90deg); }
+.exp-card-body {
+  max-height: 0; overflow: hidden; transition: max-height .35s ease, opacity .25s ease; opacity: 0;
+}
+.exp-card.open .exp-card-body { max-height: 3000px; opacity: 1; }
+.exp-card-inner { padding: 0 16px 16px; font-size: 14px; line-height: 1.7; color: var(--text-secondary); }
+.exp-card-inner p { margin-bottom: 10px; }
+
+/* comparison table */
+.comp-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 20px 0; }
+.comp-table th, .comp-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.comp-table th { font-weight: 600; color: var(--text-secondary); font-size: 12px; text-transform: none; }
+.comp-table tr:hover td { background: var(--card); }
+.comp-table .highlight { color: var(--accent); font-weight: 600; }
+
+/* code */
+code {
+  font-family: var(--font-mono); font-size: 13px;
+  background: var(--card); padding: 2px 6px; border-radius: 4px;
+}
+pre {
+  font-family: var(--font-mono); font-size: 13px; line-height: 1.6;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; overflow-x: auto;
+  margin: 16px 0;
+}
+
+/* list */
+ul, ol { margin: 0 0 14px 20px; }
+li { margin-bottom: 4px; }
+
+/* aside / footnote */
+.fn { font-size: 13px; color: var(--text-light); border-top: 1px solid var(--border); padding-top: 16px; margin-top: 24px; }
+
+/* footer */
+.footer {
+  border-top: 1px solid var(--border); padding: 24px 0; margin-top: 20px;
+  font-size: 13px; color: var(--text-light);
+}
+
+/* responsive */
+@media (max-width: 880px) {
+  .tldr-grid { grid-template-columns: 1fr; }
+  .nav-title { font-size: 12px; }
+  .nav-links a { font-size: 12px; }
+  body { font-size: 15px; }
+  h2 { font-size: 21px; }
+}
+
+/* section nav dots */
+.section-nav {
+  display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 24px;
+}
+.section-nav a {
+  font-size: 13px; padding: 4px 12px; border-radius: 20px;
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text-secondary); transition: all .15s;
+}
+.section-nav a:hover { background: var(--card-hover); color: var(--text); text-decoration: none; }
+
+/* flow diagram */
+.flow {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  flex-wrap: wrap; margin: 20px 0; padding: 16px; background: var(--card);
+  border-radius: var(--radius); border: 1px solid var(--border);
+  font-size: 13px;
+}
+.flow-node {
+  background: white; border: 1px solid var(--border); border-radius: 6px;
+  padding: 8px 14px; text-align: center; min-width: 80px;
+  font-weight: 500; font-size: 12px;
+}
+.flow-node.highlight { border-color: var(--accent); background: var(--accent-light); }
+.flow-arrow { color: var(--text-light); font-size: 18px; font-weight: 300; }
+.flow-label { font-size: 11px; color: var(--text-light); text-align: center; width: 100%; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-title">DeepSeek-OCR <span>/ 上下文光学压缩</span></div>
+  <div class="nav-links">
+    <a href="https://arxiv.org/abs/2510.18234" target="_blank">原文 ↗</a>
+    <a href="http://github.com/deepseek-ai/DeepSeek-OCR" target="_blank">GitHub ↗</a>
+  </div>
+</nav>
+
+<div class="toc-bar">
+  <a href="#tldr">TL;DR</a>
+  <a href="#intro">引言：为什么压缩</a>
+  <a href="#related">已有方案的问题</a>
+  <a href="#method">DeepSeek-OCR 方法</a>
+  <a href="#deepencoder">DeepEncoder</a>
+  <a href="#results">实验结果</a>
+  <a href="#discussion">讨论：遗忘机制</a>
+</div>
+
+<div class="main">
+<div class="container">
+
+<!-- TL;DR -->
+<section id="tldr" class="section tldr">
+  <h2>TL;DR — 一句话</h2>
+  <p class="lead">
+    <strong>把一篇文档拍成图片，用视觉 token 代替文本 token，实现 7–20× 无损压缩。</strong>
+    DeepSeek-OCR 证明：一张图里的文字只需几十到几百个 vision token 就能解码还原，10 倍压缩下精度保持 97%，
+    生产中单卡日产 20 万页数据。
+  </p>
+  <div class="tldr-grid">
+    <div class="metric-card">
+      <div class="num">97<sup>%</sup></div>
+      <div class="label">压缩比 &lt; 10× 时的 OCR 精度</div>
+    </div>
+    <div class="metric-card">
+      <div class="num">60<sup>%</sup></div>
+      <div class="label">压缩比 20× 时仍可解码</div>
+    </div>
+    <div class="metric-card">
+      <div class="num">100</div>
+      <div class="label">vision token 就超越 GOT-OCR2.0（256 token）</div>
+    </div>
+    <div class="metric-card">
+      <div class="num">800</div>
+      <div class="label">vision token 内超越 MinerU2.0（7000+ token）</div>
+    </div>
+  </div>
+  <div class="quote-block">
+    核心洞察：<strong>视觉可以当作文本的「压缩编解码器」</strong>—— 一张 1024×1024 的文档图
+    产生 256 个 vision token；等量文字的 token 数通常是其 10 倍以上。VLM 天生自带视觉编码器，
+    这个「压缩方案」不引入额外开销。
+  </div>
+</section>
+
+<!-- 1. 引言 -->
+<section id="intro" class="section">
+  <h2>1. 为什么要用图像压缩文本？</h2>
+  <p>
+    LLM 处理长文本时有一个根本性矛盾：attention 的计算量随序列长度<strong>二次增长</strong>。
+    上下文越长，推理越慢、显存越吃紧。现有的解决方案（稀疏 attention、KV cache 优化等）
+    都是在 transformer 架构内修修补补。
+  </p>
+  <p>
+    这篇论文换了一个角度：<strong>不用文本表示文本，用图像表示文本。</strong>
+    一张 A4 文档照片包含上千字，但在 VLM 里只产生几百个 vision token，而同样的内容
+    用 tokenizer 编码后是几千个 text token。比例大约是 1:10 —— 这不就是一种天然的压缩吗？
+  </p>
+  <div class="quote-block">
+    <p style="margin-bottom:6px"><strong>类比：</strong></p>
+    <p>文本 token → 逐字抄书（每个字一个 token）<br>
+    图像 token → 拍一张照片（整页几百个 token）<br>
+    OCR 解码器 → 从照片里把字读出来</p>
+  </div>
+  <p>
+    作者选择 OCR 作为验证场景，因为 OCR 天然就是「视觉压缩 → 文本解码」的映射，
+    而且有精确的量化指标（编辑距离、精度）。如果这条路走得通，未来可以把多轮对话历史、
+    长文档甚至代码库渲染成图片，用少量 vision token 表示，直接省掉长上下文的大部分开销。
+  </p>
+</section>
+
+<!-- 2. 已有方案 -->
+<section id="related" class="section">
+  <h2>2. 已有方案差在哪</h2>
+  <p class="lead">现有开源 VLM 的视觉编码器有三类，各有各的短板。没有一种同时满足「高分辨率 + 低激活 + 少 token」。</p>
+
+  <div class="exp-card open">
+    <div class="exp-card-header" onclick="toggleCard(this)">
+      <span>方案一：双塔架构（如 Vary）</span>
+      <span class="arrow">▸</span>
+    </div>
+    <div class="exp-card-body">
+      <div class="exp-card-inner">
+        <p><strong>做法：</strong>用 SAM 编码器 + 另一个视觉编码器并联，增加视觉词汇量来处理高分辨率。</p>
+        <p><strong>问题：</strong>需要双路图像预处理，部署复杂；训练时 encoder 部分无法做 pipeline parallelism。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="exp-card open">
+    <div class="exp-card-header" onclick="toggleCard(this)">
+      <span>方案二：Tile 分块（如 InternVL2.0）</span>
+      <span class="arrow">▸</span>
+    </div>
+    <div class="exp-card-body">
+      <div class="exp-card-inner">
+        <p><strong>做法：</strong>把大图切成小 tile 并行计算，降低高分辨率下的激活内存。</p>
+        <p><strong>问题：</strong>原生分辨率低（&lt; 512×512），大图被切得很碎，产生大量 vision token。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="exp-card open">
+    <div class="exp-card-header" onclick="toggleCard(this)">
+      <span>方案三：自适应分辨率（如 Qwen2-VL / NaViT）</span>
+      <span class="arrow">▸</span>
+    </div>
+    <div class="exp-card-body">
+      <div class="exp-card-inner">
+        <p><strong>做法：</strong>不切 tile，直接 patch embedding，灵活支持任意分辨率。</p>
+        <p><strong>问题：</strong>大图激活内存爆炸，容易 OOM；序列 packing 需要极长训练序列；长 vision token 拖慢推理。</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:12px">
+    以及——现有模型从来没回答过一个问题：<strong>一篇 1000 词的文档，至少需要多少个 vision token 才能解码？</strong>
+    这正是 DeepSeek-OCR 要回答的核心问题。
+  </p>
+
+  <figure class="figure-wrap">
+    <img src="https://ar5iv.labs.arxiv.org/html/2510.18234/assets/x1.png" alt="三种典型视觉编码器对比">
+    <figcaption class="figure-caption">原论文 Figure 2 — 三类常见视觉编码器及其缺陷。没有一种同时满足高分辨率、低激活、少 token。</figcaption>
+  </figure>
+</section>
+
+<!-- 3. 方法 -->
+<section id="method" class="section">
+  <h2>3. DeepSeek-OCR 怎么做</h2>
+  <p class="lead">整体架构简洁清晰：一个编码器（DeepEncoder）+ 一个 MoE 解码器（DeepSeek-3B），
+    纯端到端，不依赖外部检测/识别模型。</p>
+
+  <figure class="figure-wrap">
+    <img src="https://ar5iv.labs.arxiv.org/html/2510.18234/assets/x2.png" alt="DeepSeek-OCR 架构">
+    <figcaption class="figure-caption">原论文 Figure 3 — 整体架构。输入图像通过 SAM（窗口注意力）感知，
+    16× 卷积压缩后进入 CLIP（全局注意力），最后 MoE 解码器输出文本。</figcaption>
+  </figure>
+
+  <div class="flow">
+    <span class="flow-node">输入图像</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">SAM-base<br>80M<br>窗口注意力</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">Conv 16×<br>压缩</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node highlight">CLIP-large<br>300M<br>全局注意力</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">DeepSeek-3B<br>MoE Decoder</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">输出文本</span>
+    <div class="flow-label">流程：窗口注意力处理大量 patch → 压缩 16 倍 → 全局注意力融合知识 → 解码</div>
+  </div>
+
+  <h3>3.1 DeepEncoder — 核心创新</h3>
+  <p>
+    DeepEncoder 约 380M 参数，由 <strong>SAM-base（80M）</strong> 和 <strong>CLIP-large（300M）</strong> 串联而成，
+    中间夹一个 16× 卷积压缩器。
+  </p>
+  <p>设计理念很巧妙：</p>
+  <ul>
+    <li><strong>前半段（SAM）</strong>：窗口注意力，处理 1024×1024 图像产生的 4096 个 patch token，80M 参数量激活可控</li>
+    <li><strong>压缩器</strong>：2 层 Conv（k=3, s=2），通道从 256 → 1024，把 4096 token 压到 256</li>
+    <li><strong>后半段（CLIP）</strong>：全局注意力处理压缩后的 256 token，负责视觉知识融合</li>
+  </ul>
+  <p>关键数字：1024×1024 图像 → 4096 patch tokens → <strong>256 vision tokens</strong>，压缩比 16×。</p>
+
+  <h3>3.2 多分辨率支持 — 回答「最少需要多少 token」</h3>
+  <p>
+    为了研究不同压缩比下的性能，DeepEncoder 支持多档分辨率模式，
+    通过<strong>动态位置编码插值</strong>实现单模型多分辨率：
+  </p>
+
+  <table class="comp-table">
+    <tr><th>模式</th><th>分辨率</th><th>Vision Token</th><th>处理方式</th></tr>
+    <tr><td>Tiny</td><td>512×512</td><td>64</td><td>resize</td></tr>
+    <tr><td>Small</td><td>640×640</td><td>100</td><td>resize</td></tr>
+    <tr><td>Base</td><td>1024×1024</td><td>256</td><td>padding</td></tr>
+    <tr><td>Large</td><td>1280×1280</td><td>400</td><td>padding</td></tr>
+    <tr><td>Gundam</td><td>n×640 + 1024</td><td>n×100+256</td><td>resize + padding</td></tr>
+    <tr><td>Gundam-M</td><td>n×1024 + 1280</td><td>n×256+400</td><td>resize + padding</td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--text-light)">
+    Gundam/Gundam-M 为动态分辨率模式，n 为 tile 数量（2-9），适合超高清输入如报纸。
+  </p>
+
+  <figure class="figure-wrap">
+    <img src="https://ar5iv.labs.arxiv.org/html/2510.18234/assets/x3.png" alt="多分辨率模式示意">
+    <figcaption class="figure-caption">原论文 Figure 4 — 不同分辨率模式的处理流程。Tiny/Small 直接 resize，
+      Base/Large padding 保持宽高比，Gundam 用 tile + 全局视图。</figcaption>
+  </figure>
+
+  <h3>3.3 MoE 解码器</h3>
+  <p>
+    解码器使用 DeepSeek-3B-MoE，推理时激活 6/64 个 routed expert + 2 个 shared expert，
+    实际激活参数仅约 <strong>570M</strong>，兼具 3B 模型的表达能力和 500M 小模型的推理效率。
+    从压缩后的 latent vision token 重建文本表示：
+  </p>
+  <pre>X̂ = f_dec(Z)   其中 Z ∈ R^n×d_latent, X̂ ∈ R^N×d_text, n ≤ N</pre>
+  <p>即从 n 个 vision token 重建 N 个 text token 的非线性映射。</p>
+
+  <h3>3.4 训练数据</h3>
+  <p>训练数据分四类，总计约 <strong>70% OCR + 20% 通用视觉 + 10% 纯文本</strong>：</p>
+
+  <div class="exp-card">
+    <div class="exp-card-header" onclick="toggleCard(this)">
+      <span>OCR 1.0 数据（传统 OCR）</span>
+      <span class="arrow">▸</span>
+    </div>
+    <div class="exp-card-body">
+      <div class="exp-card-inner">
+        <p>3000 万页互联网 PDF，覆盖约 100 种语言，中英文约 2500 万页。</p>
+        <p><strong>粗标注</strong>：用 fitz 全量提取，主要学光学字符识别（尤其是小语种）。</p>
+        <p><strong>精细标注</strong>：中英文各 200 万页，用 PP-DocLayout + MinerU + GOT-OCR2.0 标注布局+文本交织。</p>
+        <p>场景文字（街景等）10M 中文 + 10M 英文，用 PaddleOCR 标注。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="exp-card">
+    <div class="exp-card-header" onclick="toggleCard(this)">
+      <span>OCR 2.0 数据（图表/化学/几何）</span>
+      <span class="arrow">▸</span>
+    </div>
+    <div class="exp-card-body">
+      <div class="exp-card-inner">
+        <p><strong>图表：</strong>用 pyecharts + matplotlib 渲染 1000 万张，标签为 HTML 表格格式（比 dict 省 token）。</p>
+        <p><strong>化学式：</strong>PubChem 的 SMILES + RDKit 渲染，500 万对。</p>
+        <p><strong>平面几何：</strong>Slow Perception 方法，perception-ruler=4，100 万条。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>3.5 训练流程</h3>
+  <p>两阶段训练：</p>
+  <ul>
+    <li><strong>阶段 1：训练 DeepEncoder</strong> — 用下一 token 预测框架，OCR 1.0+2.0 数据 + 100M LAION 通用数据，
+    batch 1280，2 epoch，AdamW，lr=5e-5</li>
+    <li><strong>阶段 2：训练 DeepSeek-OCR</strong> — 冻结 SAM+Compressor（视为 tokenizer），
+    训练 CLIP + MoE Decoder。4 路 PP，20 节点 × 8 A100-40G，DP=40，global batch=640</li>
+  </ul>
+</section>
+
+<!-- 4. 结果 -->
+<section id="results" class="section">
+  <h2>4. 实验结果</h2>
+
+  <h3>4.1 压缩实验 — 到底能压多少</h3>
+  <p>
+    在 Fox benchmark 上测试英文文档（600-1300 token），用 Tiny（64 token）和 Small（100 token）两种模式。
+    结果清晰展示了压缩比与精度的关系：
+  </p>
+
+  <table class="comp-table">
+    <tr><th>文本 token 数</th><th>64 token 精度</th><th>压缩比</th><th>100 token 精度</th><th>压缩比</th><th>页数</th></tr>
+    <tr><td>600-700</td><td class="highlight">96.5%</td><td>10.5×</td><td class="highlight">98.5%</td><td>6.7×</td><td>7</td></tr>
+    <tr><td>700-800</td><td>93.8%</td><td>11.8×</td><td class="highlight">97.3%</td><td>7.5×</td><td>28</td></tr>
+    <tr><td>800-900</td><td>83.8%</td><td>13.2×</td><td class="highlight">96.8%</td><td>8.5×</td><td>28</td></tr>
+    <tr><td>900-1000</td><td>85.9%</td><td>15.1×</td><td class="highlight">96.8%</td><td>9.7×</td><td>14</td></tr>
+    <tr><td>1000-1100</td><td>79.3%</td><td>16.5×</td><td>91.5%</td><td>10.6×</td><td>11</td></tr>
+    <tr><td>1100-1200</td><td>76.4%</td><td>17.7×</td><td>89.8%</td><td>11.3×</td><td>8</td></tr>
+    <tr><td>1200-1300</td><td>59.1%</td><td>19.7×</td><td>87.1%</td><td>12.6×</td><td>4</td></tr>
+  </table>
+
+  <p>
+    核心结论：<strong>压缩比 10× 以内精度 ~97%</strong>，接近无损；
+    超过 10× 后性能下降，在 20× 时仍有约 60% 精度。下降原因有二：
+    长文档布局更复杂，以及低分辨率下文字模糊。
+  </p>
+
+  <p style="font-size:13px;color:var(--text-light);margin-top:8px">
+    * 原论文 Figure 1 为压缩比折线图+散点图双子图（Fox + OmniDocBench），此处以表格呈现关键数据。
+  </p>
+
+  <h3>4.2 实际 OCR 性能</h3>
+  <p>
+    在 OmniDocBench 上，DeepSeek-OCR 用最少 vision token 取得 SOTA：
+  </p>
+  <ul>
+    <li><strong>100 token（Small）：</strong>编辑距离 0.221，<strong>超越 GOT-OCR2.0（256 token, 0.287）</strong></li>
+    <li><strong>256 token（Base）：</strong>编辑距离 0.137，与 SOTA 持平</li>
+    <li><strong>&lt;800 token（Gundam）：</strong>编辑距离 0.127，<strong>超越 MinerU2.0（~7000 token, 0.133）</strong></li>
+  </ul>
+
+  <p>不同文档类型对 token 数的需求差异明显：</p>
+  <ul>
+    <li>64 token 就能做好 Slides（编辑距离 0.116）</li>
+    <li>100 token 搞定 Books/Reports（~0.1）</li>
+    <li>报纸需要 Gundam/Gundam-M（token 数千，文本 4000-5000 字）</li>
+  </ul>
+
+  <h3>4.3 深层解析能力</h3>
+  <p>
+    除了纯 OCR，DeepSeek-OCR 还能做<strong>「深层解析」</strong>—— 识别出文档里的图表、化学式、几何图形，
+    甚至对自然图片做描述/检测。只需统一 prompt <code>&lt;image&gt;\nParse the figure.</code>。
+  </p>
+
+  <div class="exp-card">
+    <div class="exp-card-header" onclick="toggleCard(this)">
+      <span>👀 看看各场景的效果</span>
+      <span class="arrow">▸</span>
+    </div>
+    <div class="exp-card-body">
+      <div class="exp-card-inner">
+        <p><strong>金融图表</strong> → 结构化 HTML 表格输出</p>
+        <p><strong>化学式</strong> → SMILES 格式输出</p>
+        <p><strong>几何图形</strong> → 线段坐标+类型字典</p>
+        <p><strong>自然图像</strong> → dense caption</p>
+        <p><strong>目标检测</strong> → bounding box 输出</p>
+        <p>支持近 100 种语言，阿拉伯语、僧伽罗语等小语种也能处理。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>4.4 生产效率</h3>
+  <p>单张 A100-40G 日产 <strong>20 万页</strong> 训练数据；20 节点（8×A100-40G）日产 <strong>3300 万页</strong>。</p>
+</section>
+
+<!-- 5. 讨论 -->
+<section id="discussion" class="section">
+  <h2>5. 讨论：遗忘即压缩</h2>
+  <p>
+    这篇论文最有趣的部分在 Discussion 里。作者提出一个大胆的类比：
+    <strong>人类记忆的遗忘曲线和视觉压缩是一回事。</strong>
+  </p>
+
+  <figure class="figure-wrap">
+    <img src="https://ar5iv.labs.arxiv.org/html/2510.18234/assets/x10.png" alt="遗忘机制类比">
+    <figcaption class="figure-caption">原论文 Figure 12 — 遗忘机制的三重类比：时间推移、空间距离、分辨率降低，三者展现相同的信息衰减规律。</figcaption>
+  </figure>
+
+  <div class="quote-block">
+    <p><strong>三重类比：</strong></p>
+    <p>时间：刚发生 → 1 小时 → 1 天 → 1 周 → 1 月 → 1 年（记忆从清晰到模糊）</p>
+    <p>距离：10cm → 50cm → 1m → 3m → 10m → 20m（视力从清晰到模糊）</p>
+    <p><strong>压缩：Text Token → Gundam → Large → Base → Small → Tiny（token 数从多到少）</strong></p>
+  </div>
+
+  <p>
+    具体做法可能是：把历史对话渲染成图片，越旧的历史用越小尺寸的图像（即越少的 vision token），
+    从而实现层级遗忘。近期信息保持高保真，远期记忆自然衰减。这为<strong>理论上无限长上下文</strong>
+    提供了一个可行的架构方向。
+  </p>
+</section>
+
+<!-- 6. Conclusion -->
+<section id="conclusion" class="section">
+  <h2>6. 总结</h2>
+  <ul>
+    <li>提出<strong>上下文光学压缩</strong>这一新范式：用视觉 token 压缩文本 token</li>
+    <li>设计 <strong>DeepEncoder</strong>：窗口注意力 → 16× 压缩 → 全局注意力，在 1024×1024 输入下仅 256 token</li>
+    <li>系统量化了 vision token 数与文本解码精度的关系，为 VLM token 分配提供经验指导</li>
+    <li>生产级能力：100 token 超 GOT-OCR2.0，800 token 内超 MinerU2.0</li>
+    <li>不是通用 VLM，重点是验证「视觉作为压缩介质」的可行性</li>
+    <li>代码和权重开源：<a href="http://github.com/deepseek-ai/DeepSeek-OCR" target="_blank">github.com/deepseek-ai/DeepSeek-OCR</a></li>
+  </ul>
+</section>
+
+<!-- footer -->
+<footer class="footer">
+  <p>
+    <strong>原文：</strong>
+    <a href="https://arxiv.org/abs/2510.18234" target="_blank">DeepSeek-OCR: Contexts Optical Compression</a>
+    · Haoran Wei, Yaofeng Sun, Yukun Li · DeepSeek-AI · arXiv:2510.18234
+  </p>
+  <p style="margin-top:4px">
+    论文代码：
+    <a href="http://github.com/deepseek-ai/DeepSeek-OCR" target="_blank">github.com/deepseek-ai/DeepSeek-OCR</a>
+    · 可视化阅读 via
+    <a href="https://ar5iv.labs.arxiv.org/html/2510.18234" target="_blank">ar5iv</a>
+  </p>
+</footer>
+
+</div><!-- /container -->
+</div><!-- /main -->
+
+<script>
+function toggleCard(el) {
+  var card = el.parentElement;
+  card.classList.toggle('open');
+}
+
+// auto-open first level cards
+document.addEventListener('DOMContentLoaded', function() {
+  var cards = document.querySelectorAll('.exp-card');
+  cards.forEach(function(c) { c.classList.add('open'); });
+});
+</script>
+
+</body>
+</html>

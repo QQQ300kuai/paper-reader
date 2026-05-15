@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agentic RAG 综述 · 视觉精读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg-2:#f4ead7;
+  --bg-3:#e8dcc7;
+  --line:#d9c9aa;
+  --ink:#2d2620;
+  --ink-2:#5b4f42;
+  --muted:#8a7d6c;
+  --accent:#b1542a;
+  --accent-soft:#e9c9b3;
+  --code-bg:#efe4ce;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Inter','Noto Sans SC',system-ui,sans-serif;line-height:1.75;font-size:16px}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+a:hover{border-bottom-color:var(--accent)}
+code,pre{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:0.92em}
+header.top{position:sticky;top:0;background:rgba(251,246,234,0.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:10}
+header.top .inner{max-width:880px;margin:0 auto;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:14px}
+header.top .title{font-weight:600;color:var(--ink)}
+header.top .src{color:var(--ink-2)}
+main{max-width:880px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:2.05rem;line-height:1.3;letter-spacing:-0.01em;margin:0 0 8px;font-weight:700}
+h2{font-size:1.4rem;margin:56px 0 16px;font-weight:700;letter-spacing:-0.005em;border-top:1px solid var(--line);padding-top:32px}
+h3{font-size:1.1rem;margin:32px 0 10px;font-weight:600}
+p{margin:14px 0}
+.meta{color:var(--muted);font-size:0.92rem;margin-bottom:24px}
+.meta a{color:var(--muted);border-bottom-color:var(--line)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:28px 0 8px}
+.tldr .tag{display:inline-block;font-size:0.72rem;font-weight:600;letter-spacing:0.08em;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.tldr p{margin:6px 0}
+.callout{background:var(--bg-2);border-left:3px solid var(--accent);padding:14px 18px;border-radius:6px;margin:18px 0}
+figure{margin:24px 0;background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:18px;text-align:center}
+figure img{max-width:100%;height:auto;border-radius:6px;background:#fff}
+figcaption{font-size:0.88rem;color:var(--ink-2);margin-top:12px;text-align:left;line-height:1.6}
+figcaption b{color:var(--ink)}
+.cards{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;transition:border-color 0.2s}
+.card:hover{border-color:var(--accent-soft)}
+.card summary{padding:16px 20px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card summary::-webkit-details-marker{display:none}
+.card summary .name{font-weight:600}
+.card summary .desc{color:var(--ink-2);font-size:0.92rem;flex:1;margin-left:12px}
+.card summary .chev{color:var(--muted);transition:transform 0.2s}
+.card[open] summary .chev{transform:rotate(180deg)}
+.card-body{padding:4px 20px 20px;border-top:1px solid var(--line);background:var(--bg)}
+.card-body p{font-size:0.95rem}
+.diag{background:var(--bg-2);border:1px dashed var(--line);border-radius:8px;padding:12px;margin:14px 0;font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:var(--ink-2);white-space:pre;overflow-x:auto;line-height:1.5}
+.pillars{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:20px 0}
+.pillar{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.pillar .icon{font-size:1.4rem;margin-bottom:6px}
+.pillar .t{font-weight:600;margin-bottom:4px}
+.pillar .d{font-size:0.9rem;color:var(--ink-2);line-height:1.55}
+.flow{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0;align-items:center;justify-content:center}
+.flow .node{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:0.88rem;text-align:center;min-width:120px}
+.flow .node.accent{background:var(--accent-soft);border-color:var(--accent)}
+.flow .arrow{color:var(--muted);font-size:1.2rem}
+.metric{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:18px 0}
+.metric .big{font-size:1.6rem;font-weight:700;color:var(--accent)}
+.metric .sub{font-size:0.9rem;color:var(--ink-2);margin-top:4px}
+.taxlist{margin:14px 0;padding:0;list-style:none}
+.taxlist li{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:8px 0}
+.taxlist li b{color:var(--ink)}
+.taxlist li .lab{display:inline-block;font-size:0.72rem;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin-right:8px}
+footer{max-width:880px;margin:0 auto;padding:30px 24px 60px;border-top:1px solid var(--line);color:var(--ink-2);font-size:0.9rem}
+.tabbar{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0;border-bottom:1px solid var(--line)}
+.tabbar button{background:transparent;border:none;padding:10px 14px;cursor:pointer;font-family:inherit;font-size:0.92rem;color:var(--ink-2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabbar button.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tabpanel{display:none;padding:14px 0}
+.tabpanel.active{display:block}
+.tabpanel figure{margin-top:8px}
+@media (max-width:880px){
+  main{padding:32px 18px 60px}
+  h1{font-size:1.65rem}
+  h2{font-size:1.2rem;margin-top:40px}
+  .pillars{grid-template-columns:1fr}
+  .flow{flex-direction:column}
+  .flow .arrow{transform:rotate(90deg)}
+  header.top .inner{padding:12px 18px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="inner">
+    <div class="title">Agentic RAG 综述 · 视觉精读</div>
+    <div class="src"><a href="https://arxiv.org/abs/2501.09136" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+  </div>
+</header>
+
+<main>
+  <h1>当 RAG 遇上 Agent：让检索流程学会自己思考</h1>
+  <div class="meta">
+    Aditi Singh, Abul Ehtesham, Saket Kumar, Tala Talaei Khoei, Athanasios V. Vasilakos · arXiv:2501.09136 (2025) · <a href="https://arxiv.org/abs/2501.09136" target="_blank" rel="noopener">arXiv</a> · <a href="https://ar5iv.labs.arxiv.org/html/2501.09136" target="_blank" rel="noopener">ar5iv HTML</a>
+  </div>
+
+  <div class="tldr">
+    <span class="tag">TL;DR</span>
+    <p>传统 RAG 是一条<b>固定的流水线</b>：用户问 → 检索 → 拼上下文 → LLM 生成。它对静态知识库够用，但遇到多跳推理、跨源整合、需要纠错或重写查询的复杂任务就力不从心。</p>
+    <p>这篇综述把<b>自主 Agent 嵌入 RAG 流水线</b>的所有做法系统地梳理了一遍：Agent 带来 <i>反思 / 规划 / 工具调用 / 多智能体协作</i> 四种能力，让检索策略变成可以被动态决策的环节。作者据此整理出一套从单 Agent 路由到分层、纠错、自适应、图增强的<b>架构分类法</b>，并给出工作流模式、应用案例与开放挑战的全景。</p>
+  </div>
+
+  <h2>1. 问题：静态流水线的天花板</h2>
+  <p>大语言模型本身的知识停留在训练截止那一刻——任何最新的事实、内部文档、私有数据它都「没读过」。检索增强生成（RAG）通过<b>外挂检索器</b>把相关文档拿回来再交给 LLM 回答，缓解了这个问题。</p>
+  <p>但传统 RAG 是<b>一条直线</b>：检索一次、拼起来、生成。它做不到：</p>
+  <ul>
+    <li>检索结果质量差时<b>主动重写查询或换数据源</b>；</li>
+    <li>面对多跳问题<b>分步检索、把中间结论作为下一跳输入</b>；</li>
+    <li>需要计算、调用 API、查表时<b>主动用工具</b>；</li>
+    <li>多个子任务并行时<b>分配给不同的专家 Agent</b>。</li>
+  </ul>
+  <p>这些恰好是 <b>Agent</b> 的拿手好戏。Agentic RAG 的核心命题就是：把「检索」从一个固定步骤，升级成 Agent 可以根据情境自己决定的<b>动作</b>。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/taxonomy.png" alt="Agentic RAG 综述总览图">
+    <figcaption><b>图 1（原文 Figure 1）</b> · Agentic RAG 的整体分类树。左侧是底层的 Agent 模式（反思、规划、工具、多智能体），右侧是把这些模式注入 RAG 后衍生出的六种系统形态。本文后续按这棵树展开。</figcaption>
+  </figure>
+
+  <h2>2. 之前的人怎么做：RAG 的四代演进</h2>
+  <p>在 Agentic RAG 出现之前，RAG 已经经历过几代迭代。把它们摆在一起看，更容易理解为什么作者认为「再加一层 Agent」是自然的下一步。点开下面任意一张卡片可以看到原文里的示意图与简要说明。</p>
+
+  <div class="cards">
+    <details class="card">
+      <summary><span class="name">Naïve RAG</span><span class="desc">关键词检索 + 拼接 + 生成，最朴素的一代</span><span class="chev">▾</span></summary>
+      <div class="card-body">
+        <figure>
+          <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/naive_rag.png" alt="Naive RAG 示意图">
+          <figcaption><b>原文 Figure 3</b> · 文档切块 → 建索引 → BM25/TF-IDF 召回 → 拼到 prompt 里。</figcaption>
+        </figure>
+        <p>第一代 RAG 用最朴素的稀疏检索（TF-IDF、BM25），把命中片段直接喂给 LLM。胜在简单可控，但<b>无法理解语义</b>，召回的片段经常和问题貌合神离。</p>
+        <p>同时，整条流水线是「一次性」的：检索结果差也只能将就生成，没有反馈和重试。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="name">Advanced RAG</span><span class="desc">引入稠密向量检索与重排，召回更准</span><span class="chev">▾</span></summary>
+      <div class="card-body">
+        <figure>
+          <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/advanced_rag.png" alt="Advanced RAG 示意图">
+          <figcaption><b>原文 Figure 4</b> · DPR 等稠密向量召回 + 神经重排 + 多跳检索机制。</figcaption>
+        </figure>
+        <p>第二代把召回换成稠密向量（DPR 这类），再叠一层神经重排，召回的语义相关性大幅提升。也开始尝试简单的<b>多跳</b>策略——先查一次、用结果再查一次。</p>
+        <p>不过整体仍是<b>预先写死的流程</b>：要不要多跳、跳几次，都是工程师在搭流水线时决定的，不由系统在运行时根据问题自己判断。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="name">Modular / Graph RAG</span><span class="desc">可组合模块化、引入图结构做关系推理</span><span class="chev">▾</span></summary>
+      <div class="card-body">
+        <figure>
+          <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/modular_rag.png" alt="Modular RAG 示意图">
+          <figcaption><b>原文 Figure 5</b> · Modular RAG：检索、重写、压缩等步骤都拆成可替换模块。</figcaption>
+        </figure>
+        <figure>
+          <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/graph_rag.png" alt="Graph RAG 示意图">
+          <figcaption><b>原文 Figure 6</b> · Graph RAG：把文档间的实体关系建成图，便于关系型问题的多跳推理。</figcaption>
+        </figure>
+        <p>Modular RAG 把流水线打散成「积木」——查询改写、混合检索、上下文压缩、工具调用都是可插拔模块，工程师按场景搭配。Graph RAG 则用<b>知识图谱</b>把文档间的关系显式表达出来，让多跳和关系推理更顺。</p>
+        <p>这两条线已经触及「让流程更灵活」的边界，但<b>谁来在运行时编排模块</b> 仍然没有答案。Agentic RAG 正是把这个「编排者」交给一个会思考的 Agent。</p>
+      </div>
+    </details>
+  </div>
+
+  <h2>3. 本文方法：把四种 Agent 能力注入 RAG</h2>
+  <p>作者把 Agentic RAG 拆成两层来讲：底层是 <b>Agent 自身的四种基本能力</b>，上层是这些能力在 RAG 系统里组合出来的<b>架构与工作流</b>。先看四种能力。</p>
+
+  <h3>3.1 四种 Agent 基本能力</h3>
+  <div class="pillars">
+    <div class="pillar">
+      <div class="icon">🔁</div>
+      <div class="t">Reflection 反思</div>
+      <div class="d">生成完一版答案后自评：是否回答了问题、引用是否一致、是否需要再查一遍。把结果作为反馈再次进入循环。</div>
+    </div>
+    <div class="pillar">
+      <div class="icon">🧭</div>
+      <div class="t">Planning 规划</div>
+      <div class="d">把复杂问题拆成可执行的子任务。每个子任务可能对应一次检索、一次推理或一次工具调用。</div>
+    </div>
+    <div class="pillar">
+      <div class="icon">🛠️</div>
+      <div class="t">Tool Use 工具调用</div>
+      <div class="d">检索器只是众多工具之一，Agent 还能调用 SQL、API、计算器、外部搜索，把能力延伸到训练数据之外。</div>
+    </div>
+    <div class="pillar">
+      <div class="icon">🤝</div>
+      <div class="t">Multi-Agent 协作</div>
+      <div class="d">多个专长不同的 Agent 分工合作：有的负责检索、有的负责推理、有的负责验证，互相交换中间结果。</div>
+    </div>
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/ai_agents.png" alt="AI Agent 总览图">
+    <figcaption><b>图 7（原文 Figure 7）</b> · 一个通用 Agent 的内部结构：感知 → 规划 → 决策 → 行动 → 反馈，循环往复。把这套循环嵌入 RAG，就是 Agentic RAG 的根。</figcaption>
+  </figure>
+
+  <h3>3.2 五种工作流模式</h3>
+  <p>能力是「积木」，<b>工作流</b> 决定积木怎么搭。综述总结了五种常见模式——这些模式本身不是 Agentic RAG 的发明，但它们正是 Agent 调度 RAG 的脚手架。下面用标签页切换查看原文给出的示意图。</p>
+
+  <div class="tabbar" id="wf-tabs">
+    <button class="active" data-tab="wf1">Prompt Chaining</button>
+    <button data-tab="wf2">Routing</button>
+    <button data-tab="wf3">Parallelization</button>
+    <button data-tab="wf4">Orchestrator-Workers</button>
+    <button data-tab="wf5">Evaluator-Optimizer</button>
+  </div>
+  <div class="tabpanel active" id="wf1">
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/prompt_chaining.png" alt="Prompt Chaining 工作流">
+      <figcaption><b>原文 Figure 11</b> · 顺序拆解：上一步的输出作为下一步的输入。适合答案可以线性推导的多步任务。</figcaption>
+    </figure>
+  </div>
+  <div class="tabpanel" id="wf2">
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/routing.png" alt="Routing 工作流">
+      <figcaption><b>原文 Figure 12</b> · 路由：先判断查询属于哪种类别，再分发给对应的专用子流程。</figcaption>
+    </figure>
+  </div>
+  <div class="tabpanel" id="wf3">
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/parallelization.png" alt="Parallelization 工作流">
+      <figcaption><b>原文 Figure 13</b> · 并行：彼此独立的子任务同时执行，最后汇总。适合大规模文档处理或多源检索。</figcaption>
+    </figure>
+  </div>
+  <div class="tabpanel" id="wf4">
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/orchestrator_worker.png" alt="Orchestrator-Workers 工作流">
+      <figcaption><b>原文 Figure 14</b> · 编排者-工人：中心 Agent 拆任务并分派给 worker Agent，再收回结果整合。</figcaption>
+    </figure>
+  </div>
+  <div class="tabpanel" id="wf5">
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/evaluator_optimizer.png" alt="Evaluator-Optimizer 工作流">
+      <figcaption><b>原文 Figure 15</b> · 评估-优化：生成者出答案，评估者打分提建议，循环修正直到合格。Reflection 的工程化版本。</figcaption>
+    </figure>
+  </div>
+
+  <h3>3.3 六种 Agentic RAG 架构</h3>
+  <p>把能力 × 工作流套到 RAG 系统里，作者归纳出六种典型架构。它们之间的差异，本质是<b>「谁来决定下一步去哪检索」</b> 这件事被分配到什么粒度的 Agent 上。</p>
+
+  <ul class="taxlist">
+    <li><span class="lab">01</span><b>Single-Agent Router · 单 Agent 路由</b><br>一个中心 Agent 看到查询，决定去哪个数据源/索引检索、用什么工具。最轻量的形态，适合数据源数量有限的场景。</li>
+    <li><span class="lab">02</span><b>Multi-Agent Systems · 多 Agent 系统</b><br>每个 Agent 守一类数据（结构化表、PDF、Web、内部 wiki…），并行检索后由协调者汇总。</li>
+    <li><span class="lab">03</span><b>Hierarchical · 分层系统</b><br>顶层 Agent 做战略规划，底层 Agent 执行具体检索和工具调用。复杂企业级流程常用。</li>
+    <li><span class="lab">04</span><b>Corrective RAG · 纠错型</b><br>每次检索完都让 Agent 评估文档质量；不满意就重写查询、换检索器，甚至跳到外部搜索。</li>
+    <li><span class="lab">05</span><b>Adaptive RAG · 自适应</b><br>根据问题<b>复杂度</b>决定走什么策略：简单题直接答，中等题单跳 RAG，复杂题多跳或图检索。</li>
+    <li><span class="lab">06</span><b>Graph-Based · 图增强（Agent-G / GeAR）</b><br>把图结构化检索和非结构化检索都视为 Agent 可选工具，按问题类型混合使用。</li>
+  </ul>
+
+  <p>下面挑三种最有代表性的看一眼原文图：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/single_agentic_RAG.png" alt="单 Agent Router 架构">
+    <figcaption><b>原文 Figure 16</b> · 单 Agent Router：查询进入后，Agent 在多个知识源之间挑一个最合适的去查。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/hierarchical_agentic_rag.png" alt="分层 Agentic RAG 架构">
+    <figcaption><b>原文 Figure 18</b> · 分层架构：上层 Agent 做策略级决策，把子任务下发给下层执行 Agent，更适合需要全局协调的复杂任务。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2501.09136/assets/images/agentic_corrective_rag.png" alt="Corrective Agentic RAG 架构">
+    <figcaption><b>原文 Figure 19</b> · 纠错型 RAG：检索完先评估，文档质量不达标就触发查询改写、外部搜索等补救路径，再回到生成。把 Reflection 显式地接到检索环节上。</figcaption>
+  </figure>
+
+  <h3>3.4 一条最小可执行流程</h3>
+  <p>把这些抽象组件落到执行步骤上，Agentic RAG 的一次问答大致长这样——</p>
+  <div class="flow">
+    <div class="node">用户提问</div><div class="arrow">→</div>
+    <div class="node">Agent 规划<br>(拆子任务)</div><div class="arrow">→</div>
+    <div class="node accent">选工具<br>/数据源</div><div class="arrow">→</div>
+    <div class="node">检索 &amp; 推理</div><div class="arrow">→</div>
+    <div class="node accent">反思评估</div><div class="arrow">→</div>
+    <div class="node">合格?<br>否则回到规划</div><div class="arrow">→</div>
+    <div class="node">最终回答</div>
+  </div>
+  <p class="callout">关键差别在于：传统 RAG 里「检索」是一个固定动作；这里它是 Agent 在某一步选择执行的<b>一个工具调用</b>，而且整条链路是可以闭环回滚的。</p>
+
+  <h2>4. 几个值得单独说的点</h2>
+  <p><b>Reflection 不是说说而已。</b> 综述特意把 Corrective RAG 单列为一种架构——它的本质就是把 Reflection 接到「文档质量」这个具体信号上，而不是停留在「让 LLM 自己评一下」的口号。这一步让系统第一次有了对检索结果的「不满意」反应。</p>
+  <p><b>Adaptive RAG 抓住了「按复杂度分流」这个被长期忽视的事。</b> 简单事实题用最重的 multi-hop 流水线既慢又容易出错；让 Agent 先判断难度再选策略，工程上比单纯加大模型/加多跳更经济。</p>
+  <p><b>Graph + Agent 是天然搭档。</b> 图擅长回答「A 和 B 是什么关系」「从 X 出发能到达哪些 Y」；非结构化检索擅长「找一段话佐证」。把它们都当成 Agent 的可选工具，按问题类型混搭，比硬塞进同一条流水线灵活得多。</p>
+
+  <h2>5. 应用与基准</h2>
+  <div class="metric">
+    <div class="big">Healthcare · Finance · Enterprise · Education</div>
+    <div class="sub">综述列举了 Agentic RAG 已经落地的四类场景：临床病例摘要（整合 EHR + 医学文献）、保险理赔自动化、企业内部文档问答（如 Twitch 用于广告销售）、教育辅导。共同点都是<b>数据来源多、流程需要多步纠错、答案可解释性要求高</b>。</div>
+  </div>
+  <p>评测方面，综述指出现有基准（BEIR / MS MARCO / HotpotQA / MuSiQue / RAGBench …）大多面向传统 RAG，<b>无法专门衡量多 Agent 协作、动态适应性、规划质量</b> 这些 Agentic RAG 才有的能力——这本身就是一块开放的研究空间。</p>
+
+  <h2>6. 局限与挑战</h2>
+  <ul>
+    <li><b>协调开销</b>：Agent 越多，编排越复杂，Bug 越难追。</li>
+    <li><b>计算成本</b>：每一次反思 / 改写 / 多 Agent 并发都意味着更多 token 和延迟。</li>
+    <li><b>评估缺位</b>：当前 benchmark 衡量不了「这套 Agent 配合得好不好」。</li>
+    <li><b>工具选择爆炸</b>：可调工具一多，Agent 选错工具的概率显著上升。</li>
+    <li><b>图质量依赖</b>：Graph RAG 一旦数据噪声大或缺标注，效果会迅速劣化。</li>
+  </ul>
+  <p class="callout">读者收尾的一句话：Agentic RAG 不是给所有 RAG 系统的银弹——它的价值在于<b>把「检索」从固定步骤变成可调度的动作</b>。如果你的场景里检索从来没出过问题，朴素 RAG 就够；如果你已经在为多源、多步、多模态焦头烂额，是时候让流水线学会思考了。</p>
+
+</main>
+
+<footer>
+  <div>原文：Singh et al. <b>Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG</b> · <a href="https://arxiv.org/abs/2501.09136" target="_blank" rel="noopener">arXiv:2501.09136</a> · <a href="https://ar5iv.labs.arxiv.org/html/2501.09136" target="_blank" rel="noopener">ar5iv 全文</a> · <a href="https://github.com/asinghcsu/AgenticRAG-Survey" target="_blank" rel="noopener">GitHub 资源仓库</a></div>
+  <div style="margin-top:8px">图片版权归原作者所有，本页仅用于学习理解。</div>
+</footer>
+
+<script>
+(function(){
+  const tabs = document.querySelectorAll('#wf-tabs button');
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-tab');
+      tabs.forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tabpanel').forEach(p => {
+        p.classList.toggle('active', p.id === target);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

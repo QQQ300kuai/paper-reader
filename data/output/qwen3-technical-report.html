@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Qwen3 技术报告 · 教学可视化</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --panel:#f4ead7;
+    --panel-2:#e8dcc7;
+    --line:#d9cbb0;
+    --ink:#2f2a22;
+    --ink-soft:#5a5142;
+    --muted:#8a8068;
+    --accent:#a85f2c; /* warm clay */
+    --accent-soft:#e9c9a8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;line-height:1.75;font-size:16px}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .wrap{max-width:920px;margin:0 auto;padding:56px 28px 80px}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:36px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+  h1{font-size:34px;line-height:1.25;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+  .meta{font-size:14px;color:var(--ink-soft)}
+  .meta a{color:var(--ink-soft);border-bottom:1px dashed var(--line)}
+  h2{font-size:22px;margin:56px 0 14px;font-weight:600;letter-spacing:-.005em}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:10px;font-family:"JetBrains Mono",monospace;font-size:18px}
+  h3{font-size:17px;margin:24px 0 10px;font-weight:600}
+  p{margin:10px 0}
+  .tldr{background:var(--panel);border-left:3px solid var(--accent);padding:20px 22px;border-radius:4px;margin:8px 0 8px}
+  .tldr h2{margin:0 0 8px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .tldr p{margin:6px 0;font-size:15.5px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden;transition:border-color .25s ease}
+  .card:hover{border-color:#cbb88f}
+  .card .hd{cursor:pointer;padding:16px 20px;display:flex;align-items:center;gap:14px;user-select:none}
+  .card .hd .tag{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--accent);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:99px}
+  .card .hd .ttl{font-weight:600;font-size:15.5px}
+  .card .hd .sub{color:var(--ink-soft);font-size:14px;flex:1}
+  .card .hd .chev{color:var(--muted);transition:transform .25s ease;font-family:"JetBrains Mono",monospace}
+  .card.open .hd .chev{transform:rotate(90deg)}
+  .card .bd{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 20px}
+  .card.open .bd{max-height:1400px;opacity:1;padding:4px 20px 20px}
+  .card .bd p{font-size:14.5px;color:var(--ink-soft);margin:8px 0}
+  .mini-diagram{background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:14px;margin:12px 0;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--ink-soft);white-space:pre;overflow-x:auto;line-height:1.6}
+  figure{margin:18px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+  figure img{max-width:100%;display:block;margin:0 auto;border-radius:4px}
+  figcaption{margin-top:12px;font-size:13.5px;color:var(--ink-soft);text-align:center;line-height:1.6}
+
+  /* pipeline stepper */
+  .stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;cursor:pointer;transition:all .2s ease;position:relative}
+  .step:hover{border-color:var(--accent)}
+  .step.active{background:var(--panel-2);border-color:var(--accent)}
+  .step .sn{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--accent);letter-spacing:.1em}
+  .step .sttl{font-weight:600;font-size:14px;margin-top:4px;line-height:1.4}
+  .step .ssub{font-size:12px;color:var(--muted);margin-top:4px}
+  .step-detail{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 22px;min-height:140px}
+  .step-detail h4{margin:0 0 8px;font-size:15.5px;color:var(--accent);font-weight:600}
+  .step-detail p{font-size:14.5px;color:var(--ink-soft);margin:6px 0}
+  .step-detail .kv{display:flex;gap:10px;font-size:13px;margin-top:10px;color:var(--ink-soft)}
+  .step-detail .kv span:first-child{color:var(--muted);min-width:60px}
+
+  /* think / nothink demo */
+  .toggle-bar{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px;margin:10px 0}
+  .toggle-bar button{background:transparent;border:0;padding:7px 18px;border-radius:99px;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--ink-soft);cursor:pointer}
+  .toggle-bar button.on{background:var(--accent);color:#fff}
+  .chat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin:10px 0}
+  .chat .row{padding:10px 0;border-bottom:1px dashed var(--line)}
+  .chat .row:last-child{border-bottom:0}
+  .chat .who{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+  .chat .msg{margin-top:4px;font-size:14.5px}
+  .think-block{background:var(--bg);border-left:2px solid var(--accent-soft);padding:8px 12px;margin:8px 0;font-size:13.5px;color:var(--ink-soft);font-style:italic;transition:max-height .4s ease,opacity .3s ease;overflow:hidden}
+  .think-block.collapsed{max-height:0;opacity:0;padding-top:0;padding-bottom:0;margin:0;border-left-width:0}
+
+  /* thinking budget slider */
+  .budget-box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 22px;margin:14px 0}
+  .budget-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .budget-row label{font-size:13px;color:var(--ink-soft);min-width:80px}
+  .budget-row input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+  .budget-bar{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:12px;position:relative}
+  .budget-fill{height:100%;background:var(--accent-soft);width:30%;transition:width .3s ease}
+  .budget-stop{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--accent);left:30%;transition:left .3s ease}
+  .budget-out{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--ink-soft)}
+  .budget-out .v{font-family:"JetBrains Mono",monospace;color:var(--accent);font-weight:600}
+
+  /* metric cards */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+  .metric .lbl{font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+  .metric .val{font-size:22px;font-weight:700;color:var(--accent);font-family:"JetBrains Mono",monospace;margin-top:6px;line-height:1}
+  .metric .sub{font-size:12px;color:var(--ink-soft);margin-top:6px}
+
+  pre.code{background:#2f2a22;color:#f4ead7;border-radius:8px;padding:16px 20px;overflow-x:auto;font-size:13px;line-height:1.65}
+  pre.code .k{color:#e9c9a8}
+  pre.code .c{color:#a89878}
+  pre.code .s{color:#d4a574}
+
+  footer.bot{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  footer.bot a{color:var(--muted)}
+
+  @media (max-width:880px){
+    .wrap{padding:32px 18px 60px}
+    h1{font-size:26px}
+    .stepper{grid-template-columns:1fr 1fr}
+    .metrics{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">arXiv 2505.09388 · 教学可视化</div>
+  <h1>Qwen3 技术报告：把「思考」与「不思考」装进同一个模型</h1>
+  <div class="meta">
+    An Yang 等 · Alibaba Qwen Team · 2025.05<br/>
+    原文 <a href="https://arxiv.org/abs/2505.09388" target="_blank">arxiv.org/abs/2505.09388</a> · ar5iv <a href="https://ar5iv.labs.arxiv.org/html/2505.09388" target="_blank">HTML 版</a>
+  </div>
+</header>
+
+<section class="tldr">
+  <h2>TL;DR</h2>
+  <p>Qwen3 把<strong>「慢思考」（thinking）</strong>和<strong>「快回答」（non-thinking）</strong>融进同一个模型，用户可以用 <code>/think</code> 与 <code>/no_think</code> 两个标记实时切换，还能给「思考」设一个 token 预算上限，到点强制收尾。</p>
+  <p>训练上：3 阶段预训练（36T tokens、119 种语言）+ 4 阶段后训练（冷启动 → 推理 RL → <strong>思考模式融合</strong> → 通用 RL）。小模型不重复全流程，而是从旗舰模型做<strong>强到弱蒸馏</strong>，GPU 时长只要 1/10。</p>
+</section>
+
+<h2><span class="num">01</span>要解决的问题</h2>
+<p>当下大模型生态被切成两半：一边是<strong>推理型</strong>模型（DeepSeek-R1、QwQ、o1 这类），擅长慢慢想、做数学竞赛和代码，但回答日常问题啰嗦又慢；另一边是<strong>指令型</strong>模型，反应快、对话顺滑，但碰到难题就「想不深」。用户要么在两个模型之间切换，要么忍受其中一种的短板。</p>
+<p>Qwen3 的目标是把两种模式合并到<strong>同一组权重</strong>里，让用户在 prompt 层面切换，甚至可以给「思考」加一个 token 预算 —— 简单问题不浪费算力，难题再放开手脚。同时把覆盖语言从 29 扩到 119，整个家族（0.6B 到 235B-A22B）开源。</p>
+
+<h2><span class="num">02</span>对比的前作</h2>
+<p>下面三类做法代表了 Qwen3 之前业界的不同思路，点击展开看每种方案的「做法 / 局限」。</p>
+
+<div class="card" data-card>
+  <div class="hd"><span class="tag">A</span><span class="ttl">DeepSeek-R1 / QwQ</span><span class="sub">专门训练的推理模型</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <div class="mini-diagram">用户 ──► [推理模型] ──► &lt;think&gt;长长一段思考&lt;/think&gt; 最终答案</div>
+    <p><strong>做法：</strong>专门通过 RL（如 R1 用的 GRPO）训练长 CoT 能力，模型默认就「先想再答」。</p>
+    <p><strong>问题：</strong>对所有问题一视同仁地思考，对话场景延迟高；并且需要单独维护一套权重，部署成本翻倍。</p>
+  </div>
+</div>
+
+<div class="card" data-card>
+  <div class="hd"><span class="tag">B</span><span class="ttl">指令模型 + 外部 CoT 提示</span><span class="sub">在 prompt 里写「请逐步思考」</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <div class="mini-diagram">用户 + 「Let's think step by step」 ──► [普通指令模型] ──► 回答</div>
+    <p><strong>做法：</strong>用普通 SFT/RLHF 模型，靠 prompt 工程触发链式推理。</p>
+    <p><strong>问题：</strong>没经过推理 RL，「想」的质量不稳定；难题上和真正的推理模型差距明显。</p>
+  </div>
+</div>
+
+<div class="card" data-card>
+  <div class="hd"><span class="tag">C</span><span class="ttl">Qwen2.5 / Llama 系列</span><span class="sub">不内置思考开关的传统通用模型</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <div class="mini-diagram">用户 ──► [通用模型] ──► 直接答（无 think 区块）</div>
+    <p><strong>做法：</strong>SFT + RLHF / DPO，强调对齐和通用能力，不显式区分思考阶段。</p>
+    <p><strong>问题：</strong>对数学、代码这类需要长链推理的任务上限低；要做推理任务就得换模型。</p>
+  </div>
+</div>
+
+<h2><span class="num">03</span>方法：怎么把两种模式融进一个模型</h2>
+
+<h3>3.1 整体训练流水线（原文 Figure 1）</h3>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2505.09388/assets/x1.png" alt="Qwen3 后训练流水线" />
+  <figcaption>图：Qwen3 后训练四阶段。前两阶段「修炼推理」，第三阶段「把不思考拼回来」，第四阶段「打磨通用能力」。小模型走右侧虚线 —— 直接从大模型蒸馏。</figcaption>
+</figure>
+
+<h3>3.2 后训练四阶段（点击查看每一步）</h3>
+<div class="stepper" id="stepper">
+  <div class="step active" data-step="1"><div class="sn">STAGE 1</div><div class="sttl">Long-CoT 冷启动</div><div class="ssub">学会怎么「想」</div></div>
+  <div class="step" data-step="2"><div class="sn">STAGE 2</div><div class="sttl">推理强化学习</div><div class="ssub">想得更准</div></div>
+  <div class="step" data-step="3"><div class="sn">STAGE 3</div><div class="sttl">思考模式融合</div><div class="ssub">合并 think / no_think</div></div>
+  <div class="step" data-step="4"><div class="sn">STAGE 4</div><div class="sttl">通用 RL</div><div class="ssub">打磨综合能力</div></div>
+</div>
+<div class="step-detail" id="stepDetail"></div>
+
+<h3>3.3 思考模式开关：<code>/think</code> 与 <code>/no_think</code></h3>
+<p>融合之后，同一个 Qwen3 模型既能慢想也能快答。切换方式很简单 —— 在用户消息末尾追加一个标记。多轮对话里以<strong>最后一次出现的标记</strong>为准。</p>
+
+<div class="toggle-bar" role="tablist">
+  <button id="btnThink" class="on">/think</button>
+  <button id="btnNoThink">/no_think</button>
+</div>
+<div class="chat">
+  <div class="row"><div class="who">user</div><div class="msg" id="userMsg">15 * 24 等于多少？ <code>/think</code></div></div>
+  <div class="row">
+    <div class="who">assistant</div>
+    <div class="think-block" id="thinkBlock">&lt;think&gt; 我先把 15 拆成 10 + 5。10×24 = 240，5×24 = 120，相加得 360。再核对一遍 …… 没问题。&lt;/think&gt;</div>
+    <div class="msg" id="answerMsg">15 × 24 = 360。</div>
+  </div>
+</div>
+<p style="font-size:13.5px;color:var(--ink-soft)">注意：即使在 <code>/no_think</code> 模式，response 里仍保留一个<strong>空的 <code>&lt;think&gt;&lt;/think&gt;</code> 区块</strong>，让格式始终一致，方便工程上统一解析。</p>
+
+<h3>3.4 思考预算（Thinking Budget）</h3>
+<p>用户可以给「思考阶段」设一个 token 上限。当模型 think 区块的长度达到阈值，系统会插入一段「停止指令」，强迫模型立刻进入回答阶段 —— 用<strong>已经积累的部分推理</strong>给出答案。拖动下面的滑块感受一下：</p>
+
+<div class="budget-box">
+  <div class="budget-row">
+    <label for="budget">预算上限</label>
+    <input type="range" id="budget" min="64" max="4096" step="64" value="1024" />
+    <span class="mono" id="budgetVal" style="color:var(--accent);font-weight:600">1024 tok</span>
+  </div>
+  <div class="budget-bar">
+    <div class="budget-fill" id="budgetFill"></div>
+    <div class="budget-stop" id="budgetStop"></div>
+  </div>
+  <div class="budget-out">
+    <span>预期延迟：<span class="v" id="latVal">中</span></span>
+    <span>难题准确率：<span class="v" id="accVal">中</span></span>
+  </div>
+  <p style="font-size:13px;color:var(--muted);margin-top:8px;margin-bottom:0">预算越大 → 思考越长 → 准确率↑ 延迟↑。简单问题用小预算，难题放开。</p>
+</div>
+
+<h3>3.5 小模型走捷径：强到弱蒸馏</h3>
+<p>0.6B / 1.7B / 4B 这些轻量版不再重复上面四阶段，而是直接从旗舰 Qwen3-235B-A22B 蒸馏：</p>
+<div class="mini-diagram">[Qwen3-235B-A22B] ─ logits ──► [小模型]
+      ▲                              │
+      └────── off-policy + on-policy ┘   只需 1/10 GPU 时</div>
+<p>蒸馏不仅让小模型 Pass@1 提高，连 Pass@64（探索能力）也提升 —— 蒸出来的小模型仍然保留了「想得多种可能」的本事。</p>
+
+<h3>3.6 预训练数据 & 三阶段</h3>
+<pre class="code"><span class="c"># 三阶段预训练 · 总计 36 万亿 tokens · 119 种语言</span>
+<span class="k">Stage 1</span>  General      <span class="s">~30T tokens</span>  seq=4K    打底语言与世界知识
+<span class="k">Stage 2</span>  Reasoning    <span class="s">~5T  tokens</span>  seq=4K    STEM / 代码 / 推理 / 合成
+<span class="k">Stage 3</span>  Long Context <span class="s">~hundreds B</span>  seq=32K   75% 样本长度 ≥16K
+
+<span class="c"># 数据来源（部分）</span>
+PDF 文本     <span class="s">←</span> Qwen2.5-VL 视觉 OCR
+数学合成     <span class="s">←</span> Qwen2.5-Math
+代码合成     <span class="s">←</span> Qwen2.5-Coder</pre>
+
+<h2><span class="num">04</span>有意思的细节</h2>
+<p><strong>思考模式融合的数据来源很巧妙：</strong>第 3 阶段需要「思考样本」时，并不是再去人工标，而是用第 2 阶段训练好的模型对第 1 阶段的 query 做<strong>拒绝采样</strong>—— 让模型「自产自销」高质量推理轨迹。</p>
+<p><strong>空 think 区块：</strong>在 <code>/no_think</code> 输出中保留 <code>&lt;think&gt;&lt;/think&gt;</code> 占位，让 think 区块成为「格式契约」而不是「能力开关」。下游解析器永远只看一个稳定结构。</p>
+<p><strong>RL 数据量出乎意料地小：</strong>第 2 阶段推理 RL 只用了 <strong>3,995 个 query–verifier 对</strong>，靠精挑细选的「有挑战又可验证」的题目把 AIME'24 从 70.1 推到 85.1。</p>
+
+<h2><span class="num">05</span>实验亮点</h2>
+<div class="metrics">
+  <div class="metric"><div class="lbl">AIME'24</div><div class="val">85.7</div><div class="sub">Qwen3-235B-A22B</div></div>
+  <div class="metric"><div class="lbl">LiveCodeBench v5</div><div class="val">70.7</div><div class="sub">旗舰 thinking 模式</div></div>
+  <div class="metric"><div class="lbl">CodeForces</div><div class="val">2056</div><div class="sub">Elo 评分</div></div>
+  <div class="metric"><div class="lbl">参数对比</div><div class="val">1/3</div><div class="sub">用 1/3 总参数胜过 DeepSeek-V3-Base 14/15 项</div></div>
+</div>
+<p>更直观一点：<strong>Qwen3-32B</strong> 用一半参数追平了 Qwen2.5-72B；<strong>Qwen3-8B</strong> 在约一半 benchmark 上超过了 Qwen2.5-14B —— 蒸馏路线的代际收益相当明显。</p>
+
+<footer class="bot">
+  原文：<a href="https://arxiv.org/abs/2505.09388" target="_blank">arXiv:2505.09388 — Qwen3 Technical Report</a><br/>
+  本页为非官方教学可视化，所有图片版权归原作者。
+</footer>
+
+</div>
+
+<script>
+  // expandable cards
+  document.querySelectorAll('[data-card]').forEach(function(c){
+    c.querySelector('.hd').addEventListener('click', function(){
+      c.classList.toggle('open');
+    });
+  });
+
+  // stepper
+  var stepData = {
+    1: {
+      title: 'Stage 1 · Long-CoT 冷启动',
+      body: '用一批精挑过的数学、代码、逻辑题（带可验证答案）做 SFT。先过滤掉太简单或无法验证的题，再用 QwQ-32B 生成候选答案蒸出 long-CoT 风格。',
+      goal: '建立基础推理姿态',
+      data: '过滤后的 verified 数学/代码/逻辑题'
+    },
+    2: {
+      title: 'Stage 2 · 推理强化学习 (GRPO)',
+      body: '在 3,995 个「未被 Stage 1 用过、可验证、有挑战性」的 query–verifier 对上做 GRPO。靠熵控制平衡探索与利用，单一阶段就把 AIME 24 从 70.1 推到 85.1。',
+      goal: '让模型「想得对」',
+      data: '3,995 query–verifier 对'
+    },
+    3: {
+      title: 'Stage 3 · 思考模式融合',
+      body: '关键一步：通过 SFT 把 thinking 与 non-thinking 两种行为塞进同一组权重。thinking 样本用 Stage 2 模型对 Stage 1 query 做拒绝采样获得；non-thinking 样本覆盖代码、数学、多语言等通用任务。',
+      goal: '一个模型，两种模式',
+      data: 'self-distilled thinking + 通用 non-thinking'
+    },
+    4: {
+      title: 'Stage 4 · 通用 RL',
+      body: '在更宽泛的下游任务上做最后一轮 RL，校准对齐、安全、多领域表现。完成后即得到既能 /think 又能 /no_think、还能控制思考预算的统一模型。',
+      goal: '打磨综合表现',
+      data: '广域偏好与任务'
+    }
+  };
+  function renderStep(n){
+    var d = stepData[n];
+    document.getElementById('stepDetail').innerHTML =
+      '<h4>'+d.title+'</h4><p>'+d.body+'</p>'+
+      '<div class="kv"><span>目标</span><span>'+d.goal+'</span></div>'+
+      '<div class="kv"><span>数据</span><span>'+d.data+'</span></div>';
+  }
+  document.querySelectorAll('#stepper .step').forEach(function(s){
+    s.addEventListener('click', function(){
+      document.querySelectorAll('#stepper .step').forEach(function(x){x.classList.remove('active')});
+      s.classList.add('active');
+      renderStep(s.dataset.step);
+    });
+  });
+  renderStep(1);
+
+  // think / no_think toggle
+  var btnT = document.getElementById('btnThink');
+  var btnN = document.getElementById('btnNoThink');
+  var userMsg = document.getElementById('userMsg');
+  var thinkBlock = document.getElementById('thinkBlock');
+  var answerMsg = document.getElementById('answerMsg');
+  function setMode(thinking){
+    if(thinking){
+      btnT.classList.add('on'); btnN.classList.remove('on');
+      userMsg.innerHTML = '15 * 24 等于多少？ <code>/think</code>';
+      thinkBlock.classList.remove('collapsed');
+      thinkBlock.innerHTML = '&lt;think&gt; 我先把 15 拆成 10 + 5。10×24 = 240，5×24 = 120，相加得 360。再核对一遍 …… 没问题。&lt;/think&gt;';
+      answerMsg.textContent = '15 × 24 = 360。';
+    } else {
+      btnT.classList.remove('on'); btnN.classList.add('on');
+      userMsg.innerHTML = '15 * 24 等于多少？ <code>/no_think</code>';
+      // 保留空 think 区块以维持格式一致
+      thinkBlock.classList.add('collapsed');
+      thinkBlock.innerHTML = '&lt;think&gt;&lt;/think&gt;  // 空区块仍保留，保证格式一致';
+      // 短暂后展示空块的形态
+      setTimeout(function(){
+        thinkBlock.classList.remove('collapsed');
+        thinkBlock.style.fontStyle='normal';
+        thinkBlock.style.color='var(--muted)';
+      }, 100);
+      answerMsg.textContent = '360。';
+      return;
+    }
+    thinkBlock.style.fontStyle='italic';
+    thinkBlock.style.color='var(--ink-soft)';
+  }
+  btnT.addEventListener('click', function(){setMode(true)});
+  btnN.addEventListener('click', function(){setMode(false)});
+
+  // thinking budget
+  var budget = document.getElementById('budget');
+  var bv = document.getElementById('budgetVal');
+  var bf = document.getElementById('budgetFill');
+  var bs = document.getElementById('budgetStop');
+  var lat = document.getElementById('latVal');
+  var acc = document.getElementById('accVal');
+  function updateBudget(){
+    var v = parseInt(budget.value,10);
+    bv.textContent = v + ' tok';
+    var pct = Math.min(100, (v/4096)*100);
+    bf.style.width = pct + '%';
+    bs.style.left = pct + '%';
+    var lvl;
+    if(v < 256){ lat.textContent='低'; acc.textContent='低'; }
+    else if(v < 1024){ lat.textContent='低-中'; acc.textContent='中'; }
+    else if(v < 2560){ lat.textContent='中'; acc.textContent='中-高'; }
+    else { lat.textContent='高'; acc.textContent='高'; }
+  }
+  budget.addEventListener('input', updateBudget);
+  updateBudget();
+</script>
+</body>
+</html>
