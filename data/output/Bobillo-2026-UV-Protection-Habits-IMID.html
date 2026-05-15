@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>免疫介导炎症性皮肤病患者的防晒习惯与偏好 · Bobillo 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-soft: #f4ead7;
+    --bg-strong: #e8dcc7;
+    --line: #d9cdb4;
+    --ink: #2f2a23;
+    --ink-soft: #5b5346;
+    --ink-mute: #897e6c;
+    --accent: #b66a2c;
+    --accent-soft: #e8c9a6;
+    --warn: #9b6b1f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  a:hover { border-bottom-color: var(--accent); }
+
+  .wrap { max-width: 840px; margin: 0 auto; padding: 48px 28px 80px; }
+
+  header.top {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 16px; margin-bottom: 36px;
+    gap: 12px; flex-wrap: wrap;
+  }
+  header.top .meta { font-size: 13px; color: var(--ink-mute); letter-spacing: 0.04em; text-transform: uppercase; }
+  header.top .src { font-size: 13px; }
+
+  h1 {
+    font-size: 34px; line-height: 1.25; margin: 0 0 12px;
+    font-weight: 700; letter-spacing: -0.01em;
+  }
+  .subtitle { font-size: 17px; color: var(--ink-soft); margin: 0 0 10px; }
+  .authors { font-size: 14px; color: var(--ink-mute); margin-bottom: 32px; }
+
+  h2 {
+    font-size: 24px; margin: 56px 0 18px;
+    font-weight: 600; letter-spacing: -0.01em;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; font-weight: 600; }
+  p { margin: 12px 0; }
+
+  .tldr {
+    background: var(--bg-soft);
+    border-left: 3px solid var(--accent);
+    padding: 20px 24px;
+    border-radius: 0 8px 8px 0;
+    margin: 24px 0 40px;
+  }
+  .tldr h3 { margin-top: 0; font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+  .tldr p { margin: 8px 0; }
+
+  /* Metric cards row */
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; margin: 28px 0;
+  }
+  .metric {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 16px;
+    text-align: center;
+  }
+  .metric .num { font-size: 28px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
+  .metric .lbl { font-size: 12px; color: var(--ink-soft); margin-top: 4px; line-height: 1.4; }
+
+  /* Disease badge color (subtle, single hue variation through opacity) */
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .badge {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    background: var(--bg-strong); color: var(--ink-soft);
+    border: 1px solid var(--line);
+  }
+
+  /* Study flow diagram */
+  .flow {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 28px 20px;
+    margin: 28px 0;
+  }
+  .flow-title { font-size: 13px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 18px; text-align: center; }
+  .flow-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .flow-node {
+    background: var(--bg); border: 1px solid var(--line);
+    padding: 12px 16px; border-radius: 8px; text-align: center;
+    min-width: 90px; font-size: 13px;
+  }
+  .flow-node .n { font-weight: 600; color: var(--accent); display: block; font-size: 18px; }
+  .flow-node .t { color: var(--ink-soft); font-size: 12px; }
+  .flow-arrow { color: var(--ink-mute); font-size: 18px; }
+  .flow-merge { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-soft); margin: 14px 0; }
+
+  /* Comparison bars */
+  .bar-row {
+    display: grid; grid-template-columns: 110px 1fr 60px;
+    align-items: center; gap: 12px; margin: 8px 0;
+    font-size: 14px;
+  }
+  .bar-row .lbl { color: var(--ink-soft); }
+  .bar-track { background: var(--bg-strong); border-radius: 4px; height: 18px; overflow: hidden; }
+  .bar-fill { background: var(--accent); height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+  .bar-row .val { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--ink); }
+
+  /* Expandable card */
+  details.card {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: 12px 0;
+    overflow: hidden;
+  }
+  details.card > summary {
+    list-style: none; cursor: pointer;
+    padding: 16px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 16px;
+  }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::after {
+    content: '+'; color: var(--accent); font-size: 22px; font-weight: 400; transition: transform 0.2s;
+  }
+  details.card[open] > summary::after { content: '−'; }
+  details.card .head-l { flex: 1; }
+  details.card .head-t { font-weight: 600; font-size: 15px; }
+  details.card .head-s { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  details.card .body { padding: 0 20px 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+  details.card .body p:first-child { margin-top: 0; }
+
+  /* Table */
+  table.data {
+    width: 100%; border-collapse: collapse;
+    font-size: 14px; margin: 16px 0;
+  }
+  table.data th, table.data td {
+    text-align: left; padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  table.data th {
+    background: var(--bg-strong); font-weight: 600;
+    font-size: 13px; color: var(--ink-soft);
+  }
+  table.data td.num { font-family: 'JetBrains Mono', monospace; text-align: right; }
+  table.data tr:hover td { background: var(--bg-soft); }
+
+  /* Tabs for disease-specific compliance */
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 20px 0 0; border-bottom: 1px solid var(--line); }
+  .tab {
+    padding: 10px 16px; background: transparent;
+    border: none; cursor: pointer;
+    color: var(--ink-soft); font-size: 14px; font-family: inherit;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab-panel { display: none; padding: 18px 0; }
+  .tab-panel.active { display: block; }
+
+  /* Quote */
+  blockquote.quote {
+    margin: 20px 0; padding: 14px 22px;
+    background: var(--bg-soft); border-left: 3px solid var(--accent-soft);
+    border-radius: 0 6px 6px 0;
+    font-size: 15px; color: var(--ink-soft); font-style: italic;
+  }
+
+  /* Recommendation grid */
+  .rec-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 12px; margin: 18px 0;
+  }
+  .rec-item {
+    background: var(--bg-soft); border: 1px solid var(--line);
+    padding: 14px 16px; border-radius: 8px;
+  }
+  .rec-item .t { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .rec-item .d { font-size: 13px; color: var(--ink-soft); }
+
+  footer {
+    margin-top: 80px; padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13px; color: var(--ink-mute);
+  }
+  footer a { color: var(--ink-soft); }
+
+  ul.clean { padding-left: 20px; }
+  ul.clean li { margin: 6px 0; }
+
+  .note { font-size: 12px; color: var(--ink-mute); }
+
+  @media (max-width: 880px) {
+    .wrap { padding: 28px 18px 60px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 21px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .rec-grid { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 90px 1fr 50px; font-size: 13px; }
+    .flow-row { flex-direction: column; }
+    .flow-arrow { transform: rotate(90deg); }
+    table.data { font-size: 13px; }
+    table.data th, table.data td { padding: 8px 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <span class="meta">Photodermatol Photoimmunol Photomed · 2026</span>
+    <span class="src"><a href="https://doi.org/10.1111/phpp.70084" target="_blank" rel="noopener">阅读原文 ↗</a></span>
+  </header>
+
+  <h1>免疫介导炎症性皮肤病患者的<br/>防晒习惯与偏好：一项试点研究</h1>
+  <p class="subtitle">同样是「防晒」，银屑病、白癜风、特应性皮炎、化脓性汗腺炎、斑秃患者的真实习惯和最佳建议都不一样。</p>
+  <p class="authors">Bobillo Z. Á., Barandika Urrutia I., Gracia Cazaña T., Gilaberte Calzada Y. · Hospital Universitario Miguel Servet, Zaragoza, Spain</p>
+
+  <div class="badges">
+    <span class="badge">Psoriasis 银屑病</span>
+    <span class="badge">Vitiligo 白癜风</span>
+    <span class="badge">Atopic Dermatitis 特应性皮炎</span>
+    <span class="badge">Hidradenitis Suppurativa 化脓性汗腺炎</span>
+    <span class="badge">Alopecia Areata 斑秃</span>
+  </div>
+
+  <div class="tldr">
+    <h3>30 秒抓住核心</h3>
+    <p>研究在西班牙单中心招募了 <strong>120 人</strong>（5 种皮肤 IMID 各 20 例 + 20 例健康对照），用问卷比较了他们的防晒习惯、偏好与专家共识建议之间的差距。</p>
+    <p>核心发现：<strong>只有 40% 的人每天防晒</strong>；白癜风患者依从性最高（55%），化脓性汗腺炎最低（20%）；<strong>仅 33% 的人知道有口服防晒剂</strong>；不同疾病对剂型偏好差异显著（HS / 斑秃偏爱喷雾，AD / 银屑病偏爱乳霜）；<strong>没有任何一种疾病的专家建议依从率超过 70%</strong>。</p>
+    <p>临床含义：防晒不能「一刀切」。剂型、成分、口服补充、物理防护、维生素 D，都需要按疾病和患者偏好量身定制。</p>
+  </div>
+
+  <h2>1 · 为什么要研究这件事</h2>
+  <p>免疫介导炎症性皮肤病（cutaneous IMIDs）患者的皮肤屏障受损、常在接受光疗或免疫抑制治疗、且部分疾病本身就对光敏感——他们对紫外线防护的需求比普通人更复杂，但临床上一直缺少针对这类人群的、专门的依从性数据。</p>
+  <p>2021 年 Passeron 等人发布过专家共识，针对不同皮肤病给出了个性化建议；但<strong>没人系统调查过患者究竟有没有照做、为什么没做到</strong>。这就是本文要回答的问题。</p>
+
+  <blockquote class="quote">
+    临床指南越来越精细，但如果患者根本不知道、不接受、或买不起对应产品，再好的建议也只是 PPT。
+  </blockquote>
+
+  <h2>2 · 研究怎么做的</h2>
+  <p>这是一项 <strong>横断面、观察性、分析性队列研究</strong>，2024 年 3–6 月在 Miguel Servet 大学医院皮肤科执行。每位患者完成三份问卷：一份已验证的防晒习惯问卷、一份新开发的防晒偏好问卷、一份新开发的疾病特异性建议依从问卷。同时记录人口学、表型、临床严重度评分和 DLQI 生活质量评分。</p>
+
+  <div class="flow">
+    <div class="flow-title">研究设计一图概览</div>
+    <div class="flow-row">
+      <div class="flow-node"><span class="n">20</span><span class="t">Psoriasis</span></div>
+      <div class="flow-node"><span class="n">20</span><span class="t">Vitiligo</span></div>
+      <div class="flow-node"><span class="n">20</span><span class="t">AD</span></div>
+      <div class="flow-node"><span class="n">20</span><span class="t">HS</span></div>
+      <div class="flow-node"><span class="n">20</span><span class="t">Alopecia areata</span></div>
+      <div class="flow-node"><span class="n">20</span><span class="t">Controls</span></div>
+    </div>
+    <div class="flow-merge">
+      <span>↓</span>
+      <span>共 120 名参与者，平均 40.8 ± 15.4 岁，65% 为女性</span>
+      <span>↓</span>
+    </div>
+    <div class="flow-row">
+      <div class="flow-node"><span class="t">人口学 + 表型 + 严重度 + DLQI</span></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node"><span class="t">防晒习惯问卷</span></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node"><span class="t">防晒偏好问卷</span></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node"><span class="t">疾病特异性建议依从问卷</span></div>
+    </div>
+    <div class="flow-merge">
+      <span>↓</span>
+      <span>SPSS 24.0 · 卡方 / Fisher / t 检验 / ANOVA · p &lt; 0.05 为显著</span>
+    </div>
+  </div>
+
+  <h2>3 · 整体习惯：四个关键数字</h2>
+  <p>把全部 120 人的问卷汇总，最值得记住的是这四个数字：</p>
+  <div class="metrics">
+    <div class="metric"><div class="num">40%</div><div class="lbl">每日使用防晒霜</div></div>
+    <div class="metric"><div class="num">95%</div><div class="lbl">使用的 SPF &gt; 15</div></div>
+    <div class="metric"><div class="num">24%</div><div class="lbl">习惯戴帽子</div></div>
+    <div class="metric"><div class="num">33%</div><div class="lbl">知道有口服防晒剂</div></div>
+  </div>
+  <p>第一项 40% 直接对应了「最不被遵守的推荐」：哪怕患者在用药、在做光疗、在炎症急性期，仍然<strong>有六成的人不是每天涂防晒</strong>。剂型选择正确（SPF &gt; 15）但频次不够：大多数人只在早上涂一次，整天不补涂。物理防晒（帽子）和口服防晒的认知更是常年低位运行。</p>
+
+  <h2>4 · 五种疾病之间的对比</h2>
+  <p>下面这张图把每天涂防晒、戴帽习惯、口服防晒认知三个最具差异的指标按疾病拆开看。同一项习惯在不同疾病之间能差出 2 到 5 倍。</p>
+
+  <h3>每日使用防晒霜的比例（p = 0.242，趋势明显）</h3>
+  <div id="bars-daily"></div>
+
+  <h3>习惯戴帽子的比例（p = 0.003，显著）</h3>
+  <div id="bars-hat"></div>
+
+  <h3>知道有口服防晒剂的比例（p = 0.001，显著）</h3>
+  <div id="bars-oral"></div>
+
+  <p>把这三张图合起来看，<strong>白癜风患者整体依从最好</strong>——他们做光疗、被反复教育、对色素脱失敏感；<strong>化脓性汗腺炎（HS）患者最差</strong>——病灶常在腋下腹股沟等不暴露部位，主观上感觉「晒不到也就不用涂」，加上炎症皮肤涂防晒不适感强；<strong>斑秃患者帽子使用率最高</strong>（40%）也合理，因为他们要遮盖脱发区。</p>
+
+  <h2>5 · 患者偏好：剂型这件事不是小事</h2>
+  <p>整体而言乳霜是首选剂型（65% 使用、78% 偏好），但分疾病看就出现了显著差异（p = 0.004）：</p>
+
+  <div class="rec-grid">
+    <div class="rec-item"><div class="t">HS · 化脓性汗腺炎</div><div class="d">50% 偏好喷雾——避免在炎性病灶上摩擦；难触及部位也方便。</div></div>
+    <div class="rec-item"><div class="t">Alopecia areata · 斑秃</div><div class="d">65% 偏好喷雾——头皮脱发区用喷雾最不油腻、不黏头发。</div></div>
+    <div class="rec-item"><div class="t">AD · 特应性皮炎</div><div class="d">40% 报告涂防晒时不适（刺痛、瘙痒）；偏好乳霜（保湿）。</div></div>
+    <div class="rec-item"><div class="t">Psoriasis · 银屑病</div><div class="d">乳霜与日常保湿习惯一致，依从最高的剂型。</div></div>
+  </div>
+
+  <blockquote class="quote">
+    剂型不是「美容偏好」，而是直接决定患者会不会每天用下去的依从性变量。把建议写成「请使用 SPF50+」远远不够，必须配上剂型建议。
+  </blockquote>
+
+  <h2>6 · 每种疾病对应一套专家建议——做到了多少？</h2>
+  <p>Table 3 是本文最实用的部分：把 Passeron 等人的共识拆成具体问题，逐条问患者「你知道并做到了吗」。点击切换不同疾病，查看专家建议条款及实际达标率：</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="psoriasis">Psoriasis 银屑病</button>
+    <button class="tab" data-tab="vitiligo">Vitiligo 白癜风</button>
+    <button class="tab" data-tab="ad">AD 特应性皮炎</button>
+    <button class="tab" data-tab="hs">HS 化脓性汗腺炎</button>
+    <button class="tab" data-tab="aa">Alopecia areata 斑秃</button>
+  </div>
+
+  <div class="tab-panel active" id="panel-psoriasis">
+    <table class="data">
+      <thead><tr><th>专家建议</th><th>达标率</th></tr></thead>
+      <tbody>
+        <tr><td>规律日晒对银屑病有益，可适度暴露</td><td class="num">50%</td></tr>
+        <tr><td>应避免晒伤——因为可能诱发 Koebner 现象</td><td class="num">80%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">银屑病患者在「避免晒伤」上意识最好，但对「适度暴露有益」的认知只有一半。</p>
+  </div>
+
+  <div class="tab-panel" id="panel-vitiligo">
+    <table class="data">
+      <thead><tr><th>专家建议</th><th>达标率</th></tr></thead>
+      <tbody>
+        <tr><td>建议规律日晒病灶（不涂防晒），直到皮损发红再开始用 SPF50+ 防止晒伤</td><td class="num">70%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">白癜风是依从最高的群体（70%），与他们日常接受光疗、对色素管理敏感一致。</p>
+  </div>
+
+  <div class="tab-panel" id="panel-ad">
+    <table class="data">
+      <thead><tr><th>专家建议</th><th>达标率</th></tr></thead>
+      <tbody>
+        <tr><td>急性炎症期或破溃皮损未愈合前，不应涂防晒（避免系统吸收和光敏反应）</td><td class="num">30%</td></tr>
+        <tr><td>高温和出汗会加重病情，应当避免</td><td class="num">80%</td></tr>
+        <tr><td>潮湿、渗出或抓破的皮损上不应涂防晒</td><td class="num">55%</td></tr>
+        <tr><td>建议规律使用广谱 SPF50+ 防晒</td><td class="num">60%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">AD 患者对「避免高温出汗」最敏感，但「破溃不涂」「皮损未愈不涂」的知晓率只有 30–55%——这是临床教育的重点空白。</p>
+  </div>
+
+  <div class="tab-panel" id="panel-hs">
+    <table class="data">
+      <thead><tr><th>专家建议</th><th>达标率</th></tr></thead>
+      <tbody>
+        <tr><td>建议在病灶部位用 SPF50+ 防止炎症后色素沉着</td><td class="num">40%</td></tr>
+        <tr><td>正在使用四环素类药物时，必须每日严格广谱防晒</td><td class="num">100%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">HS 患者对「光敏药期间防晒」做得最好（100%），但日常防晒色素沉着只有 40% 在做——病灶部位常被衣物遮盖让他们觉得「没必要」。</p>
+  </div>
+
+  <div class="tab-panel" id="panel-aa">
+    <table class="data">
+      <thead><tr><th>专家建议</th><th>达标率</th></tr></thead>
+      <tbody>
+        <tr><td>对裸露在阳光下的无毛斑块，建议物理防护（帽子）+ SPF50+</td><td class="num">50%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">斑秃患者多数靠帽子（40% 戴帽率是各组最高），但「帽子 + 防晒霜」双管齐下的人只有一半。</p>
+  </div>
+
+  <h2>7 · 对照组与 IMID 患者的差异</h2>
+  <p>IMID 患者整体比健康对照<strong>更注重防晒</strong>（更少晒伤、更愿意用防晒霜），尤其在面对明显症状或光照可加重的疾病时；但对照组（健康人）反而<strong>晒伤更多</strong>，说明日常人群对紫外线风险的警觉性反而更低。这个对比提示：临床教育的对象不应只局限于皮肤病患者。</p>
+
+  <h2>8 · 作者建议：个性化防晒处方</h2>
+  <p>结合自己的结果和现有专家共识，作者提出了一套针对 IMID 患者的个性化建议（论文 Table 4）。点开查看每一条的依据等级：</p>
+
+  <details class="card">
+    <summary>
+      <div class="head-l">
+        <div class="head-t">每日使用防晒霜</div>
+        <div class="head-s">证据级别 V · 推荐级别 D</div>
+      </div>
+    </summary>
+    <div class="body">
+      <p>广谱 UVB / UVA / 高能可见光（HEVL）防护，按表型选 SPF；长时间日晒或出汗 / 游泳后每 2 小时补涂。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <div class="head-l">
+        <div class="head-t">滤光剂类型</div>
+        <div class="head-s">证据级别 IIb–IIIa · 推荐级别 B</div>
+      </div>
+    </summary>
+    <div class="body">
+      <p>优选安全的有机滤光剂或物理滤光剂（氧化锌、二氧化钛）。</p>
+      <p>应避免的成分：苯酮类（benzophenones）、丁基甲氧基二苯甲酰甲烷（butyl methoxydibenzoylmethane）、奥克立林（octocrylene）——尤其在 AD 患者中可能诱发过敏反应。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <div class="head-l">
+        <div class="head-t">剂型偏好（按疾病）</div>
+        <div class="head-s">证据级别 IV · 推荐级别 C</div>
+      </div>
+    </summary>
+    <div class="body">
+      <p>HS 和斑秃：喷雾（应用方便、低摩擦、可触及难处理部位）。</p>
+      <p>AD 和银屑病：乳霜（兼具保湿，与日常护肤习惯一致）。</p>
+      <p>注意：喷雾不应含二氧化钛纳米颗粒，避免吸入风险。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <div class="head-l">
+        <div class="head-t">物理防晒</div>
+        <div class="head-s">证据级别 V · 推荐级别 D</div>
+      </div>
+    </summary>
+    <div class="body">
+      <p>帽子、防紫外线衣物、太阳镜，与防晒霜并行使用，而非二选一。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <div class="head-l">
+        <div class="head-t">口服防晒（Polypodium leucotomos 等）</div>
+        <div class="head-s">证据级别 IV · 推荐级别 C</div>
+      </div>
+    </summary>
+    <div class="body">
+      <p>特别推荐用于：白癜风、银屑病（接受光疗者或高度光敏者）。</p>
+      <p>本研究中 66.7% 的患者完全不知道这类产品的存在，是教育的明确切入点。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <div class="head-l">
+        <div class="head-t">维生素 D 补充</div>
+        <div class="head-s">证据级别 Ia · 推荐级别 A</div>
+      </div>
+    </summary>
+    <div class="body">
+      <p>当血清水平低于 30 ng/mL 时，建议补充。IMID 患者由于皮肤功能受损 + 较少日晒，缺乏率较高。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <div class="head-l">
+        <div class="head-t">光敏性药物期间</div>
+        <div class="head-s">证据级别 IIb · 推荐级别 B</div>
+      </div>
+    </summary>
+    <div class="body">
+      <p>使用四环素类、TNFα 抑制剂、JAK 抑制剂时需特别严格的防晒——这些药物与皮肤癌风险增加相关。</p>
+    </div>
+  </details>
+
+  <h2>9 · 局限与启示</h2>
+  <p><strong>局限</strong>：单中心、样本量小（每组 20 人）、对照组来源于患者陪同人员可能存在选择偏倚、未记录使用的是化学还是物理滤光剂。结论应被视为「假设生成」而非确定结论。</p>
+  <p><strong>真正的启示</strong>不是又一次证明「防晒很重要」，而是给临床医生一个可操作的清单：</p>
+  <ul class="clean">
+    <li>看到 HS、斑秃患者：主动推荐<strong>喷雾</strong>，不要只说「请涂防晒」。</li>
+    <li>看到 AD 患者：先教<strong>不该涂的时候</strong>（破溃、急性炎症期），再讲选品。</li>
+    <li>看到白癜风、银屑病患者，尤其在光疗期：主动介绍<strong>口服防晒剂</strong>。</li>
+    <li>所有 IMID 患者：常规筛查<strong>血清 25(OH)D</strong>，必要时补充。</li>
+    <li>对正在用四环素 / JAK 抑制剂 / TNFα 抑制剂的患者：把<strong>严格防晒</strong>纳入处方一同交代。</li>
+  </ul>
+
+  <footer>
+    <p><strong>原文</strong>：Bobillo Z. Á. et al. UV Protection Habits and Preferences in Patients With Distinct Cutaneous Immune‐Mediated Inflammatory Diseases. <em>Photodermatol Photoimmunol Photomed</em> 2026; 42:e70084. <a href="https://doi.org/10.1111/phpp.70084" target="_blank" rel="noopener">DOI: 10.1111/phpp.70084 ↗</a></p>
+    <p>本页为中文学习可视化版本，所有数据均来自原文表 1–4 与正文，未做改动；如有歧义请以原文为准。</p>
+  </footer>
+
+</div>
+
+<script>
+  // Render bar charts
+  const dailyData = [
+    { lbl: 'Vitiligo', val: 55 },
+    { lbl: 'Controls', val: 50 },
+    { lbl: 'AD', val: 45 },
+    { lbl: 'Alopecia areata', val: 40 },
+    { lbl: 'Psoriasis', val: 30 },
+    { lbl: 'HS', val: 20 }
+  ];
+  const hatData = [
+    { lbl: 'Alopecia areata', val: 40 },
+    { lbl: 'Controls', val: 35 },
+    { lbl: 'Psoriasis', val: 30 },
+    { lbl: 'Vitiligo', val: 30 },
+    { lbl: 'AD', val: 10 },
+    { lbl: 'HS', val: 0 }
+  ];
+  const oralData = [
+    { lbl: 'Vitiligo', val: 75 },
+    { lbl: 'Controls', val: 55 },
+    { lbl: 'Alopecia areata', val: 25 },
+    { lbl: 'Psoriasis', val: 15 },
+    { lbl: 'AD', val: 15 },
+    { lbl: 'HS', val: 15 }
+  ];
+
+  function renderBars(containerId, data, max) {
+    const c = document.getElementById(containerId);
+    if (!c) return;
+    const m = max || 100;
+    c.innerHTML = data.map(function(d){
+      const pct = Math.round((d.val / m) * 100);
+      return '<div class="bar-row"><div class="lbl">' + d.lbl + '</div>' +
+             '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+             '<div class="val">' + d.val + '%</div></div>';
+    }).join('');
+  }
+  renderBars('bars-daily', dailyData, 80);
+  renderBars('bars-hat', hatData, 80);
+  renderBars('bars-oral', oralData, 80);
+
+  // Tabs
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      const target = t.getAttribute('data-tab');
+      tabs.forEach(function(x){ x.classList.remove('active'); });
+      t.classList.add('active');
+      document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+      const panel = document.getElementById('panel-' + target);
+      if (panel) panel.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

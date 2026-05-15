@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>阳光、维生素 D 与认知盲区 · Siddiqee 2023 解读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #fbf6ea;
+    --bg-1: #f4ead7;
+    --bg-2: #e8dcc7;
+    --line: #d8c9ad;
+    --ink: #2d2a24;
+    --ink-soft: #5a5142;
+    --ink-mute: #8a7e68;
+    --accent: #b86b3a;
+    --accent-soft: #d99a72;
+    --accent-bg: #efd9c7;
+    --good: #6c8e5a;
+    --warn: #c79a2a;
+    --bad: #b04a3a;
+    --neutral: #8a7e68;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-0);
+    color: var(--ink);
+    font-family: "Inter", "Noto Sans SC", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 32px 64px; }
+  header.top {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 28px; margin-bottom: 40px;
+  }
+  .eyebrow {
+    display: inline-block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px; letter-spacing: 0.14em;
+    color: var(--accent); text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: "Inter", "Noto Sans SC", sans-serif;
+    font-weight: 700;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.2; margin: 0 0 18px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: var(--ink-soft);
+    font-size: 17px; max-width: 760px;
+    margin: 0 0 22px;
+  }
+  .src-row {
+    display: flex; flex-wrap: wrap; gap: 18px;
+    font-size: 13px; color: var(--ink-mute);
+    font-family: "JetBrains Mono", monospace;
+  }
+  .src-row a { color: var(--accent); text-decoration: none; border-bottom: 1px dashed var(--accent-soft);}
+  .src-row a:hover { color: var(--ink); }
+
+  h2 {
+    font-size: 22px; font-weight: 700;
+    margin: 56px 0 18px;
+    letter-spacing: -0.01em;
+    display: flex; align-items: baseline; gap: 12px;
+  }
+  h2 .num {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px; color: var(--accent);
+    font-weight: 500;
+  }
+  h3 { font-size: 17px; font-weight: 600; margin: 28px 0 10px; }
+  p { margin: 0 0 16px; }
+  .lede { font-size: 17px; color: var(--ink-soft); }
+
+  /* TLDR */
+  .tldr {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px 28px;
+    margin: 0 0 8px;
+  }
+  .tldr-label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px; letter-spacing: 0.14em;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .tldr p { margin: 0; font-size: 16px; color: var(--ink); }
+
+  /* metric row */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin: 28px 0 12px;
+  }
+  .metric {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 18px 16px;
+    position: relative;
+  }
+  .metric .big {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 34px; font-weight: 600;
+    color: var(--accent);
+    line-height: 1; letter-spacing: -0.02em;
+  }
+  .metric .lbl {
+    margin-top: 8px;
+    font-size: 13px; color: var(--ink-soft);
+    line-height: 1.45;
+  }
+  .metric .tag {
+    position: absolute; top: 14px; right: 14px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px; color: var(--ink-mute);
+    letter-spacing: 0.08em;
+  }
+
+  /* study card / flow */
+  .study-card {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px;
+    margin: 24px 0;
+  }
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    align-items: stretch;
+    margin-top: 12px;
+  }
+  .flow-step {
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 14px;
+    position: relative;
+    margin-right: 26px;
+  }
+  .flow-step:last-child { margin-right: 0; }
+  .flow-step::after {
+    content: ""; position: absolute;
+    right: -22px; top: 50%;
+    width: 18px; height: 1px;
+    background: var(--ink-mute);
+  }
+  .flow-step:last-child::after { display: none; }
+  .flow-step::before {
+    content: ""; position: absolute;
+    right: -25px; top: calc(50% - 4px);
+    width: 0; height: 0;
+    border-left: 5px solid var(--ink-mute);
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+  }
+  .flow-step:last-child::before { display: none; }
+  .flow-step .k {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px; color: var(--accent);
+    letter-spacing: 0.12em; margin-bottom: 6px;
+  }
+  .flow-step .v {
+    font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .flow-step .sub {
+    font-size: 12px; color: var(--ink-mute); margin-top: 4px;
+  }
+
+  /* main visual: belief vs evidence */
+  .anchor-viz {
+    background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 32px 28px;
+    margin: 28px 0;
+  }
+  .anchor-viz h3 {
+    margin: 0 0 6px; font-size: 18px;
+  }
+  .anchor-viz .cap {
+    color: var(--ink-mute); font-size: 13px; margin: 0 0 22px;
+  }
+  .bar-pair {
+    display: grid;
+    grid-template-columns: 200px 1fr 70px;
+    gap: 14px; align-items: center;
+    margin-bottom: 14px;
+  }
+  .bar-pair .name {
+    font-size: 13px; color: var(--ink-soft);
+    line-height: 1.35;
+  }
+  .bar-track {
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    height: 26px; position: relative; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 5px 0 0 5px;
+    display: flex; align-items: center;
+    transition: width 1.2s cubic-bezier(.4,.0,.2,1);
+    width: 0;
+  }
+  .bar-fill.belief { background: var(--accent); }
+  .bar-fill.actual { background: var(--neutral); }
+  .bar-pair .val {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px; color: var(--ink);
+    text-align: right;
+  }
+  .viz-legend {
+    display: flex; gap: 22px; margin-top: 18px;
+    font-size: 12px; color: var(--ink-soft);
+    flex-wrap: wrap;
+  }
+  .viz-legend span.sw {
+    display: inline-block; width: 14px; height: 10px;
+    border-radius: 2px; margin-right: 6px; vertical-align: middle;
+  }
+
+  /* pie cluster (Fig 1 distilled) */
+  .pie-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin: 22px 0;
+  }
+  .pie-card {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+  }
+  .pie-card h4 {
+    font-size: 13px; font-weight: 600;
+    color: var(--ink-soft);
+    margin: 0 0 10px; min-height: 36px;
+    line-height: 1.35;
+  }
+  .pie-card svg { width: 100%; max-width: 160px; }
+  .pie-legend {
+    margin-top: 10px;
+    font-size: 11px; color: var(--ink-soft);
+    text-align: left;
+    line-height: 1.6;
+  }
+  .pie-legend .row { display: flex; justify-content: space-between; }
+  .pie-legend .dot {
+    display: inline-block; width: 9px; height: 9px;
+    border-radius: 2px; margin-right: 6px; vertical-align: middle;
+  }
+  .pie-legend .pct {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--ink);
+  }
+
+  /* knowledge bar list */
+  .kbars { margin: 18px 0; }
+  .kbar {
+    display: grid;
+    grid-template-columns: 170px 1fr 50px;
+    gap: 12px; align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .kbar .knm { color: var(--ink-soft); }
+  .kbar .ktrack {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    height: 18px; overflow: hidden;
+  }
+  .kbar .kfill {
+    height: 100%; background: var(--accent-soft);
+    width: 0; transition: width 1.1s cubic-bezier(.4,.0,.2,1);
+  }
+  .kbar .kfill.high { background: var(--accent); }
+  .kbar .kfill.low { background: var(--ink-mute); opacity: 0.55; }
+  .kbar .kval {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px; color: var(--ink);
+    text-align: right;
+  }
+
+  /* expandable */
+  details {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 14px 0;
+  }
+  details[open] { background: var(--bg-2); }
+  summary {
+    cursor: pointer;
+    font-weight: 600; font-size: 15px;
+    list-style: none;
+    display: flex; align-items: center; justify-content: space-between;
+    color: var(--ink);
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "+";
+    font-family: "JetBrains Mono", monospace;
+    color: var(--accent);
+    font-size: 18px;
+  }
+  details[open] summary::after { content: "−"; }
+  details .body { margin-top: 14px; font-size: 14px; color: var(--ink-soft); }
+
+  /* table */
+  .tbl-wrap { overflow-x: auto; margin: 14px 0; }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 13px;
+    background: var(--bg-0);
+  }
+  th, td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--bg-1);
+    font-weight: 600; color: var(--ink);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  td.num {
+    font-family: "JetBrains Mono", monospace;
+    text-align: right;
+  }
+
+  /* callout */
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--bg-1);
+    padding: 14px 18px;
+    border-radius: 0 10px 10px 0;
+    margin: 18px 0;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+  .callout strong { color: var(--ink); }
+
+  /* footer */
+  footer.bot {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-mute);
+    font-family: "JetBrains Mono", monospace;
+  }
+  footer.bot a {
+    color: var(--accent); text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+  footer.bot p { margin: 4px 0; }
+
+  /* responsive */
+  @media (max-width: 880px) {
+    .wrap { padding: 28px 18px 48px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .flow { grid-template-columns: 1fr; }
+    .flow-step { margin-right: 0; margin-bottom: 18px; }
+    .flow-step::after, .flow-step::before { display: none; }
+    .pie-grid { grid-template-columns: 1fr; }
+    .bar-pair { grid-template-columns: 130px 1fr 56px; gap: 8px; }
+    .kbar { grid-template-columns: 120px 1fr 42px; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">论文精读 · 公共卫生 · 横断面研究</div>
+  <h1>晒不晒太阳？孟加拉医生的认知偏差与维生素 D 缺乏悖论</h1>
+  <p class="subtitle">阳光充沛的热带与亚热带国家为何普遍存在维生素 D 缺乏？2,190 名孟加拉医护人员的调查给出了一个让人不安的答案：知识盲区可能就藏在医生群体中。</p>
+  <div class="src-row">
+    <span>Siddiqee et al., 2023 · BMC Medical Education</span>
+    <a href="https://doi.org/10.1186/s12909-023-04001-0" target="_blank" rel="noopener">DOI: 10.1186/s12909-023-04001-0</a>
+    <span>n = 2,190</span>
+  </div>
+</header>
+
+<section class="tldr">
+  <div class="tldr-label">TL;DR</div>
+  <p>对孟加拉 15 所医学院的 2,190 名医生、实习医师和高年级医学生的问卷显示：68% 认为常规日晒「有害」或「非常有害」，44% 建议「总是」使用防晒霜，60% 误以为每周晒 30 分钟以下足以合成维生素 D。医护人员对维生素 D 缺乏的认知严重偏向骨骼健康，对其与癌症、糖尿病、心血管病、自身免疫病等关联的认识普遍 &lt; 10%。在维生素 D 缺乏高发地区，医生群体本身可能正是错误信息的来源之一。</p>
+</section>
+
+<h2><span class="num">01</span> 研究的核心矛盾</h2>
+
+<p class="lede">阳光是人体合成维生素 D 最主要的来源。然而在热带和亚热带「阳光充足」的国家，维生素 D 缺乏却普遍存在。问题出在哪？作者把镜头对准了健康信息的最重要来源 —— 医护人员本身。</p>
+
+<div class="metrics">
+  <div class="metric">
+    <div class="tag">SAMPLE</div>
+    <div class="big">2,190</div>
+    <div class="lbl">有效问卷<br/>(回收 2,242，剔除 52)</div>
+  </div>
+  <div class="metric">
+    <div class="tag">SITES</div>
+    <div class="big">15</div>
+    <div class="lbl">所医学/牙科院校<br/>(12 医 + 3 牙；11 城市 + 4 区域)</div>
+  </div>
+  <div class="metric">
+    <div class="tag">PERIOD</div>
+    <div class="big">5<span style="font-size:18px;color:var(--ink-soft)">月</span></div>
+    <div class="lbl">2019 年 10 月 —<br/>2020 年 2 月</div>
+  </div>
+  <div class="metric">
+    <div class="tag">ITEMS</div>
+    <div class="big">12</div>
+    <div class="lbl">封闭式问题<br/>(知识 6 + 态度 5 + 实践 1)</div>
+  </div>
+</div>
+
+<div class="study-card">
+  <h3>研究设计速览 · KAP 横断面调查</h3>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="k">STEP 1</div>
+      <div class="v">对象筛选</div>
+      <div class="sub">注册医生 (BMDC)、实习医师、4–5 年级医学/牙科生</div>
+    </div>
+    <div class="flow-step">
+      <div class="k">STEP 2</div>
+      <div class="v">分层抽样</div>
+      <div class="sub">医/牙、公/私、城/乡按比例分层</div>
+    </div>
+    <div class="flow-step">
+      <div class="k">STEP 3</div>
+      <div class="v">纸质问卷</div>
+      <div class="sub">孟加拉语+英语双语，前后翻译校验</div>
+    </div>
+    <div class="flow-step">
+      <div class="k">STEP 4</div>
+      <div class="v">χ² 检验</div>
+      <div class="sub">SPSS v25；p &lt; 0.05 为显著</div>
+    </div>
+  </div>
+  <p style="margin-top:18px;font-size:13px;color:var(--ink-mute);">三类受访者构成：<strong style="color:var(--ink)">注册医生 400</strong>（18%）· <strong style="color:var(--ink)">实习医师 457</strong>（21%）· <strong style="color:var(--ink)">医学生 1,333</strong>（61%，其中 MBBS 957，BDS 376）。</p>
+</div>
+
+<h2><span class="num">02</span> 主视觉：「信念」与「证据」的鸿沟</h2>
+
+<p>作者并未直接比较受访者答案与实测值，但研究讨论中指出，孟加拉全年 UV 指数仅 6–7（其他热带国家常常更高），晒伤罕见，黑色素较多的南亚皮肤（Fitzpatrick IV–V 型）对 UV-B 的吸收明显减弱 —— 这意味着「常规日晒有害」的判断在科学上很可能被严重高估。</p>
+
+<div class="anchor-viz">
+  <h3>受访者的信念 vs. 文献证据</h3>
+  <p class="cap">基于 Fig. 1、Table 1 的关键比例与作者在讨论部分给出的证据评估</p>
+
+  <div class="bar-pair">
+    <div class="name">认为日晒「有害」或「非常有害」</div>
+    <div class="bar-track"><div class="bar-fill belief" data-w="68"></div></div>
+    <div class="val">68%</div>
+  </div>
+  <div class="bar-pair">
+    <div class="name">实际证据支持<br/><span style="color:var(--ink-mute);font-size:11px">(黑素肤、温和 UV 环境)</span></div>
+    <div class="bar-track"><div class="bar-fill actual" data-w="20"></div></div>
+    <div class="val">~低</div>
+  </div>
+
+  <div class="bar-pair" style="margin-top:18px">
+    <div class="name">推荐「总是」使用防晒霜</div>
+    <div class="bar-track"><div class="bar-fill belief" data-w="44"></div></div>
+    <div class="val">44%</div>
+  </div>
+  <div class="bar-pair">
+    <div class="name">认为孟加拉 UV 强度「非常高」</div>
+    <div class="bar-track"><div class="bar-fill belief" data-w="26"></div></div>
+    <div class="val">26%</div>
+  </div>
+
+  <div class="bar-pair" style="margin-top:18px">
+    <div class="name">认为每周 &lt; 30 分钟日晒已足够</div>
+    <div class="bar-track"><div class="bar-fill belief" data-w="60"></div></div>
+    <div class="val">60%</div>
+  </div>
+  <div class="bar-pair">
+    <div class="name">Holick 2007 建议<br/><span style="color:var(--ink-mute);font-size:11px">(每周 ≥2 次，每次 5–30 分钟，浅肤色基线)</span></div>
+    <div class="bar-track"><div class="bar-fill actual" data-w="30"></div></div>
+    <div class="val">≥30min</div>
+  </div>
+
+  <div class="bar-pair" style="margin-top:18px">
+    <div class="name">认识到孟加拉成人维生素 D 不足率 &gt; 50%</div>
+    <div class="bar-track"><div class="bar-fill belief" data-w="33"></div></div>
+    <div class="val">33%</div>
+  </div>
+  <div class="bar-pair">
+    <div class="name">实际 meta-分析结果<br/><span style="color:var(--ink-mute);font-size:11px">(南亚高发，作者本人系列研究)</span></div>
+    <div class="bar-track"><div class="bar-fill actual" data-w="85"></div></div>
+    <div class="val">高</div>
+  </div>
+
+  <div class="viz-legend">
+    <span><span class="sw" style="background:var(--accent)"></span>受访者信念比例</span>
+    <span><span class="sw" style="background:var(--neutral)"></span>文献/科学证据基线</span>
+  </div>
+</div>
+
+<div class="callout">
+  <strong>关键张力：</strong>孟加拉 melanoma 在世界排名第 183 位、晒伤极少 —— 这与「日晒非常有害」的群体信念形成鲜明对照。一旦医护人员把这种信念传递给公众，结果就是大众对阳光的回避变得「合理化」，维生素 D 缺乏被进一步固化。
+</div>
+
+<h2><span class="num">03</span> Fig. 1 蒸馏：六张饼图里的态度全景</h2>
+
+<p>作者用六个分布刻画了医护对日晒的总体态度。我们把它压缩成下面这组小图，颜色按「认知方向」编码：橙色 = 与科学共识有距离，灰色 = 较为温和或正确。</p>
+
+<div class="pie-grid">
+
+  <!-- pie 1: UV intensity -->
+  <div class="pie-card">
+    <h4>孟加拉日光中 UV 强度认知</h4>
+    <svg viewBox="0 0 100 100">
+      <!-- very high 26, moderate 56, low 6, almost absent 2, dont know 10 -->
+      <circle cx="50" cy="50" r="42" fill="#fbf6ea" stroke="#d8c9ad" stroke-width="0.5"/>
+      <path d="M50,50 L50,8 A42,42 0 0,1 88.6,68.4 z" fill="#b86b3a"/>
+      <path d="M50,50 L88.6,68.4 A42,42 0 0,1 8.4,60.7 z" fill="#8a7e68"/>
+      <path d="M50,50 L8.4,60.7 A42,42 0 0,1 12.3,33.7 z" fill="#c79a8a"/>
+      <path d="M50,50 L12.3,33.7 A42,42 0 0,1 17.2,25.5 z" fill="#cdbfa6"/>
+      <path d="M50,50 L17.2,25.5 A42,42 0 0,1 50,8 z" fill="#d8c9ad"/>
+    </svg>
+    <div class="pie-legend">
+      <div class="row"><span><span class="dot" style="background:#b86b3a"></span>非常高</span><span class="pct">26%</span></div>
+      <div class="row"><span><span class="dot" style="background:#8a7e68"></span>中等</span><span class="pct">56%</span></div>
+      <div class="row"><span><span class="dot" style="background:#c79a8a"></span>低</span><span class="pct">6%</span></div>
+      <div class="row"><span><span class="dot" style="background:#cdbfa6"></span>几乎没有</span><span class="pct">2%</span></div>
+      <div class="row"><span><span class="dot" style="background:#d8c9ad"></span>不知道</span><span class="pct">10%</span></div>
+    </div>
+  </div>
+
+  <!-- pie 2: harmful effect of regular exposure -->
+  <div class="pie-card">
+    <h4>常规日晒对健康的影响</h4>
+    <svg viewBox="0 0 100 100">
+      <!-- very harmful 27, fairly harmful 41, fairly good 23, very good 7, no rel 2 -->
+      <circle cx="50" cy="50" r="42" fill="#fbf6ea" stroke="#d8c9ad" stroke-width="0.5"/>
+      <path d="M50,50 L50,8 A42,42 0 0,1 90.6,60.9 z" fill="#b86b3a"/>
+      <path d="M50,50 L90.6,60.9 A42,42 0 0,1 39.3,90.6 z" fill="#8a7e68"/>
+      <path d="M50,50 L39.3,90.6 A42,42 0 0,1 8.2,40.7 z" fill="#a8b58e"/>
+      <path d="M50,50 L8.2,40.7 A42,42 0 0,1 23.2,15.7 z" fill="#cdbfa6"/>
+      <path d="M50,50 L23.2,15.7 A42,42 0 0,1 50,8 z" fill="#d8c9ad"/>
+    </svg>
+    <div class="pie-legend">
+      <div class="row"><span><span class="dot" style="background:#b86b3a"></span>非常有害</span><span class="pct">27%</span></div>
+      <div class="row"><span><span class="dot" style="background:#8a7e68"></span>较有害</span><span class="pct">41%</span></div>
+      <div class="row"><span><span class="dot" style="background:#a8b58e"></span>较有益</span><span class="pct">23%</span></div>
+      <div class="row"><span><span class="dot" style="background:#cdbfa6"></span>非常有益</span><span class="pct">7%</span></div>
+      <div class="row"><span><span class="dot" style="background:#d8c9ad"></span>无关联</span><span class="pct">2%</span></div>
+    </div>
+  </div>
+
+  <!-- pie 3: sunscreen -->
+  <div class="pie-card">
+    <h4>建议防晒霜使用频率</h4>
+    <svg viewBox="0 0 100 100">
+      <!-- always 44, sometimes 47, no need 4, not sure 5 -->
+      <circle cx="50" cy="50" r="42" fill="#fbf6ea" stroke="#d8c9ad" stroke-width="0.5"/>
+      <path d="M50,50 L50,8 A42,42 0 0,1 89.4,64.1 z" fill="#b86b3a"/>
+      <path d="M50,50 L89.4,64.1 A42,42 0 0,1 13.0,68.0 z" fill="#8a7e68"/>
+      <path d="M50,50 L13.0,68.0 A42,42 0 0,1 10.2,52.2 z" fill="#cdbfa6"/>
+      <path d="M50,50 L10.2,52.2 A42,42 0 0,1 50,8 z" fill="#d8c9ad"/>
+    </svg>
+    <div class="pie-legend">
+      <div class="row"><span><span class="dot" style="background:#b86b3a"></span>总是</span><span class="pct">44%</span></div>
+      <div class="row"><span><span class="dot" style="background:#8a7e68"></span>有时</span><span class="pct">47%</span></div>
+      <div class="row"><span><span class="dot" style="background:#cdbfa6"></span>无需使用</span><span class="pct">4%</span></div>
+      <div class="row"><span><span class="dot" style="background:#d8c9ad"></span>不确定</span><span class="pct">5%</span></div>
+    </div>
+  </div>
+
+  <!-- pie 4: best solution -->
+  <div class="pie-card">
+    <h4>推荐的最有效解决方案</h4>
+    <svg viewBox="0 0 100 100">
+      <!-- foods rich 43, supplement 20, regular sun 33, not sure 4 -->
+      <circle cx="50" cy="50" r="42" fill="#fbf6ea" stroke="#d8c9ad" stroke-width="0.5"/>
+      <path d="M50,50 L50,8 A42,42 0 0,1 87.5,72.9 z" fill="#8a7e68"/>
+      <path d="M50,50 L87.5,72.9 A42,42 0 0,1 36.5,90.1 z" fill="#b86b3a"/>
+      <path d="M50,50 L36.5,90.1 A42,42 0 0,1 13.3,29.7 z" fill="#a8b58e"/>
+      <path d="M50,50 L13.3,29.7 A42,42 0 0,1 50,8 z" fill="#d8c9ad"/>
+    </svg>
+    <div class="pie-legend">
+      <div class="row"><span><span class="dot" style="background:#8a7e68"></span>富含 VitD 的食物</span><span class="pct">43%</span></div>
+      <div class="row"><span><span class="dot" style="background:#b86b3a"></span>VitD 补充剂</span><span class="pct">20%</span></div>
+      <div class="row"><span><span class="dot" style="background:#a8b58e"></span>常规日晒</span><span class="pct">33%</span></div>
+      <div class="row"><span><span class="dot" style="background:#d8c9ad"></span>不确定</span><span class="pct">4%</span></div>
+    </div>
+  </div>
+
+  <!-- pie 5: checked own VitD -->
+  <div class="pie-card">
+    <h4>是否检测过自身血清维生素 D</h4>
+    <svg viewBox="0 0 100 100">
+      <!-- yes 12, no 88 -->
+      <circle cx="50" cy="50" r="42" fill="#fbf6ea" stroke="#d8c9ad" stroke-width="0.5"/>
+      <path d="M50,50 L50,8 A42,42 0 0,1 76.0,15.8 z" fill="#8a7e68"/>
+      <path d="M50,50 L76.0,15.8 A42,42 0 1,1 50,8 z" fill="#b86b3a"/>
+    </svg>
+    <div class="pie-legend">
+      <div class="row"><span><span class="dot" style="background:#8a7e68"></span>是</span><span class="pct">12%</span></div>
+      <div class="row"><span><span class="dot" style="background:#b86b3a"></span>否</span><span class="pct">88%</span></div>
+    </div>
+  </div>
+
+  <!-- pie 6: VitD insufficiency prevalence belief -->
+  <div class="pie-card">
+    <h4>对孟加拉 VitD 不足流行率的判断</h4>
+    <svg viewBox="0 0 100 100">
+      <!-- <25%: 22, 25-50: 45, 50-75: 21, >75: 12 -->
+      <circle cx="50" cy="50" r="42" fill="#fbf6ea" stroke="#d8c9ad" stroke-width="0.5"/>
+      <path d="M50,50 L50,8 A42,42 0 0,1 88.2,67.0 z" fill="#b86b3a"/>
+      <path d="M50,50 L88.2,67.0 A42,42 0 0,1 18.0,77.8 z" fill="#c79a8a"/>
+      <path d="M50,50 L18.0,77.8 A42,42 0 0,1 11.0,38.4 z" fill="#a8b58e"/>
+      <path d="M50,50 L11.0,38.4 A42,42 0 0,1 50,8 z" fill="#8a7e68"/>
+    </svg>
+    <div class="pie-legend">
+      <div class="row"><span><span class="dot" style="background:#b86b3a"></span>&lt; 25%</span><span class="pct">22%</span></div>
+      <div class="row"><span><span class="dot" style="background:#c79a8a"></span>25–50%</span><span class="pct">45%</span></div>
+      <div class="row"><span><span class="dot" style="background:#a8b58e"></span>50–75%</span><span class="pct">21%</span></div>
+      <div class="row"><span><span class="dot" style="background:#8a7e68"></span>&gt; 75%</span><span class="pct">12%</span></div>
+    </div>
+  </div>
+
+</div>
+
+<h2><span class="num">04</span> 知识盲区的形状：偏向骨骼，忽略其他</h2>
+
+<p>研究最让人警醒的发现之一 ——「维生素 D 缺乏可能导致哪些疾病？」这道多选题里，受访者识别率几乎与「该疾病是否容易被联想到钙代谢」呈正比：</p>
+
+<div class="kbars">
+  <div class="kbar"><div class="knm">骨质疏松 Osteoporosis</div><div class="ktrack"><div class="kfill high" data-w="87"></div></div><div class="kval">87%</div></div>
+  <div class="kbar"><div class="knm">关节炎 Arthritis</div><div class="ktrack"><div class="kfill high" data-w="56"></div></div><div class="kval">56%</div></div>
+  <div class="kbar"><div class="knm">癌症 Cancers</div><div class="ktrack"><div class="kfill" data-w="23"></div></div><div class="kval">23%</div></div>
+  <div class="kbar"><div class="knm">自身免疫病 Autoimmune</div><div class="ktrack"><div class="kfill" data-w="19"></div></div><div class="kval">19%</div></div>
+  <div class="kbar"><div class="knm">心脏病 Heart disease</div><div class="ktrack"><div class="kfill low" data-w="9"></div></div><div class="kval">9%</div></div>
+  <div class="kbar"><div class="knm">自闭症 Autism</div><div class="ktrack"><div class="kfill low" data-w="9"></div></div><div class="kval">9%</div></div>
+  <div class="kbar"><div class="knm">贫血 Anemia</div><div class="ktrack"><div class="kfill low" data-w="8"></div></div><div class="kval">8%</div></div>
+  <div class="kbar"><div class="knm">糖尿病 Diabetes</div><div class="ktrack"><div class="kfill low" data-w="6"></div></div><div class="kval">6%</div></div>
+  <div class="kbar"><div class="knm">肥胖 Obesity</div><div class="ktrack"><div class="kfill low" data-w="6"></div></div><div class="kval">6%</div></div>
+  <div class="kbar"><div class="knm">高血压 Hypertension</div><div class="ktrack"><div class="kfill low" data-w="5"></div></div><div class="kval">5%</div></div>
+  <div class="kbar"><div class="knm">结核 Tuberculosis</div><div class="ktrack"><div class="kfill low" data-w="3"></div></div><div class="kval">3%</div></div>
+</div>
+
+<p style="font-size:14px;color:var(--ink-soft);">同样的模式出现在症状识别上：与钙代谢直接相关的「骨与腰部疼痛」81% 命中、「骨量丢失」59%；而联系不那么直观的脱发 38%、疲劳 30%、反复感染 18%、抑郁 12% 都明显较低。这暗示医护人员的认知框架里，维生素 D 还停留在「骨头维生素」的旧定位。</p>
+
+<h2><span class="num">05</span> 三类受访者的差异 · Table 1 与 Table 2 关键对照</h2>
+
+<details>
+  <summary>态度差异：负面态度在年轻群体中更普遍</summary>
+  <div class="body">
+    <p>「应总是使用防晒霜」选项的分布揭示一个清晰梯度 —— 越年轻、越接近临床起点，对阳光的负面态度越强烈：</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>群体</th><th class="num">n</th><th class="num">「应总是用防晒霜」%</th><th class="num">认为「常规日晒非常/较有害」%</th></tr></thead>
+        <tbody>
+          <tr><td>注册医生</td><td class="num">400</td><td class="num">26%</td><td class="num">~69%</td></tr>
+          <tr><td>实习医师</td><td class="num">457</td><td class="num">49%</td><td class="num">66%</td></tr>
+          <tr><td>MBBS 医学生</td><td class="num">957</td><td class="num">43%</td><td class="num">66%</td></tr>
+          <tr><td>BDS 牙科生</td><td class="num">376</td><td class="num">61%</td><td class="num">74%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>χ² = 126.5，p &lt; 0.001。作者认为这与课堂教学中对皮肤癌、防晒的强调有关，但缺乏对孟加拉本地 UV 实测情况和深色皮肤生理特点的平衡讨论。</p>
+  </div>
+</details>
+
+<details>
+  <summary>知识差异：最佳日晒时间的判断也分裂</summary>
+  <div class="body">
+    <p>「获取维生素 D 的最佳日晒时段」一题，70% 全体受访者选了「日出到上午 10 点」，而文献支持的恰恰是 UV-B 最强的「上午 10 点到下午 3 点」 —— 仅 22% 选对。</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>群体</th><th class="num">日出–10am</th><th class="num">10am–3pm <em style="color:var(--accent)">(正确)</em></th><th class="num">3pm–日落</th><th class="num">不确定</th></tr></thead>
+        <tbody>
+          <tr><td>注册医生</td><td class="num">74%</td><td class="num">18%</td><td class="num">2%</td><td class="num">6%</td></tr>
+          <tr><td>实习医师</td><td class="num">70%</td><td class="num">22%</td><td class="num">2%</td><td class="num">6%</td></tr>
+          <tr><td>MBBS 学生</td><td class="num">63%</td><td class="num">25%</td><td class="num">7%</td><td class="num">5%</td></tr>
+          <tr><td>BDS 学生</td><td class="num">78%</td><td class="num">17%</td><td class="num">2%</td><td class="num">3%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>χ² = 58.4，p &lt; 0.001。作者指出，孟加拉清晨与午后的 UV-B 强度对深肤色人群几乎不足以驱动皮肤合成 7-脱氢胆固醇 → 维生素 D 的转化。</p>
+  </div>
+</details>
+
+<details>
+  <summary>风险人群识别：孕妇和老年人被识别，新生儿被遗漏</summary>
+  <div class="body">
+    <p>「哪些人群最可能有 VitD 缺乏？」（多选）总体识别率：</p>
+    <div class="kbars" style="margin-top:6px">
+      <div class="kbar"><div class="knm">老年男女</div><div class="ktrack"><div class="kfill high" data-w="49"></div></div><div class="kval">49%</div></div>
+      <div class="kbar"><div class="knm">绝经后女性</div><div class="ktrack"><div class="kfill" data-w="38"></div></div><div class="kval">38%</div></div>
+      <div class="kbar"><div class="knm">孕妇</div><div class="ktrack"><div class="kfill" data-w="44"></div></div><div class="kval">44%</div></div>
+      <div class="kbar"><div class="knm">新生儿 (&lt;2 岁)</div><div class="ktrack"><div class="kfill" data-w="39"></div></div><div class="kval">39%</div></div>
+      <div class="kbar"><div class="knm">服装工人 (常室内)</div><div class="ktrack"><div class="kfill low" data-w="24"></div></div><div class="kval">24%</div></div>
+      <div class="kbar"><div class="knm">青少年 (13–19 岁)</div><div class="ktrack"><div class="kfill low" data-w="18"></div></div><div class="kval">18%</div></div>
+    </div>
+    <p>BDS 牙科生对「新生儿」的识别率最高（44%），但对「服装工人」这一典型缺光职业群体识别仍偏低 —— 暗示「职业 × 日照」的连接没有被充分教授。</p>
+  </div>
+</details>
+
+<h2><span class="num">06</span> 公共卫生启示</h2>
+
+<div class="callout">
+  <strong>第一重风险：</strong>医生群体的负面阳光态度直接传导至公众 —— 在一个 50%+ 成人维生素 D 不足的国家，建议人人「总是涂防晒」可能恶化问题，而非缓解。
+</div>
+
+<div class="callout">
+  <strong>第二重风险：</strong>仅 12% 的医护人员检测过自身 VitD 水平。如果连医生都不把自己当成风险人群，临床上对一般患者的主动筛查就更难展开。
+</div>
+
+<div class="callout">
+  <strong>第三重风险：</strong>多数受访者首选「VitD 富集食物」（43%）而非「常规日晒」（33%）作为干预。在低收入国家，对食源 VitD 的依赖在大规模公卫层面并不可持续，而日晒是最廉价且半衰期更长的来源。
+</div>
+
+<h2><span class="num">07</span> 局限与可推广性</h2>
+
+<details>
+  <summary>研究局限：哪些结论需要保留</summary>
+  <div class="body">
+    <ul style="padding-left:20px;margin:0">
+      <li>因隐私考虑未收集受访者年龄/性别，无法做更细致的人口学分层；</li>
+      <li>所有数据为自报，存在社会期望偏差；</li>
+      <li>分层抽样虽追求代表性，但未达到真随机化；</li>
+      <li>未对受访者血清 25(OH)D 实测，「信念 vs 实况」是间接比较；</li>
+      <li>问卷涵盖知识/态度，未细分到具体临床实践细节（开方、随访等）。</li>
+    </ul>
+    <p style="margin-top:12px">尽管如此，这是迄今为止覆盖范围最广（n = 2,190；junior 到 senior 全谱系）的同主题研究；作者认为结论对其他南亚社会经济相似国家也具有参考意义。</p>
+  </div>
+</details>
+
+<details>
+  <summary>对中国/东亚读者的延伸思考</summary>
+  <div class="body">
+    <p>中国大陆、台湾、日本、韩国均报告了较高的 VitD 不足率，尤其在城市年轻女性中。东亚同样存在「白皙肤色 = 健康/审美」的文化压力，叠加防晒霜推广、长时间室内工作，结构性风险与孟加拉的医生群体认知偏差有相似机制。本研究的方法论（KAP 横断面 + 分层抽样 + 双语问卷）可直接迁移到东亚医学院校的复制研究。</p>
+  </div>
+</details>
+
+<footer class="bot">
+  <p>原文 · Siddiqee MH, Bhattacharjee B, Hasan M, et al. <em>Risk perception of sun exposure and knowledge of vitamin D among the healthcare providers in a high-risk country: a cross-sectional study.</em> BMC Medical Education (2023) 23:46.</p>
+  <p><a href="https://doi.org/10.1186/s12909-023-04001-0" target="_blank" rel="noopener">https://doi.org/10.1186/s12909-023-04001-0</a> · Open Access · CC BY 4.0</p>
+  <p>本页为学习用途之解读与可视化，所有数值取自原文 Fig. 1 / Fig. 2 / Table 1 / Table 2 与讨论段。</p>
+</footer>
+
+</div>
+
+<script>
+  // animate bars on intersection
+  (function () {
+    var bars = document.querySelectorAll('[data-w]');
+    if (!('IntersectionObserver' in window)) {
+      bars.forEach(function (el) { el.style.width = el.getAttribute('data-w') + '%'; });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          var w = e.target.getAttribute('data-w');
+          e.target.style.width = w + '%';
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.2 });
+    bars.forEach(function (el) { io.observe(el); });
+  })();
+</script>
+
+</body>
+</html>
