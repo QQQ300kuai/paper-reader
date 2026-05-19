@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用 Hugo AI 给客服会话自动分类主题</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --surface: #f4ead7;
+    --surface-2: #ede0c4;
+    --border: #e2d3b3;
+    --border-strong: #c9b58c;
+    --ink: #2c2418;
+    --ink-soft: #5a4d36;
+    --ink-mute: #897a5e;
+    --accent: #b06b2c;
+    --accent-soft: #efd9b9;
+    --code-bg: #ede0c4;
+    --max: 760px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  a:hover { border-bottom-color: var(--accent); }
+  code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font-size: 0.88em; color: var(--ink); }
+  header.site {
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(6px);
+  }
+  header.site .inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  header.site .brand { font-weight: 600; color: var(--ink); }
+  main { max-width: var(--max); margin: 0 auto; padding: 48px 24px 80px; }
+  h1 {
+    font-size: 34px; line-height: 1.25; margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle { font-size: 17px; color: var(--ink-soft); margin: 0 0 8px; }
+  .meta {
+    font-size: 13px; color: var(--ink-mute);
+    display: flex; gap: 14px; flex-wrap: wrap;
+    margin-bottom: 36px;
+  }
+  h2 {
+    font-size: 22px; margin: 56px 0 14px;
+    letter-spacing: -0.005em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  h3 { font-size: 17px; margin: 28px 0 10px; color: var(--ink); }
+  p { margin: 0 0 16px; }
+  .tldr {
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    padding: 18px 22px;
+    border-radius: 4px;
+    margin: 0 0 36px;
+  }
+  .tldr h3 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .tldr p { margin: 0; color: var(--ink); }
+
+  /* flow diagram */
+  .flow {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    margin: 28px 0;
+  }
+  .flow-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+  .flow-step {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 12px;
+    position: relative;
+    text-align: center;
+  }
+  .flow-step .num {
+    width: 24px; height: 24px;
+    line-height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px; font-weight: 600;
+    margin: 0 auto 8px;
+  }
+  .flow-step .label { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+  .flow-step .desc { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+  .flow-caption { font-size: 13px; color: var(--ink-mute); text-align: center; margin-top: 14px; }
+
+  /* path nav */
+  .path {
+    display: inline-block;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .path .arrow { color: var(--ink-mute); margin: 0 6px; }
+  .path .last { color: var(--accent); font-weight: 600; }
+
+  /* example card */
+  .example {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin: 18px 0;
+  }
+  .example .tag {
+    display: inline-block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-bottom: 10px;
+  }
+  .example ul { margin: 8px 0 0; padding-left: 20px; }
+  .example li { margin-bottom: 4px; color: var(--ink-soft); }
+
+  /* do/don't */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 20px 0;
+  }
+  .compare .col {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 18px;
+    background: var(--surface);
+  }
+  .compare .col h4 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .compare .good h4 { color: #5d7a3a; }
+  .compare .bad h4 { color: #a35e2e; }
+  .compare ul { margin: 0; padding-left: 18px; }
+  .compare li { font-size: 14px; color: var(--ink-soft); margin-bottom: 6px; line-height: 1.55; }
+
+  /* segment chip */
+  .chip {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 2px 10px;
+    border-radius: 100px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* segment flow */
+  .seg-flow {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 10px;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 22px 18px;
+    margin: 20px 0;
+  }
+  .seg-flow .box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .seg-flow .box .small { font-size: 11px; color: var(--ink-mute); display: block; margin-top: 4px; }
+  .seg-flow .arrow { color: var(--ink-mute); font-size: 18px; text-align: center; }
+
+  /* analytics cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .metric .icon { font-size: 20px; margin-bottom: 8px; }
+  .metric .name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .metric .hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+
+  details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 12px 0;
+  }
+  details summary {
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 14px;
+    list-style: none;
+    color: var(--ink);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  details summary::after {
+    content: '+';
+    color: var(--ink-mute);
+    font-size: 18px;
+    transition: transform 0.2s;
+  }
+  details[open] summary::after { content: '−'; }
+  details .body {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  footer {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--ink-mute);
+    text-align: center;
+  }
+  footer a { color: var(--ink-soft); }
+
+  @media (max-width: 880px) {
+    .flow-steps { grid-template-columns: repeat(2, 1fr); }
+    .compare { grid-template-columns: 1fr; }
+    .seg-flow { grid-template-columns: 1fr; }
+    .seg-flow .arrow { transform: rotate(90deg); }
+    .metrics { grid-template-columns: 1fr; }
+    h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="brand">Hugo AI · 主题分类</span>
+    <a href="https://help.crisp.chat/en/article/how-to-classify-customer-support-topics-with-hugo-ai-cv1bd0/" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</header>
+
+<main>
+
+  <h1>用 Hugo AI 给客服会话自动分类主题</h1>
+  <p class="subtitle">让 AI 客服 agent 自动识别每段对话在聊什么，给会话打标签、跑分析、改进流程。</p>
+  <div class="meta">
+    <span>来源：Crisp Help Center</span>
+    <span>主题：AI 客服 · 会话分类</span>
+  </div>
+
+  <div class="tldr">
+    <h3>TL;DR</h3>
+    <p>Hugo AI 是 Crisp 内置的 AI 客服 agent。你只需要用自然语言写一段「这类问题长什么样」的描述（Topic），Hugo 在处理会话时会自动判断对话是否命中这个主题，命中后给会话打上对应的 <span class="chip">segment</span> 标签 —— 这些标签既能驱动路由规则把对话分给合适的团队，也能进入 Hugo Analytics 帮你看清「客户最常问什么、哪类问题没被解决好」。</p>
+  </div>
+
+  <h2>整体流程：从一段描述到一份洞察</h2>
+  <p>Hugo AI 的主题分类机制不复杂，关键是理解一段 Topic 描述如何在系统里被「使用」：</p>
+
+  <div class="flow">
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="num">1</div>
+        <div class="label">定义 Topic</div>
+        <div class="desc">用自然语言描述这类客户请求长什么样</div>
+      </div>
+      <div class="flow-step">
+        <div class="num">2</div>
+        <div class="label">Hugo 匹配</div>
+        <div class="desc">处理会话时判断是否命中该主题</div>
+      </div>
+      <div class="flow-step">
+        <div class="num">3</div>
+        <div class="label">自动打标</div>
+        <div class="desc">命中后给会话打上 segment 标签</div>
+      </div>
+      <div class="flow-step">
+        <div class="num">4</div>
+        <div class="label">路由 + 分析</div>
+        <div class="desc">驱动分配规则，沉淀到分析面板</div>
+      </div>
+    </div>
+    <div class="flow-caption">一条 Topic 描述同时承担「检测 → 打标 → 路由 → 度量」四件事。</div>
+  </div>
+
+  <h2>第一步：在哪里创建一个 Topic</h2>
+  <p>登录 Crisp 后，从主菜单按下面这条路径进入主题创建页：</p>
+  <p><span class="path">AI Agent<span class="arrow">›</span>Automate<span class="arrow">›</span>Topic detection<span class="arrow">›</span><span class="last">New topic</span></span></p>
+  <p>核心要做的事只有一件：<strong>写好那段自然语言描述</strong>。Hugo 把它当作判断依据 —— 描述写得越具体，命中越准确；写得越含糊，越容易误判或漏判。</p>
+
+  <h2>第二步：写出一段「能用」的 Topic 描述</h2>
+  <p>好的描述需要<strong>具体且有细节</strong>，能让 Hugo 清楚地知道「这类对话长什么样、覆盖哪些子情况」。原文给出的样例展示了这种写法：</p>
+
+  <div class="example">
+    <div class="tag">原文样例 · 负面反馈类</div>
+    <p style="margin:0; color: var(--ink);">客户表达对以下方面的负面反馈或不满：</p>
+    <ul>
+      <li><strong>我们的 cookies</strong>（质量、口味、口感、新鲜度问题）</li>
+      <li><strong>物流与配送</strong>（缺件 / 破损 / 送达延迟）</li>
+      <li><strong>糟糕的客服体验</strong>（对退款政策的挫败感）</li>
+    </ul>
+  </div>
+
+  <p>这段描述之所以能用，是因为它没有停留在「客户投诉」这种抽象标签上，而是<strong>把投诉拆成了几个有画面感的子场景</strong>，每个子场景还列出了具体的触发点。Hugo 拿到这种描述，就能更稳定地分辨「客户在抱怨饼干硬」和「客户在抱怨快递晚了」属于同一个 Topic，而不是两个。</p>
+
+  <div class="compare">
+    <div class="col good">
+      <h4>✓ 这样写</h4>
+      <ul>
+        <li>列出具体子场景（物流 / 产品 / 服务）</li>
+        <li>给出每类的触发关键词或感受</li>
+        <li>明确情绪倾向（负面 / 询价 / 紧急）</li>
+        <li>覆盖同义说法，不限于单一关键词</li>
+      </ul>
+    </div>
+    <div class="col bad">
+      <h4>✗ 别这样写</h4>
+      <ul>
+        <li>只写一个抽象标签如「投诉」「问题」</li>
+        <li>把多个不相关主题塞进同一段描述</li>
+        <li>只列产品名字，不说客户在表达什么</li>
+        <li>用内部术语，客户不会这么说话</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>第三步：Topic 命中后会发生什么 —— Segment 联动</h2>
+  <p>Topic 不是孤立存在的：每当 Hugo 判定一次会话命中某个 Topic，它会<strong>自动给联系人和会话打上一个 segment 标签</strong>。Segment 是 Crisp 里可复用的标签，它把「这条会话是什么」沉淀成了下游系统可以消费的信号。</p>
+
+  <div class="seg-flow">
+    <div class="box">客户发来消息<br><span class="small">「我账单上有一笔不认识的扣费」</span></div>
+    <div class="arrow">→</div>
+    <div class="box">Hugo 命中 Topic<br><span class="small">「账单 / 计费疑问」</span></div>
+    <div class="arrow">→</div>
+    <div class="box">自动打上 segment<br><span class="chip">billing</span></div>
+  </div>
+
+  <p>有了 <span class="chip">billing</span> 这个标签，路由规则就能立刻生效 —— 比如把所有带 <span class="chip">billing</span> 的会话直接分给财务支持小组，而不必让一线客服转手。换句话说，<strong>Topic 描述 = 自动分诊</strong>。</p>
+
+  <h2>第四步：从分类到洞察 —— Hugo Analytics</h2>
+  <p>所有命中数据会回流到 Hugo Analytics。这里不是一个"漂亮的图表页面"，而是一面镜子：它告诉你客户每天在为哪些事联系你、哪些事一直在重复发生、哪些 Topic 上 Hugo（或人工客服）的处理效果不理想。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="icon">📊</div>
+      <div class="name">高频主题</div>
+      <div class="hint">哪些 Topic 占据了大部分会话量？这往往指向产品或文档需要改的地方。</div>
+    </div>
+    <div class="metric">
+      <div class="icon">🔁</div>
+      <div class="name">反复出现的问题</div>
+      <div class="hint">同一个客户反复触发同一个 Topic，说明前一次没真正解决。</div>
+    </div>
+    <div class="metric">
+      <div class="icon">🎯</div>
+      <div class="name">处理效果</div>
+      <div class="hint">看哪些 Topic 上 Hugo 自己就能搞定，哪些必须升级人工。</div>
+    </div>
+  </div>
+
+  <p>这些数据反过来又指导你<strong>迭代 Topic 描述、AI 的回复指令、以及工单流的配置</strong>。也就是说，Topic 既是入口（让 AI 看懂客户），又是出口（让你看懂 AI 和团队）。</p>
+
+  <h2>把心法记下来</h2>
+
+  <details>
+    <summary>① Topic 不是关键词列表，是「场景描述」</summary>
+    <div class="body">关键词容易漏 —— 客户用「我的饼干碎了一地」描述破损，没有「damaged」这个词。描述要写成「客户在抱怨什么样的事」，让 AI 用语义去匹配。</div>
+  </details>
+
+  <details>
+    <summary>② 一个 Topic 只装一件事，但可以装它的多种说法</summary>
+    <div class="body">不要把「物流问题」「产品质量」「退款流程」塞进一个 Topic ——后续你想给它们分别配路由就拆不开了。但同一个 Topic 内部要尽量穷举客户可能说出口的子场景。</div>
+  </details>
+
+  <details>
+    <summary>③ 先想清楚下游怎么用，再写 Topic</summary>
+    <div class="body">如果一个 Topic 命中后没有任何 segment、路由或分析在消费它，那它只是个装饰。先决定「我希望命中后发生什么」，再来写描述。</div>
+  </details>
+
+  <details>
+    <summary>④ Analytics 是 Topic 描述的反馈回路</summary>
+    <div class="body">如果某个 Topic 命中量异常低、或者命中后客户满意度很差，回去改描述，不要只盯着 AI 的回复指令调。</div>
+  </details>
+
+</main>
+
+<footer>
+  原文：<a href="https://help.crisp.chat/en/article/how-to-classify-customer-support-topics-with-hugo-ai-cv1bd0/" target="_blank" rel="noopener">How to Classify Customer Support Topics with Hugo AI</a> · Crisp Help Center
+</footer>
+
+</body>
+</html>

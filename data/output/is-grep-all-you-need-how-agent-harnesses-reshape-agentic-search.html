@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Is Grep All You Need? — Agent Harness × Agentic Search 阅读笔记</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg-2:#f4ead7;
+    --bg-3:#ece0c4;
+    --line:#e2d5b7;
+    --line-2:#d6c6a2;
+    --ink:#2a2620;
+    --ink-2:#574e3f;
+    --ink-3:#857a64;
+    --accent:#a8651b;
+    --accent-soft:#f0d8b3;
+    --good:#5f7d3e;
+    --warn:#a8651b;
+    --code-bg:#efe5cd;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Inter','Noto Sans SC',system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.75;
+    font-size:16px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .container{max-width:880px;margin:0 auto;padding:48px 28px 96px}
+  header.top{
+    display:flex;justify-content:space-between;align-items:center;
+    padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:36px;
+    font-size:13px;color:var(--ink-3);
+  }
+  header.top a{color:var(--accent);text-decoration:none}
+  header.top a:hover{text-decoration:underline}
+  h1{
+    font-size:34px;line-height:1.25;font-weight:700;margin:0 0 14px;
+    letter-spacing:-0.01em;
+  }
+  h1 .sub{display:block;font-size:18px;color:var(--ink-2);font-weight:500;margin-top:8px;letter-spacing:0}
+  .meta{font-size:14px;color:var(--ink-3);margin-bottom:36px}
+  .meta strong{color:var(--ink-2);font-weight:600}
+  h2{
+    font-size:24px;font-weight:700;margin:56px 0 16px;letter-spacing:-0.005em;
+    padding-bottom:8px;border-bottom:1px solid var(--line);
+  }
+  h2 .num{color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:18px;margin-right:10px;font-weight:600}
+  h3{font-size:18px;font-weight:600;margin:28px 0 10px;color:var(--ink)}
+  p{margin:0 0 14px}
+  a{color:var(--accent)}
+  .tldr{
+    background:var(--bg-2);border:1px solid var(--line-2);
+    border-radius:10px;padding:22px 24px;margin:28px 0 0;
+  }
+  .tldr h3{margin-top:0;display:flex;align-items:center;gap:8px;color:var(--accent)}
+  .tldr ul{margin:8px 0 0;padding-left:22px}
+  .tldr li{margin-bottom:6px}
+  .tldr li b{color:var(--ink)}
+
+  code,kbd,.mono{font-family:'JetBrains Mono',monospace;font-size:0.92em}
+  p code, li code{background:var(--code-bg);padding:1px 6px;border-radius:4px;color:var(--ink)}
+  pre{
+    background:var(--code-bg);border:1px solid var(--line);border-radius:8px;
+    padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.65;
+  }
+
+  /* compare cards */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+  .compare .col{
+    background:var(--bg-2);border:1px solid var(--line-2);border-radius:10px;
+    padding:18px 20px;
+  }
+  .compare .col h4{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .compare .col .tag{
+    font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;
+    padding:2px 8px;border-radius:99px;background:var(--bg-3);color:var(--ink-2);
+  }
+  .compare p{margin:0 0 8px;font-size:14.5px;color:var(--ink-2)}
+  .compare ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--ink-2)}
+
+  /* setup matrix */
+  .matrix{
+    display:grid;grid-template-columns:repeat(4, 1fr);gap:10px;margin:18px 0 8px;
+  }
+  .matrix .cell{
+    background:var(--bg-2);border:1px solid var(--line-2);border-radius:8px;
+    padding:14px 14px;
+  }
+  .matrix .cell .k{font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-3);font-weight:600;margin-bottom:6px}
+  .matrix .cell .v{font-size:14.5px;font-weight:500;color:var(--ink)}
+  .matrix .cell .v span{display:block;color:var(--ink-2);font-weight:400;font-size:13.5px;margin-top:2px}
+
+  /* expandable cards */
+  details{
+    background:var(--bg-2);border:1px solid var(--line-2);border-radius:10px;
+    padding:0;margin:10px 0;overflow:hidden;
+  }
+  details > summary{
+    list-style:none;cursor:pointer;padding:14px 18px;
+    display:flex;justify-content:space-between;align-items:center;
+    font-weight:600;font-size:15px;
+  }
+  details > summary::-webkit-details-marker{display:none}
+  details > summary::after{
+    content:"+";font-family:'JetBrains Mono',monospace;color:var(--accent);
+    font-size:18px;font-weight:600;transition:transform .2s;
+  }
+  details[open] > summary::after{content:"−"}
+  details .body{padding:0 18px 16px;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink-2)}
+  details .body p:first-child{margin-top:14px}
+
+  /* result table */
+  .tbl-wrap{overflow-x:auto;margin:18px 0}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;font-family:'Inter','Noto Sans SC',sans-serif}
+  table th, table td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  table th{background:var(--bg-3);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-2)}
+  table td.n{font-family:'JetBrains Mono',monospace;text-align:right}
+  table tr:hover{background:var(--bg-2)}
+  table td.win{color:var(--good);font-weight:600;background:rgba(95,125,62,.07)}
+  table td.lose{color:var(--ink-3)}
+  .legend{font-size:12.5px;color:var(--ink-3);margin-top:6px}
+  .legend .sw{display:inline-block;width:10px;height:10px;background:rgba(95,125,62,.25);border:1px solid var(--good);border-radius:2px;vertical-align:middle;margin-right:4px}
+
+  /* metric cards */
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+  .metric{
+    background:var(--bg-2);border:1px solid var(--line-2);border-radius:10px;
+    padding:18px;text-align:center;
+  }
+  .metric .big{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:600;color:var(--accent);line-height:1.1}
+  .metric .label{font-size:12.5px;color:var(--ink-3);margin-top:6px;text-transform:uppercase;letter-spacing:0.05em}
+  .metric .note{font-size:13px;color:var(--ink-2);margin-top:8px}
+
+  /* flow diagram */
+  .flow{
+    background:var(--bg-2);border:1px solid var(--line-2);border-radius:10px;
+    padding:22px 18px;margin:18px 0;
+  }
+  .flow-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+  .node{
+    background:var(--bg);border:1px solid var(--line-2);border-radius:8px;
+    padding:10px 14px;font-size:13.5px;min-width:110px;text-align:center;
+  }
+  .node b{display:block;color:var(--ink);font-weight:600}
+  .node span{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px;font-family:'JetBrains Mono',monospace}
+  .arrow{color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:18px}
+  .flow-caption{font-size:13px;color:var(--ink-3);margin-top:12px;text-align:center}
+
+  /* callout */
+  .callout{
+    border-left:3px solid var(--accent);background:var(--accent-soft);
+    padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0;font-size:14.5px;color:var(--ink);
+  }
+  .callout b{color:var(--accent)}
+
+  /* finding bullets */
+  .findings{counter-reset:f;list-style:none;padding:0;margin:18px 0}
+  .findings li{
+    counter-increment:f;position:relative;padding:14px 18px 14px 56px;
+    background:var(--bg-2);border:1px solid var(--line-2);border-radius:10px;margin-bottom:10px;
+  }
+  .findings li::before{
+    content:counter(f);position:absolute;left:16px;top:14px;
+    width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;
+    font-weight:600;font-size:14px;
+  }
+  .findings li b{display:block;margin-bottom:4px;font-size:15px}
+  .findings li span{color:var(--ink-2);font-size:14px}
+
+  footer{
+    margin-top:64px;padding-top:24px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--ink-3);
+  }
+  footer a{color:var(--accent)}
+
+  @media (max-width:880px){
+    .container{padding:28px 18px 64px}
+    h1{font-size:26px}
+    .compare,.matrix,.metrics{grid-template-columns:1fr}
+    .matrix{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header class="top">
+  <span>论文阅读笔记 · Agent Harness × Retrieval</span>
+  <a href="https://arxiv.org/abs/2605.15184" target="_blank" rel="noopener">阅读原文 ↗</a>
+</header>
+
+<h1>Is Grep All You Need?
+  <span class="sub">Agent Harness 如何重塑 Agentic Search 的效果</span>
+</h1>
+
+<div class="meta">
+  Sahil Sen · Akhil Kasturi · Elias Lumer · Anmol Gulati · Vamse Kumar Subbiah · arXiv:2605.15184
+</div>
+
+<div class="tldr">
+  <h3>★ 30 秒抓核心</h3>
+  <ul>
+    <li><b>一句话结论：</b>同一个 grep / vector，在不同 agent harness 里跑出来的准确率能差 30%+；「用哪种检索」根本不能脱离 harness 单独评估。</li>
+    <li><b>普遍趋势：</b>inline grep 通常打赢 inline vector（最大差距 86.2% vs 62.9%）。</li>
+    <li><b>但反例不少：</b>把结果改成「写到文件再让 agent 自己读」，Codex+GPT-5.4 从 93.1% 掉到 55.2%；Gemini CLI 反而更喜欢 vector。</li>
+    <li><b>对设计者的启示：</b>报告 agent 系统效果时，<i>检索方式 × harness × 结果交付方式</i> 必须一起说清楚。</li>
+  </ul>
+</div>
+
+<h2><span class="num">01</span>为什么这事值得读</h2>
+
+<p>近一两年「让 LLM 自己去查文档 / 记忆 / 代码库」已经是默认设定：Claude Code、Codex CLI、Gemini CLI、各种 RAG agent 都在做这件事。但社区有一个长期的、几乎被默认接受的假设——<b>向量检索 (vector retrieval) 是 agentic search 的标配</b>。</p>
+
+<p>这篇论文做了一件朴素但少有人系统做的事：把 grep 和 vector 放进 4 套不同的 agent harness，跑 5 个不同的模型，看到底谁强、强在哪、什么时候反转。结论比口号更细，也更有用——<b>「retrieval mode 单独评估」是一个错误的实验设定</b>。</p>
+
+<h2><span class="num">02</span>实验前先理清两组对照</h2>
+
+<p>所有实验围绕两个正交维度展开。理解了这两组对照，后面的表就好读了。</p>
+
+<h3>对照一：检索方式 — Grep vs Vector</h3>
+<div class="compare">
+  <div class="col">
+    <h4>Grep <span class="tag">lexical</span></h4>
+    <p>正则匹配，直接在结构化事件文件上做文本搜索，无 embedding 依赖。</p>
+    <ul>
+      <li>命中要求字面相符或近似</li>
+      <li>无索引成本</li>
+      <li>对「verbatim span」类问题极强</li>
+    </ul>
+  </div>
+  <div class="col">
+    <h4>Vector <span class="tag">dense</span></h4>
+    <p>近邻搜索 + rerank，标准的 dense retrieval pipeline。</p>
+    <ul>
+      <li>命中靠语义相近</li>
+      <li>需要 embedding / index</li>
+      <li>对「换种说法」更宽容</li>
+    </ul>
+  </div>
+</div>
+
+<h3>对照二：结果如何交给模型 — Inline vs File</h3>
+<div class="compare">
+  <div class="col">
+    <h4>Inline (Standard) <span class="tag">直接拼上下文</span></h4>
+    <p>工具调用返回的内容直接追加到对话里。模型一次就能看到全部检索结果。</p>
+  </div>
+  <div class="col">
+    <h4>File (Programmatic) <span class="tag">写盘 + 再读</span></h4>
+    <p>结果先落到磁盘，agent 必须再发一次工具调用去把文件读回来。多了一步，但能避开上下文膨胀。</p>
+  </div>
+</div>
+
+<div class="callout">
+  <b>关键洞见预告：</b>同一个 grep，仅仅把结果从 inline 改成 file 交付，部分 model+harness 组合就会从「最强」掉到「垫底」。这是这篇论文最反直觉、也最有现实意义的发现。
+</div>
+
+<h2><span class="num">03</span>实验设置一览</h2>
+
+<div class="matrix">
+  <div class="cell"><div class="k">Benchmark</div><div class="v">LongMemEval-S<span>116 道长记忆对话 QA</span></div></div>
+  <div class="cell"><div class="k">Harnesses</div><div class="v">4 套<span>Chronos（自研）/ Claude Code / Codex CLI / Gemini CLI</span></div></div>
+  <div class="cell"><div class="k">Models</div><div class="v">5 个<span>Claude Opus/Haiku · GPT-5.4 · Gemini 3.1 Pro/Flash-Lite</span></div></div>
+  <div class="cell"><div class="k">Retrievers</div><div class="v">2 种 × 2 模式<span>grep / vector × inline / file</span></div></div>
+</div>
+
+<p>所有 harness 都在 Chronos 预处理过的同一份语料上跑——也就是说，<b>底层数据完全一样，差别只在「谁来组织搜索这件事」</b>。</p>
+
+<div class="flow">
+  <div class="flow-row">
+    <div class="node"><b>用户问题</b><span>query</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Agent Harness</b><span>system prompt + tools</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Retriever</b><span>grep / vector</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Delivery</b><span>inline / file</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>答案</b><span>final answer</span></div>
+  </div>
+  <div class="flow-caption">论文研究的是中间三块的两两交互——而不只是 retriever 单独的好坏。</div>
+</div>
+
+<h2><span class="num">04</span>实验 1：全量语料下的主表</h2>
+
+<p>下面是论文 Table 1 的全部数据。每个 (model, harness) 行有四个数：grep / vector × inline / file。<b>每行绿色高亮的是这一行的最高分</b>——你可以快速看出每种组合的最优配置在哪。</p>
+
+<div class="tbl-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Model</th><th>Harness</th>
+      <th class="n">Grep<br><small>inline</small></th>
+      <th class="n">Vector<br><small>inline</small></th>
+      <th class="n">Grep<br><small>file</small></th>
+      <th class="n">Vector<br><small>file</small></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Claude Opus 4.6</td><td>Chronos</td><td class="n win">93.1</td><td class="n">83.6</td><td class="n">80.2</td><td class="n">81.9</td></tr>
+    <tr><td>Claude Opus 4.6</td><td>Claude Code</td><td class="n">76.7</td><td class="n">75.0</td><td class="n">68.1</td><td class="n win">79.3</td></tr>
+    <tr><td>Claude Haiku 4.5</td><td>Chronos</td><td class="n win">83.6</td><td class="n">76.7</td><td class="n win">83.6</td><td class="n">81.9</td></tr>
+    <tr><td>Claude Haiku 4.5</td><td>Claude Code</td><td class="n win">55.2</td><td class="n">44.0</td><td class="n">37.1</td><td class="n">32.8</td></tr>
+    <tr><td>GPT-5.4</td><td>Chronos</td><td class="n win">89.7</td><td class="n">81.9</td><td class="n">87.1</td><td class="n">75.0</td></tr>
+    <tr><td>GPT-5.4</td><td>Codex CLI</td><td class="n win">93.1</td><td class="n">75.9</td><td class="n">55.2</td><td class="n">67.2</td></tr>
+    <tr><td>Gemini 3.1 Pro</td><td>Chronos</td><td class="n win">91.4</td><td class="n">82.8</td><td class="n">79.3</td><td class="n">76.7</td></tr>
+    <tr><td>Gemini 3.1 Pro</td><td>Gemini CLI</td><td class="n">81.9</td><td class="n">75.0</td><td class="n">81.0</td><td class="n win">82.8</td></tr>
+    <tr><td>Gemini 3.1 Flash-Lite</td><td>Chronos</td><td class="n win">86.2</td><td class="n">62.9</td><td class="n">85.3</td><td class="n">72.4</td></tr>
+    <tr><td>Gemini 3.1 Flash-Lite</td><td>Gemini CLI</td><td class="n win">87.1</td><td class="n">67.2</td><td class="n">68.1</td><td class="n">74.1</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="legend"><span class="sw"></span> 每行最高分。可以看到「最优配置」并不在某一列上稳定出现。</div>
+
+<h3>从这张表读出三件事</h3>
+
+<ol class="findings">
+  <li>
+    <b>Inline grep 是最稳的「默认选项」</b>
+    <span>10 行里有 7 行的最高分都落在 inline grep 这一列。如果不知道该选什么，先用它。</span>
+  </li>
+  <li>
+    <b>但「最佳配置」会随 harness 整体偏移</b>
+    <span>Claude Code + Opus 的最佳是 vector-file；Gemini CLI + Pro 的最佳也是 vector-file。同一个模型换 harness，最优解就变了。</span>
+  </li>
+  <li>
+    <b>harness 的影响 ≥ retriever 的影响</b>
+    <span>把 Opus 从 Chronos 换到 Claude Code，grep 准确率从 93.1% 掉到 76.7%（-16.4）。这个差距比 grep 换 vector 还要大。<b>选 harness 比选 retriever 更要紧。</b></span>
+  </li>
+</ol>
+
+<h2><span class="num">05</span>有意思的反例（必看）</h2>
+
+<details open>
+  <summary>Codex + GPT-5.4：从 93.1% 跌到 55.2% — 仅仅因为换了交付方式</summary>
+  <div class="body">
+    <p>同一个模型、同一个 grep、同一份数据。<b>inline grep = 93.1%</b>，<b>file-based grep = 55.2%</b>。下跌 38 个百分点。</p>
+    <p>作者的解释是：file 模式要求 agent 主动 follow-up「再去把文件读回来」。这对 multi-step workflow 的执行力提出了要求——模型可能漏读、读半截、或者在中间塞了无关推理。<b>真正失败的不是 retriever，而是 agent 整个执行流。</b></p>
+    <p>这条对实际系统的意味很直接：如果你的 agent 本身擅长按部就班执行步骤（比如 Claude Opus + Claude Code），file 交付能带来上下文管理上的好处；如果不擅长，inline 才是底线选择。</p>
+  </div>
+</details>
+
+<details>
+  <summary>Gemini CLI：那个偏爱 vector 的 outlier</summary>
+  <div class="body">
+    <p>在大多数 harness 里 grep 占优，但 Gemini CLI + Gemini 3.1 Pro 的最高分出现在 <code>vector-file</code> (82.8%)，而且 Gemini CLI 在实验 2 里跨所有 noise 水平也持续偏好 vector。</p>
+    <p>作者把这归因于 harness 的 system prompt / tool description 风格——Gemini CLI 的工具设计更鼓励 semantic-style 查询。这条提醒：<b>retriever 的「适配」是被 prompt + tool schema 偷偷塑造的</b>。</p>
+  </div>
+</details>
+
+<details>
+  <summary>Claude Haiku + Claude Code：grep 的优势被显著放大</summary>
+  <div class="body">
+    <p>较小模型在 Claude Code 里跑 vector 只有 44.0%；换成 grep 跳到 55.2%。倾向更陡。</p>
+    <p>说明能力较弱的模型更依赖「检索结果本身就字面包含答案」——这正是 grep 的强项。<b>模型越小，越倾向于 lexical 检索。</b></p>
+  </div>
+</details>
+
+<h2><span class="num">06</span>实验 2：噪声逐步加大，会怎样</h2>
+
+<p>把无关 session 数量从 5 / 10 / 20 / 30 一路加到 full haystack，再看 grep-only 和 vector-only 的轨迹。直觉上应该看到单调下降——<b>结果并没有</b>。</p>
+
+<div class="metrics">
+  <div class="metric">
+    <div class="big">非单调</div>
+    <div class="label">degradation pattern</div>
+    <div class="note">两种检索方式都不存在「噪声越多越差」的规律</div>
+  </div>
+  <div class="metric">
+    <div class="big">交叉</div>
+    <div class="label">grep ↔ vector</div>
+    <div class="note">两者优劣会随 harness × backbone 反复交叉</div>
+  </div>
+  <div class="metric">
+    <div class="big">稳定偏好</div>
+    <div class="label">per-harness bias</div>
+    <div class="note">Claude Code 始终偏 grep；Gemini CLI 始终偏 vector</div>
+  </div>
+</div>
+
+<h3>挑两条最典型的对照</h3>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>组合</th><th class="n">s5</th><th class="n">s10</th><th class="n">s20</th><th class="n">s30</th><th class="n">Full</th></tr></thead>
+  <tbody>
+    <tr><td>Claude Code · Opus · <b>grep</b></td><td class="n win">91.4</td><td class="n win">94.0</td><td class="n win">95.7</td><td class="n win">90.5</td><td class="n win">94.0</td></tr>
+    <tr><td>Claude Code · Opus · vector</td><td class="n">77.6</td><td class="n">72.4</td><td class="n">75.0</td><td class="n">78.4</td><td class="n">72.4</td></tr>
+    <tr><td>Gemini CLI · Pro · grep</td><td class="n">78.1</td><td class="n">78.5</td><td class="n">79.2</td><td class="n">74.7</td><td class="n">78.5</td></tr>
+    <tr><td>Gemini CLI · Pro · <b>vector</b></td><td class="n win">84.5</td><td class="n win">83.6</td><td class="n win">82.8</td><td class="n win">85.3</td><td class="n win">89.7</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="legend">两个 harness 的偏好方向完全相反，且这种偏好在所有噪声水平下都稳定。说明这不是噪声鲁棒性问题，而是 harness 设计层面的系统性差异。</div>
+
+<h2><span class="num">07</span>题型维度：grep 在哪类问题上特别强</h2>
+
+<p>论文 Table 4 把 Chronos + grep 的结果按 6 类题型拆开。题型缩写：<code>KU</code> 知识更新、<code>MS</code> 多轮 session、<code>SS-A/P/U</code> 单轮（助手/偏好/用户）、<code>TR</code> 时间推理。</p>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Model</th><th class="n">KU</th><th class="n">MS</th><th class="n">SS-A</th><th class="n">SS-P</th><th class="n">SS-U</th><th class="n">TR</th></tr></thead>
+  <tbody>
+    <tr><td>Claude Opus 4.6</td><td class="n">94.4</td><td class="n">83.9</td><td class="n win">100.0</td><td class="n win">100.0</td><td class="n">87.5</td><td class="n">87.1</td></tr>
+    <tr><td>Claude Haiku 4.5</td><td class="n">83.3</td><td class="n">71.0</td><td class="n win">100.0</td><td class="n">85.7</td><td class="n">87.5</td><td class="n">87.1</td></tr>
+    <tr><td>GPT-5.4</td><td class="n">77.8</td><td class="n">74.2</td><td class="n">92.3</td><td class="n">85.7</td><td class="n win">93.8</td><td class="n">67.7</td></tr>
+    <tr><td>Gemini 3.1 Pro</td><td class="n">88.8</td><td class="n">69.3</td><td class="n win">100.0</td><td class="n">85.7</td><td class="n">81.3</td><td class="n win">100.0</td></tr>
+    <tr><td>Gemini 3.1 Flash-Lite</td><td class="n">94.3</td><td class="n">72.6</td><td class="n win">100.0</td><td class="n win">100.0</td><td class="n">81.3</td><td class="n win">100.0</td></tr>
+  </tbody>
+</table>
+</div>
+<p style="font-size:14px;color:var(--ink-2)">
+单轮问题（SS-*）基本都是满分或接近满分——grep 的字面匹配几乎是「天然解」。<b>multi-session (MS)</b> 是普遍的弱项，这类问题需要跨多个会话拼接信息，单纯 lexical 不够。如果你的场景偏 MS / 综合，单独用 grep 不会是终点。
+</p>
+
+<h2><span class="num">08</span>论文给系统设计者的几条具体建议</h2>
+
+<ol class="findings">
+  <li><b>不要把 retrieval mode 单独评估</b><span>必须把 <i>retriever × harness × delivery</i> 当成一个联合配置来测，否则结论无法泛化到你自己的系统。</span></li>
+  <li><b>默认从 inline grep 起步</b><span>它在 10 个组合里 7 次胜出，是合理的 baseline。然后再考虑要不要花成本上 vector。</span></li>
+  <li><b>file 交付要求执行力强的模型</b><span>如果模型不擅长 multi-step follow-up，宁可付出上下文成本走 inline。</span></li>
+  <li><b>报告系统效果时披露三件事</b><span>retriever 实现细节 / harness（system prompt + tool schema）/ 结果交付方式。任何一项缺失都让数字难以复现。</span></li>
+</ol>
+
+<h2><span class="num">09</span>需要留意的局限</h2>
+
+<p>论文坦诚地说明：结论只在<b>长记忆对话 QA</b> 这一种场景里被验证过。LongMemEval 的答案大多依赖原文 span 的字面或近似匹配——这天然偏向 lexical 检索。</p>
+
+<p>对以下类型的任务，结果可能完全不同：</p>
+<ul>
+  <li>需要语义合成的科研摘要 / 复述任务</li>
+  <li>问题与文档表达差异大（paraphrase 严重）的场景</li>
+  <li>多模态或图谱型检索</li>
+</ul>
+
+<p>所以这篇的<b>方法论价值</b>大于具体结论：它示范了「评估 agentic search 时该控制什么变量」，而不是简单宣布「grep 赢了」。</p>
+
+<footer>
+  原文：<a href="https://arxiv.org/abs/2605.15184" target="_blank" rel="noopener">Is Grep All You Need? How Agent Harnesses Reshape Agentic Search</a> · arXiv:2605.15184 ·
+  Sahil Sen, Akhil Kasturi, Elias Lumer, Anmol Gulati, Vamse Kumar Subbiah
+  <br><br>
+  本页为面向读者的可视化阅读笔记，所有数字来自原文 Table 1–4。若需精确实验复现请回阅原论文。
+</footer>
+
+</div>
+</body>
+</html>
