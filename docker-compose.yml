@@ -1,6 +1,7 @@
 services:
   paper-reader:
     build: .
+    image: paper-reader
     container_name: paper-reader
     ports:
       - "8765:8765"
