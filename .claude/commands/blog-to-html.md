@@ -3,7 +3,7 @@
 把一篇 blog / paper / 长文转成**单文件、自包含、适合阅读**的教学可视化 HTML(文件名为文章名)。 
 
 **核心原则：帮助读者 get 到文章的核心思想。** 页面首先要流畅、易读，让读者顺着作者的思路读懂文章；可视化只是让抽象关系更具体，小卡片只是让读者在掌握脉络后自然深入细节。
-输出的页面放入 ./data/output
+输出的页面放入 /Users/f/data/code/paper-reader/data/output
 ## 输入输出
 
 - **输入**：URL / markdown 路径 / 粘贴文本（URL 优先用 Read 或 WebFetch 拉全文）

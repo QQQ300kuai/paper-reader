@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LLM 智能体如何重塑推荐系统：一篇综述的可视化阅读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --line: #d9c9ac;
+    --ink: #2b241b;
+    --ink-2: #574a36;
+    --muted: #8a7a5c;
+    --accent: #b86b2b;
+    --accent-soft: #f0d9b9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 48px 28px 80px; }
+
+  /* Top nav */
+  .topnav {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 28px; border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink-2); }
+  .topnav a.source {
+    font-size: 13px; color: var(--accent); text-decoration: none;
+    border: 1px solid var(--accent); padding: 6px 12px; border-radius: 6px;
+    transition: background .15s;
+  }
+  .topnav a.source:hover { background: var(--accent-soft); }
+
+  /* Header */
+  header.paper {
+    margin-bottom: 40px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 14px; font-weight: 600;
+  }
+  h1 {
+    font-size: 34px; line-height: 1.25; margin: 0 0 16px;
+    font-weight: 700; letter-spacing: -.01em;
+  }
+  h1 .en {
+    display: block; font-size: 16px; font-weight: 500;
+    color: var(--ink-2); margin-top: 10px; letter-spacing: 0;
+  }
+  .meta { font-size: 14px; color: var(--muted); }
+  .meta a { color: var(--accent); text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+
+  /* Section */
+  section { margin: 56px 0; }
+  h2 {
+    font-size: 22px; font-weight: 700; margin: 0 0 18px;
+    padding-bottom: 8px; border-bottom: 2px solid var(--bg-3);
+  }
+  h3 {
+    font-size: 17px; font-weight: 600; margin: 28px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 14px; color: var(--ink-2); }
+  strong { color: var(--ink); font-weight: 600; }
+  em { font-style: normal; color: var(--accent); font-weight: 500; }
+
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-2);
+    border-left: 3px solid var(--accent);
+    padding: 22px 26px;
+    border-radius: 4px;
+  }
+  .tldr h2 { border: none; padding: 0; margin: 0 0 12px; font-size: 15px; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+  .tldr p:last-child { margin-bottom: 0; }
+
+  /* Figure */
+  figure { margin: 24px 0; }
+  figure img {
+    width: 100%; height: auto;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px;
+  }
+  figcaption {
+    font-size: 13px; color: var(--muted);
+    margin-top: 10px; text-align: center;
+    font-style: italic;
+  }
+
+  /* Three paradigms — overview cards */
+  .paradigm-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 14px; margin: 22px 0;
+  }
+  .paradigm-card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px;
+  }
+  .paradigm-card .tag {
+    display: inline-block;
+    font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 8px; border-radius: 4px;
+    margin-bottom: 10px;
+  }
+  .paradigm-card h4 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  .paradigm-card p { font-size: 13px; margin: 0; color: var(--ink-2); line-height: 1.6; }
+
+  /* Architecture diagram */
+  .arch {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin: 22px 0;
+  }
+  .arch-block {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    position: relative;
+  }
+  .arch-block .num {
+    position: absolute; top: 10px; right: 12px;
+    font-family: "JetBrains Mono", monospace; font-size: 11px;
+    color: var(--muted);
+  }
+  .arch-block .icon { font-size: 22px; margin-bottom: 8px; }
+  .arch-block h5 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+  .arch-block p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+
+  /* Expandable detail cards */
+  .deep {
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    border-radius: 8px;
+    margin: 14px 0;
+    overflow: hidden;
+  }
+  .deep summary {
+    cursor: pointer;
+    padding: 16px 20px;
+    list-style: none;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    user-select: none;
+  }
+  .deep summary::-webkit-details-marker { display: none; }
+  .deep summary .label {
+    font-weight: 600; font-size: 15px; color: var(--ink);
+  }
+  .deep summary .one-liner {
+    font-size: 13px; color: var(--muted); font-weight: 400;
+    flex: 1; margin-left: 14px;
+  }
+  .deep summary .chev {
+    font-family: "JetBrains Mono", monospace; font-size: 12px;
+    color: var(--accent); transition: transform .2s;
+  }
+  .deep[open] summary .chev { transform: rotate(90deg); }
+  .deep-body {
+    padding: 4px 20px 20px;
+    border-top: 1px solid var(--line);
+  }
+  .deep-body p { font-size: 14.5px; }
+  .deep-body .examples {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-top: 12px;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .deep-body .examples b { color: var(--accent); font-family: "JetBrains Mono", monospace; font-size: 13px; }
+
+  /* ascii flow */
+  .flow {
+    font-family: "JetBrains Mono", monospace;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 18px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink-2);
+    white-space: pre;
+    overflow-x: auto;
+    margin: 14px 0;
+  }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--ink); background: var(--bg-2); }
+  td { color: var(--ink-2); }
+  td code { font-family: "JetBrains Mono", monospace; font-size: 12.5px; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+
+  /* metric cards */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+  .metric {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 16px;
+  }
+  .metric .v { font-size: 26px; font-weight: 700; color: var(--accent); line-height: 1.2; }
+  .metric .l { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+  /* quote */
+  blockquote {
+    margin: 18px 0;
+    padding: 14px 20px;
+    border-left: 3px solid var(--accent);
+    background: var(--bg-2);
+    color: var(--ink);
+    font-size: 15px;
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; color: var(--ink); }
+  blockquote .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; font-style: italic; }
+
+  /* footer */
+  footer.site {
+    margin-top: 80px; padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13px; color: var(--muted);
+  }
+  footer.site a { color: var(--accent); text-decoration: none; }
+  footer.site a:hover { text-decoration: underline; }
+
+  /* TOC */
+  nav.toc {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 22px;
+    margin: 24px 0 40px;
+    font-size: 14px;
+  }
+  nav.toc .t { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  nav.toc ol { margin: 0; padding-left: 22px; color: var(--ink-2); }
+  nav.toc a { color: var(--ink-2); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent); }
+
+  @media (max-width: 880px) {
+    .wrap { padding: 28px 18px 60px; }
+    h1 { font-size: 26px; }
+    .paradigm-grid { grid-template-columns: 1fr; }
+    .arch { grid-template-columns: repeat(2, 1fr); }
+    .metrics { grid-template-columns: 1fr; }
+    .topnav { padding: 12px 18px; }
+    .deep summary { flex-wrap: wrap; }
+    .deep summary .one-liner { margin-left: 0; width: 100%; margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <div class="brand">📚 Paper Reader · LLM × RecSys 综述</div>
+  <a class="source" href="https://arxiv.org/abs/2502.10050" target="_blank" rel="noopener">原文 ↗</a>
+</div>
+
+<div class="wrap">
+
+<header class="paper">
+  <div class="eyebrow">Survey · 2025</div>
+  <h1>当推荐系统遇上 LLM 智能体
+    <span class="en">A Survey on LLM-powered Agents for Recommender Systems</span>
+  </h1>
+  <div class="meta">
+    Qiyao Peng, Hongtao Liu, Hua Huang, Qing Yang, Minglai Shao &middot; arXiv:2502.10050 &middot;
+    <a href="https://arxiv.org/abs/2502.10050" target="_blank" rel="noopener">阅读原文</a>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="t">本文路径</div>
+  <ol>
+    <li><a href="#tldr">30 秒抓住核心</a></li>
+    <li><a href="#why">为什么传统推荐不够用了</a></li>
+    <li><a href="#paradigms">三大研究范式总览</a></li>
+    <li><a href="#arch">智能体的四模块架构</a></li>
+    <li><a href="#deep">逐个看：每种范式在做什么</a></li>
+    <li><a href="#eval">怎么评测：数据集与指标</a></li>
+    <li><a href="#future">未来方向与挑战</a></li>
+  </ol>
+</nav>
+
+<!-- TL;DR -->
+<section id="tldr">
+  <div class="tldr">
+    <h2>TL;DR</h2>
+    <p>传统推荐系统擅长「打分排序」，但<strong>不擅长理解复杂意图、也讲不清楚为什么推荐</strong>。这篇综述梳理了一条新路径：把 LLM 当成一个会<em>规划、记忆、对话、调工具</em>的「智能体」放进推荐流水线。</p>
+    <p>作者把这条路径上的工作切成三派：<strong>把 Agent 当成更聪明的推荐器</strong>（Recommender-oriented）、<strong>把 Agent 当成会聊天的导购</strong>（Interaction-oriented）、<strong>把 Agent 当成模拟用户的沙盒</strong>（Simulation-oriented）。每一派背后共用一套四模块的智能体架构：Profile / Memory / Planning / Action。</p>
+  </div>
+</section>
+
+<!-- Why -->
+<section id="why">
+  <h2>1 &middot; 为什么传统推荐不够用了</h2>
+  <p>过去十年的主流推荐范式——协同过滤、双塔召回、DIN/DCN 排序——本质上都在做同一件事：把用户和物品压成向量，再用相似度或 MLP 拟合点击率。这套范式在「猜你喜欢」类任务上很强，但有两个老大难问题始终绕不过去：</p>
+
+  <ul style="color: var(--ink-2); padding-left: 22px;">
+    <li><strong>意图理解粗糙</strong>——一个用户说「我想找一本能在通勤地铁里读完、又能让我跟同事聊起来不尴尬的小说」，传统模型只能把这句话压成几个 tag。</li>
+    <li><strong>无法解释</strong>——模型告诉你「点击率 0.83」，但说不出「为什么推这个」。</li>
+  </ul>
+
+  <p>LLM 出现之后，自然语言变成了一种新的接口。但仅仅把 LLM 当成「文本生成器」拼到推荐链路里还不够——真正有想象力的方向是把它当成一个能<em>自主规划、记住历史、调用工具</em>的<strong>智能体</strong>。这正是这篇综述要梳理的疆界。</p>
+</section>
+
+<!-- Three Paradigms -->
+<section id="paradigms">
+  <h2>2 &middot; 三大研究范式：一张图看懂</h2>
+
+  <p>作者把现有工作按「智能体在系统里扮演什么角色」分成三派。下面这张原文的总览图，是理解整篇综述的脚手架：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2502.10050/assets/x1.png" alt="三种 LLM Agent 推荐范式总览图" />
+    <figcaption>Figure 1（原文）&middot; 三种研究范式：推荐导向、交互导向、模拟导向</figcaption>
+  </figure>
+
+  <div class="paradigm-grid">
+    <div class="paradigm-card">
+      <div class="tag">范式 A</div>
+      <h4>推荐导向</h4>
+      <p>Agent <strong>本身就是推荐器</strong>。靠 LLM 的推理 / 规划 / 工具调用能力，直接给出 top-K。</p>
+    </div>
+    <div class="paradigm-card">
+      <div class="tag">范式 B</div>
+      <h4>交互导向</h4>
+      <p>Agent 是个会聊天的<strong>导购</strong>。通过多轮对话挖掘意图，并解释推荐理由。</p>
+    </div>
+    <div class="paradigm-card">
+      <div class="tag">范式 C</div>
+      <h4>模拟导向</h4>
+      <p>Agent <strong>扮演用户</strong>。多智能体相互交互，生成可用于评测和训练的合成行为数据。</p>
+    </div>
+  </div>
+
+  <p style="font-size: 14px; color: var(--muted); margin-top: 14px;">三派并不互斥——同一个系统里 A 和 B 经常同时出现，C 则更像是一种新的「评测和数据生成」基础设施。</p>
+</section>
+
+<!-- Architecture -->
+<section id="arch">
+  <h2>3 &middot; 不管哪一派，都共用这套四模块架构</h2>
+
+  <p>无论 Agent 是在推商品还是在扮演用户，它的内部结构基本都长这样。作者用一张图把模块画在一起：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2502.10050/assets/x2.png" alt="LLM Agent 四模块架构图" />
+    <figcaption>Figure 2（原文）&middot; Profile / Memory / Planning / Action 四模块及其功能</figcaption>
+  </figure>
+
+  <div class="arch">
+    <div class="arch-block">
+      <span class="num">01</span>
+      <div class="icon">👤</div>
+      <h5>Profile</h5>
+      <p>构造动态的用户 / 物品画像，刻画行为模式与偏好特征。</p>
+    </div>
+    <div class="arch-block">
+      <span class="num">02</span>
+      <div class="icon">🧠</div>
+      <h5>Memory</h5>
+      <p>分层管理历史交互：感官记忆 / 短期 / 长期，类比人类记忆系统。</p>
+    </div>
+    <div class="arch-block">
+      <span class="num">03</span>
+      <div class="icon">🧭</div>
+      <h5>Planning</h5>
+      <p>生成多步策略，平衡<em>即时满足</em>与<em>长期参与</em>。</p>
+    </div>
+    <div class="arch-block">
+      <span class="num">04</span>
+      <div class="icon">⚙️</div>
+      <h5>Action</h5>
+      <p>执行决策：调用检索、排序、对话、工具 API。</p>
+    </div>
+  </div>
+
+  <p>这四块对应着「<em>知道你是谁</em> → <em>记得发生过什么</em> → <em>想清楚下一步</em> → <em>把动作落下去</em>」这条标准的智能体闭环。Profile 解决冷启与画像漂移，Memory 解决长上下文，Planning 解决多步推理，Action 决定它能在系统里做哪些「真实动作」（检索一次？发起一次对话？写一份解释文案？）。</p>
+</section>
+
+<!-- Deep dive -->
+<section id="deep">
+  <h2>4 &middot; 逐个看：每种范式具体在做什么</h2>
+  <p>下面三张可展开卡片对应三种范式。先看折叠态秒懂定位；如果想知道代表工作是怎么落地的，再点开。</p>
+
+  <details class="deep" open>
+    <summary>
+      <span class="label">A &middot; 推荐导向（Recommender-oriented）</span>
+      <span class="one-liner">让 LLM 自己当推荐器：规划 + 推理 + 工具调用 → top-K</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="deep-body">
+      <p>这一派的核心信念是：<strong>LLM 已经具备了相当好的世界知识与推理能力，只要给它合适的脚手架（工具、记忆、反思机制），它本身就是一个不错的推荐器。</strong></p>
+
+      <p>典型做法是把推荐过程拆成「召回 → 排序 → 解释」的多步流程，让 LLM 充当总指挥：决定是检索语义相似商品、调用传统协同过滤模型，还是直接基于自己的常识打分。</p>
+
+      <div class="flow">用户请求 ──► [LLM Planner]
+              │
+              ├─► call: 召回工具（向量检索 / 传统 CF）
+              ├─► call: 排序工具（CTR 模型 / LLM rerank）
+              ├─► call: 反思（self-critique，发现遗漏维度）
+              └─► 输出 top-K + 自然语言解释</div>
+
+      <div class="examples">
+        <p style="margin-bottom: 6px;"><b>RecMind</b> &middot; 把推荐当成一个 reasoning task，LLM 通过 self-inspiring planning 反复调用工具优化候选集。</p>
+        <p style="margin: 0;"><b>MACRec</b> &middot; 多 agent 协同：一个负责画像，一个负责检索，一个负责打分，相互校验。</p>
+      </div>
+
+      <p style="margin-top: 12px; font-size: 14px; color: var(--muted);">优势：天然支持解释、容易接入新的物品（零样本）。挑战：延迟高、token 成本高、长目录下召回精度仍打不过专业模型。</p>
+    </div>
+  </details>
+
+  <details class="deep">
+    <summary>
+      <span class="label">B &middot; 交互导向（Interaction-oriented）</span>
+      <span class="one-liner">把推荐变成对话：用户边聊边引导，系统边推边解释</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="deep-body">
+      <p>这一派的关键转变是：<strong>推荐不再是「一次性给一个列表」，而是一个持续多轮的协作过程</strong>。用户可以说「太贵了换一个」「这本我看过了」「我老婆不喜欢悬疑」，Agent 要在多轮里逐步收敛意图。</p>
+
+      <p>关键技术问题有两个：(1) 如何在对话里<em>主动追问</em>有信息量的问题，而不是被动等指令；(2) 如何把推荐结果用自然语言<em>解释清楚</em>，让用户愿意点开第二个。</p>
+
+      <div class="flow">用户:  「想找一台拍娃用的相机」
+        │
+[Agent] 检测信息不足 → 主动追问：
+        「主要在室内拍还是户外？预算大概多少？」
+        │
+        ←── 用户回答
+        │
+[Agent] 调用检索 + 用画像过滤 → 给出 2-3 个候选
+        │
+        └── 附带解释：「A 比 B 的对焦更适合好动的小朋友」</div>
+
+      <div class="examples">
+        <p style="margin-bottom: 6px;"><b>AutoConcierge</b> &middot; 用 LLM 充当「数字礼宾」，在领域内做开放式对话推荐。</p>
+        <p style="margin-bottom: 6px;"><b>RAH</b> &middot; Recommender-Assistant-Human 三方协作：Assistant Agent 代表用户与推荐器交涉。</p>
+        <p style="margin: 0;"><b>InteRecAgent</b> &middot; 把传统推荐模型作为「工具」挂在 LLM 后面，对话主导，模型干活。</p>
+      </div>
+
+      <p style="margin-top: 12px; font-size: 14px; color: var(--muted);">优势：可解释、能处理冷启与复杂意图。挑战：评测难（对话质量没有统一指标），主动提问的「打扰度」很难校准。</p>
+    </div>
+  </details>
+
+  <details class="deep">
+    <summary>
+      <span class="label">C &middot; 模拟导向（Simulation-oriented）</span>
+      <span class="one-liner">让 Agent 假装是用户：批量生成行为数据，给系统当沙盒</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="deep-body">
+      <p>这一派最反直觉，也最容易被低估。它解决的问题是：<strong>真实用户数据稀缺、且无法在上线前回答「如果策略变了用户会怎么反应」这种反事实问题</strong>。</p>
+
+      <p>做法是用 LLM 给每个「虚拟用户」生成一份 persona（年龄 / 兴趣 / 性格 / 当前心情），然后让一群 Agent 在模拟环境中浏览、点击、给反馈，产生大规模可控的行为日志。这些日志可以用来：评测新策略、训练 RL 推荐器、研究群体动力学（比如信息茧房怎么形成）。</p>
+
+      <div class="flow">[生成 N 个虚拟用户 persona]
+        │
+   ┌────┴────┐
+   ▼         ▼
+ User Agent  User Agent  …（多智能体并行）
+   │         │
+   └────►  推荐系统  ◄────┘
+            │
+       收集点击 / 停留 / 反馈
+            │
+            └─► 评测 / 训练 / 反事实分析</div>
+
+      <div class="examples">
+        <p style="margin-bottom: 6px;"><b>Agent4Rec</b> &middot; 1000 个 LLM 用户在 MovieLens 沙盒里看电影，复现了真实数据集里的偏好分布与从众效应。</p>
+        <p style="margin-bottom: 6px;"><b>AgentCF</b> &middot; 让用户 Agent 与物品 Agent 互相「协商」，从交互中学到协同过滤信号。</p>
+        <p style="margin: 0;"><b>UserSimulator</b> &middot; 用 LLM 模拟用户在对话推荐中的回应，作为评测器。</p>
+      </div>
+
+      <p style="margin-top: 12px; font-size: 14px; color: var(--muted);">优势：低成本、可控、能做反事实；挑战：虚拟用户的「真实性」如何验证仍是开放问题，存在风格偏差（LLM 倾向温和回答）。</p>
+    </div>
+  </details>
+</section>
+
+<!-- Eval -->
+<section id="eval">
+  <h2>5 &middot; 怎么评测：数据集与指标</h2>
+
+  <p>作者把评测拆成两层：用什么数据，用什么指标。</p>
+
+  <h3>常用数据集</h3>
+  <table>
+    <thead><tr><th>类型</th><th>代表数据集</th><th>主要用法</th></tr></thead>
+    <tbody>
+      <tr><td>电商 / 通用</td><td>Amazon Review (Books, CDs, Beauty…)</td><td>序列推荐、解释生成</td></tr>
+      <tr><td>电影</td><td>MovieLens 100K / 1M / 20M</td><td>评分预测、模拟实验</td></tr>
+      <tr><td>游戏 / 音乐</td><td>Steam, LastFM</td><td>领域偏好建模</td></tr>
+      <tr><td>本地服务</td><td>Yelp</td><td>多模态、地理上下文</td></tr>
+      <tr><td>对话推荐</td><td>ReDial, Reddit, OpenDialKG</td><td>多轮对话、知识图谱融合</td></tr>
+    </tbody>
+  </table>
+
+  <h3>指标分三层</h3>
+  <ul style="color: var(--ink-2); padding-left: 22px;">
+    <li><strong>传统推荐</strong>：<code style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--bg-2); padding: 1px 6px; border-radius: 3px;">NDCG@K · Recall@K · HR@K · MRR</code> —— 比传统模型时使用</li>
+    <li><strong>语言质量</strong>：<code style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--bg-2); padding: 1px 6px; border-radius: 3px;">BLEU · ROUGE</code> —— 评估解释文案 / 对话回复</li>
+    <li><strong>对话效率</strong>：<code style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--bg-2); padding: 1px 6px; border-radius: 3px;">Success Rate · Avg Turn</code> —— 几轮内拿到满意推荐</li>
+    <li><strong>新指标</strong>：Proactivity（主动性）、Explainability（可解释性）、Consistency（一致性）—— 智能体范式独有</li>
+  </ul>
+
+  <blockquote>
+    <p>没有任何一种指标能单独评价一个 LLM 推荐智能体——这是这个领域目前最大的工程痛点。</p>
+    <div class="note">作者在 future directions 里把「统一评测框架」列为三大方向之一。</div>
+  </blockquote>
+</section>
+
+<!-- Future -->
+<section id="future">
+  <h2>6 &middot; 未来方向</h2>
+  <p>综述末尾列了三个开放问题，每一个都还远没解决：</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="v">🏗️</div>
+      <div class="l"><strong>架构优化</strong><br/>多智能体协作如何分工？模块之间如何高效通信？怎么让推理过程对用户透明？</div>
+    </div>
+    <div class="metric">
+      <div class="v">📐</div>
+      <div class="l"><strong>统一评测</strong><br/>需要超越 NDCG / BLEU 的新指标，能同时衡量推荐质量、对话体验、解释合理性。</div>
+    </div>
+    <div class="metric">
+      <div class="v">🛡️</div>
+      <div class="l"><strong>安全与鲁棒</strong><br/>对抗 prompt injection、虚假评论注入、用户隐私泄露——智能体引入了新的攻击面。</div>
+    </div>
+  </div>
+
+  <p style="margin-top: 18px;">作者的判断是：未来 2–3 年内，<strong>真正落地的系统大概率是「传统排序模型 + LLM 智能体外壳」的混合形态</strong>——LLM 负责理解 + 解释 + 多轮，传统模型负责把延迟和精度压住。完全由 LLM 驱动的端到端推荐还会停留在研究阶段。</p>
+</section>
+
+<section>
+  <h2>一句话总结</h2>
+  <blockquote>
+    <p>这篇综述告诉我们：把 LLM 接进推荐系统的<em>正确姿势</em>不是「让 LLM 写点文案」，而是把它当成一个有记忆、会规划、能调工具的智能体。三派工作（推荐 / 交互 / 模拟）正在从不同方向探索这条路，而它们共用同一套四模块架构。</p>
+  </blockquote>
+</section>
+
+<footer class="site">
+  <p>原文：<a href="https://arxiv.org/abs/2502.10050" target="_blank" rel="noopener">A Survey on LLM-powered Agents for Recommender Systems</a> · arXiv:2502.10050 · Peng et al., 2025</p>
+  <p>图片来源：<a href="https://ar5iv.labs.arxiv.org/html/2502.10050" target="_blank" rel="noopener">ar5iv HTML 版</a>（Figure 1, Figure 2 取自原论文）</p>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>深入 Claude Code：今天与未来的 AI Agent 系统设计空间</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-soft: #f4ead7;
+    --bg-card: #fdfaf2;
+    --line: #e8dcc7;
+    --line-strong: #d6c6a8;
+    --ink: #2a241a;
+    --ink-soft: #5a4f3d;
+    --ink-mute: #8a7d65;
+    --accent: #b67234;
+    --accent-soft: #f0d9b8;
+    --warn: #a06628;
+    --code-bg: #f4ead7;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 48px 28px 96px; }
+
+  /* Top nav */
+  .topnav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(251, 246, 234, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topnav-inner {
+    max-width: 880px; margin: 0 auto;
+    padding: 12px 28px;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 16px;
+    font-size: 13px;
+  }
+  .topnav .brand { font-weight: 600; color: var(--ink); }
+  .topnav .links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .topnav a { color: var(--ink-soft); text-decoration: none; }
+  .topnav a:hover { color: var(--accent); }
+  .topnav .src-link { color: var(--accent); font-weight: 500; }
+
+  /* Header */
+  h1 {
+    font-size: 34px; line-height: 1.25; margin: 0 0 14px;
+    letter-spacing: -0.01em; font-weight: 700;
+  }
+  .subtitle { color: var(--ink-soft); font-size: 17px; margin-bottom: 22px; }
+  .meta { color: var(--ink-mute); font-size: 14px; margin-bottom: 28px; }
+  .meta a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  .meta a:hover { border-bottom-color: var(--accent); }
+
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    padding: 22px 26px;
+    border-radius: 6px;
+    margin: 30px 0 44px;
+  }
+  .tldr .label {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+  }
+  .tldr p { margin: 0 0 10px; }
+  .tldr p:last-child { margin-bottom: 0; }
+
+  /* Sections */
+  h2 {
+    font-size: 24px; margin: 56px 0 18px; font-weight: 700;
+    letter-spacing: -0.005em;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }
+  h2 .num { color: var(--ink-mute); font-weight: 500; margin-right: 10px; font-size: 18px; }
+  h3 { font-size: 18px; margin: 32px 0 12px; font-weight: 600; }
+  p { margin: 0 0 16px; }
+
+  /* Inline */
+  code, .mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: var(--ink);
+  }
+  strong { color: var(--ink); font-weight: 600; }
+  em { color: var(--ink-soft); }
+  a.inline-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  a.inline-link:hover { border-bottom-color: var(--accent); }
+
+  /* Quote */
+  blockquote {
+    margin: 22px 0; padding: 14px 22px;
+    border-left: 3px solid var(--accent);
+    background: var(--bg-card);
+    color: var(--ink-soft);
+    font-style: italic;
+    border-radius: 0 4px 4px 0;
+  }
+
+  /* Figure */
+  figure {
+    margin: 28px 0;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px;
+    text-align: center;
+  }
+  figure img {
+    max-width: 100%; height: auto;
+    border-radius: 4px;
+  }
+  figcaption {
+    color: var(--ink-mute);
+    font-size: 13px;
+    margin-top: 10px;
+    text-align: left;
+    line-height: 1.55;
+  }
+  figcaption .fig-num { font-weight: 600; color: var(--ink-soft); }
+
+  /* Metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 24px 0;
+  }
+  .metric {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    padding: 18px 16px;
+    border-radius: 6px;
+  }
+  .metric .num {
+    font-size: 28px; font-weight: 700;
+    color: var(--accent);
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+  .metric .desc { font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+
+  /* Pill row */
+  .values-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin: 18px 0 26px;
+  }
+  .value-pill {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px 12px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .value-pill .v-num {
+    display: block;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .value-pill .v-name { font-weight: 600; color: var(--ink); }
+
+  /* Cards (expandable) */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin: 12px 0;
+    overflow: hidden;
+  }
+  .card summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 16px 20px;
+    display: flex; align-items: flex-start; gap: 14px;
+    user-select: none;
+  }
+  .card summary::-webkit-details-marker { display: none; }
+  .card summary:hover { background: var(--bg-soft); }
+  .card .chev {
+    color: var(--ink-mute);
+    transition: transform 0.2s;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+  .card[open] .chev { transform: rotate(90deg); }
+  .card .c-title {
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 15px;
+    margin-bottom: 3px;
+  }
+  .card .c-blurb {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+  .card .c-head { flex: 1; }
+  .card .c-body {
+    padding: 4px 20px 20px 50px;
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    border-top: 1px solid var(--line);
+    margin-top: 0;
+  }
+  .card .c-body p:first-child { margin-top: 14px; }
+
+  /* Principle grid */
+  .principles {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 18px 0;
+  }
+  .principle {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+  }
+  .principle .pname { font-weight: 600; color: var(--ink); display: block; margin-bottom: 4px; }
+  .principle .pq { color: var(--ink-mute); font-size: 12.5px; line-height: 1.5; }
+
+  /* Permission flow diagram */
+  .perm-flow {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 22px 18px;
+    margin: 22px 0;
+  }
+  .perm-flow .stage {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    margin: 6px 0;
+    font-size: 13.5px;
+  }
+  .perm-flow .stage .step {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 12px;
+  }
+  .perm-flow .arrow {
+    text-align: center;
+    color: var(--ink-mute);
+    font-size: 14px;
+    margin: 2px 0;
+  }
+  .perm-flow .stage .stage-name { font-weight: 600; color: var(--ink); }
+  .perm-flow .stage .stage-desc { color: var(--ink-soft); font-size: 12.5px; margin-left: 4px; }
+
+  /* Compaction pipeline */
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 20px 0;
+  }
+  .layer {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    font-size: 13.5px;
+  }
+  .layer .l-num {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+  .layer .l-name { font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+  .layer .l-desc { color: var(--ink-soft); font-size: 12.5px; line-height: 1.5; }
+  .layer .l-cost {
+    font-size: 11px;
+    color: var(--ink-mute);
+    background: var(--bg);
+    padding: 2px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  /* Extensibility table */
+  .ext-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .ext-cell {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 16px 14px;
+  }
+  .ext-cell .ext-name {
+    font-weight: 600; color: var(--ink);
+    font-size: 14.5px;
+    margin-bottom: 4px;
+  }
+  .ext-cell .ext-cost {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .ext-cell .ext-desc {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+
+  /* Compare table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 22px 0;
+    font-size: 14px;
+    background: var(--bg-card);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    background: var(--bg-soft);
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 13.5px;
+  }
+  td { color: var(--ink-soft); }
+  td:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Future directions */
+  .future-list {
+    counter-reset: f-counter;
+    margin: 20px 0;
+    padding: 0;
+    list-style: none;
+  }
+  .future-list li {
+    counter-increment: f-counter;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 16px 18px 16px 56px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .future-list li::before {
+    content: counter(f-counter);
+    position: absolute;
+    left: 18px; top: 14px;
+    width: 28px; height: 28px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .future-list li .ftitle {
+    font-weight: 600; color: var(--ink);
+    margin-bottom: 4px;
+    font-size: 15px;
+  }
+  .future-list li .fdesc {
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-mute);
+    font-size: 13px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* Responsive */
+  @media (max-width: 880px) {
+    .wrap { padding: 32px 18px 80px; }
+    h1 { font-size: 26px; }
+    .metrics { grid-template-columns: 1fr; }
+    .values-row { grid-template-columns: repeat(2, 1fr); }
+    .principles { grid-template-columns: 1fr; }
+    .ext-grid { grid-template-columns: 1fr 1fr; }
+    .topnav .links { display: none; }
+    .topnav .src-link { display: inline; }
+    table { font-size: 12.5px; }
+    th, td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <span class="brand">深入 Claude Code</span>
+    <span class="links">
+      <a href="#tldr">速览</a>
+      <a href="#problem">问题</a>
+      <a href="#values">五个价值观</a>
+      <a href="#loop">主循环</a>
+      <a href="#perm">权限</a>
+      <a href="#context">上下文</a>
+      <a href="#ext">扩展</a>
+      <a href="#future">未来</a>
+    </span>
+    <a class="src-link" href="https://arxiv.org/abs/2604.14228" target="_blank" rel="noopener">原文 ↗</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <h1>深入 Claude Code：今天与未来的 AI Agent 系统设计空间</h1>
+  <p class="subtitle">把 Anthropic 的 Claude Code 当成一份「活的设计规范」来读：5 个价值观 → 13 条设计原则 → 一套可被反复借鉴的工程选择。</p>
+  <p class="meta">
+    Jiacheng Liu, Xiaohan Zhao, Xinyi Shang, Zhiqiang Shen &nbsp;·&nbsp;
+    arXiv:2604.14228 &nbsp;·&nbsp;
+    <a href="https://arxiv.org/abs/2604.14228" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </p>
+
+  <section id="tldr" class="tldr">
+    <div class="label">TL;DR · 30 秒抓住核心</div>
+    <p>Claude Code 的核心只是一个 <strong>while 循环</strong>：调模型 → 跑工具 → 再调模型。但围绕这个循环，作者发现了一套清晰的设计哲学——<strong>5 个人类价值观（决策权、安全、可靠、能力放大、上下文适配）</strong>展开为 <strong>13 条设计原则</strong>，再落到具体实现：拒绝优先的多层权限、五级上下文压缩、四种叠加的扩展机制、子代理隔离、append-only 会话日志。</p>
+    <p>论文还把 Claude Code 和另一个开源 agent 系统 <strong>OpenClaw</strong> 做了对比——说明当部署形态（CLI vs 网关）变化，<em>同一类设计问题会给出截然不同的答案</em>。最后留下 6 个未来方向，最尖锐的一条：现在的 agent 在<strong>短期能力放大</strong>上做得很好，但几乎没考虑<strong>长期人类成长</strong>。</p>
+  </section>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="num">~1.6%</div>
+      <div class="desc">代码库中真正承载 AI 决策逻辑的比例；其余 <strong>98.4%</strong> 是工具、权限、状态等「运营基础设施」。</div>
+    </div>
+    <div class="metric">
+      <div class="num">~93%</div>
+      <div class="desc">用户对权限弹窗的批准率——说明<strong>批准疲劳</strong>真实存在，交互确认不能作为唯一的安全机制。</div>
+    </div>
+    <div class="metric">
+      <div class="num">~27%</div>
+      <div class="desc">Anthropic 内部调研：<strong>这部分任务如果没有 Claude Code，工程师根本不会去做</strong>——这是能力放大，不只是加速。</div>
+    </div>
+  </div>
+
+  <!-- ============ Problem ============ -->
+  <h2 id="problem"><span class="num">01</span>为什么要研究 Claude Code 的架构？</h2>
+  <p>过去两年，AI agent 系统在工程实践中几乎是一夜之间普及，但学术界对它们的<strong>系统级设计选择</strong>仍然缺乏清晰的语言。一个 agent 该不该把权限交给用户？上下文该截断、压缩还是留作摘要？子代理是共享还是隔离上下文？这些问题没有「标准答案」，但<strong>每一个落地的产品其实都在悄悄回答它们</strong>。</p>
+  <p>Claude Code 是一个少见的、源代码可以阅读的 production-grade agent。作者把它的 TypeScript 源码逐层拆开，并和另一个开源 agent <strong>OpenClaw</strong>（一个多通道个人助理网关）作对比，试图回答：<em>当一个 agent 系统认真考虑「人类、代码、基础设施都不能被坑」时，工程上会留下哪些可被复用的设计语汇？</em></p>
+
+  <!-- ============ Related: alternative approaches ============ -->
+  <h2 id="related"><span class="num">02</span>别人是怎么做的：三种典型路线</h2>
+  <p>在进入 Claude Code 的设计之前，先快速看几种已有的 agent 架构思路。Claude Code 的很多选择，是对这些路线<strong>取舍后的回应</strong>。</p>
+
+  <details class="card">
+    <summary>
+      <span class="chev">▶</span>
+      <div class="c-head">
+        <div class="c-title">容器隔离派（SWE-Agent、OpenHands）</div>
+        <div class="c-blurb">把 agent 关进沙箱，让它在容器里随便折腾。</div>
+      </div>
+    </summary>
+    <div class="c-body">
+      <p>思路是「<strong>用边界换信任</strong>」：把整个 agent 跑在容器或 VM 里，外部世界看不到也碰不到容器内的状态；agent 在内部拥有几乎完整的执行权限。</p>
+      <p>优点：边界清晰，权限模型简单；agent 不需要每一步都征求人类同意。卡在哪：<strong>对开发者本机仓库这种「就地修改」场景不友好</strong>——开发者就是想看 agent 在自己工作树里改了什么、还能不能 commit。容器化反而让人和 agent 失去了共同的工作空间。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <span class="chev">▶</span>
+      <div class="c-head">
+        <div class="c-title">版本控制回滚派（Aider）</div>
+        <div class="c-blurb">让 agent 直接改文件，但每一步都 commit，可以撤销。</div>
+      </div>
+    </summary>
+    <div class="c-body">
+      <p>思路是「<strong>用可逆性换自由</strong>」：不用预先评估每个动作的危险性，反正 git 都记着，错了就 reset。</p>
+      <p>优点：人和 agent 共用文件系统，开发者可以直接看 diff。卡在哪：<strong>只有版本控制内的事情可逆</strong>。运行 <span class="mono">rm -rf</span>、调用外部 API、推送到远端，这些都不在 git 的回滚范围内。一旦 agent 走出文件系统，安全模型就漏了。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <span class="chev">▶</span>
+      <div class="c-head">
+        <div class="c-title">网关 / 控制面派（OpenClaw）</div>
+        <div class="c-blurb">把 agent 嵌进一个多通道网关，权限做在边界上。</div>
+      </div>
+    </summary>
+    <div class="c-body">
+      <p>思路是「<strong>用周界访问控制（perimeter ACL）换可扩展性</strong>」：agent 是一个内嵌在网关控制面里的运行时，能力在网关层注册，权限通过通道级访问控制管理，而不是每一步问人。</p>
+      <p>优点：适合服务多用户、多通道（Slack、邮件、Web）场景。卡在哪：<strong>无法表达「这一步该不该做」这种细粒度、上下文相关的判断</strong>。OpenClaw 解决的是「谁能用、能用什么」，Claude Code 解决的是「这一步动作风险有多大」——两者的部署形态不同，答案就不同。这一对比在后文会详细展开。</p>
+    </div>
+  </details>
+
+  <p style="margin-top: 18px;">Claude Code 走的是<strong>第四条路</strong>：不靠隔离、不靠回滚、不靠周界——它选择把每一个动作都送进多层安全门，让人在必要时介入，同时把 98% 的工程量花在「让这套门好用」上。</p>
+
+  <!-- ============ Values & Principles ============ -->
+  <h2 id="values"><span class="num">03</span>核心思想：5 个价值观 × 13 条原则</h2>
+  <p>这是整篇论文的「主梁」。作者声称，Claude Code 所有看似零散的设计选择，<strong>都可以追溯到 5 个明确的人类价值观</strong>。读懂这 5 条，剩下的架构细节就有了方向感。</p>
+
+  <div class="values-row">
+    <div class="value-pill"><span class="v-num">V1</span><span class="v-name">人类决策权</span><br>用户掌握最终决定</div>
+    <div class="value-pill"><span class="v-num">V2</span><span class="v-name">安全与隐私</span><br>注意力失守也不出事</div>
+    <div class="value-pill"><span class="v-num">V3</span><span class="v-name">可靠执行</span><br>忠实理解、跨会话连贯</div>
+    <div class="value-pill"><span class="v-num">V4</span><span class="v-name">能力放大</span><br>支持新工作流，不只是加速</div>
+    <div class="value-pill"><span class="v-num">V5</span><span class="v-name">上下文适配</span><br>贴合用户语境、随信任演化</div>
+  </div>
+
+  <p>这 5 条价值观再展开为 13 条设计原则。每条原则其实是一个反复出现的<strong>设计问题</strong>——agent 系统的设计者迟早都要回答它们。</p>
+
+  <div class="principles">
+    <div class="principle"><span class="pname">拒绝优先 + 人类升级</span><span class="pq">未知动作是允许还是升级给人？</span></div>
+    <div class="principle"><span class="pname">渐进式信任</span><span class="pq">固定权限还是可演进的信任谱？</span></div>
+    <div class="principle"><span class="pname">纵深防御</span><span class="pq">一道关卡还是多层叠加？</span></div>
+    <div class="principle"><span class="pname">可外部化策略</span><span class="pq">写死还是配置 + 生命周期钩子？</span></div>
+    <div class="principle"><span class="pname">上下文是稀缺资源</span><span class="pq">一次性截断还是分级压缩？</span></div>
+    <div class="principle"><span class="pname">Append-only 状态</span><span class="pq">可变、快照还是只追加日志？</span></div>
+    <div class="principle"><span class="pname">最小推理，最大 harness</span><span class="pq">投资模型 prompt 还是运营基础设施？</span></div>
+    <div class="principle"><span class="pname">价值观高于规则</span><span class="pq">死规程还是情境判断？</span></div>
+    <div class="principle"><span class="pname">多机制叠加的扩展</span><span class="pq">一个统一 API 还是分层机制？</span></div>
+    <div class="principle"><span class="pname">按可逆性加权风险</span><span class="pq">所有动作一视同仁，还是可逆动作放轻？</span></div>
+    <div class="principle"><span class="pname">透明的文件化配置</span><span class="pq">不透明数据库还是用户可见可 git 的文件？</span></div>
+    <div class="principle"><span class="pname">子代理边界隔离</span><span class="pq">共享上下文还是各自一份？</span></div>
+    <div class="principle"><span class="pname">优雅恢复</span><span class="pq">硬失败还是静默兜底？</span></div>
+  </div>
+
+  <blockquote>「最小推理，最大 harness」——这条原则解释了为什么 Claude Code 的代码里只有 1.6% 是 AI 决策逻辑，其余都是工具、权限、状态管理这些「看似平淡」的工程脚手架。</blockquote>
+
+  <!-- ============ Architecture overview ============ -->
+  <h2 id="loop"><span class="num">04</span>一切的起点：queryLoop()</h2>
+  <p>Claude Code 所有入口（交互式 CLI、headless CLI、Agent SDK、IDE 集成）<strong>最终都汇合到同一个函数</strong>——<span class="mono">queryLoop()</span>。它只做一件事：循环。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.14228/assets/x1.png" alt="Claude Code 高层系统结构">
+    <figcaption><span class="fig-num">Figure 1（原文）</span>Claude Code 的高层系统结构。所有用户界面共享同一个 agent loop、权限系统、工具集和状态层；执行环境位于最外侧。</figcaption>
+  </figure>
+
+  <p>每一次循环（论文称为「一个 turn」）按固定顺序走完下面这 8 步：</p>
+
+  <div class="perm-flow">
+    <div class="stage"><span class="step">1</span><span><span class="stage-name">解析设置</span><span class="stage-desc">读 settings、初始化可变状态</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">2</span><span><span class="stage-name">组装上下文</span><span class="stage-desc">系统提示 + CLAUDE.md + 历史</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">3</span><span><span class="stage-name">五级压缩</span><span class="stage-desc">预算裁剪 → snip → microcompact → collapse → auto-compact</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">4</span><span><span class="stage-name">调模型</span><span class="stage-desc">发送 messages + 可用工具列表</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">5</span><span><span class="stage-name">分发 tool_use</span><span class="stage-desc">StreamingToolExecutor 边流式接收边派发</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">6</span><span><span class="stage-name">权限闸门</span><span class="stage-desc">多层 deny-first 评估</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">7</span><span><span class="stage-name">执行工具</span><span class="stage-desc">必要时进沙箱</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">8</span><span><span class="stage-name">追加结果，继续循环</span><span class="stage-desc">7 个 continue 点都用整对象赋值，不局部 mutate</span></span></div>
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.14228/assets/x2.png" alt="Runtime turn 流程">
+    <figcaption><span class="fig-num">Figure 2（原文）</span>单个 agentic turn 的端到端运行流程，对应上面 8 步在源码层面的具体调用关系。</figcaption>
+  </figure>
+
+  <p>看完这张图，最值得记住的一点是：<strong>模型只负责「想下一步做什么」，剩下全是 harness 在干活</strong>。模型在响应里 emit <span class="mono">tool_use</span> block，harness 解析、查权限、派发到工具实现——这个分工是后面所有架构选择的根基。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.14228/assets/x3.png" alt="分层架构">
+    <figcaption><span class="fig-num">Figure 3（原文）</span>展开后的五层子系统视图：UI / 共享 agent loop / 权限 / 工具与扩展 / 状态与持久化。</figcaption>
+  </figure>
+
+  <!-- ============ Permission ============ -->
+  <h2 id="perm"><span class="num">05</span>权限系统：拒绝优先 + 多层叠加</h2>
+  <p>权限是 Claude Code 投入最多工程量的子系统之一。它的核心立场只有一句：<strong>未知 = 拒绝；只有人类能拓宽边界</strong>。但「拒绝」并不是简单的黑名单，而是一条流水线，每一层都可以独立否决。</p>
+
+  <h3>七种权限模式</h3>
+  <p>对用户暴露 5 种，内部使用 2 种：</p>
+  <table>
+    <thead><tr><th>模式</th><th>行为</th></tr></thead>
+    <tbody>
+      <tr><td>plan</td><td>所有计划须用户先批准</td></tr>
+      <tr><td>default</td><td>大多数动作需要批准（日常工作模式）</td></tr>
+      <tr><td>acceptEdits</td><td>文件编辑自动通过，其它 shell 命令仍需批准</td></tr>
+      <tr><td>dontAsk</td><td>不弹窗，但 deny 规则仍然生效</td></tr>
+      <tr><td>bypassPermissions</td><td>最少提示，安全关键检查仍保留</td></tr>
+      <tr><td>auto（内部）</td><td>ML 分类器判定未知请求</td></tr>
+      <tr><td>bubble（内部）</td><td>子代理把决定「冒泡」给父代理</td></tr>
+    </tbody>
+  </table>
+
+  <h3>请求的流水线</h3>
+  <p>一个工具调用要走完下面这条链才能真的执行，<strong>任何一层都可以单独拦下来</strong>：</p>
+
+  <div class="perm-flow">
+    <div class="stage"><span class="step">a</span><span><span class="stage-name">工具预过滤</span><span class="stage-desc">这个工具当前会话是否可用？</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">b</span><span><span class="stage-name">Deny 规则</span><span class="stage-desc">「deny 永远胜过 allow」——哪怕 allow 更具体</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">c</span><span><span class="stage-name">权限模式约束</span><span class="stage-desc">当前 mode 下这个动作类别允许吗</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">d</span><span><span class="stage-name">Auto-mode 分类器</span><span class="stage-desc">未知请求由模型用思维链评估</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">e</span><span><span class="stage-name">Shell 沙箱</span><span class="stage-desc">系统调用层兜底</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">f</span><span><span class="stage-name">会话级检查</span><span class="stage-desc">本会话临时授予的权限</span></span></div>
+    <div class="arrow">↓</div>
+    <div class="stage"><span class="step">g</span><span><span class="stage-name">Hook 拦截</span><span class="stage-desc">用户自定义钩子最后说一句话</span></span></div>
+  </div>
+
+  <blockquote>用户对权限弹窗的批准率高达 ~93%——单靠人类点「允许」是不可靠的。所以 Claude Code 选择<strong>把人类放在最后一道防线</strong>，前面五道靠规则和模型自动过滤。</blockquote>
+
+  <!-- ============ Context ============ -->
+  <h2 id="context"><span class="num">06</span>上下文管理：把窗口当作稀缺资源</h2>
+  <p>哪怕模型上下文涨到了 1M token，<strong>窗口仍然是 agent 系统的核心瓶颈</strong>。Claude Code 在这件事上投入了一个完整的五级压缩流水线，每一级成本不同，先便宜后昂贵。</p>
+
+  <div class="pipeline">
+    <div class="layer">
+      <span class="l-num">1</span>
+      <div><div class="l-name">Budget reduction（预算裁剪）</div><div class="l-desc">单条消息超长时，把巨型工具输出替换为「内容引用」</div></div>
+      <span class="l-cost">最便宜</span>
+    </div>
+    <div class="layer">
+      <span class="l-num">2</span>
+      <div><div class="l-name">Snip</div><div class="l-desc">轻量地裁掉久远的历史片段</div></div>
+      <span class="l-cost">便宜</span>
+    </div>
+    <div class="layer">
+      <span class="l-num">3</span>
+      <div><div class="l-name">Microcompact</div><div class="l-desc">细粒度、缓存感知的压缩，尽量复用 prompt cache</div></div>
+      <span class="l-cost">中等</span>
+    </div>
+    <div class="layer">
+      <span class="l-num">4</span>
+      <div><div class="l-name">Context collapse</div><div class="l-desc">读时投影：在历史上叠一层虚拟摘要，REPL 数组不变</div></div>
+      <span class="l-cost">较贵</span>
+    </div>
+    <div class="layer">
+      <span class="l-num">5</span>
+      <div><div class="l-name">Auto-compact</div><div class="l-desc">最后兜底：让模型生成整段会话摘要</div></div>
+      <span class="l-cost">最贵</span>
+    </div>
+  </div>
+
+  <h3>CLAUDE.md 的四层记忆</h3>
+  <p>Claude Code 的「记忆」不是数据库，而是一组分层、可见、可 git 的文件：</p>
+  <table>
+    <thead><tr><th>层级</th><th>路径</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Managed</td><td><span class="mono">/etc/claude-code/CLAUDE.md</span></td><td>组织/系统级，由管理员管理</td></tr>
+      <tr><td>User</td><td><span class="mono">~/.claude/CLAUDE.md</span></td><td>用户偏好</td></tr>
+      <tr><td>Project</td><td><span class="mono">CLAUDE.md</span>、<span class="mono">.claude/rules/*.md</span></td><td>跟仓库走，可 commit</td></tr>
+      <tr><td>Local</td><td><span class="mono">CLAUDE.local.md</span></td><td>gitignored，本机私有</td></tr>
+    </tbody>
+  </table>
+  <p>越靠近当前工作目录的优先级越高；无条件规则启动时加载，嵌套目录的规则<strong>延迟加载</strong>，agent 进到那个目录才读。这套规则文件以「user message」形式注入，<em>遵守是概率性的</em>——所以权限规则承担硬约束、CLAUDE.md 承担软引导，两者分工明确。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.14228/assets/x5.png" alt="上下文构造与记忆层次">
+    <figcaption><span class="fig-num">Figure 6（原文）</span>上下文构造与记忆层次：系统提示 / CLAUDE.md 各层 / 历史压缩输出汇合进每一次模型调用。</figcaption>
+  </figure>
+
+  <!-- ============ Extensibility ============ -->
+  <h2 id="ext"><span class="num">07</span>四种扩展机制：按上下文成本分层</h2>
+  <p>这是论文中我个人觉得最实用的一节。<strong>Claude Code 没有用一个统一的「插件 API」</strong>，而是同时提供四种扩展机制，<em>它们的上下文代价完全不同</em>——这样开发者可以根据需求选最便宜的那一种。</p>
+
+  <div class="ext-grid">
+    <div class="ext-cell">
+      <div class="ext-name">Hooks</div>
+      <div class="ext-cost">零上下文</div>
+      <div class="ext-desc">27 个事件，5 种工具授权事件；默认完全不进 prompt，shell / LLM / HTTP / verifier 四种调用形式。最适合做「策略钩」。</div>
+    </div>
+    <div class="ext-cell">
+      <div class="ext-name">Skills</div>
+      <div class="ext-cost">低成本</div>
+      <div class="ext-desc">SKILL.md + frontmatter；只有「描述」常驻 prompt，被调用时才注入指令。适合大量、按需触发的能力。</div>
+    </div>
+    <div class="ext-cell">
+      <div class="ext-name">Plugins</div>
+      <div class="ext-cost">中等</div>
+      <div class="ext-desc">打包格式：可包含命令、agents、skills、hooks、MCP servers、LSP、output styles……加载时路由到各自注册表。</div>
+    </div>
+    <div class="ext-cell">
+      <div class="ext-name">MCP Servers</div>
+      <div class="ext-cost">高成本</div>
+      <div class="ext-desc">外部工具集成主路径；工具 schema 进入 prompt，多种 transport，多 scope 配置合并到统一工具池。</div>
+    </div>
+  </div>
+
+  <blockquote>「不同扩展机制对上下文窗口的代价不同，单一机制无法覆盖整个谱系。」——这是 Claude Code 没做大一统 API 的原因。</blockquote>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.14228/assets/x4.png" alt="扩展机制接入点">
+    <figcaption><span class="fig-num">Figure 5（原文）</span>四种扩展机制接入 agent loop 的位置：hooks 横跨整个生命周期，skills 在调用时注入，plugins 是打包入口，MCP servers 作为工具池成员。</figcaption>
+  </figure>
+
+  <!-- ============ Subagent & persistence ============ -->
+  <h2 id="subagent"><span class="num">08</span>子代理与会话：边界与 append-only</h2>
+
+  <h3>子代理：上下文隔离</h3>
+  <p>主代理通过 <span class="mono">AgentTool</span>（一个 meta-tool）派生子代理。子代理跑在<strong>独立的上下文窗口</strong>里，只把<strong>总结结果</strong>返回给父代理，原始对话不会污染父上下文。每个子代理的 transcript 落到独立的「sidechain」文件中。</p>
+  <p>权限上，子代理<strong>不自动继承父代理的会话级权限</strong>；必要时通过 <span class="mono">bubble</span> 模式把权限决定「冒泡」回父终端。设计取舍：宁可让多代理协作慢一点，也不要让信任默默扩大。</p>
+
+  <h3>会话：append-only JSONL</h3>
+  <p>会话以「主要 append-only」的 JSONL 形式存在项目目录下；全局 prompt 历史在 <span class="mono">history.jsonl</span>。支持 <strong>resume / fork / rewind</strong> 三种恢复语义。一个细节体现了「安全默认」：<em>会话级权限在 resume 时不自动恢复</em>——重新打开一个会话，从信任最小的状态开始。</p>
+
+  <!-- ============ OpenClaw comparison ============ -->
+  <h2 id="compare"><span class="num">09</span>对比 OpenClaw：同样的问题，不同的答案</h2>
+  <p>OpenClaw 是另一个开源 agent，定位是「多通道个人助理网关」——你可以从 Slack、邮件、Web 同时和它聊。作者把它和 Claude Code 放在六个设计维度上对照，目的不是分胜负，而是说明：<strong>部署形态变了，最优解就变了</strong>。</p>
+
+  <table>
+    <thead><tr><th>维度</th><th>Claude Code</th><th>OpenClaw</th></tr></thead>
+    <tbody>
+      <tr><td>权限评估</td><td>逐动作交互式安全检查</td><td>周界级访问控制</td></tr>
+      <tr><td>执行模型</td><td>单一 CLI 循环</td><td>嵌入网关控制面的运行时</td></tr>
+      <tr><td>上下文扩展</td><td>每会话 MCP / 压缩管线</td><td>网关范围的能力注册</td></tr>
+      <tr><td>架构语境</td><td>商业产品 CLI</td><td>开源多通道网关</td></tr>
+      <tr><td>安全姿态</td><td>拒绝优先 + 人类升级</td><td>更宽的访问模型</td></tr>
+      <tr><td>子代理</td><td>严格的边界隔离</td><td>不同的编排模式</td></tr>
+    </tbody>
+  </table>
+
+  <p>读者可以用一句话记住：<strong>Claude Code 关心「这一步该不该做」；OpenClaw 关心「谁能让我做什么」</strong>。两者都对，只是问题不同。</p>
+
+  <!-- ============ Future directions ============ -->
+  <h2 id="future"><span class="num">10</span>六个开放方向</h2>
+  <p>论文最后留下的「开放问题」其实是给整个 agent 系统设计领域的提纲。我重点提一下最尖锐的那条，<strong>第 6 条</strong>。</p>
+
+  <ol class="future-list">
+    <li>
+      <div class="ftitle">可观测性 vs 评测的鸿沟</div>
+      <div class="fdesc">我们能看到 agent 执行了什么，但几乎没有机制能观测它在<em>跨会话过程中对用户意图和代码库结构形成了什么理解</em>。</div>
+    </li>
+    <li>
+      <div class="ftitle">跨会话持久化</div>
+      <div class="fdesc">现有状态基本是临时的；agent 怎么把上次得到的洞察带到下次，仍是开放问题。</div>
+    </li>
+    <li>
+      <div class="ftitle">Harness 边界的演化</div>
+      <div class="fdesc">随着模型能力提升，目前这套固定的权限模式还合不合理？harness 该不该跟着收缩或扩张？</div>
+    </li>
+    <li>
+      <div class="ftitle">长时任务的水平扩展</div>
+      <div class="fdesc">当任务复杂度和会话时长继续增长，如何维持连贯性和可靠性？上下文窗口仍是绑死的瓶颈。</div>
+    </li>
+    <li>
+      <div class="ftitle">治理 / Governance</div>
+      <div class="fdesc">企业规模下的策略管理、审计轨迹、人类监督等问题。</div>
+    </li>
+    <li>
+      <div class="ftitle">长期能力 vs 短期放大</div>
+      <div class="fdesc">这是作者最尖锐的批评——<strong>Claude Code 极大放大了用户的短期能力，却几乎没有机制支持人类的长期理解、技能保留和代码库连贯性</strong>。架构本身不让你「学会」，只让你「跑得快」。</div>
+    </li>
+  </ol>
+
+  <blockquote>「Claude Code agent 系统显著放大了程序员与终端用户的短期能力，但它在<em>明确支持长期人类成长、深度理解、代码库可持续性</em>方面的机制非常有限。」——这是整篇论文最有分量的一句话。</blockquote>
+
+  <!-- ============ Takeaways ============ -->
+  <h2 id="takeaway"><span class="num">11</span>读完应该带走什么</h2>
+  <p>这篇论文的真正价值不是「告诉你 Claude Code 长什么样」——这件事 GitHub repo 里就能看。它的价值是把 Claude Code 翻译成了一组<strong>可复用的设计词汇</strong>：</p>
+  <ul>
+    <li><strong>核心是 while 循环，工程在循环之外</strong>。当你设计自己的 agent 时，先承认 98% 的工作量在 harness。</li>
+    <li><strong>价值观是真正的设计约束</strong>。13 条原则不是抽象口号，而是每条都对应一个「迟早要选」的开关。</li>
+    <li><strong>用代价分层做扩展性</strong>。不要做大一统 API，做 zero / low / medium / high 四档，让接入者按需选。</li>
+    <li><strong>把人放在最后一道防线</strong>。前面靠规则、模型、沙箱过滤；不要假设人会认真看每一个弹窗。</li>
+    <li><strong>上下文是稀缺资源</strong>。从便宜的压缩开始，到昂贵的全摘要兜底。</li>
+    <li><strong>下一代 agent 真正缺的，是让人「变强」的机制</strong>，而不是再放大一次「变快」。</li>
+  </ul>
+
+  <footer>
+    原文：<a href="https://arxiv.org/abs/2604.14228" target="_blank" rel="noopener">Dive into Claude Code: The Design Space of Today's and Future AI Agent Systems</a><br>
+    Jiacheng Liu, Xiaohan Zhao, Xinyi Shang, Zhiqiang Shen · arXiv:2604.14228 · 图片来源：<a href="https://ar5iv.labs.arxiv.org/html/2604.14228" target="_blank" rel="noopener">ar5iv 渲染版</a>
+  </footer>
+
+</div>
+</body>
+</html>
