@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SkillOpt：把智能体的 Skill 当成可训练的"外部权重"</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --line: #d9c9ac;
+    --ink: #2b241b;
+    --ink-2: #574a36;
+    --muted: #8a7a5c;
+    --accent: #b86b2b;
+    --accent-soft: #f0d9b9;
+    --ok: #5d7a3f;
+    --bad: #b85a4a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 28px 80px; }
+
+  /* Top nav */
+  .topnav {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 28px; border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink-2); }
+  .topnav a.source {
+    font-size: 13px; color: var(--accent); text-decoration: none;
+    border: 1px solid var(--accent); padding: 6px 12px; border-radius: 6px;
+    transition: background .15s;
+  }
+  .topnav a.source:hover { background: var(--accent-soft); }
+
+  /* Header */
+  header.paper {
+    margin-bottom: 36px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 14px; font-weight: 600;
+  }
+  h1 {
+    font-size: 32px; line-height: 1.25; margin: 0 0 16px;
+    font-weight: 700; letter-spacing: -.01em;
+  }
+  h1 .en {
+    display: block; font-size: 15px; font-weight: 500;
+    color: var(--ink-2); margin-top: 10px; letter-spacing: 0;
+  }
+  .meta { font-size: 13px; color: var(--muted); }
+  .meta a { color: var(--accent); text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+
+  /* Section */
+  section { margin: 52px 0; }
+  h2 {
+    font-size: 22px; font-weight: 700; margin: 0 0 18px;
+    padding-bottom: 8px; border-bottom: 2px solid var(--bg-3);
+  }
+  h3 {
+    font-size: 17px; font-weight: 600; margin: 26px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 14px; color: var(--ink-2); }
+  strong { color: var(--ink); font-weight: 600; }
+  em { font-style: normal; color: var(--accent); font-weight: 500; }
+  code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    background: var(--bg-3); padding: 1px 6px; border-radius: 4px;
+    font-size: 13px; color: var(--ink);
+  }
+
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-2);
+    border-left: 3px solid var(--accent);
+    padding: 22px 26px;
+    border-radius: 4px;
+  }
+  .tldr h2 { border: none; padding: 0; margin: 0 0 12px; font-size: 15px; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+  .tldr p:last-child { margin-bottom: 0; }
+
+  /* Analogy table */
+  .analogy {
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    gap: 6px 14px; margin: 18px 0;
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 18px 22px;
+    font-size: 14px;
+  }
+  .analogy .h { font-weight: 600; color: var(--ink); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .analogy .arrow { color: var(--accent); text-align: center; align-self: center; }
+  .analogy .cell { padding: 4px 0; color: var(--ink-2); }
+
+  /* Pipeline SVG container */
+  .figure-box {
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 8px; padding: 18px; margin: 20px 0;
+  }
+  .figure-box svg { width: 100%; height: auto; display: block; }
+  .figure-caption {
+    font-size: 13px; color: var(--muted);
+    margin-top: 12px; text-align: center; font-style: italic;
+  }
+
+  /* Step cards (pipeline walkthrough) */
+  .steps { display: flex; flex-direction: column; gap: 12px; margin: 22px 0; }
+  .step {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 16px 20px;
+    display: grid; grid-template-columns: 36px 1fr;
+    gap: 14px; align-items: start;
+  }
+  .step .num {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .step h4 { margin: 4px 0 6px; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .step p { margin: 0; font-size: 14px; line-height: 1.65; }
+
+  /* Expandable cards (related work) */
+  .cards { display: flex; flex-direction: column; gap: 10px; margin: 18px 0; }
+  details.card {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 0; overflow: hidden;
+    transition: background .15s;
+  }
+  details.card[open] { background: var(--bg); }
+  details.card summary {
+    cursor: pointer; padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    list-style: none; gap: 14px;
+  }
+  details.card summary::-webkit-details-marker { display: none; }
+  details.card summary .name { font-weight: 600; font-size: 15px; color: var(--ink); }
+  details.card summary .tag { font-size: 13px; color: var(--ink-2); flex: 1; padding-left: 12px; border-left: 1px solid var(--line); margin-left: 4px; }
+  details.card summary .chev { color: var(--muted); font-size: 13px; transition: transform .2s; }
+  details.card[open] summary .chev { transform: rotate(90deg); }
+  details.card .body { padding: 0 20px 18px; font-size: 14px; line-height: 1.7; }
+  details.card .body p { font-size: 14px; margin: 8px 0; }
+
+  /* Two-column compare */
+  .compare {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 14px; margin: 20px 0;
+  }
+  .compare .col {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 18px 20px;
+  }
+  .compare .col h4 {
+    margin: 0 0 10px; font-size: 14px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .compare .col.bad h4 { color: var(--bad); }
+  .compare .col.ok h4 { color: var(--ok); }
+  .compare .col ul { margin: 0; padding-left: 18px; font-size: 14px; color: var(--ink-2); }
+  .compare .col ul li { margin-bottom: 6px; }
+
+  /* Metric cards */
+  .metrics {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; margin: 20px 0;
+  }
+  .metric {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 18px 20px; text-align: center;
+  }
+  .metric .num {
+    font-size: 28px; font-weight: 700; color: var(--accent);
+    font-family: "JetBrains Mono", monospace; letter-spacing: -.01em;
+  }
+  .metric .unit { font-size: 14px; color: var(--ink-2); margin-left: 2px; }
+  .metric .label {
+    font-size: 12px; color: var(--muted); margin-top: 4px;
+    letter-spacing: .04em;
+  }
+
+  /* Result table */
+  table.results {
+    width: 100%; border-collapse: collapse; margin: 20px 0;
+    font-size: 13px; background: var(--bg-2);
+    border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  }
+  table.results th, table.results td {
+    padding: 9px 12px; text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  table.results th {
+    background: var(--bg-3); font-weight: 600; color: var(--ink);
+    font-size: 12px; letter-spacing: .04em;
+  }
+  table.results td { color: var(--ink-2); }
+  table.results tr:last-child td { border-bottom: none; }
+  table.results td.num {
+    font-family: "JetBrains Mono", monospace;
+    text-align: right;
+  }
+  table.results tr.highlight td { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+  table.results td .delta { color: var(--ok); font-size: 11px; margin-left: 4px; }
+  table.results td .delta-bad { color: var(--bad); font-size: 11px; margin-left: 4px; }
+
+  /* Quote */
+  blockquote.pull {
+    margin: 22px 0; padding: 16px 22px;
+    border-left: 3px solid var(--accent);
+    background: var(--bg-2);
+    font-size: 15px; color: var(--ink); line-height: 1.7;
+    border-radius: 4px;
+  }
+  blockquote.pull cite { display: block; margin-top: 8px; font-size: 12px; color: var(--muted); font-style: normal; }
+
+  /* Footer */
+  footer {
+    margin-top: 80px; padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13px; color: var(--muted); text-align: center;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* SVG label styling */
+  svg text { font-family: "Inter", "Noto Sans SC", sans-serif; }
+
+  @media (max-width: 880px) {
+    .wrap { padding: 24px 18px 60px; }
+    .topnav { padding: 12px 18px; }
+    h1 { font-size: 26px; }
+    .compare { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: 1fr; }
+    .analogy { grid-template-columns: 1fr; gap: 4px; padding: 16px; }
+    .analogy .arrow { display: none; }
+    table.results { font-size: 12px; }
+    table.results th, table.results td { padding: 7px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <span class="brand">SkillOpt · 论文可视化阅读</span>
+  <a class="source" href="https://arxiv.org/abs/2605.23904" target="_blank" rel="noopener">原文 arXiv ↗</a>
+</nav>
+
+<div class="wrap">
+
+<header class="paper">
+  <div class="eyebrow">Microsoft · May 2026 · arXiv:2605.23904</div>
+  <h1>
+    SkillOpt：把 Agent 的 Skill 当成可训练的"外部权重"
+    <span class="en">SkillOpt: Executive Strategy for Self-Evolving Agent Skills</span>
+  </h1>
+  <div class="meta">
+    Yifan Yang · Ziyang Gong · Weiquan Huang · Xue Yang · Chong Luo 等 · Microsoft / SJTU / Tongji / Fudan ·
+    <a href="https://arxiv.org/abs/2605.23904" target="_blank" rel="noopener">arXiv:2605.23904</a> ·
+    <a href="https://aka.ms/SkillOpt" target="_blank" rel="noopener">代码 aka.ms/SkillOpt</a>
+  </div>
+</header>
+
+<section class="tldr">
+  <h2>TL;DR</h2>
+  <p>
+    当前 Agent 的 <strong>Skill</strong>（描述域知识、工具策略、输出格式的自然语言文档）要么是人写的、要么 LLM 一次性生成、要么靠不受控的自我改写——<strong>没有一种像深度学习训练器那样可重复、可控</strong>。
+  </p>
+  <p>
+    本文把 Skill 视作冻结 Agent 的"外部状态"，提出一个完整的<strong>文本空间优化器</strong>：另一个前沿模型作为 optimizer，把 rollout 轨迹的得分反馈，转成<em>受限的 add/delete/replace 编辑</em>，只有当 held-out 验证集分数严格提升时才接受。
+  </p>
+  <p>
+    在 <strong>6 个 benchmark × 7 个模型 × 3 种执行 harness</strong> 的 52 个组合上，SkillOpt <strong>全部最优或并列最优</strong>。GPT-5.5 直接对话平均提升 <strong>+23.5 点</strong>，且在跨模型、跨 harness、跨 benchmark 转移时都保持正收益——<strong>训练一次，跨场景复用</strong>。
+  </p>
+</section>
+
+<!-- ===== Section 1: 问题 ===== -->
+<section>
+  <h2>1. 为什么需要"训练" Skill？</h2>
+  <p>
+    现代 Agent 越来越像一个流水线：模型权重 + 系统 Prompt + 一份描述工具用法 / 域规则 / 输出格式的 <strong>Skill 文档</strong>。Skill 是介于 prompt 和 fine-tuning 之间的一层——它<strong>不动模型权重</strong>，但是可以让冻结的 Agent 学会一个新场景的"做事流程"。
+  </p>
+  <p>
+    问题是：<strong>Skill 这一层目前完全没有"训练器"</strong>。要么靠人手写，要么 LLM 一次性生成，要么让 Agent 在轨迹里自由改写自己。这些方法都缺少深度学习里常见的纪律：<em>受限的步长、独立的验证集、失败的负反馈、跨 epoch 的稳定记忆</em>。
+  </p>
+  <p>
+    SkillOpt 的核心比喻是把 Skill 编辑做成一个像 SGD 一样可控的优化过程——只是参数从浮点向量换成了 Markdown 文档。
+  </p>
+
+  <div class="analogy">
+    <div class="h">深度学习</div>
+    <div class="h arrow"></div>
+    <div class="h">SkillOpt</div>
+
+    <div class="cell">参数 parameter</div>
+    <div class="arrow">→</div>
+    <div class="cell">Skill 文档 (best_skill.md)</div>
+
+    <div class="cell">梯度 gradient</div>
+    <div class="arrow">→</div>
+    <div class="cell">从轨迹导出的编辑方向</div>
+
+    <div class="cell">学习率 learning rate</div>
+    <div class="arrow">→</div>
+    <div class="cell">编辑预算 L<sub>t</sub>（每步最多几条 edit）</div>
+
+    <div class="cell">验证集 validation</div>
+    <div class="arrow">→</div>
+    <div class="cell">held-out selection gate</div>
+
+    <div class="cell">batch / minibatch / 调度</div>
+    <div class="arrow">→</div>
+    <div class="cell">rollout 批 / reflection 批 / LR 调度 / 接受门</div>
+  </div>
+  <p class="figure-caption" style="text-align:left">表 · 论文 Figure 1 给出的"深度学习 ↔ 文本空间优化"类比。这是理解 SkillOpt 的钥匙。</p>
+</section>
+
+<!-- ===== Section 2: 已有方案 ===== -->
+<section>
+  <h2>2. 别人是怎么改 Skill 的？</h2>
+  <p>
+    在 SkillOpt 之前，社区已经探索过几条路。理解它们的局限，才能看清 SkillOpt 多了什么。点开卡片查看每条路线的做法和瓶颈。
+  </p>
+
+  <div class="cards">
+
+    <details class="card">
+      <summary>
+        <span class="name">Human skill</span>
+        <span class="tag">专家手写的 skill 文档</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p><strong>做法。</strong>领域专家为每个 benchmark 手写一份长达 145–516 token 的 skill 文档，描述工具调用顺序、答案格式、典型坑等。</p>
+        <p><strong>卡在哪。</strong>静态 —— 不会根据 Agent 实际跑出来的失败做修正。论文实验里，人写的 skill 经常在多个模型上不如不加 skill（甚至倒退 –4 ~ –20 点）。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <span class="name">One-shot LLM skill</span>
+        <span class="tag">让强模型一口气写一份</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p><strong>做法。</strong>把任务描述喂给 GPT-5.5，让它一次性生成 skill 文档，之后不再更新。</p>
+        <p><strong>卡在哪。</strong>没有反馈环。生成时模型只"想象"任务长什么样，看不到 Agent 真实跑出来的格式错误、工具误用等。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <span class="name">Trace2Skill</span>
+        <span class="tag">从执行轨迹里蒸馏教训</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p><strong>做法。</strong>跑大量轨迹，让另一个模型从成功 / 失败的轨迹里抽取"经验条目"，累积成 skill 库。</p>
+        <p><strong>卡在哪。</strong>没有 held-out 验证门 —— 抽出来的"经验"可能只对训练样本有效，越加越多反而把 skill 撑得既臃肿又过拟合。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <span class="name">TextGrad</span>
+        <span class="tag">用文本反馈做"梯度下降"</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p><strong>做法。</strong>把 LLM 对答案的批评当作"文本梯度"，用它去改写 prompt 或 skill。</p>
+        <p><strong>卡在哪。</strong>目标是 prompt 优化而非"持久可复用的 skill 工件"，每步改写不受预算约束，容易在不同方向之间反复横跳。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <span class="name">GEPA</span>
+        <span class="tag">Pareto 反思式 prompt 演化</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p><strong>做法。</strong>用反思生成多个候选 prompt，保留 Pareto 前沿（在多个 benchmark / 维度上不被支配的那些），形成种群迭代。</p>
+        <p><strong>卡在哪。</strong>同样是 prompt 演化而不是 skill 优化，缺少"步长"和"失败编辑缓存"等纪律。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <span class="name">EvoSkill</span>
+        <span class="tag">基于失败分析的 skill folder 演化</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p><strong>做法。</strong>SkillOpt 最强的对手。在 Codex / Claude Code 这类带文件系统的 harness 里维护一棵 skill 树，分析失败后增删节点。</p>
+        <p><strong>卡在哪。</strong>没有"受限编辑预算"也没有"被拒编辑的负反馈缓存"——SkillOpt 实验里 EvoSkill 经常已经强但还被 SkillOpt 再多刷 +3 ~ +14 点。</p>
+      </div>
+    </details>
+
+  </div>
+
+  <blockquote class="pull">
+    所有这些方法都在"如何收集证据 / 如何生成新文本"上做得各有所长，但<strong>都不像深度学习训练器那样具备：受限步长、独立验证门、被拒更新的负反馈、跨 epoch 的慢更新</strong>。
+  </blockquote>
+</section>
+
+<!-- ===== Section 3: 本文方法总览 ===== -->
+<section>
+  <h2>3. SkillOpt：一个真正的"文本空间优化器"</h2>
+  <p>
+    SkillOpt 把 Skill 训练分成两条时间尺度的更新：<strong>step 级的快更新</strong>（受预算约束的 add/delete/replace）和 <strong>epoch 级的慢更新</strong>（跨 epoch 的趋势总结）。下面是整个 loop 的样子，之后再分模块讲。
+  </p>
+
+  <div class="figure-box">
+    <!-- Pipeline diagram, SVG -->
+    <svg viewBox="0 0 880 460" role="img" aria-label="SkillOpt 流水线">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8a7a5c"/>
+        </marker>
+        <marker id="arrAccent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b86b2b"/>
+        </marker>
+        <marker id="arrBad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b85a4a"/>
+        </marker>
+      </defs>
+
+      <!-- Data splits -->
+      <g>
+        <rect x="20" y="20" width="160" height="120" rx="8" fill="#f4ead7" stroke="#d9c9ac"/>
+        <text x="100" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="#574a36">数据切分</text>
+        <rect x="34" y="54" width="132" height="22" rx="4" fill="#e8dcc7"/>
+        <text x="100" y="69" text-anchor="middle" font-size="11" fill="#2b241b">Train · 收集轨迹</text>
+        <rect x="34" y="80" width="132" height="22" rx="4" fill="#e8dcc7"/>
+        <text x="100" y="95" text-anchor="middle" font-size="11" fill="#2b241b">Selection · 验证门</text>
+        <rect x="34" y="106" width="132" height="22" rx="4" fill="#e8dcc7"/>
+        <text x="100" y="121" text-anchor="middle" font-size="11" fill="#2b241b">Test · 锁住到最后</text>
+      </g>
+
+      <!-- Current skill -->
+      <g>
+        <rect x="20" y="170" width="160" height="80" rx="8" fill="#fbf6ea" stroke="#b86b2b" stroke-width="1.5"/>
+        <text x="100" y="195" text-anchor="middle" font-size="12" font-weight="600" fill="#b86b2b">当前 Skill S_t</text>
+        <text x="100" y="215" text-anchor="middle" font-size="11" fill="#574a36">~300–2000 tokens</text>
+        <text x="100" y="232" text-anchor="middle" font-size="11" fill="#574a36">的 Markdown 文档</text>
+      </g>
+
+      <!-- Frozen target model -->
+      <g>
+        <rect x="220" y="170" width="160" height="80" rx="8" fill="#e8dcc7" stroke="#d9c9ac"/>
+        <text x="300" y="194" text-anchor="middle" font-size="12" font-weight="600" fill="#2b241b">冻结 Target Model</text>
+        <text x="300" y="213" text-anchor="middle" font-size="11" fill="#574a36">跑 rollout batch</text>
+        <text x="300" y="230" text-anchor="middle" font-size="11" fill="#574a36">→ 轨迹 + 分数</text>
+      </g>
+
+      <!-- Optimizer model -->
+      <g>
+        <rect x="420" y="170" width="170" height="80" rx="8" fill="#f0d9b9" stroke="#b86b2b"/>
+        <text x="505" y="194" text-anchor="middle" font-size="12" font-weight="600" fill="#b86b2b">Optimizer Model</text>
+        <text x="505" y="213" text-anchor="middle" font-size="11" fill="#574a36">按 success / failure</text>
+        <text x="505" y="230" text-anchor="middle" font-size="11" fill="#574a36">minibatch 反思</text>
+      </g>
+
+      <!-- Merge & budget -->
+      <g>
+        <rect x="630" y="155" width="170" height="50" rx="8" fill="#f4ead7" stroke="#d9c9ac"/>
+        <text x="715" y="178" text-anchor="middle" font-size="12" font-weight="600" fill="#2b241b">合并 · clip 到 L_t</text>
+        <text x="715" y="195" text-anchor="middle" font-size="11" fill="#574a36">add / delete / replace</text>
+
+        <rect x="630" y="215" width="170" height="42" rx="8" fill="#f4ead7" stroke="#d9c9ac"/>
+        <text x="715" y="237" text-anchor="middle" font-size="12" font-weight="600" fill="#2b241b">候选 Skill S_{t+1}</text>
+      </g>
+
+      <!-- Validation gate -->
+      <g>
+        <polygon points="380,310 460,290 540,310 460,350" fill="#fbf6ea" stroke="#b86b2b" stroke-width="1.5"/>
+        <text x="460" y="318" text-anchor="middle" font-size="12" font-weight="600" fill="#b86b2b">Validation Gate</text>
+        <text x="460" y="335" text-anchor="middle" font-size="11" fill="#574a36">held-out 严格提升?</text>
+      </g>
+
+      <!-- Accept -->
+      <g>
+        <rect x="600" y="295" width="180" height="50" rx="8" fill="#e8dcc7" stroke="#5d7a3f" stroke-width="1.5"/>
+        <text x="690" y="318" text-anchor="middle" font-size="12" font-weight="600" fill="#5d7a3f">接受 → best_skill.md</text>
+        <text x="690" y="335" text-anchor="middle" font-size="11" fill="#574a36">作为新当前 skill</text>
+      </g>
+
+      <!-- Rejected buffer -->
+      <g>
+        <rect x="140" y="295" width="180" height="50" rx="8" fill="#fbf6ea" stroke="#b85a4a" stroke-width="1.5"/>
+        <text x="230" y="318" text-anchor="middle" font-size="12" font-weight="600" fill="#b85a4a">拒绝 → Rejected Buffer</text>
+        <text x="230" y="335" text-anchor="middle" font-size="11" fill="#574a36">失败编辑作为负反馈</text>
+      </g>
+
+      <!-- Slow update -->
+      <g>
+        <rect x="220" y="395" width="440" height="44" rx="8" fill="#f4ead7" stroke="#d9c9ac" stroke-dasharray="4,3"/>
+        <text x="440" y="416" text-anchor="middle" font-size="12" font-weight="600" fill="#2b241b">每个 Epoch 结束 · Slow / Meta Update</text>
+        <text x="440" y="431" text-anchor="middle" font-size="11" fill="#574a36">对比前后 epoch 的成功 / 失败 / 退化 / 稳定 → 写入受保护的 meta 字段</text>
+      </g>
+
+      <!-- Arrows -->
+      <line x1="180" y1="80" x2="220" y2="200" stroke="#8a7a5c" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="180" y1="210" x2="218" y2="210" stroke="#b86b2b" stroke-width="1.5" marker-end="url(#arrAccent)"/>
+      <line x1="380" y1="210" x2="418" y2="210" stroke="#8a7a5c" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="590" y1="210" x2="628" y2="180" stroke="#8a7a5c" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="715" y1="257" x2="490" y2="290" stroke="#8a7a5c" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="540" y1="320" x2="598" y2="320" stroke="#5d7a3f" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="380" y1="320" x2="322" y2="320" stroke="#b85a4a" stroke-width="1.5" marker-end="url(#arrBad)"/>
+      <!-- accept loops back to current skill -->
+      <path d="M600,320 Q540,400 100,400 Q40,400 40,250" fill="none" stroke="#5d7a3f" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arr)"/>
+      <text x="60" y="385" font-size="10" fill="#5d7a3f">下一步当前 skill</text>
+      <!-- rejected buffer feeds back to optimizer -->
+      <path d="M230,295 Q230,260 420,250" fill="none" stroke="#b85a4a" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arrBad)"/>
+      <text x="240" y="278" font-size="10" fill="#b85a4a">同 epoch 内避免重复失败</text>
+    </svg>
+    <div class="figure-caption">SkillOpt 流水线（基于论文 Figure 2 重绘）。橙色线为正常更新流；绿色虚线为接受路径；红色虚线为被拒编辑回到 optimizer 作负反馈；底部虚线框是每个 epoch 末尾的慢更新。</div>
+  </div>
+
+  <h3>把它拆成五步</h3>
+
+  <div class="steps">
+    <div class="step">
+      <div class="num">1</div>
+      <div>
+        <h4>Forward Pass · Rollout Evidence</h4>
+        <p>冻结的 target model 用<em>当前 skill</em> 跑一个 batch 的训练任务（默认 batch=40）。Harness 记录工具调用、观测、最终答案、verifier 反馈、benchmark 特有的上下文（如 spreadsheet 预览）。这就是"这一步的证据"。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">2</div>
+      <div>
+        <h4>Backward Pass · Minibatch Reflection</h4>
+        <p>Optimizer model 把轨迹按<strong>成功 vs 失败</strong>拆开，每组切成 minibatch（默认 8 条）。失败 minibatch 推断"缺什么规则"，成功 minibatch 提取"什么模式要保留"。每次 reflection 输出结构化的 <code>add / delete / replace</code> 编辑，或 rewrite 模式下的少量重写建议。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">3</div>
+      <div>
+        <h4>Bounded Update · 受限编辑预算 L_t</h4>
+        <p>把所有 minibatch 提出的 edit 池化、去重、消解冲突后，按效用排名只保留 top-L<sub>t</sub> 条（默认 L<sub>t</sub>=4，cosine 衰减，下限 2）。这是与 ad hoc 改写最关键的区别——<em>每步只能动一点点</em>，保证连续两版 skill 之间还能比较 "什么有效 / 什么失败"。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">4</div>
+      <div>
+        <h4>Validation Gate · 严格提升才接受</h4>
+        <p>候选 skill 在<em>独立的 selection split</em> 上跑分。<strong>严格高于</strong>当前选择分才接受为新当前 skill；高于历史最佳分才更新 <code>best_skill.md</code>。否则<strong>拒绝</strong>。这把反思从"无脑自我改写"变成了"propose-and-test 优化"。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">5</div>
+      <div>
+        <h4>Rejected Buffer + Epoch-Wise Slow Update</h4>
+        <p>被拒的 edit 不丢——存入 epoch 内的 <strong>rejected buffer</strong>，让本 epoch 后续 reflection 知道"这条路已经试过、扣分了"。Epoch 末尾再做一次<strong>慢更新</strong>：对比同样样本在前后 epoch 的成功 / 失败 / 退化 / 稳定，由 optimizer 写一段更稳定的"长程指导"到 skill 中受保护的 meta 字段——细粒度 edit 不能覆盖它。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Section 4: SkillOpt vs naive 改写 ===== -->
+<section>
+  <h2>4. 为什么这些纪律真的重要？</h2>
+  <p>
+    这是 SkillOpt 的核心论证：单靠"反思 + 自我重写"会怎么坏？拆开看每条纪律解决了什么具体毛病。
+  </p>
+
+  <div class="compare">
+    <div class="col bad">
+      <h4>无纪律的自我改写</h4>
+      <ul>
+        <li><strong>大跳变</strong>：一次反思可能整段重写 skill，前后版本无可比性</li>
+        <li><strong>过拟合训练样本</strong>：写下的规则只对当前 minibatch 有效</li>
+        <li><strong>失败重复尝试</strong>：optimizer 没记忆，反复提议同一条已扣分的 edit</li>
+        <li><strong>越积越乱</strong>：长跑下来 skill 文档臃肿且自相矛盾</li>
+      </ul>
+    </div>
+    <div class="col ok">
+      <h4>SkillOpt 的五条纪律</h4>
+      <ul>
+        <li><strong>编辑预算 L_t</strong>：连续版本之间的距离受控，能学到"什么改有用"</li>
+        <li><strong>held-out 验证门</strong>：只有泛化的改进才会被接受</li>
+        <li><strong>rejected buffer</strong>：同 epoch 内不重复犯错</li>
+        <li><strong>慢 / 元更新</strong>：跨 epoch 的稳定教训用受保护字段保存</li>
+        <li><strong>harness-agnostic adapter</strong>：同一个 optimizer 服务 direct chat / Codex / Claude Code</li>
+      </ul>
+    </div>
+  </div>
+
+  <p>
+    Ablation（表 3）直接量化了这四条："不带 LR 控制"在 SearchQA 上从 87.1 掉到 84.6；"不带 rejected buffer"从 77.5 掉到 72.9；"不带 meta skill 的慢更新"从 87.1 掉到 86.3。没有任何一条是装饰。
+  </p>
+</section>
+
+<!-- ===== Section 5: 实验结论 ===== -->
+<section>
+  <h2>5. 实验：在 52 个组合上全胜</h2>
+  <p>
+    评测覆盖 6 个 benchmark（SearchQA / SpreadsheetBench / OfficeQA / DocVQA / LiveMathematicianBench / ALFWorld），7 个 target 模型（GPT-5.5 / 5.4 / 5.4-mini / 5.4-nano / 5.2，以及 Qwen3.5-4B / Qwen3.6-35B-A3B），3 种 harness（direct chat / Codex / Claude Code）。
+  </p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="num">52<span class="unit">/52</span></div>
+      <div class="label">最优或并列最优的格子数</div>
+    </div>
+    <div class="metric">
+      <div class="num">+23.5</div>
+      <div class="label">GPT-5.5 direct chat 平均提升</div>
+    </div>
+    <div class="metric">
+      <div class="num">+24.8</div>
+      <div class="label">GPT-5.5 Codex harness 平均提升</div>
+    </div>
+  </div>
+
+  <h3>GPT-5.5 在 direct chat 下逐项对比</h3>
+  <p>挑论文 Table 1 中 GPT-5.5 行最直观。所有数字均为 held-out test 分数（%），右下方小数字为相对 <em>No skill</em> 基线的绝对差。</p>
+
+  <table class="results">
+    <thead>
+      <tr>
+        <th>Skill 来源</th>
+        <th>SearchQA</th>
+        <th>Spreadsheet</th>
+        <th>OfficeQA</th>
+        <th>DocVQA</th>
+        <th>LiveMath</th>
+        <th>ALFWorld</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>No skill</td>
+        <td class="num">77.7</td>
+        <td class="num">41.8</td>
+        <td class="num">33.1</td>
+        <td class="num">78.8</td>
+        <td class="num">37.6</td>
+        <td class="num">83.6</td>
+      </tr>
+      <tr>
+        <td>Human skill</td>
+        <td class="num">81.8 <span class="delta">+4.1</span></td>
+        <td class="num">72.9 <span class="delta">+31.1</span></td>
+        <td class="num">66.9 <span class="delta">+33.8</span></td>
+        <td class="num">90.1 <span class="delta">+11.3</span></td>
+        <td class="num">38.4 <span class="delta">+0.8</span></td>
+        <td class="num">91.8 <span class="delta">+8.2</span></td>
+      </tr>
+      <tr>
+        <td>LLM skill (one-shot)</td>
+        <td class="num">80.9 <span class="delta">+3.2</span></td>
+        <td class="num">43.2 <span class="delta">+1.4</span></td>
+        <td class="num">51.7 <span class="delta">+18.6</span></td>
+        <td class="num">89.6 <span class="delta">+10.8</span></td>
+        <td class="num">40.0 <span class="delta">+2.4</span></td>
+        <td class="num">93.3 <span class="delta">+9.7</span></td>
+      </tr>
+      <tr>
+        <td>Trace2Skill</td>
+        <td class="num">82.4 <span class="delta">+4.7</span></td>
+        <td class="num">49.6 <span class="delta">+7.8</span></td>
+        <td class="num">65.7 <span class="delta">+32.6</span></td>
+        <td class="num">90.6 <span class="delta">+11.8</span></td>
+        <td class="num">49.2 <span class="delta">+11.6</span></td>
+        <td class="num">87.3 <span class="delta">+3.7</span></td>
+      </tr>
+      <tr>
+        <td>TextGrad</td>
+        <td class="num">81.4 <span class="delta">+3.7</span></td>
+        <td class="num">41.1 <span class="delta-bad">−0.7</span></td>
+        <td class="num">42.0 <span class="delta">+8.9</span></td>
+        <td class="num">87.2 <span class="delta">+8.4</span></td>
+        <td class="num">63.9 <span class="delta">+26.3</span></td>
+        <td class="num">82.8 <span class="delta-bad">−0.8</span></td>
+      </tr>
+      <tr>
+        <td>GEPA</td>
+        <td class="num">84.8 <span class="delta">+7.1</span></td>
+        <td class="num">73.6 <span class="delta">+31.8</span></td>
+        <td class="num">63.9 <span class="delta">+30.8</span></td>
+        <td class="num">89.1 <span class="delta">+10.3</span></td>
+        <td class="num">43.2 <span class="delta">+5.6</span></td>
+        <td class="num">85.8 <span class="delta">+2.2</span></td>
+      </tr>
+      <tr class="highlight">
+        <td>SkillOpt</td>
+        <td class="num">87.3 <span class="delta">+9.6</span></td>
+        <td class="num">80.7 <span class="delta">+38.9</span></td>
+        <td class="num">72.1 <span class="delta">+39.0</span></td>
+        <td class="num">91.2 <span class="delta">+12.4</span></td>
+        <td class="num">66.9 <span class="delta">+29.3</span></td>
+        <td class="num">95.5 <span class="delta">+11.9</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>转移性：训一次，到处用</h3>
+  <p>
+    这是论文实用价值的关键。一份 skill 训完之后，把它直接塞到另一个模型 / 另一个 harness / 另一个 benchmark 上跑，<strong>52 个 transfer 设定全部正收益</strong>。最夸张的：
+  </p>
+  <ul>
+    <li><strong>跨 harness</strong>：在 Codex 上训出来的 SpreadsheetBench skill，迁到 Claude Code 上 +59.7 点；反向也有 +43.6 点。</li>
+    <li><strong>跨模型</strong>：用 GPT-5.4 训的 SpreadsheetBench skill 给 GPT-5.4-mini 用，+9.4 点；给 GPT-5.4-nano 用，+3.0 点。</li>
+    <li><strong>跨 benchmark</strong>：OlympiadBench 训的数学 skill 直接迁到 Omni-MATH，三个模型分别 +3.7 / +1.8 / +1.3。</li>
+  </ul>
+  <p>
+    这暗示 SkillOpt 学到的是"程序性知识"（怎么做事的套路），而不是死记某条样本——这正是 <em>skill 作为外部权重</em>这个比喻最值得验证的地方。
+  </p>
+</section>
+
+<!-- ===== Section 6: 有意思的细节 ===== -->
+<section>
+  <h2>6. 几个值得单独拎出来的细节</h2>
+
+  <div class="cards">
+
+    <details class="card">
+      <summary>
+        <span class="name">部署后零额外推理成本</span>
+        <span class="tag">optimizer 只在训练期用</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p>训练完成只导出一份 <code>best_skill.md</code>（300–2000 token）。部署时 target model 像往常一样把这份 markdown 拼进 system prompt 即可——<strong>不需要再调用 optimizer 模型</strong>，因此推理延迟和成本与"加了一段 prompt"等价。这是相比 reinforcement learning / weight fine-tuning 路线的明显优势。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <span class="name">慢更新里的 meta 字段是"被保护的"</span>
+        <span class="tag">快更新覆盖不到</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p>Skill 文档里有一段专门的字段，只有 epoch 末尾的 slow update 能写。这样就把"短期局部修补"（step 级 add/delete/replace）和"长期稳定原则"（epoch 级总结）物理隔离。论文原话："step-level edits cannot overwrite the protected slow-update field"。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <span class="name">弱小模型获益最大</span>
+        <span class="tag">+26.7 (nano) vs +12.7 (5.4)</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p>SkillOpt 在 GPT-5.4-nano 上平均提升 +26.7，是 GPT-5.4 的两倍。论文解读为：紧凑的 skill 文档能<em>补上小模型权重中没有的程序性知识</em>。这反过来说明：很多任务上小模型与大模型的差距，未必都来自参数量，部分来自"不知道这件事的标准做法"。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <span class="name">人写 skill 居然经常比不加 skill 更差</span>
+        <span class="tag">在多个 model × benchmark 上倒退</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p>Table 1 里出现了多个 human skill 比 no skill 还低的格子（如 GPT-5.4-nano + SpreadsheetBench 是 23.5 → 41.8 +18.3 但 GPT-5.4-nano + ALFWorld 是 34.3 → 29.9，−4.4）。这说明<strong>把专家直觉直接写成文档</strong>并不总是有用 —— skill 必须看着真实轨迹改才靠谱。</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <span class="name">学到的 skill 是"程序性"而非"实例性"</span>
+        <span class="tag">300–2000 token, 1–4 次接受</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <p>最终被接受的 skill 通常只经历 1–4 次 edit 接受，长度保持在 300–2000 token。论文展示的 case study 显示，skill 内容是"先调用 X 工具，再用 Y 格式输出，避免 Z 类错误"——可读、可审、可迁移，而不是堆数据点。</p>
+      </div>
+    </details>
+
+  </div>
+</section>
+
+<!-- ===== Section 7: Limitations ===== -->
+<section>
+  <h2>7. 局限</h2>
+  <p>
+    论文自己也指出几条：训练阶段需要 optimizer 模型多次调用，<strong>不是免费的</strong>，只是把成本前置；如果 selection split 太小或与 test 分布偏移，验证门会变弱；slow/meta 更新在很短的训练预算下不一定来得及形成有效记忆；以及 skill 的可解释性虽然好，但<em>为什么某条 edit 起作用</em>仍依赖人去读 markdown 去看。
+  </p>
+</section>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2605.23904" target="_blank" rel="noopener">SkillOpt: Executive Strategy for Self-Evolving Agent Skills</a> · arXiv:2605.23904 · Microsoft, 2026</p>
+  <p>代码 / 数据：<a href="https://aka.ms/SkillOpt" target="_blank" rel="noopener">aka.ms/SkillOpt</a></p>
+</footer>
+
+</div>
+
+<script>
+  // Smooth chevron rotation is handled by CSS already; no JS needed for details/summary.
+  // Light progressive enhancement: keyboard ESC closes the most recently opened card.
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var openCards = document.querySelectorAll('details.card[open]');
+      if (openCards.length > 0) openCards[openCards.length - 1].removeAttribute('open');
+    }
+  });
+</script>
+
+</body>
+</html>

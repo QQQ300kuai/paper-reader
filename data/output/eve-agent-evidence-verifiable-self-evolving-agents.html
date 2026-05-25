@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EVE-Agent：让自进化搜索智能体「自带证据」 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --ink: #2b241b;
+    --ink-soft: #5b4e3e;
+    --ink-mute: #897a64;
+    --line: #d9cab0;
+    --accent: #b35a1f;
+    --accent-soft: #e8c9a8;
+    --warn: #a06b1c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 48px 28px 80px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 36px;
+    font-size: 14px;
+    color: var(--ink-mute);
+  }
+  .top-bar a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+  .top-bar a:hover { border-bottom-style: solid; }
+
+  h1 {
+    font-size: 32px;
+    line-height: 1.3;
+    font-weight: 700;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: var(--ink-soft);
+    font-size: 17px;
+    margin: 0 0 22px;
+  }
+  .meta {
+    font-size: 13.5px;
+    color: var(--ink-mute);
+    margin-bottom: 32px;
+  }
+  .meta span { margin-right: 14px; }
+
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 56px 0 18px;
+    letter-spacing: -0.01em;
+    border-left: 3px solid var(--accent);
+    padding-left: 14px;
+  }
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 30px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 16px; color: var(--ink); }
+  strong { color: var(--ink); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-weight: 500; }
+  code {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13.5px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: var(--ink);
+  }
+
+  .tldr {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin: 28px 0 8px;
+  }
+  .tldr-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .tldr p { margin: 0; font-size: 16px; }
+
+  figure {
+    margin: 28px 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    line-height: 1.65;
+  }
+  figcaption .fig-tag {
+    color: var(--accent);
+    font-weight: 600;
+    margin-right: 6px;
+  }
+
+  /* prior work cards */
+  .cards { display: flex; flex-direction: column; gap: 12px; margin: 18px 0; }
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+  .card.open { border-color: var(--accent-soft); }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+    gap: 16px;
+  }
+  .card-header:hover { background: var(--bg-3); }
+  .card-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .card-name {
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .card-one {
+    font-size: 14.5px;
+    color: var(--ink-soft);
+  }
+  .card-toggle {
+    color: var(--accent);
+    font-size: 13px;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+  .card.open .card-toggle { transform: rotate(90deg); }
+  .card-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  .card.open .card-body { max-height: 1600px; }
+  .card-body-inner {
+    padding: 0 22px 22px;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+  .mini-diagram {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 10px 0 14px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+
+  /* equation block */
+  .eq {
+    background: var(--bg-2);
+    border-left: 3px solid var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    margin: 18px 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.7;
+  }
+  .eq .eq-label {
+    display: block;
+    font-family: "Inter", "Noto Sans SC", sans-serif;
+    color: var(--ink-mute);
+    font-size: 12.5px;
+    margin-top: 6px;
+  }
+
+  /* metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 22px 0 8px;
+  }
+  .metric {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    text-align: left;
+  }
+  .metric-num {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .metric-unit { font-size: 16px; color: var(--ink-soft); margin-left: 2px; }
+  .metric-label {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+    line-height: 1.45;
+  }
+
+  /* comparison table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+    background: var(--bg-2);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    background: var(--bg-3);
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  td.num { text-align: right; font-family: "JetBrains Mono", monospace; }
+  tr.best td.num.win { color: var(--accent); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+
+  /* contrast panel */
+  .contrast {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .panel {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .panel h4 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .panel.left h4 { color: var(--ink-mute); }
+  .panel.right h4 { color: var(--accent); }
+  .panel ul { margin: 0; padding-left: 18px; }
+  .panel li { margin-bottom: 6px; font-size: 14.5px; color: var(--ink-soft); }
+
+  /* algorithm steps */
+  .steps {
+    display: grid;
+    gap: 10px;
+    margin: 18px 0;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    align-items: start;
+  }
+  .step-num {
+    background: var(--accent);
+    color: #fff8e8;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .step-body { font-size: 14.5px; color: var(--ink-soft); }
+  .step-body strong { color: var(--ink); display: block; margin-bottom: 4px; }
+
+  /* quote */
+  blockquote {
+    margin: 22px 0;
+    padding: 16px 22px;
+    background: var(--bg-2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-size: 15.5px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  blockquote .src {
+    display: block;
+    margin-top: 8px;
+    font-style: normal;
+    font-size: 13px;
+    color: var(--ink-mute);
+  }
+
+  footer {
+    margin-top: 60px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--ink-mute);
+    text-align: center;
+    line-height: 1.7;
+  }
+  footer a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+
+  @media (max-width: 880px) {
+    .container { padding: 28px 18px 60px; }
+    h1 { font-size: 26px; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .contrast { grid-template-columns: 1fr; }
+    table { font-size: 13px; }
+    th, td { padding: 8px 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="top-bar">
+    <div>论文导读 · Self-Evolving Agents</div>
+    <div><a href="https://arxiv.org/abs/2605.22905" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+  </div>
+
+  <h1>EVE-Agent：让自进化搜索智能体「自带证据」</h1>
+  <p class="subtitle">把"难度奖励"升级成"证据可验证奖励"，让自生成课程从黑箱变成可审计的训练信号。</p>
+  <p class="meta">
+    <span>Yamato Arai, Yuma Ichikawa</span>
+    <span>Fujitsu Limited · University of Tokyo · RIKEN AIP</span>
+    <span>arXiv 2605.22905 · 2026-05</span>
+  </p>
+
+  <div class="tldr">
+    <div class="tldr-label">TL;DR</div>
+    <p>
+      自进化搜索智能体可以自己出题、自己答、自己改进，但奖励信号往往只看「题目够不够难」，不看「答案有没有依据」——结果模型一边答对一边瞎编 evidence。EVE-Agent 在 proposer 输出里加上一段必须从原文逐字摘录的 <em>evidence span</em>，并用一个简单到优雅的「带证据 vs 不带证据」边际准确率差来奖励它。骨干模型、检索器、搜索工具、优化算法都不变，唯一改的是奖励设计。在七个开放域 QA 基准上，回答正确率从 11.5% 提到 22.1%、严格的"答案正确且证据可信"联合指标从 4.4% 拉到 16.7%。
+    </p>
+  </div>
+
+  <h2>1. 为什么需要这篇论文</h2>
+
+  <p>
+    搜索类问答（open-domain QA）有一个天然要求：模型不仅要答对，<strong>还得能指出答案来自原文哪一段</strong>。在监督学习时代这件事好办——HotpotQA / 2WikiMultiHopQA / MuSiQue 这些数据集都人工标了 supporting span。但人工标注昂贵、跟语料绑死、检索环境一变就得重做。
+  </p>
+
+  <p>
+    于是出现了「数据无关的自进化」路线：让一个 proposer 自己出题、一个 solver 自己答、再把 solver 的反馈作为奖励喂回去。<a href="https://arxiv.org/abs/2505.03335" target="_blank" rel="noopener">Absolute Zero</a> 在代码 / 数学里跑得不错，因为有 Python 解释器或符号校验器当 oracle。可一旦换到「搜索 + 阅读」场景，oracle 没了。
+  </p>
+
+  <p>
+    这里就出问题了——既有方法（如 Yue et al. 2026 的 Dr. Zero）的 proposer 奖励是<strong>难度奖励</strong>：solver 偶尔答对的题给高分，全对全错给零分。这能让题目落在 solver 的"学习前沿"，但<em>完全没有审计 evidence</em>。结果就是：
+  </p>
+
+  <blockquote>
+    A self-generated question may be ambiguous, unsupported by the source text, or answerable from the model's memorized knowledge alone. ... Such examples are difficult to audit: once they are incorporated into the curriculum, it becomes unclear whether the agent is learning to search for and reason over evidence, or merely reinforcing fluent but unverifiable behavior.
+    <span class="src">—— 自生成课程变成不透明的训练信号，没法事后审查模型到底学到了什么。</span>
+  </blockquote>
+
+  <p>
+    论文的诊断实验给出了直接证据：Dr. Zero 在 90% 以上的 rollout 里都吐出了"看起来格式合法"的 evidence block，但外部 GPT-4.1 judge 接受率却跟未训练的初始模型差不多。也就是说：<strong>它学会了写得像有理有据，但 evidence 经常和答案不沾边</strong>。
+  </p>
+
+  <h2>2. 既有方案：自进化搜索智能体长什么样</h2>
+
+  <p>EVE-Agent 不是凭空造的，它脱胎于一条具体的技术线。下面三种方法是论文反复对比的对象，理解它们能帮你看清 EVE 改了什么、为什么这么改。</p>
+
+  <div class="cards">
+
+    <div class="card" data-card>
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-name">Absolute Zero (Zhao et al. 2025)</span>
+          <span class="card-one">代码 / 数学领域的自进化原型，靠解释器当 oracle</span>
+        </div>
+        <span class="card-toggle">▶</span>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="mini-diagram">proposer → (code task)
+        ↓
+solver → 执行
+        ↓
+Python interpreter / 形式验证器
+        ↓
+正确 / 错误 → 奖励</div>
+        <p>Absolute Zero 是 data-free self-evolution 范式的源头：proposer 出代码题或推理题，solver 写答案，<strong>Python 解释器</strong>充当无可置疑的裁判。因为有这个外部 oracle，整个闭环天然就可验证——错的程序就是错的，没法蒙混过关。</p>
+        <p>但这条路换到搜索 QA 就不灵了：QA 没有解释器，没法自动判断"这段 evidence 是否真的支撑答案"。EVE-Agent 要解决的正是<em>在没有 oracle 的领域里造一个轻量验证器</em>。</p>
+      </div></div>
+    </div>
+
+    <div class="card" data-card>
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-name">R-Zero (Huang et al. 2026)</span>
+          <span class="card-one">把 proposer-solver 解耦成 challenger-solver，纯靠难度信号</span>
+        </div>
+        <span class="card-toggle">▶</span>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="mini-diagram">challenger 出题 ─┐
+                  ├→ 多次采样 solver 答案
+                  │   k 次对 / n-k 次错
+                  ↓
+              难度奖励 (k 中等时最大)</div>
+        <p>R-Zero 推广了自进化范式：让 challenger 不断生成"对当前 solver 来说不太容易也不太难"的题。具体做法是让 solver 对同一题独立采样 n 次，正确次数 k 满足 0 < k < n 时给奖励，且 k 越靠近中间值奖励越大。</p>
+        <p>这套机制能维持课程的"学习前沿性"，但<strong>它只问'题难不难'，不问'答案有没有依据'</strong>。如果 solver 是靠预训练记忆答对的，奖励照样照付——这就是 EVE-Agent 想堵的漏洞。</p>
+      </div></div>
+    </div>
+
+    <div class="card" data-card>
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-name">Dr. Zero (Yue et al. 2026)</span>
+          <span class="card-one">把 R-Zero 范式移植到多轮搜索 agent，本文最直接的对比基线</span>
+        </div>
+        <span class="card-toggle">▶</span>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="mini-diagram">source doc d → proposer → (q, a)
+                            ↓
+        solver (可调用 search R) ── n 次 rollout
+                            ↓
+                   k 个对 → 难度奖励
+                            ↓
+                   HRPO 更新 proposer</div>
+        <p>Dr. Zero 让 proposer 看一篇源文档，生成 question-answer 对，solver 拿着搜索工具去答 n 次，奖励仍然是难度信号 R_t^DZ = 1{0&lt;k&lt;n} · (n-k)/(n-1)。为了节省算力，它用 <strong>HRPO（hop-grouped relative policy optimization）</strong>—— 同一 batch 内按 hop 数分组、组内做相对优势归一化，避免嵌套采样爆炸。</p>
+        <p>EVE-Agent 把 Dr. Zero 当成完全可控的"对照组"：同样的骨干、同样的检索器、同样的搜索工具、同样的算力预算、同样的 HRPO 优化器，<em>只改奖励函数</em>。任何性能差异都能归到证据验证机制本身。</p>
+      </div></div>
+    </div>
+
+  </div>
+
+  <h2>3. EVE-Agent 的核心一招：把 evidence 写进奖励</h2>
+
+  <p>
+    一句话总结：让 proposer 多吐一段 <code>e</code>（必须从原文逐字摘录的 evidence span），然后用「<strong>有这段 e 时 solver 答对的概率</strong> − <strong>没有这段 e 时答对的概率</strong>」来奖励它。
+  </p>
+
+  <p>
+    这个差值就是 evidence 的<em>边际因果贡献</em>。差值大 → 这段 evidence 真的在帮 solver 答题；差值≈0 → evidence 没新信息；差值&lt;0 → evidence 误导了答题。它不需要 oracle、不需要人工标注、不需要新模型，全部用 solver 自己就能算。
+  </p>
+
+  <figure>
+    <svg viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EVE-Agent Phase A 流程图">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#5b4e3e"/>
+        </marker>
+        <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b35a1f"/>
+        </marker>
+      </defs>
+      <style>
+        .nd { fill: #fbf6ea; stroke: #d9cab0; stroke-width: 1.2; }
+        .nd-accent { fill: #f4ead7; stroke: #b35a1f; stroke-width: 1.6; }
+        .nd-soft { fill: #fbf6ea; stroke: #b35a1f; stroke-width: 1; stroke-dasharray: 4 3; }
+        .lab { font: 600 13px Inter, "Noto Sans SC", sans-serif; fill: #2b241b; }
+        .sub { font: 11.5px Inter, "Noto Sans SC", sans-serif; fill: #5b4e3e; }
+        .edge { stroke: #5b4e3e; stroke-width: 1.4; fill: none; }
+        .edge-acc { stroke: #b35a1f; stroke-width: 1.6; fill: none; }
+        .tag { font: 700 11px "JetBrains Mono", monospace; fill: #b35a1f; }
+      </style>
+
+      <!-- source doc -->
+      <rect class="nd" x="20" y="150" width="110" height="60" rx="8"/>
+      <text class="lab" x="75" y="178" text-anchor="middle">源文档 d</text>
+      <text class="sub" x="75" y="196" text-anchor="middle">来自语料 D</text>
+
+      <!-- proposer -->
+      <rect class="nd-accent" x="170" y="140" width="150" height="80" rx="8"/>
+      <text class="lab" x="245" y="170" text-anchor="middle">Proposer π_t^pro</text>
+      <text class="sub" x="245" y="190" text-anchor="middle">生成 (q, a, e)</text>
+      <text class="sub" x="245" y="206" text-anchor="middle">e 必须从 d 逐字抄</text>
+
+      <!-- right side: 3 evaluators -->
+      <!-- multi-turn solver (difficulty) -->
+      <rect class="nd" x="380" y="40" width="180" height="70" rx="8"/>
+      <text class="lab" x="470" y="68" text-anchor="middle">Solver 多轮 + 搜索</text>
+      <text class="sub" x="470" y="86" text-anchor="middle">n 次 rollout → k 个对</text>
+      <text class="tag" x="470" y="102" text-anchor="middle">→ 难度奖励 R^DZ</text>
+
+      <!-- single-turn with evidence -->
+      <rect class="nd" x="380" y="140" width="180" height="60" rx="8"/>
+      <text class="lab" x="470" y="166" text-anchor="middle">Solver 单轮 + e</text>
+      <text class="sub" x="470" y="184" text-anchor="middle">无搜索 · 估 p_t^+(q,e,a)</text>
+
+      <!-- single-turn without evidence -->
+      <rect class="nd" x="380" y="220" width="180" height="60" rx="8"/>
+      <text class="lab" x="470" y="246" text-anchor="middle">Aux 单轮，仅 q</text>
+      <text class="sub" x="470" y="264" text-anchor="middle">无搜索 · 估 p_t^-(q,a)</text>
+
+      <!-- verifier -->
+      <rect class="nd-accent" x="610" y="170" width="130" height="60" rx="8"/>
+      <text class="lab" x="675" y="196" text-anchor="middle">V_t = p^+ − p^-</text>
+      <text class="sub" x="675" y="214" text-anchor="middle">证据验证器</text>
+
+      <!-- format + brevity (bottom) -->
+      <rect class="nd-soft" x="380" y="300" width="180" height="40" rx="8"/>
+      <text class="sub" x="470" y="325" text-anchor="middle">格式分 F_fmt + 简洁分 B(e)</text>
+
+      <!-- combined reward -->
+      <rect class="nd-accent" x="610" y="290" width="130" height="60" rx="8"/>
+      <text class="lab" x="675" y="316" text-anchor="middle">R^pro</text>
+      <text class="sub" x="675" y="334" text-anchor="middle">HRPO 更新 proposer</text>
+
+      <!-- edges -->
+      <path class="edge" d="M130,180 L168,180" marker-end="url(#arr)"/>
+      <path class="edge" d="M320,165 L375,75" marker-end="url(#arr)"/>
+      <path class="edge" d="M320,180 L375,170" marker-end="url(#arr)"/>
+      <path class="edge" d="M320,195 L375,250" marker-end="url(#arr)"/>
+      <path class="edge-acc" d="M560,170 L608,190" marker-end="url(#arr-acc)"/>
+      <path class="edge-acc" d="M560,250 L608,210" marker-end="url(#arr-acc)"/>
+      <path class="edge" d="M560,75 C595,75 595,290 608,310" marker-end="url(#arr)"/>
+      <path class="edge-acc" d="M675,230 L675,288" marker-end="url(#arr-acc)"/>
+      <path class="edge" d="M560,320 L608,318" marker-end="url(#arr)"/>
+      <path class="edge-acc" d="M675,350 C675,375 245,375 245,222" marker-end="url(#arr-acc)" stroke-dasharray="4 3"/>
+    </svg>
+    <figcaption>
+      <span class="fig-tag">图 1（自绘，对应原论文 Figure 2）</span>
+      Phase A 的一次迭代。Proposer 看一个源文档 d，吐出三元组 (q, a, e)。三路并行评估它：多轮带搜索的 solver 算难度奖励；单轮带 e 的 solver 估有证据时的答对概率；单轮仅看 q 的辅助 scorer 估没证据时的答对概率，两者相减就是验证器分数 V_t。最后把四项（难度 + 验证器 + 格式 + 简洁）合成 proposer 奖励，用 HRPO 回传。骨干模型、检索器、搜索工具完全不动。
+    </figcaption>
+  </figure>
+
+  <h3>3.1 验证器的精确定义</h3>
+
+  <p>
+    论文给出两个条件概率，都在<strong>关闭搜索的单轮场景</strong>下度量——这一点很关键，否则 solver 自己又去搜一遍，就分不清是 evidence 起作用还是搜索起作用了。
+  </p>
+
+  <div class="eq">
+    p_t^+(q, e, a) = Pr[ â = a | solver 输入 (q, e), 禁用搜索 ]<br>
+    p_t^−(q, a)    = Pr[ â = a | aux 输入 (q), 禁用搜索 ]<br>
+    <strong>V_t(q, e, a) := p_t^+(q, e, a) − p_t^−(q, a)</strong>
+    <span class="eq-label">公式 10 - 11：验证器分数 ∈ [−1, 1]，正值代表 evidence 真在帮 solver 答对。</span>
+  </div>
+
+  <p>
+    实际计算时，两边各采 <code>m = 5</code> 次，用经验差替代概率差。原论文证明这是个无偏估计、方差不超过 1/(2m)。因为这是单轮、不带搜索，每个 proposer rollout 只增加 <code>2m = 10</code> 次廉价 decode，相比多轮搜索的开销几乎可以忽略。
+  </p>
+
+  <h3>3.2 完整的 proposer 奖励</h3>
+
+  <div class="eq">
+    R_t^pro = ½ · F_fmt(q, a, e, d, h) + R_t^DZ(q, a; k) + λ_V · V_t(q, e, a) + λ_B · B(e)<br>
+    其中 (λ_V, λ_B) = (0.5, 0.1)
+    <span class="eq-label">公式 16-17：四项加权，验证器是真正新增的那一项；λ_V = λ_B = 0 即退化为 Dr. Zero。</span>
+  </div>
+
+  <ul>
+    <li><strong>F_fmt</strong>：格式分（思考步骤、工具调用次数、答案简洁性），保证输出协议规范。</li>
+    <li><strong>R_t^DZ</strong>：继承自 Dr. Zero 的难度奖励，维持"学习前沿"。</li>
+    <li><strong>V_t</strong>：本文核心，奖励真有用的 evidence。</li>
+    <li><strong>B(e) = max(0, 1 − |e| / L_max)</strong>：简洁奖励（L_max = 256 token），防止 proposer 把整段都抄过来，那样 V_t 会变得不再有区分度。</li>
+  </ul>
+
+  <h3>3.3 Solver 怎么训：复用 proposer 的 evidence 当监督</h3>
+
+  <p>
+    Phase A 训练完 proposer 后冻结它，让它跑一遍语料生成 solver 训练集，每条样本都带上 evidence span <code>e</code>。Phase B 用 GRPO 训 solver，要求它同时输出答案 â 和 evidence ê：
+  </p>
+
+  <div class="eq">
+    R^sol(â, ê; a, e) = R_correct(â, a) + λ_E · R_evidence(ê, e)<br>
+    R_correct = 1{ EM(â, a) }, R_evidence = F1_token(ê, e), λ_E = 0.3
+    <span class="eq-label">公式 19-21：solver 既要答对（exact match），又要复现 proposer 给的 evidence（token-level F1）。</span>
+  </div>
+
+  <p>
+    这样设计的妙处是：<strong>同一段 e 在两个阶段都派上了用场</strong>——Phase A 用它考验 proposer 是否选对了证据，Phase B 用它教 solver 学会指证据。整个 pipeline 没有引入任何额外标注。
+  </p>
+
+  <h3>3.4 两阶段训练（不联合更新的原因）</h3>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">A</div>
+      <div class="step-body">
+        <strong>Phase A · 只训 proposer</strong>
+        Solver 冻结在初始状态，aux scorer 共享 solver 权重。Proposer 用 HRPO 优化 R^pro。学到的能力：生成"难度合适 + 证据真支撑"的题。
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">↓</div>
+      <div class="step-body">
+        <strong>中间 · proposer 冻结后批量造数据</strong>
+        让训好的 proposer 跑过语料的另一个 shard，开启多轮搜索，每个有效 rollout 产出一条 (q, a, e)，作为 solver 训练集的 gold。
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">B</div>
+      <div class="step-body">
+        <strong>Phase B · 只训 solver</strong>
+        Proposer 冻结，solver 用 GRPO 优化 R^sol，被要求同时吐答案和 evidence。
+      </div>
+    </div>
+  </div>
+
+  <p>
+    为什么不联合训？两个原因：(1) 同时跑两个 policy gradient 太烧算力；(2) <strong>验证器依赖 solver</strong>——如果 solver 边训边被用来打分，整个奖励 landscape 就成了非平稳的，难以解释也难以稳定收敛。
+  </p>
+
+  <h2>4. 一个有意思的点：对照实验设计得相当干净</h2>
+
+  <p>
+    这篇论文真正立得住，是因为它的对照实验把"奖励设计"和别的变量切得很开。EVE-Agent 与 Dr. Zero 之间<strong>除了 (λ_V, λ_B) 不同，什么都一样</strong>：同一个 Qwen2.5-3B-Instruct 骨干、同一个 FlashRAG Wikipedia-2018 + E5-base-v2 + FAISS-IVF 检索栈、每次搜索返回 top-3、最多 5 轮、同样 50 步 policy gradient、同样 8×B200 节点、同样的 wall clock 预算。
+  </p>
+
+  <div class="contrast">
+    <div class="panel left">
+      <h4>Dr. Zero 的奖励</h4>
+      <ul>
+        <li>proposer 输出 (q, a)</li>
+        <li>奖励 = 格式 + 难度</li>
+        <li>solver 只要答对就行</li>
+        <li>evidence 完全不参与训练</li>
+      </ul>
+    </div>
+    <div class="panel right">
+      <h4>EVE-Agent 的奖励</h4>
+      <ul>
+        <li>proposer 输出 (q, a, e)，e 必须逐字摘录</li>
+        <li>奖励 = 格式 + 难度 + 0.5·V_t + 0.1·B(e)</li>
+        <li>solver 同时要答对答案 + 复现 evidence (F1)</li>
+        <li>整条 pipeline 可审计</li>
+      </ul>
+    </div>
+  </div>
+
+  <p>
+    诊断实验（Section 4.2）的发现尤其干净：Dr. Zero 在 90%+ rollout 里都吐出了语法合法的 evidence block——所以问题<em>不是没写 evidence，而是写的 evidence 跟答案对不上</em>。这把"难度奖励的盲区"具象化了。
+  </p>
+
+  <h2>5. 实验结论：三个指标一起涨</h2>
+
+  <p>
+    论文同时报答案正确率（EM）、证据可信度（GPT-4.1 judge）和最严格的联合指标。下面是七基准平均后的对比，可以看到 EVE-Agent 不是在「拿正确率换证据」，而是<strong>两边一起涨</strong>，所以联合指标的提升幅度是最大的。
+  </p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-num">22.1<span class="metric-unit">%</span></div>
+      <div class="metric-label">平均答案 EM（Dr. Zero 11.5%，初始无搜索 9.6%）</div>
+    </div>
+    <div class="metric">
+      <div class="metric-num">31.3<span class="metric-unit">%</span></div>
+      <div class="metric-label">平均证据分（Dr. Zero 19.5%，初始有搜索 24.2%）</div>
+    </div>
+    <div class="metric">
+      <div class="metric-num">16.7<span class="metric-unit">%</span></div>
+      <div class="metric-label">联合"答案对且证据可信"（Dr. Zero 仅 4.4%）</div>
+    </div>
+  </div>
+
+  <p style="margin-top:18px">下表是七基准上答案 EM 的详细对比（数字摘自原文 Table 2）：</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>方法</th>
+        <th class="num">NQ</th>
+        <th class="num">TriviaQA</th>
+        <th class="num">PopQA</th>
+        <th class="num">HotpotQA</th>
+        <th class="num">2Wiki</th>
+        <th class="num">MuSiQue</th>
+        <th class="num">Bamboogle</th>
+        <th class="num">平均</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>初始（无搜索）</td>
+        <td class="num">0.068</td><td class="num">0.219</td><td class="num">0.081</td>
+        <td class="num">0.057</td><td class="num">0.034</td><td class="num">0.015</td>
+        <td class="num win">0.200</td><td class="num">0.096</td>
+      </tr>
+      <tr>
+        <td>初始（带搜索）</td>
+        <td class="num">0.032</td><td class="num">0.125</td><td class="num">0.055</td>
+        <td class="num">0.029</td><td class="num">0.013</td><td class="num">0.010</td>
+        <td class="num">0.024</td><td class="num">0.041</td>
+      </tr>
+      <tr>
+        <td>Dr. Zero</td>
+        <td class="num">0.069</td><td class="num">0.257</td><td class="num">0.134</td>
+        <td class="num">0.110</td><td class="num">0.077</td><td class="num win">0.055</td>
+        <td class="num">0.104</td><td class="num">0.115</td>
+      </tr>
+      <tr class="best">
+        <td><strong>EVE-Agent</strong></td>
+        <td class="num win">0.289</td><td class="num win">0.437</td><td class="num win">0.300</td>
+        <td class="num win">0.209</td><td class="num win">0.176</td><td class="num">0.050</td>
+        <td class="num">0.088</td><td class="num win"><strong>0.221</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>
+    EVE-Agent 在 7 个里赢了 5 个；输的两个是 MuSiQue（多跳更深，Dr. Zero 小幅领先 0.5 个点）和 Bamboogle（只有 125 条测试样本，统计噪声大，无搜索初始模型靠记忆赢了）。这两个例外都说得通——论文也没回避。
+  </p>
+
+  <h3>论文自己点出的局限</h3>
+
+  <ul>
+    <li><strong>验证器依赖 solver 自己</strong>：如果 solver 的偏见恰好与 evidence 信号方向一致，验证器可能误判。</li>
+    <li><strong>多跳长链场景受限</strong>：MuSiQue 这类需要 4+ 跳的题，单段 evidence 的边际贡献变弱，验证器分辨力下降。</li>
+    <li><strong>骨干模型偏小</strong>：所有实验都跑在 3B 模型上，更大模型上是否仍然有效需要进一步验证。</li>
+    <li><strong>计算开销</strong>：虽然验证器本身轻量（2m 次单轮 decode），但两阶段训练还是比单纯 GRPO 复杂。</li>
+  </ul>
+
+  <h2>6. 这篇论文真正值得学的地方</h2>
+
+  <p>
+    抛开 benchmark 数字，EVE-Agent 提供了一个范式启发：<em>在没有 oracle 的领域，怎么造一个"自指"的验证器</em>。它的做法可以抽象成三步——
+  </p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <strong>把"事实是否可靠"翻译成"对下游任务的边际贡献"</strong>
+        evidence 是否真支撑答案不好直接判断，但"有它时 solver 更容易答对"是可以测量的。
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <strong>用同一个模型同时充当生成者和评估者，但通过输入差异来制造对照</strong>
+        solver(q, e) vs aux(q) 共享权重，区别只在输入有没有 e。这避免了引入新模型的成本，又保留了 ablation 的清晰性。
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <strong>关闭搜索来隔离"evidence 的因果效应"</strong>
+        如果 solver 还能去搜，那效应就被搜索结果污染了。把验证器放在单轮、不可搜索的环境下，V_t 就纯粹度量 e 本身的信息价值。
+      </div>
+    </div>
+  </div>
+
+  <p>
+    更广地说，凡是需要 self-evolving、但缺少形式 oracle 的领域（医疗问答、法律检索、研报生成……），都可以套这个思路：<em>找一个能间接度量"输出是否可信"的下游任务，把生成物作为额外输入，看下游任务表现差多少</em>。
+  </p>
+
+  <h2>7. 该不该用 EVE-Agent</h2>
+
+  <div class="contrast">
+    <div class="panel left">
+      <h4>适合的场景</h4>
+      <ul>
+        <li>开放域 / 多跳 QA，且要求模型给出可审计的 supporting span</li>
+        <li>没有现成 supervised QA 数据集，但有大语料和搜索接口</li>
+        <li>已有 R-Zero / Dr. Zero 类 pipeline，想"低成本"升级</li>
+        <li>下游需要可解释性（合规、审稿、客户支持）</li>
+      </ul>
+    </div>
+    <div class="panel right">
+      <h4>未必合适</h4>
+      <ul>
+        <li>极深多跳（≥4-hop）任务：单段 evidence 难以承载整个推理链</li>
+        <li>已有大量高质量人工 supporting span 的领域：直接监督更快</li>
+        <li>不需要 evidence 的纯生成任务（写作、对话）</li>
+        <li>骨干模型太小或太大、跟论文 3B 设置差距悬殊时需重新调 (λ_V, λ_B)</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    原文：<a href="https://arxiv.org/abs/2605.22905" target="_blank" rel="noopener">EVE-Agent: Evidence-Verifiable Self-Evolving Agents</a> · Yamato Arai, Yuma Ichikawa · arXiv 2605.22905（2026-05）<br>
+    本页为中文教学导读，公式与数字均与原文对照，可视化图为自绘示意。
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  var cards = document.querySelectorAll('[data-card]');
+  cards.forEach(function (card) {
+    var header = card.querySelector('.card-header');
+    header.addEventListener('click', function () {
+      card.classList.toggle('open');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

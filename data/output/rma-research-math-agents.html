@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RMA：让 Agent 团队去做研究级数学证明 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --bg-4: #f8efd9;
+    --ink: #2b241b;
+    --ink-soft: #5b4e3e;
+    --ink-mute: #897a64;
+    --line: #d9cab0;
+    --accent: #b35a1f;
+    --accent-soft: #e8c9a8;
+    --ok: #6b8e4e;
+    --warn: #b27a1f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 880px; margin: 0 auto; padding: 48px 28px 80px; }
+
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line);
+    margin-bottom: 36px; font-size: 14px; color: var(--ink-mute);
+  }
+  .top-bar a {
+    color: var(--accent); text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+  .top-bar a:hover { border-bottom-style: solid; }
+
+  h1 {
+    font-size: 34px; line-height: 1.3; font-weight: 700;
+    margin: 0 0 12px; letter-spacing: -0.01em;
+  }
+  .subtitle { color: var(--ink-soft); font-size: 17px; margin: 0 0 28px; }
+  .meta { font-size: 13.5px; color: var(--ink-mute); margin-bottom: 36px; }
+  .meta span { margin-right: 14px; }
+
+  h2 {
+    font-size: 24px; font-weight: 700; margin: 56px 0 18px;
+    letter-spacing: -0.01em; border-left: 3px solid var(--accent); padding-left: 14px;
+  }
+  h3 { font-size: 18px; font-weight: 600; margin: 32px 0 10px; color: var(--ink); }
+  p { margin: 0 0 16px; color: var(--ink); }
+  strong { color: var(--ink); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-weight: 500; }
+  code {
+    font-family: "JetBrains Mono", monospace; font-size: 13.5px;
+    background: var(--bg-3); padding: 1px 6px; border-radius: 4px;
+  }
+
+  .tldr {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 22px 26px; margin: 28px 0 8px;
+  }
+  .tldr-label {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.14em;
+    color: var(--accent); text-transform: uppercase; margin-bottom: 8px;
+  }
+  .tldr p { margin: 0; font-size: 16px; }
+
+  figure {
+    margin: 28px 0; background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 18px;
+  }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-soft);
+    margin-top: 12px; text-align: center; line-height: 1.55;
+  }
+
+  /* metric cards */
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; margin: 24px 0;
+  }
+  .metric {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px 14px; text-align: center;
+  }
+  .metric .num {
+    font-size: 28px; font-weight: 700; color: var(--accent);
+    line-height: 1.1; display: block;
+  }
+  .metric .unit { font-size: 13px; color: var(--ink-mute); }
+  .metric .lab {
+    font-size: 12.5px; color: var(--ink-soft);
+    margin-top: 6px; line-height: 1.4;
+  }
+
+  /* expandable cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+  .card {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 10px; overflow: hidden; transition: border-color 0.2s;
+  }
+  .card.open { border-color: var(--accent); }
+  .card-head {
+    padding: 14px 18px; cursor: pointer; display: flex;
+    justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .card-title { font-weight: 600; font-size: 15px; }
+  .card-sub { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .card-tog { font-size: 18px; color: var(--accent); flex-shrink: 0; transition: transform 0.2s; }
+  .card.open .card-tog { transform: rotate(45deg); }
+  .card-body {
+    max-height: 0; overflow: hidden; transition: max-height 0.3s ease;
+    padding: 0 18px;
+  }
+  .card.open .card-body { max-height: 900px; padding-bottom: 16px; }
+  .card-body p { font-size: 14.5px; margin: 12px 0 0; color: var(--ink-soft); line-height: 1.65; }
+
+  /* module grid */
+  .mod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+  .mod {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 14px;
+  }
+  .mod h4 {
+    margin: 0 0 6px; font-size: 14px; font-weight: 600;
+    color: var(--accent); letter-spacing: 0.02em;
+  }
+  .mod p { font-size: 13px; color: var(--ink-soft); margin: 0; line-height: 1.55; }
+
+  /* agent role boxes */
+  .agents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+  .agent {
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px; background: var(--bg-2);
+  }
+  .agent .role {
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 6px;
+  }
+  .agent h4 { margin: 0 0 8px; font-size: 16px; }
+  .agent ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-soft); }
+  .agent li { margin-bottom: 4px; line-height: 1.55; }
+
+  /* memory states */
+  .mem-table {
+    width: 100%; border-collapse: collapse; margin: 20px 0;
+    font-size: 14px; background: var(--bg-2);
+    border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  }
+  .mem-table th, .mem-table td {
+    padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line);
+  }
+  .mem-table th {
+    background: var(--bg-3); font-weight: 600; font-size: 13px;
+    color: var(--ink-soft); letter-spacing: 0.02em;
+  }
+  .mem-table tr:last-child td { border-bottom: none; }
+  .mem-table .who { color: var(--accent); font-family: "JetBrains Mono", monospace; font-size: 13px; }
+
+  /* round flow */
+  .rounds {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+    margin: 22px 0;
+  }
+  .round {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .round .rh {
+    font-size: 12px; color: var(--accent); font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .round h4 { margin: 0 0 8px; font-size: 15px; }
+  .round ol { margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--ink-soft); }
+  .round ol li { margin-bottom: 3px; line-height: 1.55; }
+
+  /* ablation table */
+  .abl {
+    width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 14px;
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; overflow: hidden;
+  }
+  .abl th, .abl td {
+    padding: 9px 12px; text-align: center; border-bottom: 1px solid var(--line);
+  }
+  .abl th { background: var(--bg-3); font-weight: 600; font-size: 13px; color: var(--ink-soft); }
+  .abl td:first-child { text-align: left; }
+  .abl tr:last-child td { border-bottom: none; }
+  .abl .full { color: var(--accent); font-weight: 700; }
+
+  /* compare panel */
+  .compare {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    margin: 20px 0;
+  }
+  .pane {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px 18px;
+  }
+  .pane .ph {
+    font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+    font-weight: 700; margin-bottom: 8px;
+  }
+  .pane.bad .ph { color: var(--warn); }
+  .pane.good .ph { color: var(--ok); }
+  .pane p { font-size: 14px; margin: 0; color: var(--ink-soft); line-height: 1.65; }
+
+  /* quote */
+  blockquote {
+    margin: 22px 0; padding: 14px 20px;
+    border-left: 3px solid var(--accent-soft);
+    background: var(--bg-2); border-radius: 0 8px 8px 0;
+    color: var(--ink-soft); font-size: 15px; line-height: 1.7;
+  }
+
+  /* SVG container */
+  .svg-wrap { width: 100%; overflow-x: auto; }
+  svg { display: block; max-width: 100%; height: auto; }
+
+  /* footer */
+  .footer {
+    margin-top: 64px; padding-top: 22px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px; color: var(--ink-mute);
+  }
+  .footer a {
+    color: var(--accent); text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+  .footer a:hover { border-bottom-style: solid; }
+
+  /* responsive */
+  @media (max-width: 880px) {
+    .container { padding: 32px 18px 64px; }
+    h1 { font-size: 26px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .cards { grid-template-columns: 1fr; }
+    .mod-grid { grid-template-columns: 1fr; }
+    .agents { grid-template-columns: 1fr; }
+    .rounds { grid-template-columns: 1fr; }
+    .compare { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="top-bar">
+    <span>论文导读 · Agentic Math Reasoning</span>
+    <a href="https://arxiv.org/abs/2605.22875" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+
+  <h1>RMA：让 Agent 团队去做研究级数学证明</h1>
+  <p class="subtitle">Research Math Agents：一个面向开放式数学难题、由 Initializer / Proposer / Verifier 三类智能体协作的多轮证明框架</p>
+
+  <div class="meta">
+    <span>arXiv:2605.22875</span>
+    <span>Zelin Zhao, Bo Yuan, Jaemoo Choi, Yongxin Chen</span>
+    <span>Georgia Tech · 2026.05</span>
+  </div>
+
+  <div class="tldr">
+    <div class="tldr-label">TL;DR</div>
+    <p>过去 LLM 数学的成绩主要刷在 IMO、MATH 这种「一两页就写完答案」的竞赛题上。<strong>研究级数学</strong>不一样：它要长时间推理、要查文献、要反复修证明。RMA 把这件事拆成六个职能模块（问题分析、文献检索、文献理解、知识库、公平比较、证明戒律），再让一个 Initializer、若干 Proposer 和 Verifier 共享一块结构化记忆，在多轮里交替「改证明 — 批证明」。在专家自己出题的 First Proof benchmark 上做到 <strong>10 题对 8 题</strong>，把 OpenAI 的 GPT-5.2R 与 DeepMind 的 Aletheia 都比下去。</p>
+  </div>
+
+  <h2>1 · 问题：研究级数学到底难在哪</h2>
+
+  <p>同样是「让 AI 做数学」，<em>竞赛数学</em>和<em>研究数学</em>是两件事。竞赛题（MATH、IMO、AMC）虽然对人很难，但解答几乎都在一两页之内，技巧落在课程大纲之内，对错可以靠最终答案匹配。论文里把这类题叫做有「elementary solutions」的封闭题。</p>
+
+  <p>研究级问题是另一种困难。论文给的例子（First Proof 里的 Q6）是这样的：</p>
+
+  <blockquote>
+    给定图 G = (V, E)，S ⊆ V，构造 G<sub>S</sub> = (V, E(S, S))。设 L<sub>S</sub> 是 G<sub>S</sub> 的拉普拉斯矩阵。是否存在常数 c &gt; 0，使得对任意 G 和 V 中每对 ε-light 顶点 u, v，矩阵 cL − L<sub>S</sub> 半正定？
+  </blockquote>
+
+  <p>要把这种题做出来，模型必须做到：<strong>形式化问题、识别需要的引理、查文献、构造中间引理、做长链推理、还要能把自己写的东西按字面意义检查一遍</strong>。换句话说，证明不再是一次性「想出来」，而是一个迭代过程——提一版草稿、查到一个不等式、发现某步漏了条件、回去补……</p>
+
+  <p>而当前两条主流路线都不太契合这件事：</p>
+
+  <div class="compare">
+    <div class="pane bad">
+      <div class="ph">形式化路线（Lean、DeepSeek-Prover 等）</div>
+      <p>有机器可验证的好处，但要求问题先被翻译进 Lean，研究级题目通常没有现成的形式化背景，前期成本极高。</p>
+    </div>
+    <div class="pane bad">
+      <div class="ph">大模型单次推理（o1、GPT-5.2R 等）</div>
+      <p>一次性生成长证明，文献只能靠模型记忆，没有结构化的「查 → 用 → 验」回路，容易出现引用幻觉与跳步。</p>
+    </div>
+  </div>
+
+  <p>RMA 想要补的，就是中间这一块：<strong>不要求 Lean 形式化的硬约束，但保留结构化推理、文献接入、迭代校验</strong>，目标是「长程、可读、对得起专家审稿」的非形式证明。</p>
+
+  <h2>2 · 同期方案速览：别人是怎么做的</h2>
+
+  <p>在切入 RMA 的设计前，先看一眼论文挑出来与自己对比的三种思路。这三类都不是 RMA 的强敌，但它们各自暴露的不足，正是 RMA 模块化设计想要回答的问题。点开看每种方案的来龙去脉。</p>
+
+  <div class="cards" id="related-cards">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">GPT-5.2R（OpenAI）</div>
+          <div class="card-sub">单体大模型 + 内部推理链</div>
+        </div>
+        <div class="card-tog">+</div>
+      </div>
+      <div class="card-body">
+        <p><strong>做了什么：</strong>OpenAI 推理团队的旗舰，用大规模 RLHF + 内部 long-CoT，直接吃一个研究级问题、吐一段完整证明。论文里它在 First Proof 上 10 题做对 3 题。</p>
+        <p><strong>怎么做的：</strong>没有外部模块化结构，文献知识完全靠预训练记忆；遇到要引用的引理时，它会「凭印象写」。</p>
+        <p><strong>卡在哪：</strong>论文图 1 里给的例子显示它会编造文献（hallucinated references），并且给出比真解更松的界 1/256（真解是 1/42）。它能写出来很多步，但缺少独立校验机制，没人能拦住它跳步。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Aletheia（Google DeepMind）</div>
+          <div class="card-sub">面向 First Proof 的专用智能体系统</div>
+        </div>
+        <div class="card-tog">+</div>
+      </div>
+      <div class="card-body">
+        <p><strong>做了什么：</strong>DeepMind 2026 年发布的 First Proof 攻关系统，10 题做对 5 题，是公开成绩里强敌之一，但内部架构没全部披露。</p>
+        <p><strong>怎么做的：</strong>同样是 agentic 思路，但论文称它「在模块设计上不如 RMA 完整」（less comprehensive in modular design），细节是闭源的。</p>
+        <p><strong>卡在哪：</strong>对很多题（比如图 1 那道）直接「no solutions found」，没产出；说明它在一些题上没能跑通文献—命题—验证的闭环。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Agentic Researcher / Ax-Prover 等开源探索</div>
+          <div class="card-sub">开放式数学 / 形式化定理证明</div>
+        </div>
+        <div class="card-tog">+</div>
+      </div>
+      <div class="card-body">
+        <p><strong>做了什么：</strong>Agentic Researcher 把数学发现当成一个 open-ended 研究任务来跑；Ax-Prover 是另一个 agentic 框架，但聚焦在 Lean / Coq 这种形式化证明。</p>
+        <p><strong>怎么做的：</strong>都用「规划—工具—迭代」的 agent 模板，但 Agentic Researcher 没有专门为研究级证明设计模块结构，Ax-Prover 完全围绕形式化系统。</p>
+        <p><strong>卡在哪：</strong>Agentic Researcher 在 First Proof 上 10 题对 3 题，比 RMA 弱很多；Ax-Prover 不适用——因为研究级题往往拿不到形式化背景。论文借此说明：研究级数学需要专门的模块结构，不能直接复用泛 agent 框架。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Deep Research 系（GPT-DR、Gemini-DR）</div>
+          <div class="card-sub">检索增强的通用研究助手</div>
+        </div>
+        <div class="card-tog">+</div>
+      </div>
+      <div class="card-body">
+        <p><strong>做了什么：</strong>OpenAI Deep Research 和 Google Gemini Deep Research，能在线搜资料、读论文、综合报告。</p>
+        <p><strong>怎么做的：</strong>大量依赖在线检索 + 长上下文，把整段研究流程「外包」给 LLM 自己 plan。</p>
+        <p><strong>卡在哪：</strong>论文里它们在 First Proof 上 10 题对 0 题。原因：它们更擅长综述与汇总，而不擅长「构造一个全新的证明」；同时论文还指出它们容易把检索到的解或半成品当作答案，与公平比较冲突。</p>
+      </div>
+    </div>
+  </div>
+
+  <p>把这四类放在一起看，RMA 想清楚的事情很明显：<strong>研究级证明不是「更大的模型」或「更多检索」就能解决，需要把研究行为结构化成可被反复触发的子模块，并加入独立的批判者</strong>。下面进入正文。</p>
+
+  <h2>3 · RMA 的总览：六个模块 + 三类智能体 + 一块共享记忆</h2>
+
+  <p>RMA 把研究级证明拆成两层：底层是<strong>能力模块</strong>（怎么做事），上层是<strong>角色化智能体</strong>（什么时候做什么），两层都挂在同一块结构化共享记忆上。下面这张图把三者画在一起。</p>
+
+  <figure>
+    <div class="svg-wrap">
+    <svg viewBox="0 0 860 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RMA architecture overview">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#5b4e3e"/>
+        </marker>
+        <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b35a1f"/>
+        </marker>
+      </defs>
+      <style>
+        .lbl { font: 600 12px "Inter","Noto Sans SC",sans-serif; fill: #2b241b; }
+        .sm  { font: 500 10.5px "Inter","Noto Sans SC",sans-serif; fill: #5b4e3e; }
+        .ttl { font: 700 13px "Inter","Noto Sans SC",sans-serif; fill: #b35a1f; letter-spacing: 0.04em; }
+        .box { fill: #f4ead7; stroke: #d9cab0; stroke-width: 1; }
+        .mem { fill: #fbf6ea; stroke: #b35a1f; stroke-width: 1.2; stroke-dasharray: 4 3; }
+        .ag  { fill: #f8efd9; stroke: #b35a1f; stroke-width: 1; }
+      </style>
+
+      <text class="ttl" x="40" y="28">六大模块（能力层）</text>
+      <rect class="box" x="40"  y="42" width="155" height="58" rx="8"/>
+      <text class="lbl" x="118" y="64" text-anchor="middle">Problem Analysis</text>
+      <text class="sm"  x="118" y="82" text-anchor="middle">形式化 · 拆解 · 抽条件</text>
+
+      <rect class="box" x="40" y="112" width="155" height="58" rx="8"/>
+      <text class="lbl" x="118" y="134" text-anchor="middle">Literature Search</text>
+      <text class="sm"  x="118" y="152" text-anchor="middle">查 arXiv / MathSciNet</text>
+
+      <rect class="box" x="40" y="182" width="155" height="58" rx="8"/>
+      <text class="lbl" x="118" y="204" text-anchor="middle">Literature Understanding</text>
+      <text class="sm"  x="118" y="222" text-anchor="middle">抽取 · 过滤 · 组织</text>
+
+      <rect class="box" x="40" y="252" width="155" height="58" rx="8"/>
+      <text class="lbl" x="118" y="274" text-anchor="middle">Knowledge Bank</text>
+      <text class="sm"  x="118" y="292" text-anchor="middle">cheat-sheet 风格条目</text>
+
+      <rect class="box" x="40" y="322" width="155" height="58" rx="8"/>
+      <text class="lbl" x="118" y="344" text-anchor="middle">Fair Comparison</text>
+      <text class="sm"  x="118" y="362" text-anchor="middle">屏蔽外漏解 · 沙箱 · 时间锁</text>
+
+      <rect class="box" x="40" y="392" width="155" height="58" rx="8"/>
+      <text class="lbl" x="118" y="414" text-anchor="middle">Proof Commandment</text>
+      <text class="sm"  x="118" y="432" text-anchor="middle">五条戒律：grounding…</text>
+
+      <text class="ttl" x="260" y="28">共享结构化记忆</text>
+      <rect class="mem" x="260" y="42" width="320" height="408" rx="10"/>
+
+      <rect class="box" x="280" y="70" width="280" height="48" rx="6"/>
+      <text class="lbl" x="420" y="90" text-anchor="middle">Problem State</text>
+      <text class="sm"  x="420" y="106" text-anchor="middle">形式化的问题与假设（Init 写）</text>
+
+      <rect class="box" x="280" y="130" width="280" height="48" rx="6"/>
+      <text class="lbl" x="420" y="150" text-anchor="middle">Literature Context</text>
+      <text class="sm"  x="420" y="166" text-anchor="middle">文献摘要（Init / Pro 写）</text>
+
+      <rect class="box" x="280" y="190" width="280" height="48" rx="6"/>
+      <text class="lbl" x="420" y="210" text-anchor="middle">Knowledge Entries</text>
+      <text class="sm"  x="420" y="226" text-anchor="middle">命中的引理 / 不等式（Init 写）</text>
+
+      <rect class="box" x="280" y="250" width="280" height="48" rx="6"/>
+      <text class="lbl" x="420" y="270" text-anchor="middle">Proof State</text>
+      <text class="sm"  x="420" y="286" text-anchor="middle">当前证明草稿（Init / Pro 写）</text>
+
+      <rect class="box" x="280" y="310" width="280" height="48" rx="6"/>
+      <text class="lbl" x="420" y="330" text-anchor="middle">Feedback State</text>
+      <text class="sm"  x="420" y="346" text-anchor="middle">结构化批评（Ver 写）</text>
+
+      <text class="sm" x="420" y="395" text-anchor="middle">所有写入按 agent id + round id 追加</text>
+      <text class="sm" x="420" y="413" text-anchor="middle">从不覆盖旧内容；末尾统一提交</text>
+
+      <text class="ttl" x="630" y="28">三类智能体（角色层）</text>
+      <rect class="ag" x="630" y="42" width="190" height="120" rx="10"/>
+      <text class="lbl" x="725" y="66" text-anchor="middle">Initializer</text>
+      <text class="sm" x="640" y="86">· 1 个</text>
+      <text class="sm" x="640" y="104">· Round 1 跑一遍六模块</text>
+      <text class="sm" x="640" y="122">· 写初版 Proof State</text>
+      <text class="sm" x="640" y="140">· 之后只读</text>
+
+      <rect class="ag" x="630" y="180" width="190" height="120" rx="10"/>
+      <text class="lbl" x="725" y="204" text-anchor="middle">Proposers (K_p = 3)</text>
+      <text class="sm" x="640" y="224">· 识别问题、提改稿</text>
+      <text class="sm" x="640" y="242">· 多个并行，多样化策略</text>
+      <text class="sm" x="640" y="260">· 改 Proof State</text>
+      <text class="sm" x="640" y="278">· 读 Feedback State</text>
+
+      <rect class="ag" x="630" y="318" width="190" height="120" rx="10"/>
+      <text class="lbl" x="725" y="342" text-anchor="middle">Verifiers (K_v = 3)</text>
+      <text class="sm" x="640" y="362">· 按 Proof Commandment 审</text>
+      <text class="sm" x="640" y="380">· 找漏证 · 验假设</text>
+      <text class="sm" x="640" y="398">· 写 Feedback State</text>
+      <text class="sm" x="640" y="416">· 不改证明本身</text>
+
+      <line x1="200" y1="120" x2="278" y2="100" stroke="#5b4e3e" stroke-width="1" marker-end="url(#arr)"/>
+      <line x1="200" y1="210" x2="278" y2="160" stroke="#5b4e3e" stroke-width="1" marker-end="url(#arr)"/>
+      <line x1="200" y1="280" x2="278" y2="220" stroke="#5b4e3e" stroke-width="1" marker-end="url(#arr)"/>
+
+      <line x1="582" y1="94"  x2="628" y2="100" stroke="#b35a1f" stroke-width="1.2" marker-end="url(#arr2)"/>
+      <line x1="582" y1="270" x2="628" y2="240" stroke="#b35a1f" stroke-width="1.2" marker-end="url(#arr2)"/>
+      <line x1="628" y1="380" x2="582" y2="334" stroke="#b35a1f" stroke-width="1.2" marker-end="url(#arr2)"/>
+
+      <text class="sm" x="430" y="478" text-anchor="middle">每一轮：Proposer 改 Proof State → Verifier 写 Feedback State → 下一轮 Proposer 读反馈再改</text>
+      <text class="sm" x="430" y="498" text-anchor="middle">默认跑 N = 5 轮</text>
+    </svg>
+    </div>
+    <figcaption>RMA 三层结构：能力模块负责「怎么做」，共享记忆负责「记什么」，角色智能体负责「轮到谁做」。基于论文 Figure 2 重画。</figcaption>
+  </figure>
+
+  <h3>3.1 六个能力模块</h3>
+
+  <p>模块都不是独立 agent，而是「可被任何 agent 调用的子程序」，由 CLI-based coding agent 真正去跑（论文用的是 Claude Code Opus 4.6 当底层执行器）。</p>
+
+  <div class="mod-grid">
+    <div class="mod">
+      <h4>Problem Analysis</h4>
+      <p>把原始题目转成结构化表示：形式化变量与假设、把目标拆成子目标、抽取显式与隐式约束。对模糊或长程题才启用，避免增加无谓 overhead。</p>
+    </div>
+    <div class="mod">
+      <h4>Literature Search</h4>
+      <p>先生成候选文献列表，<em>再去查</em>——为的是避免在线检索时被已有完整解污染。查询用结构化表示而非关键词。</p>
+    </div>
+    <div class="mod">
+      <h4>Literature Understanding</h4>
+      <p>对查到的文献做三步：抽取引理 / 技术、按当前问题假设过滤掉不适用项、按子目标重组为可索引摘要。</p>
+    </div>
+    <div class="mod">
+      <h4>Knowledge Bank</h4>
+      <p>cheat-sheet 风格的常用工具库：concentration inequalities、谱与矩阵不等式、组合恒等式等。每个条目有简短陈述 + 适用条件，调用前要做条件校验。</p>
+    </div>
+    <div class="mod">
+      <h4>Fair Comparison</h4>
+      <p>这是个「不让自己作弊」的模块：文献过滤掉含已知解的来源、运行间隔离 context、沙箱化 CLI、用训练截止于 2025-08 的基座（First Proof 2026-02 才发布），杜绝数据泄漏。</p>
+    </div>
+    <div class="mod">
+      <h4>Proof Commandment</h4>
+      <p>五条戒律强制证明质量：(1) Grounding 每步要有支撑；(2) Faithfulness 不偷改题目；(3) Gap-free 每步显式 justification；(4) Constructiveness 拒绝纯存在性；(5) Format 干净的 LaTeX 输出。</p>
+    </div>
+  </div>
+
+  <h3>3.2 三类智能体</h3>
+
+  <p>所有 agent 共用同一个底层模型，区别只在 prompt 与读写权限上。</p>
+
+  <div class="agents">
+    <div class="agent">
+      <div class="role">Round 1 · 1 个</div>
+      <h4>Initializer</h4>
+      <ul>
+        <li>问题分析</li>
+        <li>调文献搜索 + 理解</li>
+        <li>查知识库</li>
+        <li>过公平比较</li>
+        <li>写下初版证明</li>
+      </ul>
+    </div>
+    <div class="agent">
+      <div class="role">Round 2..N · K<sub>p</sub> 个</div>
+      <h4>Proposer</h4>
+      <ul>
+        <li>读 Feedback 找漏洞</li>
+        <li>提多个候选改法</li>
+        <li>再次查文献 / 工具</li>
+        <li>写新版 Proof State</li>
+      </ul>
+    </div>
+    <div class="agent">
+      <div class="role">Round 2..N · K<sub>v</sub> 个</div>
+      <h4>Verifier</h4>
+      <ul>
+        <li>按 Commandment 审证明</li>
+        <li>查逻辑一致性</li>
+        <li>找漏步与隐藏假设</li>
+        <li>写结构化反馈</li>
+      </ul>
+    </div>
+  </div>
+
+  <p>角色之间的<strong>读写隔离</strong>是关键设计：Proposer 不能写 Feedback，Verifier 不能改证明。这样反馈才不会变成「自己批准自己」。</p>
+
+  <h3>3.3 共享记忆里都放什么</h3>
+
+  <table class="mem-table">
+    <thead>
+      <tr><th>记忆字段</th><th>内容</th><th>写者</th><th>读者</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Problem State</td><td>形式化的题目与假设</td><td class="who">Init</td><td>Init / Pro / Ver</td></tr>
+      <tr><td>Literature Context</td><td>检索 + 理解模块产出的摘要</td><td class="who">Init / Pro</td><td>Init / Pro / Ver</td></tr>
+      <tr><td>Knowledge Entries</td><td>命中的不等式 / 引理</td><td class="who">Init</td><td>Init / Pro / Ver</td></tr>
+      <tr><td>Proof State</td><td>当前证明草稿</td><td class="who">Init / Pro</td><td>Init / Pro / Ver</td></tr>
+      <tr><td>Feedback State</td><td>结构化批评</td><td class="who">Ver</td><td>Pro / Ver</td></tr>
+    </tbody>
+  </table>
+
+  <p>记忆写入是<strong>追加式</strong>的：每次写都带上 agent id 与 round id，旧内容永不被覆盖。每轮末尾再把更新统一提交，避免读写冲突。</p>
+
+  <h2>4 · 一次推理的时序：三种 workflow 在 N 轮里轮转</h2>
+
+  <p>RMA 把每一轮拆成三种 workflow，<strong>Round 1 只跑 Initializer Workflow，Round 2..N 交替跑 Proposer + Verifier Workflow</strong>。默认 N = 5。</p>
+
+  <div class="rounds">
+    <div class="round">
+      <div class="rh">Round 1</div>
+      <h4>Initializer Workflow</h4>
+      <ol>
+        <li>问题分析（必要时形式化）</li>
+        <li>文献搜索 + 提问式查询</li>
+        <li>查 Knowledge Bank</li>
+        <li>过 Fair Comparison 过滤</li>
+        <li>写下初版证明草稿</li>
+      </ol>
+    </div>
+    <div class="round">
+      <div class="rh">Round 2..N</div>
+      <h4>Proposer Workflow</h4>
+      <ol>
+        <li>读 Feedback，识别问题</li>
+        <li>提出改进方向</li>
+        <li>再查文献</li>
+        <li>再查知识库</li>
+        <li>过公平比较</li>
+        <li>写出新版证明</li>
+      </ol>
+    </div>
+    <div class="round">
+      <div class="rh">Round 2..N</div>
+      <h4>Verifier Workflow</h4>
+      <ol>
+        <li>评估当前证明</li>
+        <li>过 Proof Commandment</li>
+        <li>查逻辑一致性</li>
+        <li>找漏步</li>
+        <li>验隐藏假设</li>
+        <li>写结构化反馈</li>
+      </ol>
+    </div>
+  </div>
+
+  <p>关键的设计取舍是：<strong>Proposer 与 Verifier 是同时跑还是先后跑？</strong> RMA 选择「先 Proposer 改、再 Verifier 审」，反馈到下一轮才生效。这样每一轮记忆是稳定的快照，3 个 Proposer 可以并行提出不同方向，3 个 Verifier 各自独立审，<em>分歧也被显式记录</em>，不会被合并成一个「平均评论」。</p>
+
+  <h2>5 · 一些值得单独说的设计点</h2>
+
+  <h3>5.1 「先列书目再去读」反传统的检索顺序</h3>
+
+  <p>大多数 RAG 是先生成查询、再把检索结果丢给模型读。RMA 反过来：<strong>先让模型基于结构化题面列出「我应该读哪些方向、哪些工具」，然后再去把这些条目检回来</strong>。这条小设计的目的是避免一开始就让模型见到含有完整答案的页面——一旦让基础模型在线检索一道 First Proof 的题目，第一条结果可能就是答案。</p>
+
+  <h3>5.2 Fair Comparison 模块不只是评测工具</h3>
+
+  <p>它是<strong>系统内嵌的、防作弊的运行时</strong>，包括四件事：屏蔽已知含解的网址、运行间清空 context、把 CLI 放沙箱、用训练截止早于题目发布时间的模型。论文里专门用一个模块来对待这件事，说明研究级 benchmark 上数据泄漏是普遍痛点。</p>
+
+  <h3>5.3 五条 Proof Commandment 是预防 LLM 老毛病</h3>
+
+  <p>每条戒律都精准对应了 LLM 在数学上常见的失败模式：</p>
+
+  <div class="mod-grid">
+    <div class="mod"><h4>Grounding</h4><p>每步必须挂在已知结果 / 检索文献 / 可推导步骤上 — 反「凭感觉写一个不等式」。</p></div>
+    <div class="mod"><h4>Faithfulness</h4><p>不能偷偷弱化题目 — 反「把题目改成自己能证的版本」。</p></div>
+    <div class="mod"><h4>Gap-free</h4><p>每步要显式 justification — 反「显然，故 …」。</p></div>
+    <div class="mod"><h4>Constructiveness</h4><p>需要构造时不能用纯存在性论证 — 反「by AC 存在这样的 x」。</p></div>
+    <div class="mod"><h4>Format</h4><p>LaTeX 可编译、theorem 环境一致 — 让专家能看。</p></div>
+  </div>
+
+  <h3>5.4 角色多了一定更好？不一定</h3>
+
+  <p>论文实验把 Proposer / Verifier 数量从 1 加到 4：</p>
+
+  <ul style="font-size:14.5px;color:var(--ink-soft)">
+    <li>Verifier：K<sub>v</sub> 从 0 → 3 胜率 0.18 → 0.52，<strong>再加到 4 反而轻微下降</strong>。</li>
+    <li>Proposer：K<sub>p</sub> 从 1 → 3 胜率 0.22 → 0.54，<strong>到 4 退化到 0.52</strong>。</li>
+    <li>轮数 N：在 5 处达峰，<strong>到 7 轮性能反而掉</strong>。</li>
+  </ul>
+
+  <p>原因可能是过多 Verifier 会让反馈互相矛盾、过多 Proposer 让 Proof State 频繁震荡。这也是 RMA 把默认配置定在 K<sub>p</sub> = K<sub>v</sub> = 3、N = 5 的理由。</p>
+
+  <h2>6 · 实验结论（只看最有用的）</h2>
+
+  <p>评测在 First Proof benchmark 上做，专家三阶段评估：<strong>(a) 整体对错</strong>、<strong>(b) 四维细评</strong>（最终答案准确、逻辑正确、完整度、可读性）、<strong>(c) 盲对盲 A/B 比较</strong>。</p>
+
+  <div class="metrics">
+    <div class="metric"><span class="num">8<span class="unit">/10</span></span><div class="lab">RMA 解出题数（专家判定全部正确）</div></div>
+    <div class="metric"><span class="num">5<span class="unit">/10</span></span><div class="lab">Aletheia（DeepMind）</div></div>
+    <div class="metric"><span class="num">3<span class="unit">/10</span></span><div class="lab">GPT-5.2R（OpenAI）</div></div>
+    <div class="metric"><span class="num">0.75</span><div class="lab">RMA 在专家盲对盲胜率（第一名）</div></div>
+  </div>
+
+  <p>细评四维 RMA 全部第一：Answer Acc 0.8 / Logical 4.5 / Completeness 4.4 / Clarity 4.6。值得注意的是<strong>检索增强型 Deep Research（GPT-DR、Gemini-DR）在该 benchmark 上全 0</strong>——再次说明研究级证明不是更多检索就能解决的。</p>
+
+  <h3>消融实验：哪一块拿掉会出问题</h3>
+
+  <p>论文做了 10 组消融，胜率（A/B 评比中赢过完整 RMA 的概率）越低代表该组件越关键：</p>
+
+  <table class="abl">
+    <thead><tr><th>消融组</th><th>关键设置</th><th>胜率</th></tr></thead>
+    <tbody>
+      <tr><td>问题分析 + 知识库</td><td>两者都拿掉</td><td>0.15</td></tr>
+      <tr><td>文献搜索 + 理解</td><td>两者都拿掉</td><td>0.12</td></tr>
+      <tr><td>Proof Commandment · 完整性</td><td>关掉 Gap-free 约束</td><td>0.28</td></tr>
+      <tr><td>共享记忆</td><td>Stateless（每步从头来）</td><td>0.17</td></tr>
+      <tr><td>多智能体</td><td>退化为单 Initializer</td><td>0.17</td></tr>
+      <tr><td>仅 Initializer + Proposer</td><td>没有 Verifier</td><td>0.32</td></tr>
+      <tr><td class="full">完整 RMA</td><td>默认配置</td><td class="full">0.55–0.65</td></tr>
+    </tbody>
+  </table>
+
+  <p>读法：<strong>把任何一块拿掉胜率都会显著掉</strong>，但没有哪一块单独拿掉是「灾难性」的。论文的解读是：性能增益来自模块之间的<em>相互作用</em>，而不是某个明星组件。这跟近年来很多 agentic 系统的发现一致——结构化的中间状态 + 多角色 + 多轮，三者乘起来才有效。</p>
+
+  <h3>什么时候它仍然不行</h3>
+
+  <p>论文没回避 10 题里那 2 题没解出：第 7、第 9 题专家最终判定 inconclusive 而非 correct。结合作者讨论可以看出几个边界：</p>
+
+  <ul style="font-size:14.5px;color:var(--ink-soft)">
+    <li>当所需引理是<strong>极小众的领域知识</strong>，文献模块可能漏掉。</li>
+    <li>当 Verifier 自身水平不够时，会把错证明放过（K<sub>v</sub> &gt; 3 反而下降也暗示这点）。</li>
+    <li>会过早收敛——Proposer 在某个错方向上反复打磨，Verifier 也没识别出来。</li>
+  </ul>
+
+  <h2>7 · 拿走什么</h2>
+
+  <p>RMA 给 agentic 方向的几个实证性结论值得记住：</p>
+
+  <ul style="font-size:15px;color:var(--ink-soft)">
+    <li><strong>结构化共享记忆 ≫ Stateless</strong>：0.58 对 0.17，差 3 倍多。</li>
+    <li><strong>独立 Verifier 显著有效</strong>：哪怕 Proposer 已经能改稿，加 Verifier 仍把胜率从 0.32 推到 0.55。</li>
+    <li><strong>角色不是越多越好</strong>：K<sub>p</sub>、K<sub>v</sub>、N 都有甜区，过头反而退化。</li>
+    <li><strong>「先列书目再检索」是反污染的简单技巧</strong>，但对 research-level 评测是必要的。</li>
+    <li><strong>研究级数学和竞赛数学是两件事</strong>：检索 + 长 CoT 在前者上能拿满分，在后者上可能 0/10。</li>
+  </ul>
+
+  <p>这篇论文没有提出新模型，也没动训练。它给的是一个<em>架构论</em>：在已有强大底座（Claude Opus 4.6）之上，靠职责切分 + 共享记忆 + 多轮迭代，把 LLM 推到一个新的 benchmark 上去。对想在自己问题上搭 agent 系统的人，这套 Initializer / Proposer / Verifier + 五个记忆字段的模板很值得抄。</p>
+
+  <div class="footer">
+    <p>原文：<a href="https://arxiv.org/abs/2605.22875" target="_blank" rel="noopener">RMA: an Agentic System for Research-Level Mathematical Problems</a> · arXiv:2605.22875 · Zelin Zhao, Bo Yuan, Jaemoo Choi, Yongxin Chen（Georgia Tech, 2026-05）</p>
+    <p>相关 benchmark：<a href="https://arxiv.org/abs/2602.05192" target="_blank" rel="noopener">First Proof (Abouzaid et al., 2026)</a> · 对照系统：<a href="https://openai.com/index/first-proof-submissions/" target="_blank" rel="noopener">OpenAI GPT-5.2R</a> · DeepMind Aletheia</p>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('#related-cards .card').forEach(function(card) {
+    card.querySelector('.card-head').addEventListener('click', function() {
+      card.classList.toggle('open');
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Co-ReAct：把 Rubric 当成每一步的协作者</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --line: #d9c9ab;
+    --ink: #2b231a;
+    --ink-2: #4b3f30;
+    --ink-3: #7a6a55;
+    --accent: #b8702a;
+    --accent-soft: #ecd9b7;
+    --code-bg: #f0e4ce;
+    --ok: #6b8a3a;
+    --shadow: 0 1px 2px rgba(80, 60, 30, 0.06), 0 4px 14px rgba(80, 60, 30, 0.05);
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); color: var(--ink); }
+  body {
+    margin: 0;
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 48px 28px 80px; }
+  header.top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 36px;
+    flex-wrap: wrap; gap: 12px;
+  }
+  header.top .brand { font-weight: 600; color: var(--ink-2); font-size: 14px; letter-spacing: 0.02em; }
+  header.top .source a {
+    color: var(--accent); text-decoration: none; font-size: 14px;
+    border-bottom: 1px dashed var(--accent); padding-bottom: 1px;
+  }
+  header.top .source a:hover { opacity: 0.75; }
+  h1 {
+    font-size: 34px; line-height: 1.25; margin: 0 0 10px;
+    letter-spacing: -0.01em; font-weight: 700;
+  }
+  .subtitle {
+    font-size: 17px; color: var(--ink-2); margin: 0 0 8px;
+    font-weight: 500;
+  }
+  .meta { color: var(--ink-3); font-size: 14px; margin-bottom: 36px; }
+  .meta span + span::before { content: " · "; color: var(--line); margin: 0 6px; }
+
+  .tldr {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 22px 26px;
+    margin: 28px 0 44px;
+  }
+  .tldr h2 {
+    font-size: 13px; letter-spacing: 0.12em; margin: 0 0 10px;
+    color: var(--accent); text-transform: uppercase; font-weight: 700;
+  }
+  .tldr p { margin: 0 0 8px; font-size: 16px; }
+  .tldr p:last-child { margin-bottom: 0; }
+  .tldr strong { color: var(--ink); font-weight: 600; }
+
+  h2.section {
+    font-size: 24px; margin: 64px 0 18px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+    font-weight: 700; letter-spacing: -0.01em;
+  }
+  h2.section .num {
+    color: var(--accent); font-family: "JetBrains Mono", monospace;
+    font-size: 18px; margin-right: 10px; font-weight: 500;
+  }
+  h3 { font-size: 18px; margin: 32px 0 10px; font-weight: 600; }
+  p { margin: 0 0 16px; }
+
+  .lead { font-size: 17px; color: var(--ink-2); }
+
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+
+  code, .mono { font-family: "JetBrains Mono", monospace; font-size: 0.9em; }
+  p code, li code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font-size: 0.86em; color: var(--ink); }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line);
+    padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+    font-size: 13.5px; line-height: 1.6; color: var(--ink);
+  }
+  pre code { background: none; padding: 0; }
+
+  .figure {
+    margin: 28px 0; background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 18px; box-shadow: var(--shadow);
+  }
+  .figure img { width: 100%; height: auto; display: block; border-radius: 6px; background: #fff; }
+  .figure .caption { font-size: 13.5px; color: var(--ink-3); margin-top: 12px; line-height: 1.6; }
+  .figure .caption strong { color: var(--ink-2); font-weight: 600; }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+  .card {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  }
+  .card:hover { background: var(--bg-3); border-color: var(--accent-soft); }
+  .card .head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .card .title { font-weight: 600; font-size: 15.5px; }
+  .card .tag { font-size: 11.5px; color: var(--ink-3); font-family: "JetBrains Mono", monospace; }
+  .card .one-liner { color: var(--ink-2); font-size: 14px; margin-top: 4px; }
+  .card .detail {
+    max-height: 0; overflow: hidden; opacity: 0;
+    transition: max-height 0.3s ease, opacity 0.2s ease, margin-top 0.2s ease;
+    font-size: 14px; color: var(--ink-2);
+  }
+  .card.open .detail { max-height: 1200px; opacity: 1; margin-top: 12px; }
+  .card .chev { color: var(--ink-3); font-size: 12px; transition: transform 0.2s; }
+  .card.open .chev { transform: rotate(180deg); }
+  .card .detail p { margin: 0 0 8px; }
+  .card .detail p:last-child { margin-bottom: 0; }
+
+  .mini-flow {
+    margin-top: 10px; padding: 10px 12px; background: var(--bg);
+    border: 1px dashed var(--line); border-radius: 6px;
+    font-family: "JetBrains Mono", monospace; font-size: 12.5px;
+    color: var(--ink-2); line-height: 1.7;
+  }
+
+  /* Pipeline (Reason-Act-Observe vs 5-tuple) */
+  .compare-loop {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0;
+  }
+  .loop-box {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .loop-box.accent { background: var(--accent-soft); border-color: var(--accent); }
+  .loop-box .label {
+    font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 8px; font-weight: 600;
+  }
+  .loop-box.accent .label { color: var(--accent); }
+  .loop-box .tuple {
+    font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 500;
+    color: var(--ink); margin-bottom: 6px;
+  }
+  .loop-box .desc { font-size: 13.5px; color: var(--ink-2); }
+
+  /* Metric cards */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0; }
+  .metric {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 14px; text-align: center;
+  }
+  .metric .big {
+    font-size: 26px; font-weight: 700; color: var(--accent);
+    font-family: "Inter", sans-serif; letter-spacing: -0.02em;
+  }
+  .metric .unit { font-size: 14px; color: var(--ink-3); font-weight: 500; }
+  .metric .lbl { font-size: 12px; color: var(--ink-2); margin-top: 4px; line-height: 1.4; }
+
+  /* Tables */
+  table.simple {
+    width: 100%; border-collapse: collapse; margin: 18px 0;
+    font-size: 14px; background: var(--bg-2); border-radius: 8px; overflow: hidden;
+  }
+  table.simple th, table.simple td {
+    padding: 9px 14px; text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  table.simple th { background: var(--bg-3); font-weight: 600; color: var(--ink); }
+  table.simple td.num { font-family: "JetBrains Mono", monospace; text-align: right; }
+  table.simple tr:last-child td { border-bottom: none; }
+  table.simple tr.highlight td { background: var(--accent-soft); font-weight: 600; }
+
+  blockquote {
+    margin: 18px 0; padding: 12px 18px;
+    border-left: 3px solid var(--accent); background: var(--bg-2);
+    color: var(--ink-2); font-style: italic; border-radius: 0 8px 8px 0;
+  }
+
+  .formula {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 18px; margin: 14px 0; text-align: center;
+    font-family: "JetBrains Mono", monospace; font-size: 14.5px;
+    overflow-x: auto;
+  }
+  .formula .note { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 6px; font-family: "Inter", sans-serif; font-style: italic; }
+
+  /* Step viewer */
+  .steps {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 20px; margin: 20px 0;
+  }
+  .step-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .step-tab {
+    padding: 6px 14px; border: 1px solid var(--line); background: var(--bg);
+    color: var(--ink-2); border-radius: 999px; font-size: 13px; cursor: pointer;
+    transition: all 0.15s; font-family: inherit;
+  }
+  .step-tab:hover { border-color: var(--accent-soft); }
+  .step-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .step-body { font-size: 14.5px; color: var(--ink-2); }
+  .step-body .title { font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .step-body .code-line {
+    background: var(--code-bg); padding: 8px 12px; border-radius: 6px;
+    font-family: "JetBrains Mono", monospace; font-size: 13px; margin: 6px 0;
+  }
+
+  footer.bot {
+    margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line);
+    font-size: 13.5px; color: var(--ink-3);
+  }
+  footer.bot a { color: var(--accent); text-decoration: none; }
+  footer.bot a:hover { text-decoration: underline; }
+  footer.bot .row { margin-bottom: 6px; }
+
+  @media (max-width: 880px) {
+    .wrap { padding: 28px 18px 60px; }
+    h1 { font-size: 27px; }
+    .cards, .compare-loop { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">Paper Reader · 论文可视化笔记</div>
+  <div class="source">
+    <a href="https://arxiv.org/abs/2605.23590" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</header>
+
+<h1>Co-ReAct：把 Rubric 当成每一步的协作者</h1>
+<div class="subtitle">Rubrics as Step-Level Collaborators for ReAct Agents</div>
+<div class="meta">
+  <span>Jiazheng Kang, Bowen Zhang, Zixin Song 等</span>
+  <span>Qwen / Alibaba · 清华大学</span>
+  <span>arXiv:2605.23590 · 2026.05</span>
+</div>
+
+<div class="tldr">
+  <h2>TL;DR · 30 秒抓住</h2>
+  <p>ReAct 风格的深度研究 Agent 全靠自己的直觉判断「下一步该搜什么、什么时候停」，常常重复发同一个查询、过早收手、或视角太窄。Co-ReAct 把 <strong>rubric（评分准则）</strong>从「评事后」变成「指导事前」：每走一步前，注入一条专门为当前轨迹生成的 rubric，告诉 agent 这一步要满足哪些细粒度要求。</p>
+  <p>关键 trick 是用 <strong>list-wise GRPO + Spearman 秩相关</strong>训练 rubric 生成器——只有当 rubric 真能把多个候选动作排出与专家共识一致的顺序时才得高分，于是 rubric「区分能力」而不是「听起来合理」被显式优化。</p>
+  <p>在 DeepResearchBench 与 SQA-CS-V2 上一致超越 Self-Refine / Best-of-N / Step-Back / CRITIC，且训练好的 rubric 可作为 <strong>drop-in 插件</strong>叠加到其他方法上继续涨点。</p>
+</div>
+
+<h2 class="section"><span class="num">01</span>问题：ReAct 自己判断「下一步」太脆</h2>
+
+<p class="lead">深度研究 Agent 通常基于 ReAct 范式：循环 <code>Reason → Act → Observe</code>，由 agent 自己拍板每一步搜什么、用什么工具、什么时候收尾。这种「靠内部判断」的方式有三种典型失败：</p>
+
+<ul>
+  <li><strong>重复查询</strong>——换了几个词，本质是同一次搜索，浪费 tool call。</li>
+  <li><strong>过早停止</strong>——证据还不够就开始写答案，事实点缺失。</li>
+  <li><strong>视角太窄</strong>——只用一类信息源，没意识到题目需要交叉视角。</li>
+</ul>
+
+<p>作者认为缺的不是更大模型，而是<strong>外部、可验证、step-level 的下一步规格说明</strong>：在当前这个分叉点上，下一步动作到底要满足什么细粒度要求。</p>
+
+<blockquote>What is missing is an external, verifiable specification of what the next step should accomplish.<br><span style="font-style:normal; font-size:13px; color: var(--ink-3);">缺的不是脑子，是一份「下一步应该做到什么」的清单。</span></blockquote>
+
+<h3>Rubric 看起来是答案——但有个问题</h3>
+
+<p>Rubric（评分清单）天然适合做这种「可勾选的细粒度规格说明」。但过去 rubric 几乎全是<strong>评事后</strong>用的：要么是训练时的 reward，要么是 judge 模板，要么是写完报告后的 post-hoc verifier。Co-ReAct 把同一个东西放到完全不同的位置——<strong>在动作之前注入</strong>，让 rubric 成为指引而不是裁判。</p>
+
+<h2 class="section"><span class="num">02</span>已有方案怎么做的，卡在哪</h2>
+
+<p>不要把全部 related work 都搬过来。挑 3 类与 Co-ReAct 形成直接对比的、同样属于「ReAct 推理时增强」的方法。点开看每条思路与它的瓶颈。</p>
+
+<div class="cards" id="related-cards">
+  <div class="card" data-card>
+    <div class="head">
+      <div>
+        <div class="title">Self-Refine</div>
+        <div class="one-liner">让 agent 自己批评、自己重写</div>
+      </div>
+      <div><span class="tag">Madaan 2023</span> <span class="chev">▾</span></div>
+    </div>
+    <div class="detail">
+      <p>每个步骤后，让同一个模型对自己刚才的输出做 critique，发现问题就重写。完全靠 agent 自检自改。</p>
+      <p><strong>卡在哪：</strong>critique 信号来自<strong>未经训练的 prompted LLM</strong>。如果 agent 自己看不出问题（这往往就是它出错的原因），自我反思也看不出来。</p>
+      <div class="mini-flow">Act → Self-critique → 同模型重写 → Act</div>
+    </div>
+  </div>
+
+  <div class="card" data-card>
+    <div class="head">
+      <div>
+        <div class="title">Best-of-N</div>
+        <div class="one-liner">采样 N 条轨迹，外部模型选最好的</div>
+      </div>
+      <div><span class="tag">Snell 2024</span> <span class="chev">▾</span></div>
+    </div>
+    <div class="detail">
+      <p>同一问题并行采样 N=4 条完整轨迹，用一个外部 scorer 给「最终答案」打分，选分最高那条。</p>
+      <p><strong>卡在哪：</strong>是对<strong>最终输出</strong>的相对比较，没有 step-level 信号；论文实验里 Best-of-N 平均只发 3.0 次工具调用（ReAct 是 5.2），<strong>倾向于挑「早停的、看着合理的」短轨迹</strong>，反而漏掉关键证据。</p>
+      <div class="mini-flow">N 条独立轨迹 → 选总分最高的一条</div>
+    </div>
+  </div>
+
+  <div class="card" data-card>
+    <div class="head">
+      <div>
+        <div class="title">Step-Back</div>
+        <div class="one-liner">先抽象一层再具体动手</div>
+      </div>
+      <div><span class="tag">Zheng 2024</span> <span class="chev">▾</span></div>
+    </div>
+    <div class="detail">
+      <p>每一步前先 prompt 模型「退一步思考问题的高层结构」，再回到具体动作。</p>
+      <p><strong>卡在哪：</strong>抽象视角对开放式研究反而<strong>会偏离细粒度检索</strong>。论文显示它在 SQA-CS-V2 上 Answer Precision 最高 (81.08)，但因为搜索覆盖度降低，Citation Recall 等其他指标拉胯。</p>
+      <div class="mini-flow">Question → Abstract perspective → Act</div>
+    </div>
+  </div>
+
+  <div class="card" data-card>
+    <div class="head">
+      <div>
+        <div class="title">CRITIC</div>
+        <div class="one-liner">用工具去验证刚做完的动作</div>
+      </div>
+      <div><span class="tag">Gou 2024</span> <span class="chev">▾</span></div>
+    </div>
+    <div class="detail">
+      <p>每个动作后再发起一次 verification 检索，用工具反馈来纠正。是 baseline 里最强的之一。</p>
+      <p><strong>卡在哪：</strong>验证仍然是<strong>事后</strong>的、由同一个 untrained agent 自己判断的；而且它的 critique 信号和 Co-ReAct 的 rubric 信号有重叠，导致两者叠加时 Co-ReAct 的额外收益变小（论文的 plug-in 实验中 CRITIC 是涨幅最小的方法）。</p>
+      <div class="mini-flow">Act → 检索验证 → 出错则重做</div>
+    </div>
+  </div>
+</div>
+
+<p>共同点：<strong>引导信号都来自一个 prompted、未经训练的 LLM</strong>。Co-ReAct 占的就是同一个槽位，但把这个槽位换成「GRPO 训练过、对专家共识做秩相关校准」的 rubric 生成器。</p>
+
+<h2 class="section"><span class="num">03</span>Co-ReAct 是怎么做的</h2>
+
+<p class="lead">名字里的 <strong>Co</strong> 就是 <em>collaborator</em>——动作前出规格（inject），动作后做验证（verify）。整体可以拆成三步：收集数据 → 训练 rubric 生成器 → 推理时套上 inject-verify-retry 循环。</p>
+
+<div class="figure">
+  <img src="https://arxiv.org/html/2605.23590v1/x1.png" alt="Co-ReAct 总览图：Collect / Train / Infer 三阶段">
+  <div class="caption">
+    <strong>原文 Figure 1：Co-ReAct 总览。</strong>左：在真实 ReAct 轨迹的每个分叉点，采样 k=4 条候选动作，用多家前沿 LLM 评委做 list-wise 排序、Borda count 聚合，得到专家共识排名 σ*。中：用 GRPO 训练 rubric 生成器，奖励是 rubric 诱导出的动作排序与 σ* 之间的 Spearman 秩相关。右：推理时把生成的 rubric 注入 agent 上下文，把传统 ReAct 三元组（Reason, Act, Observe）扩成五元组（<span style="color: var(--accent); font-weight: 600;">Rubric, Reason, Act, Verify, Observe</span>）。
+  </div>
+</div>
+
+<h3>从 3 元组到 5 元组：循环的真实变化</h3>
+
+<div class="compare-loop">
+  <div class="loop-box">
+    <div class="label">原始 ReAct</div>
+    <div class="tuple">(Reason, Act, Observe)</div>
+    <div class="desc">想 → 做 → 看结果。下一步该做什么完全由 Reason 自己决定，没有外部规格、没有事前验证。</div>
+  </div>
+  <div class="loop-box accent">
+    <div class="label">Co-ReAct</div>
+    <div class="tuple">(Rubric, Reason, Act, Verify, Observe)</div>
+    <div class="desc"><strong>Rubric</strong> 由训练好的生成器在 Reason 之前给出，明确这一步该覆盖什么；<strong>Verify</strong> 在 Act 执行<em>前</em>检查动作是否满足每条 rubric 准则，不过就 retry 一次。</div>
+  </div>
+</div>
+
+<h3>3.1 数据：在真实轨迹的分叉点上采候选动作</h3>
+
+<p>所有训练数据来自<strong>真实 ReAct 轨迹的分叉点</strong>，保证训练分布和下游推理分布对齐。具体步骤：</p>
+
+<ol>
+  <li>从 DR-Tulu 训练集中取 11,406 条研究问题。</li>
+  <li>每条问题跑一条完整 ReAct 轨迹；在每个工具调用步 t，把 (q, h_t) 当作一个 branching point。</li>
+  <li>用 <strong>三种规模</strong>的 ReAct agent（Qwen3-8B / 14B / 32B）× <strong>四个温度</strong>（0.1 / 0.4 / 0.7 / 1.0），生成 12 条候选续写，<strong>跨模型规模和温度</strong>来扩大候选多样性。</li>
+  <li>去重后用 BM25 + Maximum-Marginal-Relevance 在动作字符串上选出 k=4 条<strong>不重复</strong>的候选 A_t = {a_t^(1), …, a_t^(4)}。</li>
+</ol>
+
+<h3>3.2 专家共识排名：单 judge 不靠谱，用三家投票</h3>
+
+<p>对每个分叉点的候选 slate，作者用 <strong>3 家不同来源</strong>的前沿 LLM 评委做 list-wise 全排序，然后用 Borda count 聚合成最终的 σ*。这里有两个细节挺重要：</p>
+
+<ul>
+  <li><strong>位置去偏：</strong>候选先随机打乱、用中性标签 {X, Y, Z, W} 重新命名，再喂给评委。</li>
+  <li><strong>List-wise 而非 pointwise：</strong>pointwise 评分在跨 prompt 时校准很差；让评委<strong>排出完整顺序</strong>更鲁棒。</li>
+</ul>
+
+<p>评委用的是 <code>Claude 4.5 Sonnet</code> + <code>Gemini 2.5 Pro</code> + <code>GPT-5</code>，至少要有两家给出可解析的合法排名才保留这个分叉点。</p>
+
+<h3>3.3 训练：list-wise Spearman 秩相关 reward</h3>
+
+<p>真正的核心创新。Rubric 生成器是一个自回归策略 π(R | q, h_t)，输出一份带权重的 rubric R。给定 R 和某个候选动作 a：</p>
+
+<ul>
+  <li>另一个独立 LLM 当 evaluator，读 (q, h_t, a, R)，返回 a 满足 rubric 中各条准则的<strong>加权满足比例</strong>。</li>
+  <li>按这个比例对 A_t 中的 4 个候选做降序排序，得到 <strong>rubric 诱导的排名 σ̂_t(R)</strong>。</li>
+</ul>
+
+<p>奖励就是 σ̂_t(R) 和专家排名 σ*_t 之间的 Spearman 秩相关，重新缩放到 [0, 1]：</p>
+
+<div class="formula">
+  r<sub>rank</sub>(R) = ½ · ( ρ( σ̂_t(R), σ*_t ) + 1 )
+  <span class="note">ρ = 1 完全一致 → reward = 1；ρ = 0 随机 → reward = 0.5；ρ = -1 完全相反 → reward = 0</span>
+</div>
+
+<p>这个 reward 的妙处：<strong>一份「听上去合理但没区分力」的 rubric 拿不到分</strong>。只有当 rubric 真正能把好动作排到前面、把坏动作排到后面时，才得到高 reward。论文管这叫 <em>discriminative by construction</em>。</p>
+
+<p>总 reward 还加了两个轻量整形项：</p>
+
+<div class="formula">
+  r(R) = w<sub>1</sub> · r<sub>rank</sub>(R) + w<sub>2</sub> · r<sub>atom</sub>(R) + w<sub>3</sub> · r<sub>fmt</sub>(R)
+  <span class="note">w₁ ≫ w₂, w₃ —— 排名信号主导，atomicity（每条准则只查一个可验证事实）和 format（结构合法）只做微调</span>
+</div>
+
+<p>用 GRPO 更新：每个分叉点采 G 份 rubric，组内归一化优势，KL 锚到参考模型——和 DeepSeekMath 那套同款。</p>
+
+<h3>3.4 推理：Inject → Verify → Retry</h3>
+
+<div class="steps">
+  <div class="step-tabs">
+    <button class="step-tab active" data-step="1">① Inject</button>
+    <button class="step-tab" data-step="2">② Reason + Act</button>
+    <button class="step-tab" data-step="3">③ Verify</button>
+    <button class="step-tab" data-step="4">④ Pass / Retry</button>
+    <button class="step-tab" data-step="5">⑤ Observe</button>
+  </div>
+  <div class="step-body" id="step-body">
+    <div class="title">① Inject —— 注入 rubric</div>
+    <p>训练好的生成器 π* 基于 (q, h_t) 采样一条 rubric R_t，作为<strong>显式的下一步规格说明</strong>追加到 agent 上下文。</p>
+    <div class="code-line">R_t = {c₁: [0.4] 用 google_search; c₂: [0.3] query 覆盖 2022-2025; c₃: [0.2] 限制 en 结果}</div>
+  </div>
+</div>
+
+<p>每个 tool-calling 步执行 5 个子操作；如果 Verify 没过，<strong>最多重新 plan 一次</strong>（带着 verifier 的逐条反馈），把 retry 计算开销限制在常数。</p>
+
+<h3>3.5 一句话总结：rubric 在循环的哪个位置最有用</h3>
+
+<blockquote>过去 rubric 站在循环<em>外面</em>评分；Co-ReAct 把它搬进循环<em>里面</em>，让 agent 在每次决策前先看一份「这一步要做到什么」的清单。</blockquote>
+
+<h2 class="section"><span class="num">04</span>有意思的细节</h2>
+
+<h3>为什么必须 list-wise，不能 pairwise？</h3>
+
+<p>消融实验里 <strong>w/o Listwise</strong>（换成 pairwise GRPO）让 SQA 全局平均分掉了 0.76 分（74.80 → 74.04）。直觉：在一个分叉点上多个候选都「看着合理」，真正有用的信号不是「A 比 B 好吗」，而是「<strong>4 个候选完整的好坏顺序是什么</strong>」。list-wise Spearman 给出的梯度信号同时包含所有 pair 的关系，信息量大。</p>
+
+<h3>未训的 rubric 会主动误导 agent</h3>
+
+<p>消融的 <strong>w/o RL Rubric</strong> 行（72.44）<strong>比纯 ReAct（72.76）还低</strong>。即：拿一个未训练的 prompted LLM 当 rubric 生成器塞进 agent 上下文，反而<strong>主动把搜索带偏</strong>。这反过来说明 rubric 必须「能区分好动作」是硬要求，不是锦上添花。</p>
+
+<h3>Verify 真的在工作：21.4% 的步骤被打回重做</h3>
+
+<p>SQA 评估集上 Co-ReAct 总共执行了 743 个 rubric-guided 步骤，其中 <strong>159 个（21.4%）</strong>被 Verify 判失败、触发了 retry。去掉 Verify（74.08）比完整版（74.80）低 0.72，说明这部分被打回的步骤的<strong>修正确实有意义</strong>。</p>
+
+<h3>Rubric 是「可插拔」的</h3>
+
+<p>把训练好的 14B rubric 生成器（关掉 verify-retry）<strong>注入到 Best-of-N / Step-Back / CRITIC</strong> 三个 baseline 中：6 个 (方法 × benchmark) 组合<strong>全部</strong>有正向迁移，最弱的 Step-Back 涨得最多，与 Co-ReAct 信号最重叠的 CRITIC 涨得最少。这是一个比较干净的「信号本身有效」的证据。</p>
+
+<h3>Co-ReAct 搜得更深、更准</h3>
+
+<p>搜索行为分析很有意思：Co-ReAct 平均发 <strong>6.5</strong> 次工具调用（ReAct 是 5.2），只多 25%，但取回 <strong>19.3</strong> 个链接、<strong>18.6</strong> 个独立引文（比 ReAct 的 11.2 多 66%）。<strong>Utils = 0.96</strong>（即被引用的链接占取回链接的比例）也是所有方法最高的——rubric 不是让 agent 多搜，是让它<strong>每次搜得更值</strong>。</p>
+
+<h2 class="section"><span class="num">05</span>实验结论一句话</h2>
+
+<div class="metrics">
+  <div class="metric"><div class="big">+7.86<span class="unit">%</span></div><div class="lbl">DRB Qwen3-14B<br>相对 ReAct 涨幅</div></div>
+  <div class="metric"><div class="big">+19.5<span class="unit">%</span></div><div class="lbl">SQA Ingredient Recall<br>14B 上单项最大涨幅</div></div>
+  <div class="metric"><div class="big">21.4<span class="unit">%</span></div><div class="lbl">verify 打回率<br>retry 真有用</div></div>
+  <div class="metric"><div class="big">6/6</div><div class="lbl">drop-in 注入<br>正向迁移组合数</div></div>
+</div>
+
+<p>核心结论可以浓缩成一句话：</p>
+
+<blockquote>在 DeepResearchBench 和 SQA-CS-V2、Qwen3-8B / 14B 开源以及 Gemini 3.1 Pro 闭源等多个设置下，Co-ReAct <strong>一致优于</strong> Self-Refine / Best-of-N / Step-Back / CRITIC；且模型越强，rubric 的相对增益越大。</blockquote>
+
+<details style="margin: 20px 0; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px;">
+  <summary style="cursor: pointer; font-weight: 600; color: var(--ink-2);">展开看主表（DRB + SQA, Qwen3-8B / 14B）</summary>
+  <table class="simple">
+    <thead>
+      <tr><th>Model</th><th>Method</th><th class="num">DRB Avg.</th><th class="num">SQA Avg.</th></tr>
+    </thead>
+    <tbody>
+      <tr><td rowspan="6">Qwen3-8B</td><td>ReAct</td><td class="num">33.18</td><td class="num">72.76</td></tr>
+      <tr><td>Self-Refine</td><td class="num">33.71</td><td class="num">74.18</td></tr>
+      <tr><td>Best-of-N</td><td class="num">33.27</td><td class="num">69.00</td></tr>
+      <tr><td>Step-Back</td><td class="num">37.95</td><td class="num">69.00</td></tr>
+      <tr><td>CRITIC</td><td class="num">33.37</td><td class="num">71.69</td></tr>
+      <tr class="highlight"><td><strong>Co-ReAct</strong></td><td class="num">34.01</td><td class="num">74.80</td></tr>
+      <tr><td rowspan="6">Qwen3-14B</td><td>ReAct</td><td class="num">34.23</td><td class="num">72.73</td></tr>
+      <tr><td>Self-Refine</td><td class="num">34.24</td><td class="num">74.22</td></tr>
+      <tr><td>Best-of-N</td><td class="num">33.19</td><td class="num">70.81</td></tr>
+      <tr><td>Step-Back</td><td class="num">31.69</td><td class="num">68.19</td></tr>
+      <tr><td>CRITIC</td><td class="num">35.64</td><td class="num">73.40</td></tr>
+      <tr class="highlight"><td><strong>Co-ReAct</strong></td><td class="num">36.92</td><td class="num">76.05</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size: 13px; color: var(--ink-3); margin: 6px 0 0;">所有方法共用 Qwen3-235B 作 answer rewriter，把搜索质量与写作能力解耦。完整子指标见原文 Table 1。</p>
+</details>
+
+<h3>限制（作者自己说的）</h3>
+<ul>
+  <li><strong>方法定位</strong>：Co-ReAct 只在<strong>固定</strong>的 ReAct 策略之上做推理时增强，没动 search policy 本身。和 Search-R1 / R1-Searcher / DR-Tulu 这类端到端 RL 训练 search policy 的工作是<strong>正交</strong>的——能否叠加是 future work。</li>
+  <li><strong>评判依赖 LLM judge</strong>：训练时 3 家投票 council，下游评估用 Gemini，会继承 LLM-as-judge 的已知偏置（如 verbosity bias）。</li>
+</ul>
+
+<h2 class="section"><span class="num">06</span>什么时候值得借鉴</h2>
+
+<ul>
+  <li>你在做<strong>多步检索 / 工具调用 agent</strong>，常见失败是「重复搜、过早停、视角窄」——Co-ReAct 直接针对这三类。</li>
+  <li>你有<strong>多家强模型</strong>可以做训练时的评委 council（Claude / Gemini / GPT 都用得起）；这是它「专家共识」信号的基础。</li>
+  <li>你已经训不动 search policy 本身、或者不想动 policy，<strong>只想加一层推理时的外部信号</strong>——Co-ReAct 的 rubric 是 drop-in 的，能套到其他 baseline 上。</li>
+  <li>如果你的 agent 已经端到端 RL 训过（如 Search-R1 / DR-Tulu），叠加效果<strong>原文没测</strong>，需要自己验证。</li>
+</ul>
+
+<footer class="bot">
+  <div class="row">原文：<a href="https://arxiv.org/abs/2605.23590" target="_blank" rel="noopener">Co-ReAct: Rubrics as Step-Level Collaborators for ReAct Agents</a> · arXiv:2605.23590v1</div>
+  <div class="row">代码：<a href="https://github.com/ZBWpro/Co-ReAct" target="_blank" rel="noopener">github.com/ZBWpro/Co-ReAct</a></div>
+  <div class="row">作者：Jiazheng Kang, Bowen Zhang, Zixin Song, Jiangwang Chen, Xiao Yang, Da Zhu, Guanjun Jiang（Qwen Applications · Alibaba & Tsinghua University）</div>
+  <div class="row" style="color: var(--ink-3); margin-top: 10px;">本页为论文可视化阅读笔记，所有 figure 来自 arXiv 原文。</div>
+</footer>
+
+</div>
+
+<script>
+  // Expandable cards
+  document.querySelectorAll('[data-card]').forEach(function (card) {
+    card.addEventListener('click', function () {
+      card.classList.toggle('open');
+    });
+  });
+
+  // Step viewer
+  var stepData = {
+    1: {
+      title: '① Inject —— 注入 rubric',
+      body: '训练好的生成器 π* 基于 (q, h_t) 采样一条 rubric R_t，作为<strong>显式的下一步规格说明</strong>追加到 agent 上下文。',
+      code: 'R_t = { c₁:[0.4] 用 google_search ;  c₂:[0.3] query 覆盖 2022-2025 ;  c₃:[0.2] 限制 en 结果 }'
+    },
+    2: {
+      title: '② Reason + Act —— 在 rubric 指引下决策',
+      body: 'Search agent 在 h_t 和 R_t 共同条件下产出下一个动作 a_t——它知道这一步需要满足哪些 c_i。',
+      code: 'a_t = google_search(query="EDR 软件 评测 2023-2025")'
+    },
+    3: {
+      title: '③ Verify —— 执行前先核对',
+      body: '独立的 verifier LLM 读 (q, h_t, a_t, R_t)，对 rubric 里的<strong>每一条</strong>准则给出 pass/fail。若加权满足比例超过阈值 τ 则放行。',
+      code: 'c₁ google_search ✓  ·  c₂ 时间窗 ✗  ·  c₃ en 参数 ✗  →  pass ratio = 0.4 < τ'
+    },
+    4: {
+      title: '④ Pass / Retry —— 不过就重新 plan',
+      body: '失败的 c_i 会作为反馈钉在上下文里，agent 重新 plan <strong>同一步</strong>但要直接对症修复——<strong>每步最多 retry 一次</strong>，把计算开销限制住。',
+      code: '// retry with feedback: 把 query 收紧到 2022-2025 且加 site:en'
+    },
+    5: {
+      title: '⑤ Observe —— 真正执行，更新轨迹',
+      body: '通过 Verify 的动作被真实执行，观察 o_t 加回 h_t，进入下一个 t+1 的分叉点。整个 5 元组 (Rubric, Reason, Act, Verify, Observe) 替代了原来的 3 元组循环。',
+      code: 'h_{t+1} = h_t ++ (a_t, o_t)  →  next branching point'
+    }
+  };
+
+  var stepBody = document.getElementById('step-body');
+  document.querySelectorAll('.step-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.step-tab').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var k = btn.getAttribute('data-step');
+      var d = stepData[k];
+      stepBody.innerHTML = '<div class="title">' + d.title + '</div><p>' + d.body + '</p><div class="code-line">' + d.code + '</div>';
+    });
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从原始经验到技能消费：模型生成的 Agent 技能到底有没有用 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --ink: #2b241b;
+    --ink-soft: #5b4e3e;
+    --ink-mute: #897a64;
+    --line: #d9cab0;
+    --accent: #b35a1f;
+    --accent-soft: #e8c9a8;
+    --good: #4a7a3d;
+    --bad: #b14a3c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 28px 80px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 36px;
+    font-size: 14px;
+    color: var(--ink-mute);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .top-bar a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+  .top-bar a:hover { border-bottom-style: solid; }
+
+  h1 {
+    font-size: 32px;
+    line-height: 1.3;
+    font-weight: 700;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: var(--ink-soft);
+    font-size: 17px;
+    margin: 0 0 22px;
+  }
+  .meta {
+    font-size: 13.5px;
+    color: var(--ink-mute);
+    margin-bottom: 36px;
+  }
+  .meta span { margin-right: 14px; }
+
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 56px 0 18px;
+    letter-spacing: -0.01em;
+    border-left: 3px solid var(--accent);
+    padding-left: 14px;
+  }
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 32px 0 12px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 16px; color: var(--ink); }
+  em { color: var(--accent); font-style: normal; font-weight: 600; }
+  code {
+    font-family: "JetBrains Mono", monospace;
+    background: var(--bg-2);
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+  }
+
+  .tldr {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 22px 26px;
+    margin: 28px 0 10px;
+  }
+  .tldr h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .tldr p { margin: 0 0 10px; font-size: 16.5px; }
+  .tldr p:last-child { margin-bottom: 0; }
+
+  .callout {
+    background: var(--bg-2);
+    border-left: 3px solid var(--accent);
+    padding: 14px 18px;
+    margin: 22px 0;
+    font-size: 15.5px;
+    color: var(--ink-soft);
+    border-radius: 0 6px 6px 0;
+  }
+  .callout strong { color: var(--ink); }
+
+  /* metric cards */
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin: 22px 0;
+  }
+  .metric {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+  .metric .num {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+  .metric .lbl {
+    font-size: 13px;
+    color: var(--ink-mute);
+    line-height: 1.4;
+  }
+
+  /* diagram wrapper */
+  figure {
+    margin: 28px 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 22px;
+  }
+  figcaption {
+    font-size: 13.5px;
+    color: var(--ink-mute);
+    margin-top: 12px;
+    text-align: center;
+    line-height: 1.6;
+  }
+  svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+  /* expandable cards */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 22px 0;
+  }
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+  .card:hover { border-color: var(--accent-soft); }
+  .card-head {
+    padding: 14px 16px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+  }
+  .card-head .ttl { font-weight: 600; font-size: 15px; }
+  .card-head .sub { font-size: 13px; color: var(--ink-mute); margin-top: 2px; }
+  .card-head .chev {
+    color: var(--ink-mute);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+  .card.open .card-head .chev { transform: rotate(180deg); }
+  .card-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    padding: 0 16px;
+    font-size: 14.5px;
+    color: var(--ink-soft);
+  }
+  .card.open .card-body {
+    max-height: 800px;
+    padding: 4px 16px 16px;
+  }
+  .card-body p { margin: 8px 0; }
+
+  /* comparison */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 22px 0;
+  }
+  .compare > div {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+  .compare .hd {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .compare .good .hd { color: var(--good); }
+  .compare .bad .hd { color: var(--bad); }
+  .compare ul { margin: 0; padding-left: 18px; font-size: 14.5px; color: var(--ink-soft); }
+  .compare li { margin: 6px 0; }
+
+  /* table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 14px;
+    background: var(--bg-2);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+  td.num-cell { text-align: right; font-family: "JetBrains Mono", monospace; }
+  td.pos { color: var(--good); }
+  td.neg { color: var(--bad); }
+  tr:last-child td { border-bottom: none; }
+
+  /* findings box */
+  .finding {
+    background: linear-gradient(180deg, var(--bg-2) 0%, var(--bg-3) 100%);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 24px 0;
+  }
+  .finding .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .finding p { margin: 0; font-size: 15px; }
+
+  /* footer */
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--ink-mute);
+    text-align: center;
+  }
+  footer a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+
+  /* nav */
+  .toc {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 22px 0 32px;
+    font-size: 14px;
+  }
+  .toc .lbl {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-mute);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .toc ol { margin: 0; padding-left: 22px; color: var(--ink-soft); }
+  .toc a { color: var(--ink-soft); text-decoration: none; }
+  .toc a:hover { color: var(--accent); }
+
+  /* rubric pills */
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+  .pill {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .pill.on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  @media (max-width: 880px) {
+    .container { padding: 30px 18px 60px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 20px; }
+    .compare { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="top-bar">
+  <div>论文导读 · 2026 年 5 月 · Microsoft Research × 复旦 × 上交</div>
+  <div><a href="https://arxiv.org/abs/2605.23899" target="_blank" rel="noopener">阅读原文 ↗</a> · <a href="https://aka.ms/SkillLens" target="_blank" rel="noopener">代码 ↗</a></div>
+</div>
+
+<h1>从原始经验到技能消费：<br>模型生成的 Agent 技能到底有没有用？</h1>
+<p class="subtitle">系统拆解「经验生成 → 技能提取 → 技能消费」的全链路，回答：模型自动生成的 skills 在什么时候帮你、什么时候反而坑你。</p>
+<div class="meta">
+  <span>原标题: <em>From Raw Experience to Skill Consumption: A Systematic Study of Model-Generated Agent Skills</em></span><br>
+  <span>arXiv: 2605.23899</span><span>5 个 domain · 6 target × 5 extractor</span>
+</div>
+
+<div class="tldr">
+  <h3>30 秒抓核心</h3>
+  <p><strong>问题</strong>：让 LLM 从 agent 自己的执行轨迹里「炼出」可复用的 domain 技能，听起来很美，但没人系统验证过这条流水线到底靠不靠谱。</p>
+  <p><strong>发现</strong>：模型生成的 skills 平均确实有用（75% 的情况是正向），但 <em>25% 的组合反而把性能拖下去</em>；模型越强 ≠ 提取出的 skill 越好；同一份 skill 喂给不同 target 效果差异巨大。</p>
+  <p><strong>药方</strong>：让 LLM 直接评判 skill 文本质量几乎等于随机（46.4%）；作者从「高低差距对」里挖出 3 个真正预测下游效用的维度，组装成一个 meta-skill prompt，把提取器准确率从 46.4% 拉到 73.8%，且在所有 9 个域 × 模型格子里一致改善。</p>
+</div>
+
+<div class="toc">
+  <div class="lbl">阅读路径</div>
+  <ol>
+    <li><a href="#bg">为什么要研究这件事</a></li>
+    <li><a href="#related">已有方案速览：他们都怎么做的</a></li>
+    <li><a href="#framework">本文方法：三阶段评估流水线</a></li>
+    <li><a href="#rq1">RQ1：skills 到底靠不靠谱？</a></li>
+    <li><a href="#deep">RQ2：是什么真正决定 skill 有没有用？</a></li>
+    <li><a href="#metaskill">RQ3：从诊断到干预 — Meta-Skill</a></li>
+    <li><a href="#takeaway">收尾：值得记下来的几条</a></li>
+  </ol>
+</div>
+
+<h2 id="bg">为什么要研究这件事</h2>
+
+<p>现代 agent 框架越来越依赖一种叫 <em>skill</em>（技能）的东西：一小段「干这件事应该怎么做」的结构化指令，运行时按需挂到 prompt 里，不用重训模型就能让 agent 在某个领域里少走弯路。Anthropic 的 Claude Skills、各种商业 agent 平台都在用。</p>
+
+<p>问题是 — 手写 skills 跟不上 agent 应用扩张速度，于是社区开始让 <strong>LLM 自己从执行 trajectory 里炼 skills</strong>，代表作如 Trace2Skill、CoEvoSkills、AutoRefine。这些工作各自报告了正向收益，但它们都只研究了流水线里的<em>一段</em>：</p>
+
+<ul style="margin: 0 0 18px 18px; padding: 0; color: var(--ink-soft); font-size: 15px;">
+  <li>SkillsBench、SWE-Skills-Bench：只测「给 agent 灌技能 vs 不灌」哪个分高 — 属于 <em>skill consumption</em> 一段。</li>
+  <li>SkillCraft：研究 skill 提取，但只允许 skill 是可执行函数组合，限制了能学到的形态。</li>
+</ul>
+
+<p>没人系统问过这条贯通的因果链：<em>什么样的经验池 → 通过什么提取器 → 给什么 target 用 → 才真的有用？</em>本文正是来补这一块。</p>
+
+<h2 id="related">已有方案速览：他们都怎么做的</h2>
+<p>点开下面三种代表性思路，先建立一点对比感再进入本文方法。</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="ttl">Trace2Skill (prompt 蒸馏)</div>
+        <div class="sub">把轨迹直接概括成结构化 skill</div>
+      </div>
+      <span class="chev">▾</span>
+    </div>
+    <div class="card-body">
+      <p><strong>怎么做</strong>：用一队 sub-agent 并行处理 trajectory，每个抽出局部经验，再用分层 consolidation 合并成 domain skill。</p>
+      <p><strong>瓶颈</strong>：完全靠 prompt 工程，提取质量与 extractor 模型自身能力强绑定；没有评判 skill 是否真有下游收益的回路。本文的 minimal 提取框架就是从 Trace2Skill 借结构、剥脚手架。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="ttl">CoEvoSkills (协同进化)</div>
+        <div class="sub">extractor 与 verifier 互相迭代</div>
+      </div>
+      <span class="chev">▾</span>
+    </div>
+    <div class="card-body">
+      <p><strong>怎么做</strong>：维护一个 skill 包，让一个 verifier agent 不断挑战、修补 skill，配合 RL/PPO 迭代改进。</p>
+      <p><strong>瓶颈</strong>：要专门搭一套迭代闭环，工程成本高；改进信号是「verifier 是否满意」，离 downstream task perf 还隔一层。本文则把 downstream perf 直接当 utility 信号。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="ttl">SkillCraft (函数化 skill)</div>
+        <div class="sub">把 skill 限制为可执行工具组合</div>
+      </div>
+      <span class="chev">▾</span>
+    </div>
+    <div class="card-body">
+      <p><strong>怎么做</strong>：在测试时让 agent 通过组合原子工具来「复用 skill」，比较跨 task 的可复用性。</p>
+      <p><strong>瓶颈</strong>：限定 skill 必须是函数式可执行，benchmark 也按这套结构定义，不知能否推广到 ALFWorld 这种行为很难写成函数的任务。本文则允许 skill 是任意 Markdown 程序性指令。</p>
+    </div>
+  </div>
+</div>
+
+<h2 id="framework">本文方法：三阶段评估流水线</h2>
+
+<p>作者把模型生成 skill 的全过程拆成三个清晰的阶段，并固定一个最小化提取框架，让性能差异只反映「extractor 模型本身的能力」，而不是工程 trick。</p>
+
+<figure>
+  <svg viewBox="0 0 820 280" role="img" aria-label="三阶段流水线示意图">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#897a64"/>
+      </marker>
+    </defs>
+    <!-- stage 1 -->
+    <rect x="20" y="50" width="240" height="180" rx="10" fill="#f4ead7" stroke="#d9cab0"/>
+    <text x="140" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#b35a1f">Stage 1 · 经验生成</text>
+    <text x="140" y="105" text-anchor="middle" font-size="12" fill="#5b4e3e">Target M 跑 Q_train</text>
+    <text x="140" y="125" text-anchor="middle" font-size="12" fill="#5b4e3e">收集成功 / 失败轨迹</text>
+    <rect x="50" y="145" width="180" height="60" rx="6" fill="#fbf6ea" stroke="#d9cab0"/>
+    <text x="140" y="170" text-anchor="middle" font-size="11" fill="#897a64">经验池 T_{M,D}</text>
+    <text x="140" y="188" text-anchor="middle" font-size="11" fill="#897a64">{task, trajectory, outcome}</text>
+
+    <!-- arrow 1 -->
+    <line x1="265" y1="140" x2="295" y2="140" stroke="#897a64" stroke-width="1.5" marker-end="url(#ar)"/>
+
+    <!-- stage 2 -->
+    <rect x="300" y="50" width="240" height="180" rx="10" fill="#f4ead7" stroke="#d9cab0"/>
+    <text x="420" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#b35a1f">Stage 2 · 技能提取</text>
+    <text x="420" y="105" text-anchor="middle" font-size="12" fill="#5b4e3e">Extractor E 蒸馏经验池</text>
+    <text x="420" y="125" text-anchor="middle" font-size="12" fill="#5b4e3e">逐轨迹分析 + 分层合并</text>
+    <rect x="330" y="145" width="180" height="60" rx="6" fill="#fbf6ea" stroke="#d9cab0"/>
+    <text x="420" y="170" text-anchor="middle" font-size="11" fill="#897a64">单条 domain skill</text>
+    <text x="420" y="188" text-anchor="middle" font-size="11" fill="#897a64">S_{E,M,D}</text>
+
+    <!-- arrow 2 -->
+    <line x1="545" y1="140" x2="575" y2="140" stroke="#897a64" stroke-width="1.5" marker-end="url(#ar)"/>
+
+    <!-- stage 3 -->
+    <rect x="580" y="50" width="220" height="180" rx="10" fill="#f4ead7" stroke="#d9cab0"/>
+    <text x="690" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#b35a1f">Stage 3 · 技能消费</text>
+    <text x="690" y="105" text-anchor="middle" font-size="12" fill="#5b4e3e">把 skill 注入 M 的 prompt</text>
+    <text x="690" y="125" text-anchor="middle" font-size="12" fill="#5b4e3e">在 Q_test 上评分</text>
+    <rect x="600" y="145" width="180" height="60" rx="6" fill="#fbf6ea" stroke="#d9cab0"/>
+    <text x="690" y="170" text-anchor="middle" font-size="11" fill="#897a64">Δ = Perf(M|skill)</text>
+    <text x="690" y="188" text-anchor="middle" font-size="11" fill="#897a64">− Perf(M|baseline)</text>
+
+    <text x="410" y="30" text-anchor="middle" font-size="13" fill="#2b241b" font-weight="600">同一个 target M 既产经验也消费 skill，extractor E 可独立换</text>
+    <text x="410" y="260" text-anchor="middle" font-size="11.5" fill="#897a64">在 5 个域 × 6 个 target × 5 个 extractor 上重复 → 得到一个 Δ 立方体</text>
+  </svg>
+  <figcaption>图 1（本文重画）：技能生命周期评估流水线。原文 Figure 1 同结构。</figcaption>
+</figure>
+
+<h3>两个关键指标</h3>
+<p>有了 Δ(E, M, D) 矩阵后，作者沿两个方向求平均，从两个角度拆解效用：</p>
+
+<div class="compare">
+  <div class="good">
+    <div class="hd">EE · Extraction Efficacy</div>
+    <p style="margin:0; font-size:14.5px; color:var(--ink-soft);">固定 extractor，平均它在不同 target 上的 Δ。<br><strong>问的是</strong>：这个 extractor 可不可靠？能不能稳定产出对各种 target 都有用的 skill？</p>
+  </div>
+  <div class="good">
+    <div class="hd">TE · Target Evolvability</div>
+    <p style="margin:0; font-size:14.5px; color:var(--ink-soft);">固定 target，平均不同 extractor 给它的 Δ。<br><strong>问的是</strong>：这个 target 模型容不容易「被进化」？它本身能不能消化技能指令？</p>
+  </div>
+</div>
+
+<h3>提取框架：刻意做到最薄</h3>
+<p>整个 pipeline 故意只保留两步，确保结果反映 extractor 的真实能力，不是 prompt 工程巧劲：</p>
+
+<ol style="margin:0 0 18px 18px; padding:0; color:var(--ink-soft); font-size:15px;">
+  <li><strong>逐轨迹分析</strong>：E 独立处理每条 trajectory，输出最多 K 个 pattern（success pattern 编码可行策略，failure pattern 编码错误模式）。这一步天然可并行。</li>
+  <li><strong>分层 consolidation</strong>：以 group size G 做树形 reduce，每层合并 G 个 pattern set —— 去重、泛化、调和冲突，直到收敛到一个 pattern set，再渲染成符合 <a href="https://github.com/agentskills/agentskills" target="_blank" rel="noopener">Agent Skills</a> schema 的最终 skill（name / description / body / refs / scripts）。</li>
+</ol>
+
+<h2 id="rq1">RQ1：skills 到底靠不靠谱？</h2>
+<p>作者在 5 个域上跑出完整的 6×5 Δ 矩阵（Table 1）。<strong>三个关键数据</strong>：</p>
+
+<div class="metric-row">
+  <div class="metric">
+    <div class="num">75%</div>
+    <div class="lbl">extractor × target 组合是正向 Δ — 平均确实有用</div>
+  </div>
+  <div class="metric">
+    <div class="num">25%</div>
+    <div class="lbl">组合出现负迁移 — 加 skill 反而比 baseline 还差</div>
+  </div>
+  <div class="metric">
+    <div class="num">47%</div>
+    <div class="lbl">ALFWorld 是最脆弱的域，几乎一半组合会被坑</div>
+  </div>
+</div>
+
+<p>负迁移率高度依赖 domain：SpreadsheetBench 与 SWE-bench 最稳（仅 13%），ALFWorld 最危险（47%）。这意味着「这套 pipeline 在我领域好不好用」必须自己测，不能拿别人的报告外推。</p>
+
+<h3>EE × TE 的反直觉模式</h3>
+
+<table>
+  <thead><tr><th>领域</th><th>baseline 最强</th><th>EE 最高 extractor</th><th>结论</th></tr></thead>
+  <tbody>
+    <tr><td>SpreadsheetBench</td><td>GPT-5.4</td><td>Gemini-3.1-Flash-Lite（最小模型）</td><td>EE 不随模型规模递增</td></tr>
+    <tr><td>ALFWorld</td><td>GPT-5.4 (TE +4.93)</td><td>Gemini-3.1-Pro</td><td>同一组 skill 喂给 Qwen3.5-35B 反而负迁移</td></tr>
+    <tr><td>SEAL-0</td><td>—</td><td>GPT-5.4-mini</td><td>「能解题」与「能提取」是两种不同能力</td></tr>
+  </tbody>
+</table>
+
+<div class="finding">
+  <span class="tag">Finding RQ1</span>
+  <p>模型规模 / baseline 强度都<strong>不能</strong>预测 extractor 提取质量。Extraction 是一种独立能力 — 它要求把 target 的轨迹翻译成 target 能照着用的程序性指令，这是一个 extractor × target × domain 的兼容性问题。</p>
+</div>
+
+<h2 id="deep">RQ2：是什么真正决定 skill 有没有用？</h2>
+<p>作者沿生命周期的三个阶段各做了一次解剖。</p>
+
+<h3>① 经验阶段：成功 / 失败比例的最优值随领域而变</h3>
+<p>固定 extractor 为 GPT-5.4-mini，故意用 100%/75%/50%/25%/0% 五个成功率把同一批源轨迹采样出五种经验池，再各自走完流水线。结果（原文 Figure 2）很有意思：</p>
+
+<figure>
+  <svg viewBox="0 0 600 240" role="img" aria-label="成功率 vs 下游 Δ">
+    <!-- axes -->
+    <line x1="60" y1="20" x2="60" y2="200" stroke="#897a64"/>
+    <line x1="60" y1="200" x2="570" y2="200" stroke="#897a64"/>
+    <text x="20" y="110" font-size="11" fill="#897a64" transform="rotate(-90 20 110)">平均 Δ</text>
+    <text x="315" y="225" font-size="11" fill="#897a64" text-anchor="middle">经验池成功率</text>
+    <!-- x labels -->
+    <g font-size="10" fill="#897a64" text-anchor="middle">
+      <text x="100" y="215">0% (全失败)</text>
+      <text x="200" y="215">25%</text>
+      <text x="315" y="215">50%</text>
+      <text x="430" y="215">75%</text>
+      <text x="545" y="215">100% (全成功)</text>
+    </g>
+    <!-- y guide -->
+    <line x1="60" y1="150" x2="570" y2="150" stroke="#d9cab0" stroke-dasharray="3 3"/>
+    <text x="50" y="154" font-size="10" fill="#897a64" text-anchor="end">0</text>
+    <text x="50" y="100" font-size="10" fill="#897a64" text-anchor="end">2</text>
+    <text x="50" y="50" font-size="10" fill="#897a64" text-anchor="end">4</text>
+    <!-- SpreadsheetBench: peaks at 100% -->
+    <polyline points="100,160 200,168 315,118 430,100 545,30" fill="none" stroke="#b35a1f" stroke-width="2.5"/>
+    <g fill="#b35a1f">
+      <circle cx="100" cy="160" r="4"/><circle cx="200" cy="168" r="4"/><circle cx="315" cy="118" r="4"/><circle cx="430" cy="100" r="4"/><circle cx="545" cy="30" r="4"/>
+    </g>
+    <!-- SWE: peaks at 75% -->
+    <polyline points="100,148 200,108 315,90 430,78 545,90" fill="none" stroke="#5b4e3e" stroke-width="2.5"/>
+    <g fill="#5b4e3e">
+      <circle cx="100" cy="148" r="4"/><circle cx="200" cy="108" r="4"/><circle cx="315" cy="90" r="4"/><circle cx="430" cy="78" r="4"/><circle cx="545" cy="90" r="4"/>
+    </g>
+    <!-- ALFWorld: peaks at 25% -->
+    <polyline points="100,142 200,80 315,108 430,128 545,120" fill="none" stroke="#7a5d2f" stroke-width="2.5"/>
+    <g fill="#7a5d2f">
+      <circle cx="100" cy="142" r="4"/><circle cx="200" cy="80" r="4"/><circle cx="315" cy="108" r="4"/><circle cx="430" cy="128" r="4"/><circle cx="545" cy="120" r="4"/>
+    </g>
+    <!-- legend -->
+    <g font-size="11">
+      <rect x="380" y="30" width="10" height="3" fill="#b35a1f"/><text x="395" y="34" fill="#5b4e3e">SpreadsheetBench</text>
+      <rect x="380" y="48" width="10" height="3" fill="#5b4e3e"/><text x="395" y="52" fill="#5b4e3e">SWE-bench-Verified</text>
+      <rect x="380" y="66" width="10" height="3" fill="#7a5d2f"/><text x="395" y="70" fill="#5b4e3e">ALFWorld</text>
+    </g>
+  </svg>
+  <figcaption>图 2（本文重画）：成功率与下游 Δ 的关系。三个域呈现完全不同的最优点。</figcaption>
+</figure>
+
+<ul style="margin:0 0 16px 18px; padding:0; color:var(--ink-soft); font-size:15px;">
+  <li><strong>SpreadsheetBench</strong>：成功率越高越好，100% 全成功是最优 — 这种任务靠正向程序指令。</li>
+  <li><strong>SWE-bench</strong>：约 75% 成功率达到峰值。</li>
+  <li><strong>ALFWorld</strong>：失败为主反而更好 — 失败轨迹暴露的无效动作和死胡同对具身任务异常宝贵。</li>
+</ul>
+
+<p>不过有一条普遍规律：<em>全失败池始终最差</em>。成功轨迹是地基，它告诉模型「该走哪条路」；失败轨迹是护栏，它告诉模型「不该撞哪堵墙」 — 但只有护栏没有地基不行。</p>
+
+<h3>② 提取阶段：surface form 与「读起来顺」都不预测效用</h3>
+
+<p>作者排除了两个直觉嫌疑犯：</p>
+
+<div class="compare">
+  <div class="bad">
+    <div class="hd">格式不重要</div>
+    <ul>
+      <li>把同一条 skill 改写成 ordered list / unordered list / checklist / prose 四种格式</li>
+      <li>Friedman 检验：全部 p &gt; 0.34</li>
+      <li>反之：换 extractor 在 5/6 target 上 p &lt; 0.01</li>
+      <li>结论：「内容」比「形式」重要</li>
+    </ul>
+  </div>
+  <div class="bad">
+    <div class="hd">让 LLM 自评 = 抛硬币</div>
+    <ul>
+      <li>151 对高低 Δ 差距对，GPT-5.4 当裁判</li>
+      <li>不给评分维度：准确率 46.4%（基本随机）</li>
+      <li>差距越大反而越错：δ ≥ 5pp 时只 15.8%</li>
+      <li>读起来顺的 skill 反而是表现差的那个</li>
+    </ul>
+  </div>
+</div>
+
+<div class="callout">
+  <strong>反直觉的关键观察</strong>：写得越「漂亮、通顺」的 skill 越可能没用 — 因为它倾向于给「通用建议」（"先理清合约再写代码"），而真正有效的 skill 给「具体补救」（"宿主引擎不解析公式串时，先把静态值预算好"）。
+</div>
+
+<h3>③ 消费阶段：同一份 skill，不同模型反应差异巨大</h3>
+
+<p>固定 extractor 为 GPT-5.4-mini，从两个对比池产出两份 skill — 一份来自最强 baseline (GPT-5.4) 的经验池（<em>strong-pool</em>），一份来自最弱 baseline (Qwen3.5-9B) 的（<em>weak-pool</em>）— 把同样的 skill 文本喂给全部六个 target：</p>
+
+<figure>
+  <svg viewBox="0 0 600 240" role="img" aria-label="跨模型 skill 迁移柱状图">
+    <line x1="60" y1="200" x2="570" y2="200" stroke="#897a64"/>
+    <line x1="60" y1="40" x2="60" y2="200" stroke="#897a64"/>
+    <line x1="60" y1="120" x2="570" y2="120" stroke="#d9cab0" stroke-dasharray="3 3"/>
+    <text x="50" y="200" font-size="10" fill="#897a64" text-anchor="end">0</text>
+    <text x="50" y="120" font-size="10" fill="#897a64" text-anchor="end">+5</text>
+    <text x="50" y="40" font-size="10" fill="#897a64" text-anchor="end">+10</text>
+    <text x="20" y="120" font-size="11" fill="#897a64" transform="rotate(-90 20 120)">Δ (pp)</text>
+    <!-- groups of bars -->
+    <!-- targets: GPT5.4, GPT5.4-mini, Gem3.1-Pro, Gem3.1-FL, Qwen3.5-35B, Qwen3.5-9B -->
+    <!-- strong pool deltas: +9.0, +3.5, +1.8, +3.2, +9.5, +4.0 (positive); weak pool: -2.0, +1.0, +1.5, +1.8, +3.3, +3.2 -->
+    <g>
+      <!-- Group 1 GPT5.4 -->
+      <rect x="80" y="56" width="20" height="64" fill="#b35a1f"/>
+      <rect x="102" y="232" width="20" height="0" fill="#5b4e3e"/>
+      <rect x="102" y="200" width="20" height="32" fill="#5b4e3e"/>
+      <text x="101" y="215" font-size="9" fill="#fff" text-anchor="middle"></text>
+      <text x="101" y="218" font-size="10" fill="#5b4e3e" text-anchor="middle"></text>
+      <text x="101" y="220" font-size="9" fill="#b14a3c" text-anchor="middle">-2.0</text>
+      <text x="91" y="48" font-size="10" fill="#b35a1f" text-anchor="middle">+9.0</text>
+      <text x="111" y="240" font-size="11" fill="#5b4e3e" text-anchor="middle">5.4</text>
+      <!-- Group 2 -->
+      <rect x="160" y="64" width="20" height="56" fill="#b35a1f"/>
+      <rect x="182" y="104" width="20" height="16" fill="#5b4e3e"/>
+      <text x="170" y="56" font-size="10" fill="#b35a1f" text-anchor="middle">+3.5</text>
+      <text x="192" y="98" font-size="10" fill="#5b4e3e" text-anchor="middle">+1.0</text>
+      <text x="191" y="240" font-size="11" fill="#5b4e3e" text-anchor="middle">5.4-mini</text>
+      <!-- Group 3 -->
+      <rect x="240" y="91" width="20" height="29" fill="#b35a1f"/>
+      <rect x="262" y="96" width="20" height="24" fill="#5b4e3e"/>
+      <text x="250" y="83" font-size="10" fill="#b35a1f" text-anchor="middle">+1.8</text>
+      <text x="272" y="88" font-size="10" fill="#5b4e3e" text-anchor="middle">+1.5</text>
+      <text x="271" y="240" font-size="11" fill="#5b4e3e" text-anchor="middle">3.1-Pro</text>
+      <!-- Group 4 -->
+      <rect x="320" y="69" width="20" height="51" fill="#b35a1f"/>
+      <rect x="342" y="91" width="20" height="29" fill="#5b4e3e"/>
+      <text x="330" y="61" font-size="10" fill="#b35a1f" text-anchor="middle">+3.2</text>
+      <text x="352" y="83" font-size="10" fill="#5b4e3e" text-anchor="middle">+1.8</text>
+      <text x="351" y="240" font-size="11" fill="#5b4e3e" text-anchor="middle">3.1-FL</text>
+      <!-- Group 5 -->
+      <rect x="400" y="48" width="20" height="72" fill="#b35a1f"/>
+      <rect x="422" y="67" width="20" height="53" fill="#5b4e3e"/>
+      <text x="410" y="40" font-size="10" fill="#b35a1f" text-anchor="middle">+9.5</text>
+      <text x="432" y="59" font-size="10" fill="#5b4e3e" text-anchor="middle">+3.3</text>
+      <text x="431" y="240" font-size="11" fill="#5b4e3e" text-anchor="middle">Qwen-35B</text>
+      <!-- Group 6 -->
+      <rect x="480" y="88" width="20" height="32" fill="#b35a1f"/>
+      <rect x="502" y="69" width="20" height="51" fill="#5b4e3e"/>
+      <text x="490" y="80" font-size="10" fill="#b35a1f" text-anchor="middle">+4.0</text>
+      <text x="512" y="61" font-size="10" fill="#5b4e3e" text-anchor="middle">+3.2</text>
+      <text x="511" y="240" font-size="11" fill="#5b4e3e" text-anchor="middle">Qwen-9B</text>
+    </g>
+    <g font-size="11">
+      <rect x="80" y="14" width="10" height="10" fill="#b35a1f"/><text x="95" y="23" fill="#5b4e3e">来自强模型经验池</text>
+      <rect x="220" y="14" width="10" height="10" fill="#5b4e3e"/><text x="235" y="23" fill="#5b4e3e">来自弱模型经验池</text>
+    </g>
+  </svg>
+  <figcaption>图 4（本文重画）：同样两份 skill 文本喂给六个 target，每家 Δ 差别巨大；强经验池 skill 对所有 target 都正向，弱经验池 skill 在 GPT-5.4 上甚至变成负迁移 (-2.0)。</figcaption>
+</figure>
+
+<p>作者通过分析 trajectory 发现：skill consumption 不是触发新工具调用，而是<em>重塑 target 的默认策略</em> — 同一份 skill 把 GPT-5.4 推向「评测器对齐的精确计算 + 校验」路径，却把 Qwen3.5-9B 推向「过度复杂的 workbook 原生工作流」路径，结构上更优但执行时容易翻车。</p>
+
+<div class="finding">
+  <span class="tag">三阶段联合结论</span>
+  <p>skill 的效用由三方共同决定：<strong>经验池组成</strong>（地基/护栏比例）、<strong>提取器是否能产出具体可执行的内容</strong>（而非通顺的废话）、<strong>target 自身的消费能力</strong>（能不能把指令落到行为）。</p>
+</div>
+
+<h2 id="metaskill">RQ3：从诊断到干预 — Meta-Skill</h2>
+
+<p>既然「让 LLM 自评」效果等于随机，作者反向操作：<em>先找出真正区分高低效用 skill 的维度，再把这几维写成 meta-skill 塞进 extractor 的 system prompt</em>。</p>
+
+<h3>朴素方案：plausibility 七维（结果是反例）</h3>
+<p>直接让 LLM 列「好 skill 应该有的特征」，得到一份七维 plausibility rubric：清晰、完整、简洁、逻辑、格式、语气、通用性。把它当 meta-skill 塞回去 — <strong>反而把平均 Δ 拉低了 0.59 pp</strong>，9 个域 × 模型格子里 6 个变差。这正好印证 5.2 的发现：通顺好读 ≠ 好用。</p>
+
+<h3>从「高低差距对」反推：validated rubric 三维</h3>
+
+<p>作者构造了一个自动化 rubric 发现 pipeline：</p>
+<ol style="margin:0 0 16px 18px; padding:0; color:var(--ink-soft); font-size:15px;">
+  <li>从 cross matrix 里取所有「高 Δ vs 低 Δ」配对；</li>
+  <li>让 GPT-5.4 对每对分析「高分那条比低分那条多了什么」；</li>
+  <li>把这些差异聚合 / 合并成七个候选维度（raw rubric）；</li>
+  <li>验证每个维度的 better-rate（高 Δ skill 在该维度被判更好的比例）。</li>
+</ol>
+
+<p>七个候选中，只有三个的 better-rate 稳定在 64–66%（其它接近随机），它们组成 <em>validated rubric</em>：</p>
+
+<div class="pills">
+  <span class="pill on">Failure Mechanism Encoding · 编码失败机理</span>
+  <span class="pill on">Actionable Specificity · 可执行的具体性</span>
+  <span class="pill on">High-Risk Action Blacklist · 高风险动作黑名单</span>
+</div>
+
+<p>这三条都指向同一种气质：<strong>把抽象建议变成具体的「在 X 情况下做 Y，绝不做 Z」</strong>。把它作为评分维度让 LLM 重新当裁判，准确率从 46.4% 飙到 <strong>73.8%</strong>；在最难的 δ ≥ 5pp 配对上也从 15.8% 翻转过来。</p>
+
+<h3>把 validated rubric 当 meta-skill 用</h3>
+
+<div class="metric-row">
+  <div class="metric">
+    <div class="num">9 / 9</div>
+    <div class="lbl">所有域 × 模型格子都改善（plausibility 是 6/9 变差）</div>
+  </div>
+  <div class="metric">
+    <div class="num">+1.55 pp</div>
+    <div class="lbl">平均 Δ 增益（plausibility 是 −0.59 pp）</div>
+  </div>
+  <div class="metric">
+    <div class="num">+2.3 / +3.7</div>
+    <div class="lbl">SpreadsheetBench 上的最大增益</div>
+  </div>
+</div>
+
+<div class="callout">
+  <strong>实操要点</strong>：meta-skill 只是一段塞进 extractor system prompt 的文字 prior — 不改 pipeline、不改模型，<em>drop-in</em> 就能用。这是本文最实际的产出。
+</div>
+
+<h2 id="takeaway">收尾：值得记下来的几条</h2>
+
+<div class="cards">
+  <div class="card open">
+    <div class="card-head">
+      <div>
+        <div class="ttl">如果你在搭 agent skill 系统…</div>
+        <div class="sub">点开看 5 条直接可用的建议</div>
+      </div>
+      <span class="chev">▾</span>
+    </div>
+    <div class="card-body">
+      <p>1. <strong>别假设 skill 总是有帮助</strong> — 务必跑一个 no-skill baseline，留意 25% 概率的负迁移。</p>
+      <p>2. <strong>extractor 模型不一定挑最强的</strong> — Gemini-Flash-Lite 在 SpreadsheetBench 上 EE 比 GPT-5.4 还高。可以多换几个试。</p>
+      <p>3. <strong>经验池要看域</strong>：具身类（ALFWorld）多加失败轨迹，表格 / 公式类多用成功轨迹。</p>
+      <p>4. <strong>评 skill 时别看文采</strong>，看它有没有具体写出失败机理、可执行步骤、高风险动作黑名单。</p>
+      <p>5. <strong>meta-skill prompt 是免费午餐</strong>：把作者的 validated rubric 塞 extractor system prompt，9/9 域格子改善。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="ttl">值得追问的几个点</div>
+        <div class="sub">本文留下的开放问题</div>
+      </div>
+      <span class="chev">▾</span>
+    </div>
+    <div class="card-body">
+      <p>· 三维 rubric 是否在新 domain（多模态、机器人控制）依然成立？</p>
+      <p>· consumption 端的负迁移更多反映 target 的指令跟随缺陷 — 能不能用 fine-tune 提升 TE？</p>
+      <p>· 把 Δ 矩阵当显式信号反向训 extractor 而非只塞 prompt prior，是否能再上一个台阶？</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="ttl">本文的 limitations</div>
+        <div class="sub">作者自陈与读者可推测的边界</div>
+      </div>
+      <span class="chev">▾</span>
+    </div>
+    <div class="card-body">
+      <p>· 评估全部在文本 agent 任务上，未覆盖多模态、长程机器人控制。</p>
+      <p>· 提取框架刻意做到最薄；带 verifier / RL 的更重 pipeline（如 CoEvoSkills）是否会推翻部分结论？</p>
+      <p>· skill schema 固定为 Markdown 程序指令，可执行函数式 skill（SkillCraft 风格）未纳入对比。</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>原文：<em>From Raw Experience to Skill Consumption: A Systematic Study of Model-Generated Agent Skills</em><br>
+  Zisu Huang, Jingwen Xu, Yifan Yang et al. · Microsoft Research × 复旦 × 上交 · 2026 年 5 月<br>
+  <a href="https://arxiv.org/abs/2605.23899" target="_blank" rel="noopener">arXiv:2605.23899 ↗</a> · <a href="https://aka.ms/SkillLens" target="_blank" rel="noopener">SkillLens 代码 ↗</a></p>
+</footer>
+
+</div>
+
+<script>
+  document.querySelectorAll('.card-head').forEach(function (h) {
+    h.addEventListener('click', function () {
+      h.parentElement.classList.toggle('open');
+    });
+  });
+</script>
+</body>
+</html>

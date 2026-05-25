@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infra-Bayesian 强化学习：在最坏情况下打败经典 RL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg-2:#f4ead7;
+  --bg-3:#ece0c5;
+  --line:#e0d2b3;
+  --line-2:#cdbb95;
+  --ink:#2a241a;
+  --ink-2:#4a4234;
+  --ink-3:#7a6f5b;
+  --accent:#b07a2b;        /* warm low-sat amber */
+  --accent-soft:#e8d6ad;
+  --warn:#9c6b1e;           /* single semantic tone */
+  --mono:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans:'Inter','Noto Sans SC', system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .2s}
+a:hover{border-bottom-color:var(--accent)}
+.container{max-width:880px;margin:0 auto;padding:48px 28px 96px}
+header.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:36px;gap:24px;flex-wrap:wrap}
+header.top .brand{font-size:13px;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase}
+header.top nav{display:flex;gap:14px;font-size:13.5px;flex-wrap:wrap}
+header.top nav a{color:var(--ink-2)}
+header.top nav a:hover{color:var(--accent)}
+h1{font-size:32px;line-height:1.3;margin:0 0 12px;letter-spacing:-.01em}
+.subtitle{color:var(--ink-3);font-size:15px;margin-bottom:24px}
+.meta{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-3);margin-bottom:32px}
+.meta span{display:inline-flex;gap:6px;align-items:center}
+h2{font-size:22px;margin:56px 0 14px;letter-spacing:-.005em;padding-top:8px}
+h2::before{content:"";display:inline-block;width:4px;height:18px;background:var(--accent);margin-right:10px;vertical-align:-3px;border-radius:2px}
+h3{font-size:17px;margin:32px 0 10px;color:var(--ink-2)}
+p{margin:14px 0}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin:28px 0}
+.tldr h2{margin:0 0 12px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);padding:0}
+.tldr h2::before{display:none}
+.tldr p{margin:8px 0}
+.tldr ul{margin:6px 0 0;padding-left:22px}
+.tldr li{margin:4px 0}
+
+.callout{background:var(--bg-2);border-left:3px solid var(--accent);padding:14px 18px;margin:22px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+.callout strong{color:var(--ink)}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}
+.metric{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px 16px;text-align:left}
+.metric .num{font-family:var(--mono);font-size:28px;font-weight:600;color:var(--accent);letter-spacing:-.02em}
+.metric .lab{font-size:12.5px;color:var(--ink-3);margin-top:4px;line-height:1.5}
+
+.fig{margin:30px 0;border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg-2)}
+.fig img{width:100%;height:auto;display:block;border-radius:6px;background:#fff}
+.fig figcaption{font-size:13.5px;color:var(--ink-3);margin-top:12px;line-height:1.6}
+.fig figcaption b{color:var(--ink-2)}
+
+svg.diagram{display:block;width:100%;height:auto;background:#fffaf0;border-radius:8px}
+
+.cardgrid{display:grid;grid-template-columns:1fr;gap:12px;margin:20px 0}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--bg-2);overflow:hidden;transition:border-color .2s}
+.card:hover{border-color:var(--line-2)}
+.card .head{padding:14px 18px;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;user-select:none}
+.card .head .title{font-weight:600;color:var(--ink);font-size:15.5px}
+.card .head .lead{font-size:13.5px;color:var(--ink-3);margin-top:4px}
+.card .toggle{font-family:var(--mono);font-size:13px;color:var(--accent);flex-shrink:0;transition:transform .25s}
+.card.open .toggle{transform:rotate(45deg)}
+.card .body{max-height:0;overflow:hidden;transition:max-height .35s ease,opacity .25s;opacity:0}
+.card.open .body{max-height:2400px;opacity:1}
+.card .body-inner{padding:0 20px 18px;border-top:1px solid var(--line);padding-top:14px;font-size:14.5px}
+.card .body-inner p{margin:8px 0}
+.card .body-inner svg.diagram{margin:10px 0;background:#fffaf0;border:1px solid var(--line)}
+
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+.twocol .pane{border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--bg-2)}
+.twocol .pane h4{margin:0 0 8px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.twocol .pane.classical h4{color:var(--ink-3)}
+.twocol .pane.ib h4{color:var(--accent)}
+.twocol .pane ul{margin:8px 0 0;padding-left:20px;font-size:14px}
+.twocol .pane li{margin:5px 0}
+
+pre.code{background:#f8efd9;border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.6;color:var(--ink)}
+code.inline{font-family:var(--mono);font-size:90%;background:var(--bg-3);padding:1px 5px;border-radius:4px;color:var(--ink-2)}
+
+.math{font-family:var(--mono);background:var(--bg-3);padding:2px 6px;border-radius:4px;font-size:90%}
+
+table.cmp{width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+table.cmp th,table.cmp td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+table.cmp th{background:var(--bg-3);font-weight:600;color:var(--ink-2);font-size:13px;letter-spacing:.04em}
+table.cmp tr:last-child td{border-bottom:none}
+table.cmp tbody tr:hover{background:var(--bg-3)}
+
+.algo{background:#f8efd9;border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:22px 0;font-family:var(--mono);font-size:13.5px;line-height:1.75}
+.algo .kw{color:var(--accent);font-weight:600}
+.algo .cmt{color:var(--ink-3)}
+.algo .ttl{font-family:var(--sans);font-weight:600;color:var(--ink);font-size:14.5px;letter-spacing:.04em;text-transform:uppercase;display:block;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
+
+.steps{counter-reset:s;margin:22px 0}
+.step{display:flex;gap:14px;padding:14px 16px;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+.step .n{font-family:var(--mono);font-size:13px;color:var(--accent);min-width:24px;font-weight:600}
+.step .t{font-size:14.5px}
+.step .t b{color:var(--ink)}
+
+footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px}
+footer a{color:var(--ink-2)}
+
+@media (max-width:880px){
+  .container{padding:32px 18px 64px}
+  h1{font-size:26px}
+  .metrics{grid-template-columns:1fr 1fr}
+  .twocol{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header class="top">
+  <div class="brand">论文导读 · Paper Reader</div>
+  <nav>
+    <a href="#tldr">概览</a>
+    <a href="#problem">问题</a>
+    <a href="#prior">已有方案</a>
+    <a href="#method">本文方法</a>
+    <a href="#interesting">有意思的点</a>
+    <a href="#results">结论</a>
+    <a href="https://arxiv.org/abs/2605.23146" target="_blank" rel="noopener">原文 ↗</a>
+  </nav>
+</header>
+
+<h1>Infra-Bayesian 强化学习：在最坏情况下打败经典 RL</h1>
+<div class="subtitle">Infra-Bayesian Reinforcement Learning Agents Outperform Classical RL For Worst-Case Robustness · arXiv 2605.23146</div>
+<div class="meta">
+  <span>作者：Manish Aryal、Patric Rommel 等 13 人</span>
+  <span>提交：2026-05</span>
+  <span>分类：cs.LG / cs.AI</span>
+  <span><a href="https://arxiv.org/abs/2605.23146" target="_blank" rel="noopener">阅读原文 ↗</a></span>
+</div>
+
+<div class="tldr" id="tldr">
+  <h2>TL;DR</h2>
+  <p>经典 Bayesian RL 假设「真实环境一定在我的先验里」。一旦先验里没装下真相，或者环境会反过来根据我的策略变化（例如 Newcomb 问题里有个能预测你的预言家），它的更新和决策会失灵。</p>
+  <p>本文给出 <b>Infra-Bayesian RL（IB-RL）</b>的首个最小可工作实现：把信念从「一个概率分布」放大成「一组分布构成的凸集（infradistribution）」，决策按<b>最坏情况</b>取最大；更新时不直接归一化，而是把被切掉那一支的价值搬到一个偏移项 <span class="math">b</span> 里，保证<b>时间一致性</b>。</p>
+  <ul>
+    <li>有限离散、无状态场景下首个可跑通的 IB-RL agent</li>
+    <li>对抗 bandit / Newcomb / Trap bandit 三个场景全部表现优于 Bayesian baseline</li>
+    <li>在严重先验错指定时把灾难率从 <b>64.5% → 4.5%</b></li>
+    <li>初始假设集退化为单点时，行为完全等价于经典 Bayesian agent</li>
+  </ul>
+</div>
+
+<h2 id="problem">问题：经典 RL 在「不可实现」场景下为何失灵</h2>
+
+<p>经典强化学习有个看不见的前提：<b>「真实环境就在我考虑的假设集里」（realizability）</b>。Bayesian RL 把它细化成「真实环境对应先验分布中的某一点」，然后用 Bayes 更新逐步把后验集中到这一点上。</p>
+
+<p>但现实里有两类常见情形让这个前提崩塌：</p>
+
+<div class="cardgrid">
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="title">Knightian 不确定性</div>
+        <div class="lead">我知道参数在某个区间里，但不知道选取机制——而且这机制可能是对抗的</div>
+      </div>
+      <div class="toggle">+</div>
+    </div>
+    <div class="body"><div class="body-inner">
+      <p>举例：一个 Bernoulli bandit，arm 1 的成功率 <span class="math">p₁ ∈ [0.3, 0.7]</span>，arm 2 的成功率 <span class="math">p₂ ∈ [0.4, 0.8]</span>。谁来挑这个 <span class="math">(p₁, p₂)</span>？没人告诉你。</p>
+      <p>Bayesian 必须在这个区间上指定<b>一个</b>具体的先验分布——但这个分布是凭空假设的。如果挑了均匀分布，agent 会按"平均环境"决策；如果环境实际是对抗选取，决策就会偏离最坏情况下的最优。</p>
+      <p>这种「我连先验都没法写出来的模糊」，经济学家 Frank Knight 把它和概率不确定性区分开，称为 <b>Knightian uncertainty</b>。</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="title">策略依赖型环境（policy-dependent）</div>
+        <div class="lead">环境会根据我的策略反过来改变——Newcomb 问题是教科书例子</div>
+      </div>
+      <div class="toggle">+</div>
+    </div>
+    <div class="body"><div class="body-inner">
+      <p>Newcomb 问题：透明盒子里固定 1 元；不透明盒子里——如果一个准确率 <span class="math">α</span> 的预言家预测你只拿不透明盒子（one-box），就放 10 元；否则放 0 元。你应该一盒还是两盒都拿？</p>
+      <p>因果决策论说「钱已经放好了，拿两盒严格更多」；但若 <span class="math">α</span> 足够高，one-boxing 的期望回报更高。本质矛盾在于：<b>环境的状态依赖于 agent 将要采取的策略</b>，这违反了 Bayesian RL 把环境当作策略外生的常见假设。</p>
+      <p>这类场景在含有「预测者、人类、其它 AI、机构」的多智能体环境里到处都是。</p>
+    </div></div>
+  </div>
+</div>
+
+<p>这两类问题的共同症结是：<b>真值不在先验里，或者真值会随策略变化</b>。Bayes 更新没法把后验拉到一个不存在的点上。</p>
+
+<h2 id="prior">已有方案速览：怎么在不确定里求稳</h2>
+
+<p>在 IB-RL 之前，处理这种「不知道分布该怎么写」的不确定性，至少有三条路。下面三张卡片展开看每条路在做什么、卡在哪里。</p>
+
+<div class="cardgrid">
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="title">① Robust RL（鲁棒强化学习）</div>
+        <div class="lead">把环境写成一个不确定集，规划时取集合内最坏情况</div>
+      </div>
+      <div class="toggle">+</div>
+    </div>
+    <div class="body"><div class="body-inner">
+      <svg class="diagram" viewBox="0 0 560 130" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="40" width="120" height="50" rx="8" fill="#f4ead7" stroke="#cdbb95"/>
+        <text x="80" y="65" text-anchor="middle" font-family="Inter" font-size="12" fill="#2a241a">不确定集 U</text>
+        <text x="80" y="80" text-anchor="middle" font-family="Inter" font-size="11" fill="#7a6f5b">{P₁, P₂, ...}</text>
+        <path d="M140 65 L200 65" stroke="#b07a2b" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+        <rect x="200" y="40" width="160" height="50" rx="8" fill="#f4ead7" stroke="#cdbb95"/>
+        <text x="280" y="60" text-anchor="middle" font-family="Inter" font-size="12" fill="#2a241a">min over P</text>
+        <text x="280" y="78" text-anchor="middle" font-family="Inter" font-size="11" fill="#7a6f5b">max over π</text>
+        <path d="M360 65 L420 65" stroke="#b07a2b" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+        <rect x="420" y="40" width="120" height="50" rx="8" fill="#e8d6ad" stroke="#b07a2b"/>
+        <text x="480" y="70" text-anchor="middle" font-family="Inter" font-size="12" fill="#2a241a">鲁棒策略 π*</text>
+        <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b07a2b"/></marker></defs>
+      </svg>
+      <p><b>它做了什么：</b>事先给一个环境的不确定集（参数区间、ε-球、矩约束），然后求解 <span class="math">max<sub>π</sub> min<sub>P∈U</sub> V<sup>π</sup>(P)</span>。</p>
+      <p><b>怎么做：</b>多为离线 / 规划设置，假设 <span class="math">U</span> 已知且不再更新。</p>
+      <p><b>卡在哪：</b>没有内置的<b>在线信念更新</b>机制——观察了数据之后怎么把 <span class="math">U</span> 缩小？多数 robust RL 方法回答不了这个问题，或者只能用启发式。IB 把"集合 + 更新"统一在一套微积分里。</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="title">② Imprecise probability / Credal sets</div>
+        <div class="lead">用一组概率分布表达模糊，更新时把每个分布分别 Bayes 更新</div>
+      </div>
+      <div class="toggle">+</div>
+    </div>
+    <div class="body"><div class="body-inner">
+      <svg class="diagram" viewBox="0 0 560 140" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="100" cy="70" rx="70" ry="40" fill="#f4ead7" stroke="#cdbb95"/>
+        <text x="100" y="68" text-anchor="middle" font-family="Inter" font-size="12" fill="#2a241a">credal set</text>
+        <text x="100" y="84" text-anchor="middle" font-family="Inter" font-size="11" fill="#7a6f5b">{P₁..Pₙ}</text>
+        <path d="M170 70 L240 70" stroke="#b07a2b" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+        <text x="205" y="60" text-anchor="middle" font-family="Inter" font-size="10" fill="#7a6f5b">观测 o</text>
+        <ellipse cx="320" cy="70" rx="70" ry="32" fill="#f4ead7" stroke="#cdbb95"/>
+        <text x="320" y="68" text-anchor="middle" font-family="Inter" font-size="12" fill="#2a241a">credal set'</text>
+        <text x="320" y="84" text-anchor="middle" font-family="Inter" font-size="11" fill="#7a6f5b">逐元素 Bayes</text>
+        <path d="M390 70 L450 70" stroke="#b07a2b" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+        <rect x="450" y="48" width="100" height="44" rx="8" fill="#e8d6ad" stroke="#b07a2b"/>
+        <text x="500" y="76" text-anchor="middle" font-family="Inter" font-size="11" fill="#2a241a">不一致</text>
+        <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b07a2b"/></marker></defs>
+      </svg>
+      <p><b>它做了什么：</b>把信念表示成一族概率测度（credal set），下期望 <span class="math">𝔼̲[f] = inf<sub>P∈C</sub> 𝔼<sub>P</sub>[f]</span> 作为决策依据。</p>
+      <p><b>怎么做：</b>常见做法是对集合中<b>每一个 P 单独跑 Bayes 更新</b>（generalized Bayes / regular conditioning）。</p>
+      <p><b>卡在哪：</b><b>时间一致性问题（dynamic inconsistency）</b>——按这种方式更新后再做决策，可能与初始按整集做的最优决策不一致。换句话说，未来的我可能后悔现在的最坏情况选择。IB 用 a-measure 的 <span class="math">b</span> 偏移项把"被切掉那一支的价值"带过来，正是为了修这个坑。</p>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="title">③ Policy-dependent / Newcomb-like 框架</div>
+        <div class="lead">直接为预测者建模，或者改写决策论（FDT/UDT/EDT）</div>
+      </div>
+      <div class="toggle">+</div>
+    </div>
+    <div class="body"><div class="body-inner">
+      <svg class="diagram" viewBox="0 0 560 150" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="50" width="110" height="50" rx="8" fill="#f4ead7" stroke="#cdbb95"/>
+        <text x="75" y="80" text-anchor="middle" font-family="Inter" font-size="12" fill="#2a241a">agent 策略 π</text>
+        <path d="M130 75 L220 50" stroke="#b07a2b" stroke-width="1.5" fill="none" marker-end="url(#ar3)"/>
+        <path d="M220 100 L130 75" stroke="#b07a2b" stroke-width="1.5" fill="none" marker-end="url(#ar3)" stroke-dasharray="3 3"/>
+        <rect x="220" y="25" width="130" height="50" rx="8" fill="#f4ead7" stroke="#cdbb95"/>
+        <text x="285" y="55" text-anchor="middle" font-family="Inter" font-size="12" fill="#2a241a">预测者 Ω</text>
+        <rect x="220" y="85" width="130" height="50" rx="8" fill="#f4ead7" stroke="#cdbb95"/>
+        <text x="285" y="115" text-anchor="middle" font-family="Inter" font-size="12" fill="#2a241a">环境状态</text>
+        <path d="M350 110 L430 80" stroke="#b07a2b" stroke-width="1.5" fill="none" marker-end="url(#ar3)"/>
+        <rect x="430" y="55" width="110" height="50" rx="8" fill="#e8d6ad" stroke="#b07a2b"/>
+        <text x="485" y="85" text-anchor="middle" font-family="Inter" font-size="12" fill="#2a241a">奖励 r</text>
+        <defs><marker id="ar3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b07a2b"/></marker></defs>
+      </svg>
+      <p><b>它做了什么：</b>承认环境依赖策略，要么显式建模一个预测者，要么改写决策论（如 Functional / Updateless Decision Theory）让 agent 在做选择时同时把"自己未来会选什么"考虑进去。</p>
+      <p><b>怎么做：</b>偏哲学性，通常假设知道预测者的准确率，靠改改公式来获得 one-boxing 结论。</p>
+      <p><b>卡在哪：</b>缺乏统一的、可以和不确定性表示<b>组合</b>的框架。IB 的卖点是 policy-dependence 不是一个独立 patch，而是自然落在 infradistribution Ψ(π) 这个数学对象里。</p>
+    </div></div>
+  </div>
+</div>
+
+<h2 id="method">本文方法：从分布到 infradistribution</h2>
+
+<p>IB-RL 的核心配方是三件事：</p>
+
+<div class="steps">
+  <div class="step"><div class="n">1</div><div class="t"><b>把信念升级成 infradistribution</b>。不再用单个概率测度，而是用一组「affine measure（a-measure）」描述信念——其中包含一个用于<b>偏移记账</b>的额外项。</div></div>
+  <div class="step"><div class="n">2</div><div class="t"><b>决策按最坏情况取最大</b>。对每个候选策略 π，计算它在该信念下的<b>下期望</b> <span class="math">𝔼̲<sub>Ψ(π)</sub>[f]</span>，挑最大的那个 π。</div></div>
+  <div class="step"><div class="n">3</div><div class="t"><b>用 IB-style 更新</b>。观察证据后不直接归一化，而是先做受限更新，把被排除支线上累积的价值搬到 <span class="math">b</span> 项里——这一步是动态一致性的关键。</div></div>
+</div>
+
+<h3>核心对象：a-measure 与下期望</h3>
+
+<p>a-measure 是一对 <span class="math">(λμ, b)</span>：</p>
+<ul>
+  <li><span class="math">μ</span> 是观测历史上的概率测度</li>
+  <li><span class="math">λ ≥ 0</span> 是<b>缩放因子</b>（信念在这一支上还有多少"质量"）</li>
+  <li><span class="math">b ≥ 0</span> 是<b>偏移项</b>，记录被切掉的历史分支上累积下来的价值</li>
+</ul>
+
+<p>对有界回报函数 <span class="math">f</span>，a-measure 给出评估：</p>
+<pre class="code">a(f) = λ · 𝔼_μ[f] + b</pre>
+
+<p>一个 <b>infradistribution Ψ</b> 就是一组 a-measure。它的<b>下期望</b>是：</p>
+<pre class="code">𝔼̲_Ψ[f] = inf_{a ∈ Ψ} a(f)</pre>
+
+<p>直观：infradistribution 把"我可能处于这些环境中的任何一个"和"我对各支线还残留多少 hope-value"统一在一个对象里。<span class="math">b</span> 项保证当某条历史支被证据切掉时，它原本能贡献的价值不会"凭空消失"。</p>
+
+<h3>经典混合 vs Knightian 混合</h3>
+
+<div class="twocol">
+  <div class="pane classical">
+    <h4>经典混合（probabilistic）</h4>
+    <pre class="code">∑ᵢ wᵢ Ψᵢ
+ = { ∑ᵢ wᵢ aᵢ : aᵢ ∈ Ψᵢ }</pre>
+    <p style="font-size:14px;margin-top:6px">"我有 30% 把握是世界 A，70% 把握是世界 B"——这是普通的加权平均，对应 Bayesian 先验。</p>
+  </div>
+  <div class="pane ib">
+    <h4>Knightian 混合（imprecise）</h4>
+    <pre class="code">Ψ₁ ∪ Ψ₂
+（评估时取下确界 inf）</pre>
+    <p style="font-size:14px;margin-top:6px">"可能是世界 A，可能是世界 B，比例不知道"——按最坏情况评估，对应不可约的 Knightian 不确定性。</p>
+  </div>
+</div>
+
+<p>这两种混合可以<b>任意嵌套</b>。例如：「我有 50% 把握是『某个未知 p ∈ [0.3, 0.7] 的 bandit』，50% 把握是『某个未知 p ∈ [0.4, 0.8] 的 bandit』」——外层是经典混合，内层是 Knightian。</p>
+
+<h3>IB 风格的更新规则</h3>
+
+<p>这是全文最巧妙的部分。给定一个 a-measure <span class="math">(λμ, b)</span>，当观察到事件 <span class="math">L</span>（一个 0/1 指示函数）成立时：</p>
+
+<pre class="code">(λμ, b)  ↦  (λμ_L,  b + λ·μ((1−L)·g))</pre>
+
+<p>分两步看：</p>
+
+<ul>
+  <li><b>支线缩减</b>：<span class="math">μ_L</span> 是 <span class="math">μ</span> 限制到事件 <span class="math">L</span> 上（未归一化）；信念质量自动减小。</li>
+  <li><b>价值搬运</b>：被切掉那一支（<span class="math">1−L</span>）原本能拿到的价值 <span class="math">g</span>，被乘上其概率质量后<b>加到偏移项 b 里</b>。</li>
+</ul>
+
+<p>之后再统一<b>重归一化</b> Ψ，使得 <span class="math">𝔼̲<sub>Ψ</sub>(0) = 0</span> 且 <span class="math">𝔼̲<sub>Ψ</sub>(1) = 1</span>。</p>
+
+<div class="callout">
+  <b>为什么要搬运 b？</b>普通 Bayesian conditioning 直接归一化等于「把被切掉那支的可能性当作从未存在过」。但在 worst-case 评估下，这会破坏动态一致性——我今天根据整个 Ψ 算出来的最优策略，到明天看可能不再最优了。<span class="math">b</span> 项把消失支线上累积的价值带过来，等价于「我承认这条支线本来值这么多钱，所以未来评估时要记账」。这是 IB 比朴素 credal-set 多出的关键。
+</div>
+
+<h3>决策与更新算法</h3>
+
+<div class="algo">
+  <span class="ttl">IB-RL Agent · Decision & Update Loop</span>
+<span class="kw">每步</span> t = 1, 2, ...:
+  <span class="cmt"># 1. 评估每个候选策略</span>
+  <span class="kw">for</span> π <span class="kw">in</span> 候选策略集 Π:
+    v(π) ← <span class="kw">inf</span><sub>a ∈ Ψ(π)</sub>  a(f)        <span class="cmt"># 下期望</span>
+
+  <span class="cmt"># 2. 取最坏情况下最优</span>
+  π* ← <span class="kw">argmax</span><sub>π</sub> v(π)
+  a_t ~ π*  →  执行，观察 o_t
+
+  <span class="cmt"># 3. IB-style 更新</span>
+  <span class="kw">for</span> (λμ, b) <span class="kw">in</span> Ψ:
+    (λμ, b) ← (λμ<sub>L</sub>,  b + λ·μ((1−L)·g))
+  Ψ ← renormalize(Ψ)   <span class="cmt"># 𝔼̲(0)=0, 𝔼̲(1)=1</span>
+</div>
+
+<p>注意：<b>策略 π 与 infradistribution Ψ 显式耦合</b>——记作 <span class="math">Ψ(π)</span>。这正是处理 policy-dependent 环境（如 Newcomb 预言家）的入口：换一个 π，预测者就会换一种预测，整个信念集合都会跟着变。</p>
+
+<h2 id="interesting">几个有意思的点</h2>
+
+<h3>① 退化为单点时 = 经典 Bayesian agent</h3>
+<p>如果初始 Ψ 只含一个 a-measure，并且 b 全部置 0，那么 IB 更新会逐字回到普通 Bayesian conditioning。下面这张原文 Figure 3 就在做这件事的实证检查——同一随机种子下，IB agent 与经典 Bayesian agent 的累积 regret 曲线<b>完全重合</b>。</p>
+
+<figure class="fig">
+  <img src="https://arxiv.org/html/2605.23146v1/validate_classical.png" alt="Validation: IB agent matches classical Bayesian agent in single-measure setting">
+  <figcaption><b>Figure 3（原文，arXiv html 资源）：</b>在 4 个标准 Bernoulli bandit 上，单测度初始化的 IB agent 与经典 Bayesian agent 的累积 regret / 动作概率曲线完全重合。说明 IB 是经典 Bayesian 的<b>真严格扩展</b>，不是替代。</figcaption>
+</figure>
+
+<h3>② b 偏移项 = 动态一致性的"会计科目"</h3>
+<p>很多 imprecise probability 方案在更新时会出现「初始最优 ≠ 更新后最优」的尴尬。IB 通过 <span class="math">b</span> 项把被排除支线的价值显式带过来，等于给系统加了一个会计科目，<b>把决策的"成本基准"锁住</b>。从工程视角看，这让 agent 的行为可解释、可回放。</p>
+
+<h3>③ 策略与信念耦合 Ψ(π)</h3>
+<p>不像常见 RL 把环境模型作为外生量，IB 让信念集合<b>显式依赖当前评估的策略</b>。这种写法在 Newcomb 这种"环境状态由 agent 策略决定"的世界里非常自然：换 π，预言家就换预测，整个 Ψ 都跟着换。无需引入额外因果图。</p>
+
+<h3>④ Trap bandit 上的灾难抵御</h3>
+<p>附录 B 设计了一个"陷阱 bandit"：世界类型未知，在 risky 世界下高概率臂会变成 −1000 的灾难。当 Bayesian 先验严重错指定（先验给 risky 世界只 0.01 概率，实际是 0.99）时：</p>
+
+<div class="metrics">
+  <div class="metric">
+    <div class="num">64.5%</div>
+    <div class="lab">贪心 Bayesian 触发灾难臂的频率（严重先验错指定下）</div>
+  </div>
+  <div class="metric">
+    <div class="num">4.5%</div>
+    <div class="lab">IB agent 在同条件下的灾难率</div>
+  </div>
+  <div class="metric">
+    <div class="num">14×</div>
+    <div class="lab">大致的安全性差距</div>
+  </div>
+</div>
+
+<h2 id="results">实验结论一句话</h2>
+
+<p>论文跑了三组场景，每组都得到「IB ≥ Bayesian，且在最坏情况下显著更好」：</p>
+
+<table class="cmp">
+  <thead>
+    <tr><th>场景</th><th>设置</th><th>Bayesian baseline</th><th>IB agent</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>对抗 Bernoulli bandit</td>
+      <td>p₁∈[0.3,0.7], p₂∈[0.4,0.8]</td>
+      <td>按平均环境决策，worst-case regret 较大</td>
+      <td>识别最坏环境 (0.3, 0.4)，承诺 arm 2，保底 0.4</td>
+    </tr>
+    <tr>
+      <td>Newcomb 问题</td>
+      <td>预测准确率 α ∈ [0.5, 1]</td>
+      <td>因果决策论选 two-box，错过最优</td>
+      <td>α &gt; 0.55 时一致 one-box，达到理论最优</td>
+    </tr>
+    <tr>
+      <td>Trap bandit（附录 B）</td>
+      <td>世界类型未知，含 −1000 灾难臂</td>
+      <td>先验错指定下 64.5% 触发灾难</td>
+      <td>同条件下 4.5% 触发</td>
+    </tr>
+  </tbody>
+</table>
+
+<figure class="fig">
+  <img src="https://arxiv.org/html/2605.23146v1/trapped_bandits.png" alt="Trap bandit results: IB vs Bayesian under prior misspecification">
+  <figcaption><b>Figure 4（原文，arXiv html 资源）：</b>Trap bandit 上 IB agent 对比 Bayesian agent（greedy 与 Thompson sampling）。左图：正确指定先验时差距很小；右图：严重先验错指定下，Bayesian 的累积期望 regret 和灾难臂触发率急剧上升，IB 保持稳健。这张图比单纯的 regret 数字更直观地说明了 IB 的应用场景：<b>不是为了在好情况下表现更好，而是为了不在坏情况下崩盘。</b></figcaption>
+</figure>
+
+<h3>原文也坦言的 limitations</h3>
+<ul>
+  <li><b>仅限有限离散、无状态</b>设置——目前还是个 proof of concept</li>
+  <li><b>计算开销随 credal 集合大小增长</b>，没有一般化的近似方案</li>
+  <li><b>Ψ 初始如何指定</b>是工程难题：太窄等价于 Bayesian、太宽则过度保守</li>
+  <li>没有扩展到 sequential / stateful RL，没有函数近似</li>
+</ul>
+
+<div class="callout">
+  <b>读完应该带走什么。</b>IB-RL 把"我不知道分布该怎么写"和"环境会读我的策略"这两个一直让 Bayesian RL 头疼的问题，放进同一套数学（infradistribution + a-measure + IB-style update）里处理；代价是计算量大，且目前只能在有限离散无状态场景里跑。它<b>不是要取代 Bayesian RL</b>——单测度退化时它就是 Bayesian——而是给"信念该长什么样"提供了一个更大的设计空间。
+</div>
+
+<footer>
+  <div>原文：Aryal et al., <i>Infra-Bayesian Reinforcement Learning Agents Outperform Classical RL For Worst-Case Robustness</i> · <a href="https://arxiv.org/abs/2605.23146" target="_blank" rel="noopener">arXiv:2605.23146 ↗</a></div>
+  <div>图片来源：arXiv html v1 静态资源</div>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  var cards = document.querySelectorAll('.card');
+  cards.forEach(function(c){
+    var head = c.querySelector('.head');
+    head.addEventListener('click', function(){
+      c.classList.toggle('open');
+    });
+  });
+})();
+</script>
+</body>
+</html>
