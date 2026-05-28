@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>从轮替对话到同步对话：全双工语音大模型综述（中文导读）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --line: #d8c8a8;
+    --text: #2a241c;
+    --text-2: #5a4f3f;
+    --text-3: #8a7e68;
+    --accent: #b1733a;
+    --accent-soft: #e9d3b6;
+    --code-bg: #efe4cc;
+    --max: 880px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  a:hover { border-bottom-color: var(--accent); }
+  code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+  header.topbar {
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(6px);
+  }
+  .topbar-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+  }
+  .topbar-inner .brand { font-weight: 600; color: var(--text); }
+  .topbar-inner .brand .sep { color: var(--text-3); margin: 0 8px; }
+  .topbar-inner .source { color: var(--accent); font-weight: 500; }
+  main {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 48px 24px 64px;
+  }
+  h1 {
+    font-size: 32px;
+    line-height: 1.3;
+    font-weight: 700;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.4;
+    font-weight: 600;
+    margin: 56px 0 16px;
+    letter-spacing: -0.005em;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 32px 0 10px;
+    color: var(--text);
+  }
+  p { margin: 12px 0; color: var(--text); }
+  .lede { font-size: 17px; color: var(--text-2); margin-top: 4px; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 8px 18px;
+    font-size: 13px; color: var(--text-3); margin: 16px 0 32px;
+  }
+  .meta span { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-2);
+    border-left: 3px solid var(--accent);
+    padding: 18px 22px;
+    border-radius: 4px;
+    margin: 24px 0 8px;
+  }
+  .tldr h3 { margin-top: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .tldr p { margin: 6px 0; }
+
+  /* Metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .metric {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 16px 18px;
+  }
+  .metric .num { font-size: 26px; font-weight: 700; color: var(--accent); font-family: "JetBrains Mono", monospace; }
+  .metric .unit { font-size: 13px; color: var(--text-3); margin-left: 4px; }
+  .metric .label { font-size: 13px; color: var(--text-2); margin-top: 4px; line-height: 1.5; }
+
+  /* Figure */
+  figure { margin: 24px 0; }
+  figure img { max-width: 100%; display: block; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 12px; }
+  figcaption { font-size: 13px; color: var(--text-3); margin-top: 10px; line-height: 1.65; text-align: left; }
+  figcaption strong { color: var(--text-2); }
+
+  /* Expandable cards */
+  .cards { display: grid; gap: 12px; margin: 20px 0; }
+  details.card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: background 0.2s;
+  }
+  details.card[open] { background: var(--bg); }
+  details.card > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 14px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-weight: 500;
+  }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::before {
+    content: "+";
+    color: var(--accent);
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 600;
+    margin-top: -1px;
+    width: 14px; flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+  details.card[open] > summary::before { content: "−"; }
+  details.card .head-text { display: flex; flex-direction: column; gap: 2px; }
+  details.card .head-text .name { color: var(--text); }
+  details.card .head-text .one-liner { font-size: 13px; color: var(--text-3); font-weight: 400; }
+  details.card .body {
+    padding: 4px 18px 18px 44px;
+    border-top: 1px dashed var(--line);
+    font-size: 14.5px;
+    color: var(--text-2);
+  }
+  details.card .body p { margin: 10px 0; }
+  details.card .body .stuck {
+    background: var(--accent-soft);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 13.5px;
+    margin: 12px 0 0;
+  }
+  details.card .body .stuck strong { color: var(--accent); }
+
+  /* Compare table */
+  table.cmp {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 16px 0;
+  }
+  table.cmp th, table.cmp td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  table.cmp th {
+    background: var(--bg-2);
+    font-weight: 600;
+    color: var(--text-2);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  table.cmp td .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--bg-3);
+    color: var(--text-2);
+    margin-right: 4px;
+  }
+  table.cmp td .tag.e { background: var(--accent-soft); color: var(--accent); }
+
+  /* SVG figure box */
+  .svg-wrap {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 18px;
+    margin: 20px 0;
+  }
+  .svg-wrap svg { width: 100%; height: auto; display: block; }
+
+  /* Pillar grid */
+  .pillars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 18px 0; }
+  .pillar {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    padding: 14px 16px;
+  }
+  .pillar h4 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pillar p { margin: 0; font-size: 13.5px; color: var(--text-2); line-height: 1.65; }
+  .pillar .tag-row { margin-top: 8px; }
+  .pillar .tag-row span {
+    font-size: 11px;
+    color: var(--text-3);
+    background: var(--bg-3);
+    padding: 1px 7px;
+    border-radius: 10px;
+    margin-right: 4px;
+    font-family: "JetBrains Mono", monospace;
+  }
+
+  /* Equation block */
+  .eq {
+    background: var(--code-bg);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 14px 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13.5px;
+    color: var(--text);
+    overflow-x: auto;
+    line-height: 1.7;
+  }
+  .eq .lab { color: var(--accent); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; display: block; margin-bottom: 4px; font-family: "Inter", sans-serif; }
+
+  /* Tabs (taxonomy switcher) */
+  .tabs { display: flex; gap: 6px; margin: 20px 0 0; border-bottom: 1px solid var(--line); }
+  .tab-btn {
+    background: none;
+    border: none;
+    padding: 10px 16px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14.5px;
+    color: var(--text-3);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    font-weight: 500;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-panel { display: none; padding: 18px 0 4px; }
+  .tab-panel.active { display: block; }
+
+  /* Highlights / quote */
+  blockquote {
+    margin: 18px 0;
+    padding: 12px 18px;
+    border-left: 3px solid var(--accent);
+    background: var(--bg-2);
+    color: var(--text-2);
+    font-size: 15px;
+    border-radius: 0 4px 4px 0;
+  }
+  blockquote .src { display: block; margin-top: 6px; font-size: 12px; color: var(--text-3); }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--line);
+    margin-top: 64px;
+    padding: 28px 24px;
+    background: var(--bg-2);
+    color: var(--text-3);
+    font-size: 13px;
+    text-align: center;
+  }
+  footer .line { margin: 4px 0; }
+  footer a { color: var(--accent); }
+
+  /* Lists */
+  ul.clean { padding-left: 20px; margin: 10px 0; }
+  ul.clean li { margin: 6px 0; color: var(--text-2); }
+  ul.clean li strong { color: var(--text); }
+
+  /* Inline labels */
+  .pill {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    vertical-align: 1px;
+  }
+
+  /* Responsive */
+  @media (max-width: 880px) {
+    main { padding: 32px 18px 48px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 20px; margin-top: 44px; }
+    .metrics { grid-template-columns: 1fr; }
+    .pillars { grid-template-columns: 1fr; }
+    .topbar-inner { padding: 12px 16px; }
+    .topbar-inner .brand { font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">从轮替到同步<span class="sep">·</span>全双工语音大模型综述</div>
+    <a class="source" href="https://arxiv.org/abs/2509.14515" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</header>
+
+<main>
+
+  <h1>从轮替对话到同步对话：全双工语音大模型综述</h1>
+  <p class="lede">一篇关于「让 AI 能像人一样边听边说」的系统性梳理：它把零散的研究拼成一张地图，告诉我们目前的方案分成哪两条路、卡在哪里、怎么衡量谁更接近人。</p>
+
+  <div class="meta">
+    <span>arXiv:2509.14515</span>
+    <span>Survey · cs.CL</span>
+    <span>原文标题：From Turn-Taking to Synchronous Dialogue</span>
+  </div>
+
+  <div class="tldr">
+    <h3>TL;DR · 30 秒看懂</h3>
+    <p>今天的语音助手都在「我说完你才能说」的<strong>半双工</strong>状态下工作。真正的人类对话是<strong>边听边说</strong>——会插话、会附和、会停顿。作者把所有让模型具备这种能力的尝试归成两大流派：<strong>工程化同步</strong>（外挂控制器决定何时说）和<strong>学得的同步</strong>（端到端模型自己学会节奏），并提出统一的<strong>四支柱评估框架</strong>：时序、行为、语义、声学。当前最大瓶颈是同步对话数据稀缺，行为仲裁指标距离人类仍有 8–40 个百分点的差距。</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="num">200</span><span class="unit">ms</span></div>
+      <div class="label">实时性硬约束：单步推理必须低于此延迟，对应人类对话的「认知时钟」</div>
+    </div>
+    <div class="metric">
+      <div><span class="num">54–86</span><span class="unit">%</span></div>
+      <div class="label">当前模型的行为仲裁正确率（插话/附和判断），人类基线 <strong>94%</strong></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">1960</span><span class="unit">h</span></div>
+      <div class="label">最大的同步双通道训练语料（Fisher English）——相比文本语料这点量极其有限</div>
+    </div>
+  </div>
+
+  <!-- 1. 问题 -->
+  <h2>1. 它要解决什么问题</h2>
+  <p>当我们和真人聊天时，听和说从来不是两个回合，而是<strong>同时发生</strong>的：对方还没讲完，你已经在心里组织反应；你想插一句「嗯，对」附和一下；他说错了你会直接打断。这些行为统称<strong>turn-taking events</strong>（话轮事件）。</p>
+  <p>而目前主流的语音大模型——哪怕是号称「语音原生」的那些——大多还是<em>分时复用</em>：先听完一整段、判断 VAD（语音活动检测）已结束、再生成回复。作者把这种状态叫做「伪全双工」。它工程上简单，但永远做不出自然对话的几个关键现象。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2509.14515/assets/x1.png" alt="自然对话中的四类话轮事件：重叠、附和、停顿、打断" />
+    <figcaption><strong>图 1（原文 Figure 1）：</strong>自然对话中包含的四类话轮事件——(a) Overlap 重叠、(b) Backchannel 附和（如「嗯嗯」「对」）、(c) Pause 停顿、(d) Interruption 打断。这四件事是「全双工」要解决的核心场景，也是综述全文的出发点。</figcaption>
+  </figure>
+
+  <p>用一句话概括：<strong>这篇综述梳理了「让 AI 同时听和说」的所有现有路线、对比它们各自的取舍，并提出怎么客观评估它们离人类还有多远。</strong></p>
+
+  <!-- 2. 已有方案 -->
+  <h2>2. 在这之前，大家是怎么做的</h2>
+  <p>在 LLM 进入语音之前，社区已经有过几代尝试。这里挑出三类与本文方法形成对比的代表性方案，展开看看它们的思路和卡点。</p>
+
+  <div class="cards">
+    <details class="card">
+      <summary>
+        <div class="head-text">
+          <span class="name">传统增量式系统 <span class="pill">Pre-LLM</span></span>
+          <span class="one-liner">基于有限状态机的轮替控制，反应快但语义僵硬</span>
+        </div>
+      </summary>
+      <div class="body">
+        <p>早期的口语对话系统（spoken dialogue systems）用<strong>有限状态机 + 增量处理</strong>来实现「快速反应」：每收到几百毫秒的语音，就更新一次内部状态，决定是继续听还是开口说。</p>
+        <p>它的优势是延迟可控、行为可解释；卡点是<strong>语义表达完全由预定义脚本和槽位驱动</strong>，碰到开放式对话立刻崩盘。也就是说，它会在合适的时机插话，但插出来的话往往牛头不对马嘴。</p>
+        <div class="stuck"><strong>卡在哪里：</strong>响应性（responsiveness）和语义灵活性是两条互相拉扯的曲线，传统方法只能锁死在「响应好，语义差」的一端。</div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <div class="head-text">
+          <span class="name">VAD + LLM 流水线 <span class="pill">主流半双工</span></span>
+          <span class="one-liner">先用 VAD 切分用户说完，再让 LLM 生成回复</span>
+        </div>
+      </summary>
+      <div class="body">
+        <p>这是今天大部分语音助手的真实形态：用一个轻量的语音活动检测器（VAD）判断「用户说完了」，把那段音频转文本，丢进 LLM，再 TTS 成音频。整个过程是<strong>严格串行</strong>的。</p>
+        <p>这种架构能复用强大的文本 LLM，但永远学不会人类对话里的细微节奏：它没法在用户还在说话时就开始组织语言，也没法判断「用户的停顿到底是说完了，还是只是在想词」。所谓「打断功能」往往只是检测到一段持续输入就强行截断输出，并不是真正理解了对话中的语义动机。</p>
+        <div class="stuck"><strong>卡在哪里：</strong>把对话强行切成「你一句我一句」，从根上抹掉了 overlap、backchannel、自然停顿这些信息。</div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>
+        <div class="head-text">
+          <span class="name">dGSLM 等早期端到端尝试 <span class="pill">突破点</span></span>
+          <span class="one-liner">从原始音频直接联合建模两路通道，自发涌现 turn-taking</span>
+        </div>
+      </summary>
+      <div class="body">
+        <p>2022 年的 dGSLM 是一个关键转折：它把<strong>用户音频流和 agent 音频流当作两个并行序列联合建模</strong>，没有任何「该谁说」的显式监督，但训练出的模型自己学会了切换、停顿、附和。</p>
+        <p>这证明了一件事——<strong>同步对话的节奏可以从数据中涌现，不必显式工程化</strong>。它为后来 Moshi、SyncLLM 等「端到端学得同步」路线奠定基础。</p>
+        <div class="stuck"><strong>卡在哪里：</strong>dGSLM 只是音频自监督，缺乏语义能力；它告诉我们方向，但还没把强大的 LLM 知识接进来。</div>
+      </div>
+    </details>
+  </div>
+
+  <p>从这三类前作可以看出一条隐含的张力：<strong>要么控制做得好但语义弱、要么语义强但控制粗糙</strong>。本文做的事，就是把 LLM 时代涌现出的各种「同时听说」的尝试做成一张系统化的地图。</p>
+
+  <!-- 3. 本文方法 -->
+  <h2>3. 本文方法（重头戏）：两条同步路线 + 一套评测</h2>
+  <p>综述的核心贡献分两部分。第一部分是<strong>分类学（taxonomy）</strong>：作者把所有 LLM 时代的全双工方案归为两大类——这是理解整个领域的主轴。第二部分是<strong>评测框架</strong>：把过去零散的指标整合成四个维度，让不同方案能横向比较。</p>
+
+  <h3>3.1 同步是「外挂」还是「内生」</h3>
+  <p>这是综述里最重要的二分。一个全双工系统必须回答一个问题：<strong>「我现在是该说还是该听？」这件事谁来决定？</strong> 两条路线给出了截然不同的答案：</p>
+
+  <div class="svg-wrap" aria-label="两类同步路线对比示意图">
+    <svg viewBox="0 0 760 280" role="img">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#5a4f3f" />
+        </marker>
+      </defs>
+      <!-- Left: Engineered -->
+      <text x="100" y="28" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#2a241c">工程化同步 · Engineered</text>
+      <text x="100" y="46" font-family="Inter, sans-serif" font-size="12" fill="#8a7e68">外挂一个控制器决定「该谁说」</text>
+
+      <rect x="30" y="68" width="100" height="40" rx="4" fill="#fbf6ea" stroke="#d8c8a8"/>
+      <text x="80" y="92" font-family="Inter, sans-serif" font-size="12" text-anchor="middle" fill="#2a241c">用户音频</text>
+
+      <rect x="170" y="68" width="120" height="40" rx="4" fill="#e9d3b6" stroke="#b1733a"/>
+      <text x="230" y="86" font-family="Inter, sans-serif" font-size="12" text-anchor="middle" fill="#b1733a" font-weight="600">控制器 (FSM / VAD)</text>
+      <text x="230" y="100" font-family="Inter, sans-serif" font-size="10" text-anchor="middle" fill="#5a4f3f">决定状态切换</text>
+
+      <rect x="170" y="160" width="120" height="40" rx="4" fill="#fbf6ea" stroke="#d8c8a8"/>
+      <text x="230" y="184" font-family="Inter, sans-serif" font-size="12" text-anchor="middle" fill="#2a241c">LLM (语义)</text>
+
+      <rect x="30" y="220" width="260" height="36" rx="4" fill="#f4ead7" stroke="#d8c8a8"/>
+      <text x="160" y="243" font-family="Inter, sans-serif" font-size="12" text-anchor="middle" fill="#5a4f3f">输出：被控制器闸门约束</text>
+
+      <line x1="130" y1="88" x2="170" y2="88" stroke="#5a4f3f" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <line x1="230" y1="108" x2="230" y2="160" stroke="#5a4f3f" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <line x1="230" y1="200" x2="230" y2="220" stroke="#5a4f3f" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+      <!-- Divider -->
+      <line x1="380" y1="40" x2="380" y2="260" stroke="#d8c8a8" stroke-dasharray="4 4"/>
+
+      <!-- Right: Learned -->
+      <text x="470" y="28" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#2a241c">学得的同步 · Learned</text>
+      <text x="470" y="46" font-family="Inter, sans-serif" font-size="12" fill="#8a7e68">端到端模型自己学会节奏</text>
+
+      <rect x="410" y="68" width="100" height="40" rx="4" fill="#fbf6ea" stroke="#d8c8a8"/>
+      <text x="460" y="92" font-family="Inter, sans-serif" font-size="12" text-anchor="middle" fill="#2a241c">用户音频流</text>
+
+      <rect x="540" y="68" width="100" height="40" rx="4" fill="#fbf6ea" stroke="#d8c8a8"/>
+      <text x="590" y="92" font-family="Inter, sans-serif" font-size="12" text-anchor="middle" fill="#2a241c">Agent 音频流</text>
+
+      <rect x="410" y="148" width="230" height="56" rx="4" fill="#e9d3b6" stroke="#b1733a"/>
+      <text x="525" y="170" font-family="Inter, sans-serif" font-size="13" text-anchor="middle" fill="#b1733a" font-weight="600">联合 LLM</text>
+      <text x="525" y="188" font-family="Inter, sans-serif" font-size="11" text-anchor="middle" fill="#5a4f3f">同时预测下一对 (e_t, a_t)</text>
+
+      <rect x="410" y="220" width="230" height="36" rx="4" fill="#f4ead7" stroke="#d8c8a8"/>
+      <text x="525" y="243" font-family="Inter, sans-serif" font-size="12" text-anchor="middle" fill="#5a4f3f">输出：节奏从训练中涌现</text>
+
+      <line x1="460" y1="108" x2="500" y2="148" stroke="#5a4f3f" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <line x1="590" y1="108" x2="550" y2="148" stroke="#5a4f3f" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <line x1="525" y1="204" x2="525" y2="220" stroke="#5a4f3f" stroke-width="1.4" marker-end="url(#arrow)"/>
+    </svg>
+  </div>
+  <p style="font-size:13px;color:var(--text-3);margin-top:-8px;">示意图：左侧的工程化同步靠一个独立控制器（如有限状态机、专门的语义 VAD）决定开口与否；右侧的学得同步把用户和 agent 当成两个并行音频流，由同一个模型联合建模，节奏从数据里自己冒出来。</p>
+
+  <h3>3.2 点开看：每条路线下的代表系统</h3>
+  <p>下面把两条路线各自的代表模型按子类列出来。看不懂细节没关系——重点是感受<strong>同一目标下不同的工程取舍</strong>。</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="eng">工程化同步</button>
+    <button class="tab-btn" data-tab="lrn">学得的同步</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-eng">
+    <table class="cmp">
+      <thead>
+        <tr><th>系统</th><th>控制器位置</th><th>核心做法</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>FlexDuo</strong></td><td><span class="tag e">外部</span></td><td>三态 FSM：听 / 说 / 思考，独立模块决定切换</td></tr>
+        <tr><td><strong>Semantic VAD</strong></td><td><span class="tag e">外部</span></td><td>用一个 0.5B 小模型做带语义理解的 VAD，比静音检测更聪明</td></tr>
+        <tr><td><strong>VITA-1.5</strong></td><td><span class="tag e">外部</span></td><td>同时跑两份 LLM 实例，一个监听一个生成，通过外部信号切换</td></tr>
+        <tr><td><strong>Freeze-Omni</strong></td><td><span class="tag">内嵌</span></td><td>按 chunk 推理时直接预测「下一 chunk 该听还是说」的状态</td></tr>
+        <tr><td><strong>MinMo</strong></td><td><span class="tag">内嵌</span></td><td>从 LLM 隐藏层抽 embedding 来判断是否该让出话语权</td></tr>
+        <tr><td><strong>Neural-FSM</strong> / <strong>Mini-Omni2</strong></td><td><span class="tag">内嵌</span></td><td>把状态作为「特殊 token」让模型一起预测出来</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:13.5px;color:var(--text-2);">共同点：<strong>「该谁说」是一个可识别、可设计的独立模块</strong>。它的优点是行为可解释、可调；缺点是模块和 LLM 之间的接口往往成为瓶颈，并且 hard-code 的规则不一定符合真实对话的统计规律。</p>
+  </div>
+
+  <div class="tab-panel" id="tab-lrn">
+    <table class="cmp">
+      <thead>
+        <tr><th>系统</th><th>模态接口</th><th>核心做法</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Moshi</strong></td><td><span class="tag">离散 codec</span></td><td>层级生成：先内部「默念」文本，再生成音频 token；双流同步预测</td></tr>
+        <tr><td><strong>SyncLLM</strong></td><td><span class="tag">离散 codec</span></td><td>预测性同步：提前预测用户接下来要说什么，从而压低响应延迟</td></tr>
+        <tr><td><strong>SALMONN-omni</strong></td><td><span class="tag">连续嵌入</span></td><td>不走离散 token，直接在连续音频表示上联合建模</td></tr>
+        <tr><td><strong>SALM-Duplex</strong></td><td><span class="tag">混合</span></td><td>连续 + 离散混合表示，兼顾质量和可控性</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:13.5px;color:var(--text-2);">共同点：<strong>没有显式的「控制模块」</strong>，对话节奏整个嵌在 LLM 的预测分布里——也就是综述里的「联合概率视角」：模型每一步都同时预测环境和 agent 的下一个 token 对。</p>
+  </div>
+
+  <h3>3.3 把同步写成公式</h3>
+  <p>综述用一组公式把两条路线统一在一个框架下。理解它们能帮你抓住设计空间。</p>
+
+  <div class="eq">
+    <span class="lab">联合概率视角 · 学得同步的本质</span>
+    P(S^E, S^A) = ∏<sub>t=1..T</sub> P(e<sub>t</sub>, a<sub>t</sub> | S^E<sub>&lt;t</sub>, S^A<sub>&lt;t</sub>)
+  </div>
+  <p style="font-size:14px;color:var(--text-2);margin-top:-6px;">在每个时间步 t，模型同时预测<strong>环境 token e<sub>t</sub></strong>（用户那一路）和 <strong>agent token a<sub>t</sub></strong>（自己这一路）。这就是 Next-Token-Pair Prediction（NTPP），Moshi、SyncLLM 都是这个范式。</p>
+
+  <div class="eq">
+    <span class="lab">条件概率视角 · 工程化路线的常见形态</span>
+    a<sub>t</sub> ~ P(a<sub>t</sub> | S^E<sub>≤t</sub>, S^A<sub>&lt;t</sub>; θ)
+    <br/><span style="color:var(--text-3);font-size:12px;">约束：Time(Compute(a<sub>t</sub>)) &lt; 200 ms</span>
+  </div>
+  <p style="font-size:14px;color:var(--text-2);margin-top:-6px;">agent 在观察到当前用户全部输入后才决定开口与否——形式上是单向条件分布，外加一条<strong>每步推理必须在 200ms 内完成</strong>的硬实时约束（对应人类对话的「认知时钟」）。</p>
+
+  <h3>3.4 评测：四支柱框架</h3>
+  <p>过去每篇论文用自家指标，互相不能比。综述把全部指标整理成四个正交维度，并用一张主图把它们展示出来：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2509.14515/assets/x2.png" alt="全双工语音模型评测的四支柱分类法" />
+    <figcaption><strong>图 2（原文 Figure 2）：</strong>评测 FD-SLM 的四支柱分类。任何一个全双工模型都应该在这四个维度上被分别检验，而不是用一两个综合分数蒙混过关。</figcaption>
+  </figure>
+
+  <div class="pillars">
+    <div class="pillar">
+      <h4>① 时序动态 Temporal Dynamics</h4>
+      <p>话轮何时切换、停顿多长、响应延迟多少。衡量的是「节奏」是否像人。</p>
+      <div class="tag-row"><span>response latency</span><span>gap duration</span></div>
+    </div>
+    <div class="pillar">
+      <h4>② 行为仲裁 Behavioral Arbitration</h4>
+      <p>该不该打断？该不该附和？什么时候让出话语权？衡量的是<strong>对话决策能力</strong>。</p>
+      <div class="tag-row"><span>ISR</span><span>backchannel rate</span></div>
+    </div>
+    <div class="pillar">
+      <h4>③ 语义一致性 Semantic Coherence</h4>
+      <p>回答是否切题、上下文是否连贯、有没有被打断打飞了。</p>
+      <div class="tag-row"><span>BLEU</span><span>relevance</span></div>
+    </div>
+    <div class="pillar">
+      <h4>④ 声学表现 Acoustic Performance</h4>
+      <p>音质、自然度、说话人保真。这是目前最接近人类的一项。</p>
+      <div class="tag-row"><span>MOS</span><span>WER</span></div>
+    </div>
+  </div>
+
+  <!-- 4. 有意思的点 -->
+  <h2>4. 几个值得单独说的点</h2>
+
+  <h3>预测性同步：用「猜你下一句」换响应速度</h3>
+  <p>SyncLLM 的做法非常巧妙：它不是等用户说完才反应，而是<strong>边听边预测用户接下来要说什么</strong>。一旦预测足够稳定，agent 就能提前组织回复，从而在用户真的说完的瞬间立即开口。延迟不是靠工程优化压下来的，而是靠模型的预测能力<strong>从未来借时间</strong>。</p>
+
+  <h3>「内心独白」式生成：先想再说</h3>
+  <p>Moshi 在生成音频之前会先生成一段文本作为<strong>inner monologue</strong>（内心独白），让强大的文本能力先把内容组织好，再驱动音频 token 生成。这其实是「层级生成」的体现：文本层负责语义，音频层负责声学，分工明确，也让 LLM 的文本预训练知识没被白白浪费。</p>
+
+  <h3>反直觉的「沉默 token」</h3>
+  <p>在很多端到端方案里，agent 不说话的时刻也要预测一个 token——通常是「silence」或者特定的沉默 codec。也就是说，<strong>「保持沉默」也是一种主动决策</strong>，它和「说什么」用的是同一个预测机制。这把控制问题和语义问题在 token 层面打通了。</p>
+
+  <blockquote>
+    架构碎片化阻碍了与 LLM 扩展规律相一致的可扩展设计。
+    <span class="src">— 原文对当前领域核心瓶颈的判断</span>
+  </blockquote>
+
+  <!-- 5. 实验结论 -->
+  <h2>5. 实验结论一句话</h2>
+  <p>综述本身不做新实验，但它整理了七个代表性 FD-SLM 在四支柱上的成绩，得到一个清楚的结论：<strong>声学已接近人类，但行为仲裁是短板</strong>——能听清、能说漂亮，但「该不该插话、该不该让」的判断准确率只有 54–86%，对照人类约 94%；而语义一致性和响应延迟之间存在一个绕不开的取舍。</p>
+
+  <h3>三个尚未解决的瓶颈</h3>
+  <ul class="clean">
+    <li><strong>同步数据稀缺：</strong>真正同步的多通道自然对话语料极少（最大也才 ~2000 小时），合成的 TTS 数据捕捉不到真实的韵律和重叠节奏。</li>
+    <li><strong>架构碎片化：</strong>每家用自己的接口和表示，难以像文本 LLM 那样吃到「scaling law」的红利。</li>
+    <li><strong>评测空白：</strong>缺少对「主动行为」（proactive behavior）的评估指标；超低延迟还引入了实时安全过滤的新挑战。</li>
+  </ul>
+
+  <h3>作者的展望</h3>
+  <p>作者呼吁四件事：架构收敛、能保留真实节奏的合成数据、全面的行为评测、以及实时安全机制。如果你正在做语音对话产品，这四点也是接下来 1–2 年最值得跟进的方向。</p>
+
+</main>
+
+<footer>
+  <div class="line">原文：<a href="https://arxiv.org/abs/2509.14515" target="_blank" rel="noopener">From Turn-Taking to Synchronous Dialogue: A Survey of Full-Duplex Spoken Language Models</a> · arXiv:2509.14515</div>
+  <div class="line">作者：Yuxuan Chen, Haoyuan Yu · 图片来源：arXiv / ar5iv</div>
+  <div class="line">本页为中文导读，非官方翻译；如有理解偏差以原文为准。</div>
+</footer>
+
+<script>
+  // Tab switcher
+  (function () {
+    var btns = document.querySelectorAll('.tab-btn');
+    var panels = {
+      'eng': document.getElementById('tab-eng'),
+      'lrn': document.getElementById('tab-lrn')
+    };
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-tab');
+        btns.forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        Object.keys(panels).forEach(function (k) {
+          if (panels[k]) panels[k].classList.toggle('active', k === key);
+        });
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>

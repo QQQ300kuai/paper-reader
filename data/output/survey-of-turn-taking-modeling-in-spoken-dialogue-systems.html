@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>对话系统的轮替建模综述 · IWSDS 2025</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#fbf6ea;
+    --bg-2:#f4ead7;
+    --bg-3:#e8dcc7;
+    --line:#d8c9ab;
+    --ink:#2b261d;
+    --ink-2:#5a5043;
+    --ink-3:#897e6c;
+    --accent:#b5651d;
+    --accent-soft:#e9d2b0;
+    --warn:#a06a2a;
+    --code-bg:#efe3cb;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:'Inter','Noto Sans SC',system-ui,sans-serif;
+    line-height:1.75;font-size:16px;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+  code{background:var(--code-bg);padding:2px 6px;border-radius:4px;font-size:.9em}
+
+  header.top{
+    border-bottom:1px solid var(--line);
+    background:var(--bg-2);
+    padding:14px 32px;display:flex;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:12px;
+  }
+  header.top .brand{font-weight:600;letter-spacing:.01em;color:var(--ink)}
+  header.top .brand .tag{color:var(--ink-3);font-weight:400;margin-left:8px;font-size:.92em}
+  header.top nav a{margin-left:18px;font-size:.94em;color:var(--ink-2);border-bottom:none}
+  header.top nav a:hover{color:var(--accent)}
+
+  main{max-width:920px;margin:0 auto;padding:48px 32px 80px}
+
+  h1{font-size:2.05rem;line-height:1.3;margin:.4em 0 .2em;letter-spacing:-.01em}
+  h2{font-size:1.5rem;margin:2.6em 0 .6em;letter-spacing:-.005em;
+    padding-bottom:.35em;border-bottom:1px solid var(--line)}
+  h3{font-size:1.15rem;margin:1.8em 0 .4em;color:var(--ink)}
+  p{margin:.7em 0}
+  .meta{color:var(--ink-3);font-size:.92em;margin-top:.2em}
+  .meta .dot{margin:0 8px;color:var(--line)}
+
+  .tldr{
+    background:var(--bg-2);border:1px solid var(--line);
+    border-left:4px solid var(--accent);
+    padding:20px 24px;border-radius:8px;margin:28px 0 8px;
+  }
+  .tldr h3{margin:0 0 .4em;font-size:1rem;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+  .tldr p{margin:.4em 0}
+
+  .source-line{font-size:.92em;color:var(--ink-2);margin-top:14px}
+
+  /* 数字卡片 */
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}
+  .metric{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px 16px;text-align:left}
+  .metric .num{font-size:1.9rem;font-weight:700;color:var(--accent);letter-spacing:-.02em}
+  .metric .lbl{font-size:.86em;color:var(--ink-2);margin-top:6px;line-height:1.5}
+
+  /* 已有方案卡片 */
+  .approach-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}
+  details.approach{
+    background:var(--bg-2);border:1px solid var(--line);border-radius:8px;
+    padding:0;overflow:hidden;transition:border-color .15s ease
+  }
+  details.approach[open]{border-color:var(--accent-soft)}
+  details.approach summary{
+    list-style:none;cursor:pointer;padding:16px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    font-weight:500
+  }
+  details.approach summary::-webkit-details-marker{display:none}
+  details.approach summary .tagline{color:var(--ink-2);font-weight:400;font-size:.93em;flex:1}
+  details.approach summary .chev{color:var(--accent);font-size:.85em;transition:transform .2s ease}
+  details.approach[open] summary .chev{transform:rotate(90deg)}
+  details.approach .body{padding:4px 20px 20px;border-top:1px dashed var(--line)}
+  details.approach .body p{font-size:.96em;color:var(--ink-2)}
+  details.approach .body p strong{color:var(--ink)}
+
+  /* SVG 图 */
+  figure{margin:24px 0;text-align:center}
+  figure svg{max-width:100%;height:auto}
+  figcaption{font-size:.88em;color:var(--ink-3);margin-top:8px;text-align:center;line-height:1.5}
+
+  /* 流程图块（本文方法） */
+  .method-card{
+    background:var(--bg-2);border:1px solid var(--line);border-radius:8px;
+    padding:22px 24px;margin:18px 0
+  }
+  .method-card h4{margin:0 0 .4em;font-size:1.02rem;color:var(--accent)}
+  .method-card p{margin:.4em 0;font-size:.96em;color:var(--ink-2)}
+  .method-card p strong{color:var(--ink)}
+
+  /* 表格 */
+  .table-wrap{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:8px}
+  table{width:100%;border-collapse:collapse;font-size:.92em;background:var(--bg-2)}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:var(--bg-3);font-weight:600;color:var(--ink);white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.num{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.78em;background:var(--bg-3);color:var(--ink-2);margin-right:4px}
+  .badge.mp{background:var(--accent-soft);color:#6e3d12}
+
+  /* 引用块 */
+  blockquote{
+    border-left:3px solid var(--accent);background:var(--bg-2);
+    margin:18px 0;padding:14px 20px;color:var(--ink-2);border-radius:0 6px 6px 0
+  }
+  blockquote p{margin:0}
+
+  /* 双栏 do/dont */
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+  .panel{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .panel h4{margin:0 0 .4em;font-size:.96rem}
+  .panel.weak h4{color:var(--warn)}
+  .panel.strong h4{color:var(--accent)}
+  .panel ul{margin:.4em 0 0;padding-left:1.1em;color:var(--ink-2);font-size:.94em}
+  .panel li{margin:.25em 0}
+
+  /* tab 切换 */
+  .tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin:18px 0 0}
+  .tabs button{
+    background:transparent;border:none;border-bottom:2px solid transparent;
+    padding:10px 16px;font-size:.95em;cursor:pointer;color:var(--ink-2);
+    font-family:inherit
+  }
+  .tabs button.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:500}
+  .tab-panel{display:none;padding:14px 0 0}
+  .tab-panel.active{display:block}
+
+  footer{
+    border-top:1px solid var(--line);background:var(--bg-2);
+    padding:28px 32px;color:var(--ink-2);font-size:.92em;
+    margin-top:60px
+  }
+  footer .inner{max-width:920px;margin:0 auto;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:var(--accent)}
+
+  @media (max-width:880px){
+    main{padding:32px 20px 60px}
+    h1{font-size:1.6rem}
+    .metrics{grid-template-columns:1fr}
+    .twocol{grid-template-columns:1fr}
+    header.top{padding:12px 18px}
+    header.top nav a{margin-left:12px;font-size:.88em}
+    footer{padding:22px 18px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">轮替建模综述 · 2025<span class="tag">IWSDS · Castillo-López et al.</span></div>
+  <nav>
+    <a href="#tldr">导读</a>
+    <a href="#problem">问题</a>
+    <a href="#prior">已有方案</a>
+    <a href="#method">三类方法</a>
+    <a href="#highlights">亮点</a>
+    <a href="https://aclanthology.org/2025.iwsds-1.27/" target="_blank" rel="noopener">原文 ↗</a>
+  </nav>
+</header>
+
+<main>
+
+  <h1>对话系统的轮替建模综述：方法、数据集与未竟的挑战</h1>
+  <div class="meta">
+    Galo Castillo-López, Gaël de Chalendar, Nasredine Semmar
+    <span class="dot">·</span> Université Paris-Saclay, CEA, List
+    <span class="dot">·</span> IWSDS 2025, Bilbao
+  </div>
+
+  <div class="tldr" id="tldr">
+    <h3>30 秒读懂</h3>
+    <p>当人和语音助手对话时，<strong>「什么时候轮到我说话」</strong>这件事远比想象中复杂：人类相邻发言之间的间隔平均只有 <strong>200ms</strong>，而当前主流语音对话系统要等 <strong>700–1000ms</strong> 才开口，听起来又呆又慢。这篇综述把 2021 年后的轮替（turn-taking）建模工作梳理成一张地图：从最朴素的「检测到沉默就抢话」演进到能预测<strong>未来语音活动</strong>的 VAP 模型，并指出整个领域真正的瓶颈——<strong>72% 的论文不和前人比较</strong>，缺乏统一基准。</p>
+    <p class="source-line">阅读原文：<a href="https://aclanthology.org/2025.iwsds-1.27/" target="_blank" rel="noopener">A Survey of Recent Advances on Turn-taking Modeling in Spoken Dialogue Systems · ACL Anthology ↗</a></p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="num">200ms</div>
+      <div class="lbl">人类对话中相邻发言的平均间隔</div>
+    </div>
+    <div class="metric">
+      <div class="num">700–1000ms</div>
+      <div class="lbl">当前语音对话系统抢话的典型延迟</div>
+    </div>
+    <div class="metric">
+      <div class="num">72%</div>
+      <div class="lbl">综述中不与前人方法做比较的论文占比</div>
+    </div>
+  </div>
+
+
+  <h2 id="problem">一、问题：让机器学会「自然地接话」</h2>
+  <p>语音对话系统越来越普及，人们开始期待它<strong>像人</strong>。而「像人」很大程度上落在一件小事上——<strong>什么时候开口</strong>。开口太晚，用户觉得机器迟钝；开口太早，又显得在抢话、打断。轮替建模（turn-taking modeling）的目标就是回答：<em>给定到目前为止的对话上下文，系统现在该不该开口？</em></p>
+
+  <p>这件事比看上去难，原因在于<strong>线索是多模态、连续的</strong>：说话人会用语调降低、句法完整、停顿、注视方向、点头等信号告诉听者「我说完了」；听者也会用「嗯」「对」这类<strong>反馈语（backchannel）</strong>表示「我在听，你继续」。真正的轮替决策不能只看「是否安静了 700 毫秒」。</p>
+
+  <figure>
+    <svg viewBox="0 0 720 220" role="img" aria-label="对话轮替示意">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b5651d"/>
+        </marker>
+      </defs>
+      <!-- A 的语音波 -->
+      <text x="20" y="50" font-size="13" fill="#5a5043" font-family="Inter">说话人 A</text>
+      <rect x="90" y="35" width="220" height="22" fill="#e9d2b0" stroke="#b5651d" stroke-width="1" rx="3"/>
+      <text x="200" y="51" text-anchor="middle" font-size="12" fill="#2b261d">「明天去哪儿吃饭」</text>
+
+      <!-- B 的语音波 -->
+      <text x="20" y="125" font-size="13" fill="#5a5043" font-family="Inter">说话人 B</text>
+      <rect x="340" y="110" width="190" height="22" fill="#e9d2b0" stroke="#b5651d" stroke-width="1" rx="3"/>
+      <text x="435" y="126" text-anchor="middle" font-size="12" fill="#2b261d">「楼下那家面馆吧」</text>
+
+      <!-- 间隔 -->
+      <line x1="310" y1="46" x2="340" y2="121" stroke="#b5651d" stroke-dasharray="3 3" stroke-width="1.5"/>
+      <text x="358" y="80" font-size="11" fill="#b5651d">~200ms 间隔</text>
+
+      <!-- 时间轴 -->
+      <line x1="80" y1="180" x2="640" y2="180" stroke="#d8c9ab" stroke-width="1" marker-end="url(#ah)"/>
+      <text x="650" y="184" font-size="11" fill="#897e6c">时间</text>
+
+      <!-- backchannel -->
+      <circle cx="250" cy="120" r="8" fill="#fbf6ea" stroke="#b5651d" stroke-width="1.2"/>
+      <text x="250" y="124" text-anchor="middle" font-size="9" fill="#b5651d">嗯</text>
+      <text x="250" y="148" text-anchor="middle" font-size="10" fill="#897e6c">反馈语（不抢话）</text>
+    </svg>
+    <figcaption>图 1（自绘）：理想的轮替场景。B 在 A 说话过程中可以发出「嗯」这样的反馈语而不抢话；当 A 真正说完时，B 在 ~200ms 内自然衔接。</figcaption>
+  </figure>
+
+
+  <h2 id="prior">二、已有方案：从沉默检测到神经网络</h2>
+  <p>综述把端点检测（end-of-turn prediction）已有方案分成三类。下面每张卡片折叠态是一句话定位，点开可看到示意图和「这种方法到底做了什么、卡在哪」。</p>
+
+  <div class="approach-grid">
+
+    <details class="approach">
+      <summary>
+        <span>① 基于沉默的方法（Silence-based）</span>
+        <span class="tagline">检测到一段固定长度的沉默，就认为对方说完了</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <figure>
+          <svg viewBox="0 0 640 110" role="img">
+            <rect x="20" y="30" width="200" height="20" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+            <text x="120" y="44" text-anchor="middle" font-size="11" fill="#2b261d">用户语音</text>
+            <rect x="220" y="30" width="120" height="20" fill="#fbf6ea" stroke="#d8c9ab" stroke-dasharray="3 3" rx="2"/>
+            <text x="280" y="44" text-anchor="middle" font-size="10" fill="#897e6c">沉默 ≥ 700ms ?</text>
+            <rect x="340" y="30" width="160" height="20" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+            <text x="420" y="44" text-anchor="middle" font-size="11" fill="#2b261d">系统抢话</text>
+            <text x="20" y="80" font-size="11" fill="#5a5043">流程：VAD（语音活动检测）→ 计时器 → 超过阈值就 trigger</text>
+          </svg>
+        </figure>
+        <p><strong>它做了什么</strong>：靠 VAD 工具检测用户是否在发声，设一个固定的沉默阈值（典型值 700ms）。一旦沉默时长超过阈值，就判定用户说完了，系统开始回应。代表工作：Raux & Eskenazi 2008/2009。</p>
+        <p><strong>卡在哪</strong>：阈值是一种<em>权衡</em>，长了显得机器反应慢，短了又会在用户犹豫或思考中途打断。本质问题在于它只用<strong>声学沉默</strong>这一个信号，完全忽略了句法是否完整、语调是否下降、对方是否还在凝视——所有真正决定「我说完了没有」的线索。</p>
+      </div>
+    </details>
+
+    <details class="approach">
+      <summary>
+        <span>② 基于 IPU 的方法（Inter-Pausal Unit）</span>
+        <span class="tagline">在每个停顿处都判一次「该不该接话」</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <figure>
+          <svg viewBox="0 0 640 130" role="img">
+            <rect x="20"  y="35" width="80" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+            <text x="60"  y="51" text-anchor="middle" font-size="10" fill="#2b261d">IPU 1</text>
+            <rect x="120" y="35" width="100" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+            <text x="170" y="51" text-anchor="middle" font-size="10" fill="#2b261d">IPU 2</text>
+            <rect x="240" y="35" width="70" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+            <text x="275" y="51" text-anchor="middle" font-size="10" fill="#2b261d">IPU 3</text>
+            <rect x="330" y="35" width="130" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+            <text x="395" y="51" text-anchor="middle" font-size="10" fill="#2b261d">IPU 4</text>
+
+            <!-- 停顿标记 -->
+            <line x1="105" y1="32" x2="105" y2="62" stroke="#b5651d" stroke-dasharray="2 2"/>
+            <text x="105" y="78" text-anchor="middle" font-size="9" fill="#b5651d">判一次</text>
+            <line x1="225" y1="32" x2="225" y2="62" stroke="#b5651d" stroke-dasharray="2 2"/>
+            <text x="225" y="78" text-anchor="middle" font-size="9" fill="#b5651d">判一次</text>
+            <line x1="315" y1="32" x2="315" y2="62" stroke="#b5651d" stroke-dasharray="2 2"/>
+            <text x="315" y="78" text-anchor="middle" font-size="9" fill="#b5651d">判一次</text>
+
+            <text x="20" y="110" font-size="11" fill="#5a5043">在每个 inter-pausal unit 之间做一次二分类：用户讲完了吗？</text>
+          </svg>
+        </figure>
+        <p><strong>它做了什么</strong>：把用户的语音按沉默切成「连续发声段」（IPU），每到一个 IPU 边界就用模型判一次「这是一个真正的轮次结尾，还是只是思考停顿？」。早期用 LSTM 处理韵律 + 词法特征（Masumura 等 2017/2018；Hara 等 2019），后期加入视觉特征（Kurata 等 2023）、句法完整度（Ekstedt & Skantze 2021 的 TurnGPT IPU 版本）。</p>
+        <p><strong>卡在哪</strong>：仍然<strong>假设「轮次只可能在沉默处切换」</strong>。这与人类的实际行为不符——人类常常在对方话还没说完时就预测到结尾，从而做到 200ms 的无缝衔接。综述指出，IPU 方法受到的关注正在下降，让位给真正连续预测的模型。</p>
+      </div>
+    </details>
+
+    <details class="approach">
+      <summary>
+        <span>③ 连续/增量方法（Continuous）— 本文重点关注</span>
+        <span class="tagline">每 50ms 都问一次「下一秒里谁会在说话」</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <figure>
+          <svg viewBox="0 0 640 140" role="img">
+            <!-- 持续帧序列 -->
+            <g>
+              <rect x="20"  y="40" width="36" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+              <rect x="60"  y="40" width="36" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+              <rect x="100" y="40" width="36" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+              <rect x="140" y="40" width="36" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+              <rect x="180" y="40" width="36" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+              <rect x="220" y="40" width="36" height="22" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+            </g>
+            <text x="138" y="30" text-anchor="middle" font-size="10" fill="#897e6c">每 50ms 一帧</text>
+
+            <text x="280" y="56" font-size="14" fill="#b5651d">→</text>
+
+            <!-- 模型 -->
+            <rect x="300" y="32" width="120" height="40" fill="#f4ead7" stroke="#b5651d" stroke-width="1.4" rx="6"/>
+            <text x="360" y="50" text-anchor="middle" font-size="11" fill="#2b261d">模型（VAP/TurnGPT）</text>
+            <text x="360" y="66" text-anchor="middle" font-size="10" fill="#897e6c">预测未来语音活动</text>
+
+            <text x="430" y="56" font-size="14" fill="#b5651d">→</text>
+
+            <!-- 输出 -->
+            <rect x="450" y="32" width="170" height="40" fill="#e9d2b0" stroke="#b5651d" rx="6"/>
+            <text x="535" y="50" text-anchor="middle" font-size="11" fill="#2b261d">P(下 0.5s 由谁说)</text>
+            <text x="535" y="66" text-anchor="middle" font-size="10" fill="#897e6c">shift / hold / 反馈语</text>
+
+            <text x="20" y="105" font-size="11" fill="#5a5043">无论用户在不在说话，都不断输出预测，模拟人类「边听边预备」</text>
+          </svg>
+        </figure>
+        <p><strong>它做了什么</strong>：不再等沉默，而是<strong>每隔固定时间（如 50ms）做一次预测</strong>，要么预测一个事件类别（shift / hold），要么预测<em>未来一段时间内</em>每个说话人的语音活动概率。代表工作：Skantze 2017 的 LSTM 帧预测、Ekstedt & Skantze 2020 的 TurnGPT、2022 的 VAP。</p>
+        <p><strong>为什么走到这里</strong>：人类轮替本质上是<em>预测性</em>而不是<em>反应性</em>——听者在对方话还没完时就已经开始准备回应。连续模型让机器有了同样的能力，也因此成了 2022 年以后的主流方向。综述明确指出「IPU 方法关注度下降，连续方法更对齐人类行为」。</p>
+      </div>
+    </details>
+
+  </div>
+
+
+  <h2 id="method">三、本文方法：三大范式与它们各自最有意思的工作</h2>
+  <p>这是一篇<strong>综述</strong>而非新方法论文，所以「本文方法」就是综述提炼出的<strong>分类骨架</strong>：把领域切成<em>端点预测</em>、<em>反馈语预测</em>、<em>多人对话</em>三块，并在每一块里指出最值得关注的工作。下面我们沿着这个骨架走一遍。</p>
+
+  <h3>3.1 端点预测：从 LSTM 帧分类到 TurnGPT 与 VAP</h3>
+
+  <div class="method-card">
+    <h4>TurnGPT（Ekstedt & Skantze, 2020）</h4>
+    <p><strong>核心想法</strong>：把对话拼接成一长串 token，在轮次切换处插一个特殊 token，然后<strong>当成语言模型训练</strong>。预测下一个 token 是否是「轮次切换 token」，就等价于预测当前是不是一个轮次结尾。</p>
+    <p><strong>为什么管用</strong>：传统模型只看一个短窗口；GPT-2 微调而来的 TurnGPT 能利用<strong>整段上下文的句法完整性</strong>，这正是人类判断「话说完了没」的重要依据之一。它的扩展工作 Jiang 等 2023 进一步加入<em>候选回复</em>——「下个人想说什么」也会影响「现在该不该让他说」。</p>
+  </div>
+
+  <div class="method-card">
+    <h4>VAP：Voice Activity Projection（Ekstedt & Skantze, 2022 等）</h4>
+    <p><strong>核心想法</strong>：把任务从「现在是不是结尾」改成「<strong>预测未来一小段时间里两个说话人各自的语音活动</strong>」。模型逐帧吃音频，输出对未来 ~2 秒内每个 speaker 是否发声的概率分布。一旦你有了这个分布，shift vs hold、抢话、反馈语预测都成了对它的简单读出。</p>
+    <p><strong>为什么是当前重点</strong>：这是综述明确点名的<em>新兴趋势</em>。后续工作把它拓展到了多语言（Inoue 等 2024a，英语/日语/普通话）、跨语言迁移（Sato 等 2024a/b，英语预训练 + 日语微调甚至比直接日语训练更好），以及面向反馈语的微调版本（Inoue 等 2024c）。综述也指出，VAP 目前几乎只用音频——把视频信号融进来是显而易见的下一步。</p>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 720 240" role="img" aria-label="VAP 输出示意">
+      <text x="20" y="30" font-size="12" fill="#5a5043">A 的音频流</text>
+      <rect x="20" y="40" width="500" height="14" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+      <text x="20" y="86" font-size="12" fill="#5a5043">B 的音频流</text>
+      <rect x="20" y="96" width="500" height="14" fill="#e9d2b0" stroke="#b5651d" rx="2"/>
+
+      <!-- 当前时刻 -->
+      <line x1="380" y1="36" x2="380" y2="118" stroke="#b5651d" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <text x="380" y="132" text-anchor="middle" font-size="10" fill="#b5651d">当前时刻 t</text>
+
+      <!-- 未来窗 -->
+      <rect x="380" y="155" width="140" height="60" fill="#f4ead7" stroke="#b5651d" stroke-width="1.2" rx="4"/>
+      <text x="450" y="173" text-anchor="middle" font-size="11" fill="#2b261d">未来 ~2s 窗口</text>
+      <text x="450" y="190" text-anchor="middle" font-size="10" fill="#5a5043">P(A 说话) = 0.18</text>
+      <text x="450" y="205" text-anchor="middle" font-size="10" fill="#5a5043">P(B 说话) = 0.82</text>
+
+      <text x="540" y="190" font-size="11" fill="#b5651d">→ shift!</text>
+      <text x="540" y="205" font-size="10" fill="#897e6c">系统准备接话</text>
+
+      <text x="20" y="200" font-size="11" fill="#5a5043">VAP 不断滚动输出「未来谁会说话」的概率分布</text>
+      <text x="20" y="216" font-size="11" fill="#5a5043">下游任务（shift/hold、反馈语、抢话）都从这个分布读出</text>
+    </svg>
+    <figcaption>图 2（自绘）：VAP 的工作机制——把轮替决策化为「未来语音活动预测」。</figcaption>
+  </figure>
+
+  <p>除了 TurnGPT 和 VAP 之外，综述还提到一系列<strong>声学 + 语言特征融合</strong>的工作：Skantze 2017、Roddy 等 2018（语言特征在<em>较低</em>时间分辨率上单独建模更好）、Wang 等 2024（用指令微调 LLM + HuBERT 融合层）、Kanai 等 2024（微调 wav2vec 2.0 引入语言特征胜过纯声学）。一个反复出现的结论是：<strong>韵律 + 词法的组合永远优于任一单独通道</strong>。</p>
+
+
+  <h3>3.2 反馈语预测：让机器学会「嗯」「对啊」</h3>
+  <p>反馈语（backchannel）是听者发出但不打算抢话的短促回应（「嗯」「对」「真的吗」）。综述把它定义为另一个二分类任务：当出现一段重叠语音时，到底是<em>反馈</em>，还是<em>真打算抢话</em>？</p>
+
+  <p>这一领域的演进有两条主线：</p>
+  <ol>
+    <li><strong>更好的特征</strong>：从 Mueller 等 2015 仅用声学，到 Ruede 等 2017 加 word2vec，到 Park 等 2024 用 BERT + wav2vec + 多头注意力的上下文感知模型。</li>
+    <li><strong>多任务辅助</strong>：把<em>情感分类、对话动作预测、同意度估计</em>作为辅助任务往往能提升反馈语预测（Jang 等 2021、Müller 等 2022、Choi 等 2024、Wang 等 2024）。</li>
+  </ol>
+  <p>近期 VAP 也被用到反馈语：Onishi 等 2024 加入非语言特征，Inoue 等 2024c 用大规模对话数据预训练 + 反馈语专用语料微调，提升了跨域泛化。</p>
+
+  <h3>3.3 多人对话：复杂度跃升的开放问题</h3>
+  <p>把对话从两人扩展到多人，立刻冒出一堆新子任务：<em>谁说话、谁对谁说、用户的话是不是说给我听的</em>。综述指出，多人轮替几乎只在<em>人机交互</em>领域被研究过（机器人接待、博物馆导览、自动驾驶巴士），原因之一是<strong>不靠视觉信号很难管理多人轮替</strong>。</p>
+  <p>有意思的工作包括 Fujie 等 2021 的 Timing Generating Network——用一阶滞后系统估计「其他说话人有多希望系统接话」；以及 Lee 等 2023 用 Transformer 融合 3D 注视、头/身体姿态和语音，结论是<em>语音信号比注视模式更关键</em>。</p>
+
+
+  <h2>四、数据集：地图上的语言不平衡</h2>
+  <p>这是该综述最具贡献的部分之一：第一次把领域用到的数据集系统列出来。下面是节选（点 tab 切换语种）：</p>
+
+  <div class="tabs" id="ds-tabs">
+    <button class="active" data-tab="en">英语语料</button>
+    <button data-tab="other">其他语言</button>
+    <button data-tab="mp">多人语料</button>
+  </div>
+
+  <div class="tab-panel active" data-panel="en">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>数据集</th><th>模态</th><th>时长</th><th>对话数</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>Switchboard (1992)</td><td>音频+文本</td><td class="num">260h</td><td class="num">2.4K</td><td>双人电话对话，<strong>最常用基准</strong></td></tr>
+          <tr><td>Fisher Corpus (2004)</td><td>音频+文本</td><td class="num">1960h</td><td class="num">11.7K</td><td>规模最大，主题导向电话</td></tr>
+          <tr><td>HarperValleyBank (2020)</td><td>音频+文本</td><td class="num">24h</td><td class="num">1.4K</td><td>模拟银行客服对话，含情感/对话动作标签</td></tr>
+          <tr><td>HCRC Map Task (1991)</td><td>音频+文本</td><td class="num">15h</td><td class="num">128</td><td>合作型地图任务对话</td></tr>
+          <tr><td>Mahnob Mimicry (2015)</td><td>音频+视频</td><td class="num">11h</td><td class="num">54</td><td>带手势、表情标注</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tab-panel" data-panel="other">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>数据集</th><th>语言</th><th>模态</th><th>时长</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>NoXi Database</td><td>en/es/fr/de/it/ar/id</td><td>音+文+视</td><td class="num">25h</td><td>少数多语言数据集</td></tr>
+          <tr><td>Japanese Travel Agency</td><td>日语</td><td>音+文+视</td><td class="num">15h</td><td>Zoom 旅游咨询对话</td></tr>
+          <tr><td>SSC of Japanese</td><td>日语</td><td>音频+文本</td><td class="num">661h</td><td>自发独白为主</td></tr>
+          <tr><td>EALC</td><td>日语</td><td>音频+文本</td><td class="num">200h</td><td>面向老年人对话</td></tr>
+          <tr><td>HKUST/MTS</td><td>普通话</td><td>音频+文本</td><td class="num">200h</td><td>普通话电话对话</td></tr>
+          <tr><td>JaNoXi</td><td>日语</td><td>音+文+视</td><td class="num">7h</td><td>NoXi 的日语版本</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tab-panel" data-panel="mp">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>数据集</th><th>语言</th><th>模态</th><th>时长</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>AMI Meeting</td><td>英语</td><td>音+文+视</td><td class="num">100h</td><td>四人场景化会议</td></tr>
+          <tr><td>ICSI Meeting</td><td>英语</td><td>音频+文本</td><td class="num">72h</td><td>真实研究组会议</td></tr>
+          <tr><td>CEJC</td><td>日语</td><td>音+文+视</td><td class="num">200h</td><td>一半是多人日常对话</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <blockquote>
+    <p>「绝大部分工作集中在英语和日语上，几乎没有其他语言的努力。」——这是综述对数据集分布得出的结论，也是<strong>跨语言研究</strong>被点名的根本原因。</p>
+  </blockquote>
+
+
+  <h2 id="highlights">五、亮点：综述自己也没回避的尖锐发现</h2>
+
+  <h3>5.1 「72% 的论文不和前人比」</h3>
+  <p>综述统计发现：只有 <strong>28%</strong> 的被评工作和前人方法做了对比。即便比了，也经常换数据集、换输入特征，使得比较不公平。<strong>1/3</strong> 的端点预测工作甚至不在任何公开语料上做实验。综述明确呼吁建立<em>标准化基准</em>，并指出 Switchboard 是目前最被广泛使用的资源——在反馈语预测中 69%、在端点预测中 41% 的论文用到它。</p>
+
+  <h3>5.2 跨语言 VAP 的「反直觉」结论</h3>
+  <p>Sato 等 2024a 报告了一个让人意外的结果：</p>
+  <blockquote>
+    <p>「用<strong>英语训练 + 日语微调</strong>的 VAP，比<strong>直接用日语训练</strong>的 VAP 表现更好。」</p>
+  </blockquote>
+  <p>但 Inoue 等 2024a 也提醒：跨语种<em>零样本</em>评估表现不佳。Sato 等 2024b 进一步指出问题在于<strong>数据集间语音分段标签的标准不一致</strong>——只要把标注准则对齐，跨语言迁移就变得可行。</p>
+
+  <h3>5.3 LLM 在轮替上反而不擅长</h3>
+  <p>尽管 LLM 在 NLP 各类任务上表现惊艳，Umair 等 2024 的研究表明它们在<strong>识别「话说到一半的可抢话点」</strong>上效果不佳——这正是人类做得最自然的一件事。综述把这视为一个开放问题。</p>
+
+
+  <h2>六、未解的挑战与未来方向</h2>
+
+  <div class="twocol">
+    <div class="panel weak">
+      <h4>现状里的硬伤</h4>
+      <ul>
+        <li>方法之间缺乏公平比较（72% 不对比前人）</li>
+        <li>非英/日语种的覆盖几乎为零</li>
+        <li>VAP 目前只用音频，未充分用视频</li>
+        <li>LLM 不擅长「话中段」抢话点检测</li>
+        <li>多人对话中没有视觉时几乎没人做</li>
+        <li>面向老年人/障碍人群的研究少且缺乏跨学科</li>
+      </ul>
+    </div>
+    <div class="panel strong">
+      <h4>综述给出的方向</h4>
+      <ul>
+        <li>为每个子任务建立公开基准（含多种沉默切分阈值）</li>
+        <li>多模态融入 VAP（视频/注视/姿态）</li>
+        <li>跨语言迁移 + 统一分段标注</li>
+        <li>句法完整度与多任务训练结合</li>
+        <li>多人对话中引入「应答义务（response obligation）」检测</li>
+        <li>面向被动型助手（Siri/Alexa）的「越界发言（OOS）」处理</li>
+      </ul>
+    </div>
+  </div>
+
+
+  <h2>七、一句话总结</h2>
+  <p>过去几年，轮替建模的范式从「等沉默」走向「预测未来语音活动」，TurnGPT 和 VAP 是两个关键转折点；但<strong>整个领域被缺乏统一基准这件事拖住了</strong>——下一阶段真正能让轮替模型更像人的，可能不是某个炫技的新架构，而是一份能让大家在同一把尺子下打分的标准评测集。</p>
+
+
+</main>
+
+<footer>
+  <div class="inner">
+    <div>
+      原文：<a href="https://aclanthology.org/2025.iwsds-1.27/" target="_blank" rel="noopener">A Survey of Recent Advances on Turn-taking Modeling in Spoken Dialogue Systems</a><br>
+      Castillo-López, de Chalendar, Semmar · IWSDS 2025 · ACL Anthology
+    </div>
+    <div>本页为中文教学可视化重述，仅供学习参考。</div>
+  </div>
+</footer>
+
+<script>
+  // tab 切换
+  (function(){
+    var tabs = document.querySelectorAll('#ds-tabs button');
+    var panels = document.querySelectorAll('.tab-panel');
+    tabs.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var key = btn.getAttribute('data-tab');
+        tabs.forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        panels.forEach(function(p){
+          p.classList.toggle('active', p.getAttribute('data-panel') === key);
+        });
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>

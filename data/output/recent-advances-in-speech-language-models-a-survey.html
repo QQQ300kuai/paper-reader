@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>语音语言模型综述 · Recent Advances in Speech Language Models</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg-2:#f4ead7;
+  --bg-3:#e8dcc7;
+  --line:#d9c9aa;
+  --ink:#2b241b;
+  --ink-2:#5b4f3d;
+  --ink-3:#867660;
+  --accent:#b8632b;
+  --accent-soft:#e8c9a8;
+  --warn:#8a5a1a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Inter','Noto Sans SC',system-ui,sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+code,pre,.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft);transition:border-color .2s}
+a:hover{border-bottom-color:var(--accent)}
+.wrap{max-width:880px;margin:0 auto;padding:0 28px}
+
+/* Top nav */
+.topnav{position:sticky;top:0;z-index:50;background:rgba(251,246,234,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topnav .wrap{display:flex;align-items:center;justify-content:space-between;height:54px;gap:16px}
+.topnav .brand{font-weight:600;font-size:14px;color:var(--ink-2);letter-spacing:.02em}
+.topnav .links{display:flex;gap:18px;align-items:center;font-size:13px}
+.topnav .links a{color:var(--ink-2);border-bottom:none}
+.topnav .links a:hover{color:var(--accent)}
+.topnav .source{padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+
+/* Hero */
+.hero{padding:64px 0 36px}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3);font-weight:500;margin-bottom:18px}
+h1{font-family:'Inter','Noto Sans SC',sans-serif;font-size:42px;line-height:1.2;margin:0 0 16px;font-weight:700;letter-spacing:-.01em}
+.subtitle{font-size:18px;color:var(--ink-2);margin:0 0 24px;line-height:1.6}
+.meta{font-size:13px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.meta .pill{padding:3px 10px;background:var(--bg-2);border:1px solid var(--line);border-radius:999px}
+
+/* TLDR */
+.tldr{margin:32px 0 8px;padding:24px 26px;background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px}
+.tldr h3{margin:0 0 10px;font-size:13px;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.tldr p{margin:0;font-size:16px;color:var(--ink)}
+
+/* Sections */
+section{padding:48px 0;border-top:1px solid var(--line)}
+section:first-of-type{border-top:none}
+h2{font-size:28px;margin:0 0 8px;font-weight:700;letter-spacing:-.005em}
+.sec-lead{color:var(--ink-2);font-size:15px;margin:0 0 28px}
+h3{font-size:19px;margin:32px 0 12px;font-weight:600}
+p{margin:0 0 16px}
+
+/* Inline emphasis */
+strong{color:var(--ink);font-weight:600}
+em{color:var(--ink-2);font-style:normal;background:var(--bg-2);padding:1px 5px;border-radius:3px;font-size:.95em}
+
+/* Figures */
+figure{margin:28px 0;padding:18px;background:#fff8e8;border:1px solid var(--line);border-radius:8px}
+figure img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:4px}
+figcaption{margin-top:14px;font-size:13.5px;color:var(--ink-2);text-align:center;line-height:1.55}
+figcaption .fig-tag{display:inline-block;font-weight:600;color:var(--accent);margin-right:6px}
+
+/* Pipeline diagram (SVG-style with HTML) */
+.pipeline{display:flex;align-items:stretch;gap:0;margin:18px 0;flex-wrap:wrap}
+.pipeline .stage{flex:1;min-width:140px;padding:14px 12px;background:var(--bg-2);border:1px solid var(--line);border-radius:6px;text-align:center;font-size:13.5px;position:relative}
+.pipeline .stage .stage-name{font-weight:600;font-size:14px;color:var(--ink);margin-bottom:4px}
+.pipeline .stage .stage-desc{color:var(--ink-3);font-size:12px}
+.pipeline .arrow{display:flex;align-items:center;justify-content:center;padding:0 8px;color:var(--ink-3);font-size:20px;font-weight:300}
+.pipeline.bad .stage{background:#f3e6d4}
+.pipeline.good .stage{background:#efe6c8;border-color:#c9b58a}
+
+/* Comparison panel */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+.compare > div{padding:18px 20px;border-radius:8px;border:1px solid var(--line)}
+.compare .bad{background:#f3e6d4}
+.compare .good{background:#efe7d0}
+.compare h4{margin:0 0 10px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.compare .bad h4{color:#8a5a1a}
+.compare .good h4{color:#5a4a1c}
+.compare ul{margin:0;padding-left:18px;font-size:14px;color:var(--ink-2)}
+.compare li{margin-bottom:6px}
+
+/* Expandable cards */
+.cards{display:grid;grid-template-columns:1fr;gap:12px;margin:20px 0}
+.card{border:1px solid var(--line);border-radius:8px;background:var(--bg-2);overflow:hidden;transition:border-color .2s}
+.card:hover{border-color:var(--accent-soft)}
+.card-head{padding:16px 20px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;user-select:none}
+.card-head:hover{background:var(--bg-3)}
+.card-title{font-weight:600;font-size:15.5px;color:var(--ink)}
+.card-tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;padding:3px 9px;background:#fff8e8;border:1px solid var(--accent-soft);border-radius:999px;white-space:nowrap}
+.card-summary{font-size:13.5px;color:var(--ink-3);margin-top:4px}
+.card-toggle{font-size:13px;color:var(--accent);font-weight:500;white-space:nowrap}
+.card-body{max-height:0;overflow:hidden;transition:max-height .35s ease;background:#fff8e8;border-top:0 solid var(--line)}
+.card.open .card-body{max-height:1400px;border-top-width:1px}
+.card-inner{padding:18px 22px;font-size:14.5px;color:var(--ink-2);line-height:1.7}
+.card-inner p{margin:0 0 12px}
+.card-inner .mini-diag{margin:12px 0;padding:12px;background:var(--bg);border:1px dashed var(--line);border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--ink-2);text-align:center;line-height:2}
+.card-inner .mini-diag .node{display:inline-block;padding:4px 10px;background:var(--bg-2);border:1px solid var(--line);border-radius:4px;margin:2px}
+.card-inner .mini-diag .arr{color:var(--ink-3);margin:0 4px}
+
+/* Tokenizer 3-col */
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+.three-col .col{padding:18px;background:var(--bg-2);border:1px solid var(--line);border-radius:8px}
+.three-col .col h4{margin:0 0 8px;font-size:14.5px;color:var(--accent);font-weight:600}
+.three-col .col .examples{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-3);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.three-col .col p{font-size:13.5px;color:var(--ink-2);margin:0}
+
+/* Architecture diagram */
+.arch{margin:24px 0;padding:24px;background:var(--bg-2);border:1px solid var(--line);border-radius:8px}
+.arch-row{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:nowrap}
+.arch-block{flex:1;padding:18px 14px;background:#fff8e8;border:1px solid var(--line);border-radius:6px;text-align:center;min-width:0}
+.arch-block .b-num{display:inline-block;width:24px;height:24px;line-height:23px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:600;margin-bottom:8px}
+.arch-block .b-name{font-weight:600;font-size:14px;margin-bottom:4px}
+.arch-block .b-desc{font-size:12px;color:var(--ink-3);line-height:1.5}
+.arch-arrow{font-size:22px;color:var(--ink-3);flex-shrink:0;padding:0 2px}
+.arch-formula{margin-top:18px;padding:12px 16px;background:var(--bg);border:1px dashed var(--line);border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink-2);text-align:center}
+
+/* Training timeline */
+.timeline{margin:24px 0;position:relative;padding-left:32px}
+.timeline::before{content:'';position:absolute;left:11px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.timeline .step{position:relative;padding:14px 0 14px 16px;margin-bottom:8px}
+.timeline .step::before{content:'';position:absolute;left:-26px;top:20px;width:14px;height:14px;border-radius:50%;background:var(--bg-2);border:2px solid var(--accent)}
+.timeline .step.optional::before{background:var(--bg);border-color:var(--ink-3)}
+.timeline .step h4{margin:0 0 4px;font-size:15.5px;font-weight:600}
+.timeline .step .tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:500;margin-left:10px}
+.timeline .step p{margin:0;font-size:14px;color:var(--ink-2)}
+
+/* Capabilities grid */
+.caps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+.cap{padding:18px;background:var(--bg-2);border:1px solid var(--line);border-radius:8px}
+.cap-icon{font-size:20px;margin-bottom:8px}
+.cap h4{margin:0 0 8px;font-size:14.5px;font-weight:600;color:var(--accent)}
+.cap ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink-2)}
+.cap li{margin-bottom:3px}
+
+/* Quote */
+.quote{margin:24px 0;padding:18px 24px;border-left:3px solid var(--accent);background:var(--bg-2);font-style:normal;color:var(--ink-2);font-size:15px;border-radius:0 6px 6px 0}
+.quote .src{display:block;margin-top:8px;font-size:12px;color:var(--ink-3)}
+
+/* Metric */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+.metric{padding:20px;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;text-align:center}
+.metric .n{font-size:30px;font-weight:700;color:var(--accent);font-family:'Inter',sans-serif;line-height:1.1}
+.metric .u{font-size:13px;color:var(--ink-3);margin-top:4px}
+.metric .d{font-size:13px;color:var(--ink-2);margin-top:8px}
+
+/* Footer */
+footer{margin-top:48px;padding:36px 0 60px;border-top:1px solid var(--line);background:var(--bg-2);font-size:14px;color:var(--ink-2)}
+footer .src-row{margin-bottom:14px}
+footer .src-row strong{color:var(--ink)}
+footer .small{font-size:12px;color:var(--ink-3);margin-top:18px}
+
+/* Responsive */
+@media (max-width:880px){
+  .wrap{padding:0 20px}
+  h1{font-size:30px}
+  h2{font-size:22px}
+  .hero{padding:40px 0 24px}
+  section{padding:36px 0}
+  .compare{grid-template-columns:1fr}
+  .three-col{grid-template-columns:1fr}
+  .caps{grid-template-columns:1fr}
+  .metrics{grid-template-columns:1fr}
+  .pipeline{flex-direction:column}
+  .pipeline .arrow{padding:6px 0;transform:rotate(90deg)}
+  .arch-row{flex-direction:column}
+  .arch-arrow{transform:rotate(90deg);padding:4px 0}
+  .topnav .links a:not(.source){display:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="wrap">
+    <div class="brand">Speech Language Models · 综述导读</div>
+    <div class="links">
+      <a href="#problem">问题</a>
+      <a href="#prior">已有方案</a>
+      <a href="#method">本文方法</a>
+      <a href="#highlight">亮点</a>
+      <a href="#exp">实验</a>
+      <a class="source" href="https://arxiv.org/abs/2410.03751" target="_blank" rel="noopener">阅读原文 ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Survey · Speech &amp; LLM · ACL 2025</div>
+    <h1>当语言模型直接「开口说话」<br>语音语言模型综述导读</h1>
+    <p class="subtitle">不再让 LLM 戴着 ASR 和 TTS 的口罩说话 —— SpeechLM 把语音波形直接编码成 token,让语义、语气、音色在同一个模型里流动。</p>
+    <div class="meta">
+      <span class="pill">arXiv:2410.03751</span>
+      <span>Cui, Yu, Jiao, Meng, Zhang, Wang, Guo, King</span>
+      <span>香港中文大学 · 腾讯 AI Lab</span>
+    </div>
+    <div class="tldr">
+      <h3>核心思想 · 30 秒</h3>
+      <p>传统语音对话系统是「ASR + LLM + TTS」三段流水线,语音先被压成文字再被还原 —— <strong>说话人的情绪、语气、音色全在中间丢了</strong>,而且每段的错误会一路累积。SpeechLM 抛弃文字这个中间人,把音频直接切成离散 token,丢给一个自回归 Transformer 学。整套系统由「<strong>语音分词器 → 语言模型 → 声码器</strong>」三件套组成,可以原生处理语义和副语言信息,做到「听感」与「思考」一体。</p>
+    </div>
+  </div>
+</header>
+
+<section id="problem">
+  <div class="wrap">
+    <h2>1 · 为什么需要 SpeechLM</h2>
+    <p class="sec-lead">先看清传统做法在哪儿卡住,再理解 SpeechLM 想换掉什么。</p>
+
+    <p>你现在和 Siri 或 GPT 语音对话时,系统大概率走的是这条路:你说一句话被 ASR 转成文字,文字被 LLM 处理后给出回复文字,再被 TTS 合成成语音播给你听。文字像一个被迫的「中间港口」,所有声音都要先停靠这里、被剥光只剩字面意思,再被重新组装成声音。</p>
+
+    <div class="pipeline bad">
+      <div class="stage"><div class="stage-name">语音输入</div><div class="stage-desc">含语义+音色+情绪</div></div>
+      <div class="arrow">→</div>
+      <div class="stage"><div class="stage-name">ASR</div><div class="stage-desc">语音 → 文字</div></div>
+      <div class="arrow">→</div>
+      <div class="stage"><div class="stage-name">LLM</div><div class="stage-desc">文字 → 文字</div></div>
+      <div class="arrow">→</div>
+      <div class="stage"><div class="stage-name">TTS</div><div class="stage-desc">文字 → 语音</div></div>
+      <div class="arrow">→</div>
+      <div class="stage"><div class="stage-name">语音输出</div><div class="stage-desc">仅剩字面语义</div></div>
+    </div>
+
+    <p>这条路径有三个绕不开的痛点:</p>
+
+    <div class="compare">
+      <div class="bad">
+        <h4>① 副语言信息全丢了</h4>
+        <ul>
+          <li>「你<em>真</em>聪明」是夸还是讽刺,只听字面分不清</li>
+          <li>音色、情感、节奏在 ASR 一步里被压平</li>
+          <li>TTS 重新合成时只能用默认嗓音,无法回应说话人的情绪</li>
+        </ul>
+      </div>
+      <div class="bad">
+        <h4>② 错误会累积传染</h4>
+        <ul>
+          <li>ASR 听错一个词,LLM 答非所问</li>
+          <li>三段串联,每段误差相乘</li>
+          <li>方言、口音、专有名词上尤其脆</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>除此之外还有<strong>延迟</strong> —— 三段串联意味着至少要等 ASR 收完一整句话才能往下走,实时对话很难做。SpeechLM 的核心动机就是:<strong>能不能让模型直接读懂声音、说出声音,中间不绕一道文字?</strong></p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2410.03751/assets/x3.png" alt="SpeechLM 的应用范围对比 ASR+LLM+TTS">
+      <figcaption><span class="fig-tag">原文图 2</span>SpeechLM 能覆盖的任务范围(深色)远大于传统 ASR+LLM+TTS(浅色 ALT)—— 因为很多副语言任务在「转成文字」那一刻就已经做不了了。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="prior">
+  <div class="wrap">
+    <h2>2 · 在 SpeechLM 之前,大家是怎么做的</h2>
+    <p class="sec-lead">点开卡片,看一眼每种方案的形态和它卡在哪里。</p>
+
+    <div class="cards" id="prior-cards">
+      <div class="card">
+        <div class="card-head" data-toggle>
+          <div>
+            <div class="card-title">方案 A · 级联式 ASR + LLM + TTS</div>
+            <div class="card-summary">最主流的做法,把三个独立模型串成一条流水线</div>
+          </div>
+          <div class="card-toggle">展开 ↓</div>
+        </div>
+        <div class="card-body">
+          <div class="card-inner">
+            <div class="mini-diag">
+              <span class="node">音频</span><span class="arr">→</span>
+              <span class="node">ASR</span><span class="arr">→</span>
+              <span class="node">文本</span><span class="arr">→</span>
+              <span class="node">LLM</span><span class="arr">→</span>
+              <span class="node">文本</span><span class="arr">→</span>
+              <span class="node">TTS</span><span class="arr">→</span>
+              <span class="node">音频</span>
+            </div>
+            <p><strong>它做了什么:</strong>把语音对话拆成三个互不耦合的子任务 —— 识别、推理、合成。每一段都可以独立换最强的模型(比如 Whisper + GPT-4 + ElevenLabs)。</p>
+            <p><strong>怎么做的:</strong>ASR 模型把声学信号映射到字符串;LLM 把字符串当成普通的自然语言输入;TTS 模型再把字符串变回波形,通常额外接受一个说话人 embedding 决定嗓音。</p>
+            <p><strong>卡在哪:</strong>文本是有损中间表示。说话人的<strong>语气、情绪、笑声、犹豫、停顿</strong>在第一步就消失了,后续两段无论多强都补不回来。而且每段都有自己的延迟,实时性差。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head" data-toggle>
+          <div>
+            <div class="card-title">方案 B · 端到端语音任务模型(单一任务)</div>
+            <div class="card-summary">Whisper / Wav2Vec2 这类:一个模型做一件语音任务</div>
+          </div>
+          <div class="card-toggle">展开 ↓</div>
+        </div>
+        <div class="card-body">
+          <div class="card-inner">
+            <div class="mini-diag">
+              <span class="node">音频</span><span class="arr">→</span>
+              <span class="node">编码器</span><span class="arr">→</span>
+              <span class="node">任务专用头</span><span class="arr">→</span>
+              <span class="node">某个固定输出</span>
+            </div>
+            <p><strong>它做了什么:</strong>针对单一任务(语音识别、说话人识别、情绪识别…)训一个端到端模型,避免级联误差。</p>
+            <p><strong>怎么做的:</strong>用自监督预训练(HuBERT、Wav2Vec2)学到通用语音表示,再针对具体任务接一个分类头或解码器做微调。</p>
+            <p><strong>卡在哪:</strong><strong>每个任务一个模型</strong>,没有 LLM 那种「一招通用」的能力。模型不会聊天、不会对话推理,也无法做语音→语音的生成。它解决的是「识别」,不是「交互」。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head" data-toggle>
+          <div>
+            <div class="card-title">方案 C · 多模态 LLM 嫁接语音编码器</div>
+            <div class="card-summary">把音频塞给 LLM 当输入,但输出仍是文本</div>
+          </div>
+          <div class="card-toggle">展开 ↓</div>
+        </div>
+        <div class="card-body">
+          <div class="card-inner">
+            <div class="mini-diag">
+              <span class="node">音频</span><span class="arr">→</span>
+              <span class="node">音频编码器</span><span class="arr">→</span>
+              <span class="node">连续 embedding</span><span class="arr">→</span>
+              <span class="node">LLM(文本输出)</span>
+            </div>
+            <p><strong>它做了什么:</strong>把音频编码成连续向量塞进 LLM,让模型「听得到」声音并以文本方式作答,代表是 SALMONN、Qwen-Audio。</p>
+            <p><strong>怎么做的:</strong>冻结一个预训练 LLM,前面接一个适配器把音频特征对齐到 LLM 的 embedding 空间。</p>
+            <p><strong>卡在哪:</strong><strong>只能听,不能说</strong>。输出仍是文字,要想说话还得外挂 TTS,又回到老问题。而且音频信息被压成一段「类文本」的 embedding,生成端无法保留语气和音色。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p>三种方案的共同短板可以概括成一句话:<strong>要么文本是必经中间表示,要么模型不会生成语音</strong>。SpeechLM 要打破的正是这两条枷锁 —— 让一个自回归 LLM 像吃文字 token 一样吃下语音 token,再吐出语音 token。</p>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <h2>3 · 本文方法:SpeechLM 的三件套</h2>
+    <p class="sec-lead">综述把 SpeechLM 拆成「分词器 → 语言模型 → 声码器」三个组件,以及对应的训练流程。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2410.03751/assets/x2.png" alt="SpeechLM 整体架构">
+      <figcaption><span class="fig-tag">原文图 1b</span>SpeechLM 的端到端架构:波形进、波形出,中间没有文本。</figcaption>
+    </figure>
+
+    <h3>3.1 整体架构:三个组件接力</h3>
+    <div class="arch">
+      <div class="arch-row">
+        <div class="arch-block">
+          <div class="b-num">1</div>
+          <div class="b-name">语音分词器</div>
+          <div class="b-desc">Speech Tokenizer<br>连续波形 → 离散 token</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-block">
+          <div class="b-num">2</div>
+          <div class="b-name">语言模型</div>
+          <div class="b-desc">Language Model<br>token 序列上做自回归</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-block">
+          <div class="b-num">3</div>
+          <div class="b-name">声码器</div>
+          <div class="b-desc">Vocoder<br>token → 可听波形</div>
+        </div>
+      </div>
+      <div class="arch-formula">s<sub>out</sub> ~ LM( s<sub>in</sub>, (E<sub>s</sub>, De, E<sub>s</sub>') ) &nbsp;&nbsp; · &nbsp;&nbsp; 与 TextLM 的差别仅在把文本 embedding 换成语音 embedding</div>
+    </div>
+
+    <h3>3.2 组件一 · 语音分词器:把声音切成 token</h3>
+    <p>这一步决定了整个 SpeechLM 的「世界观」—— 它把声音切碎的方式,直接决定模型能学到什么。综述把分词器按训练目标分成三类:</p>
+
+    <div class="three-col">
+      <div class="col">
+        <h4>语义理解型</h4>
+        <p>聚焦「这个声音说了什么」,通过自监督学习捕捉音素和词义信息;对音色、语气基本失明。</p>
+        <div class="examples">HuBERT · Wav2Vec 2.0</div>
+      </div>
+      <div class="col">
+        <h4>声学生成型</h4>
+        <p>聚焦「声音长什么样」,用 RVQ 等技术保留高保真细节,能精确重建波形;但 token 不一定对应明确语义。</p>
+        <div class="examples">EnCodec · SoundStream</div>
+      </div>
+      <div class="col">
+        <h4>混合目标型</h4>
+        <p>试图两头兼顾,把 HuBERT 的语义蒸馏进 RVQ 的第一层,后面层负责细节。是当前主流方向。</p>
+        <div class="examples">SpeechTokenizer · Mimi</div>
+      </div>
+    </div>
+
+    <p>这种分类直接对应一个核心权衡:<strong>语义 token 善理解但合成音质差,声学 token 音质好但内容容易跑偏</strong>。混合目标的出现就是为了同时端住两头。</p>
+
+    <h3>3.3 组件二 · 语言模型:几乎照搬 TextLM</h3>
+    <p>这一步出人意料地简单 —— 把一个 decoder-only Transformer(LLaMA、OPT 之类)的<strong>词表换成语音 token</strong>,其它结构基本不动。综述还指出一个非常实用的发现:用文本 LLM 的权重做初始化、再继续在语音上预训练,比从零训快得多,语音理解也更强。文本里学到的语义结构能迁移到语音 token 上。</p>
+    <p>更进一步,词表可以同时包含文本 token 和语音 token,让模型在<strong>同一个序列里交错混合</strong>两种模态 —— 这是后续做 ASR、TTS、语音翻译、语音对话一把抓的关键。</p>
+
+    <h3>3.4 组件三 · 声码器:把 token 还原成声音</h3>
+    <p>语言模型吐出来的还是离散 token,需要声码器把它变回波形。主流是基于 GAN 的方案(HiFi-GAN、MelGAN)或者神经音频编码器(EnCodec)自带的解码器。这一步看似工程化,但它决定了输出语音的<strong>自然度</strong>,也是<strong>实时生成的最大瓶颈</strong> —— 通常要等语言模型吐出一段 token 才能开始合成。</p>
+
+    <h3>3.5 训练配方:三阶段</h3>
+    <div class="timeline">
+      <div class="step">
+        <h4>① 预训练 <span class="tag">必做</span></h4>
+        <p>在大规模无标注语音上做自回归预测,学到语音 token 的统计规律。两种起点:从零冷启动(GSLM),或从文本 LLM 检查点继续训(收敛更快、语义更强)。</p>
+      </div>
+      <div class="step">
+        <h4>② 指令微调 <span class="tag">推荐</span></h4>
+        <p>构造「语音指令 → 语音回答」配对。常见做法是把现有 ASR 数据加上指令前缀,或者用 TTS 把文本数据集合成成语音版,得到 speech-in-speech-out 样本。</p>
+      </div>
+      <div class="step optional">
+        <h4>③ 后对齐 <span class="tag">尚不成熟</span></h4>
+        <p>类似 RLHF 在 TextLM 里的角色,目前在 SpeechLM 上还很初步。SPIRIT-LM 尝试在文本-语音交错 token 上继续预训练,提升跨模态对齐。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="highlight">
+  <div class="wrap">
+    <h2>4 · 几个值得单独拎出来的点</h2>
+    <p class="sec-lead">综述里几处真正有意思的观察。</p>
+
+    <h3>4.1 SpeechLM 能做、TextLM 做不了的事</h3>
+    <p>把语音直接交给模型,意味着它能学到文字根本没记录的信息。综述把 SpeechLM 的能力分成三层:</p>
+    <div class="caps">
+      <div class="cap">
+        <div class="cap-icon">📝</div>
+        <h4>语义层</h4>
+        <ul>
+          <li>语音对话</li>
+          <li>语音翻译</li>
+          <li>ASR / TTS</li>
+          <li>意图识别、槽位填充</li>
+        </ul>
+      </div>
+      <div class="cap">
+        <div class="cap-icon">🎙️</div>
+        <h4>说话人层</h4>
+        <ul>
+          <li>说话人识别</li>
+          <li>说话人验证</li>
+          <li>说话人分离</li>
+          <li>声音克隆 / 转换</li>
+        </ul>
+      </div>
+      <div class="cap">
+        <div class="cap-icon">😊</div>
+        <h4>副语言层</h4>
+        <ul>
+          <li>情感识别</li>
+          <li>情感增强生成</li>
+          <li>语音分离</li>
+          <li>笑声 / 停顿建模</li>
+        </ul>
+      </div>
+    </div>
+    <p>说话人层和副语言层是 ASR+LLM+TTS 框架几乎完全够不着的领域 —— 文字不记录嗓音,也不记录情绪。</p>
+
+    <h3>4.2 「静默模式」:让模型学会闭嘴</h3>
+    <p>真实对话里,你不是一直在说话,而是有大段时间在听。综述提到 <strong>VITA</strong> 是首批在训练中显式建模「静默模式」的 SpeechLM —— 它学的不只是「该说什么」,还有「什么时候不该说话」。这听起来像小事,但对实时双工语音对话至关重要。</p>
+
+    <h3>4.3 低资源语言的意外受益者</h3>
+    <p>很多语言文字资料少,但有大量录音(口语主导文化)。TextLM 在这种语言上几乎练不起来,但 SpeechLM 可以直接吃音频数据,绕开文字资源稀缺的瓶颈 —— 这是被低估的应用方向。</p>
+
+    <h3>4.4 安全风险被低估了</h3>
+    <div class="quote">
+      文字模型已经有一整套审查体系,而 SpeechLM 的安全研究几乎是空白。它带来文字模型没有的新风险:从录音<strong>反推说话人身份</strong>、生成<strong>带情绪操纵的语音</strong>(诈骗)、放大某些口音和方言上的偏见。
+      <span class="src">综述 §Challenges</span>
+    </div>
+  </div>
+</section>
+
+<section id="exp">
+  <div class="wrap">
+    <h2>5 · 实验与开放问题</h2>
+    <p class="sec-lead">综述不靠跑分排名,但梳理出几个反复被验证的发现。</p>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="n">HuBERT</div>
+        <div class="u">GSLM 实验里的最佳分词器</div>
+        <div class="d">在重合成和生成上都胜过 CPC 和 Wav2Vec 2.0</div>
+      </div>
+      <div class="metric">
+        <div class="n">交错 &gt; 拼接</div>
+        <div class="u">多模态训练</div>
+        <div class="d">SUTLM 显示语音-文本 token 交错排布优于纯拼接或单模态</div>
+      </div>
+      <div class="metric">
+        <div class="n">+TextLM 初始化</div>
+        <div class="u">显著加速收敛</div>
+        <div class="d">从 OPT / LLaMA 继续预训练比从零训快,语音理解也更好</div>
+      </div>
+    </div>
+
+    <p>常用评测包括 SUPERB(下游任务套件)、sWUGGY(词汇)、sBLIMP(句法)、Spoken StoryCloze(语义)以及人工 MOS(自然度)。</p>
+
+    <p>综述结尾点出几个仍然开放的工程问题:<strong>组件如何端到端联合训练</strong>(目前还是分段训)、<strong>声码器如何流式输出</strong>(实时对话延迟瓶颈)、<strong>统一基准的缺失</strong>(各家自评互不可比)。这些既是局限,也是接下来几年能切入的方向。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="src-row">
+      <strong>原文</strong>:Wenqian Cui et al. <em>Recent Advances in Speech Language Models: A Survey</em>. arXiv:2410.03751 · ACL 2025
+    </div>
+    <div class="src-row">
+      <strong>链接</strong>:
+      <a href="https://arxiv.org/abs/2410.03751" target="_blank" rel="noopener">arXiv 摘要页</a> ·
+      <a href="https://ar5iv.labs.arxiv.org/html/2410.03751" target="_blank" rel="noopener">ar5iv HTML 全文</a>
+    </div>
+    <div class="small">本页为中文教学可视化导读,图片来自原文 ar5iv 渲染版;所有解读以原文为准。</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var heads = document.querySelectorAll('.card-head[data-toggle]');
+  heads.forEach(function(h){
+    h.addEventListener('click', function(){
+      var card = h.closest('.card');
+      var toggle = h.querySelector('.card-toggle');
+      var isOpen = card.classList.toggle('open');
+      if(toggle) toggle.textContent = isOpen ? '收起 ↑' : '展开 ↓';
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

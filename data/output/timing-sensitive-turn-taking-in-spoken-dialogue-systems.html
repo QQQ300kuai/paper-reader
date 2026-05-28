@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基于用户满意度的口语对话系统时机敏感轮替 · 论文可视化精读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-soft: #f4ead7;
+    --bg-strong: #e8dcc7;
+    --line: #d8c8ab;
+    --text: #2b2620;
+    --text-soft: #5b5246;
+    --text-mute: #8a7e6c;
+    --accent: #a8612a;
+    --accent-soft: #d9a677;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --sans: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(168, 97, 42, 0.25); transition: border-color .2s; }
+  a:hover { border-bottom-color: var(--accent); }
+
+  header.site {
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    backdrop-filter: blur(6px);
+  }
+  header.site .brand { font-weight: 600; font-size: 14px; color: var(--text-soft); letter-spacing: .02em; }
+  header.site .brand strong { color: var(--text); }
+  header.site nav { display: flex; gap: 18px; font-size: 13px; }
+  header.site nav a { color: var(--text-soft); border-bottom: none; }
+  header.site nav a:hover { color: var(--accent); }
+  header.site .src { font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); }
+
+  main { max-width: 880px; margin: 0 auto; padding: 56px 28px 80px; }
+
+  .hero h1 {
+    font-size: 34px;
+    line-height: 1.3;
+    margin: 0 0 12px;
+    letter-spacing: -.01em;
+    font-weight: 700;
+  }
+  .hero .sub {
+    color: var(--text-soft);
+    font-size: 17px;
+    margin: 0 0 24px;
+  }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 14px 22px;
+    font-size: 13px; color: var(--text-mute);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+    margin-bottom: 36px;
+  }
+  .meta span strong { color: var(--text-soft); font-weight: 500; margin-right: 4px; }
+
+  .tldr {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin: 0 0 48px;
+  }
+  .tldr h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; font-weight: 600; }
+  .tldr p { margin: 6px 0; font-size: 15.5px; }
+  .tldr ul { margin: 8px 0 0; padding-left: 20px; }
+  .tldr li { margin: 4px 0; font-size: 15px; }
+
+  section { margin: 56px 0 0; }
+  section > h2 {
+    font-size: 24px;
+    margin: 0 0 6px;
+    font-weight: 700;
+    letter-spacing: -.005em;
+  }
+  section > h2 .num {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    margin-right: 10px;
+    vertical-align: middle;
+  }
+  section > .lead { color: var(--text-soft); font-size: 15px; margin: 0 0 22px; }
+
+  h3 { font-size: 18px; margin: 32px 0 10px; font-weight: 600; }
+  p { margin: 12px 0; }
+
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--bg-soft);
+    padding: 14px 18px;
+    margin: 22px 0;
+    font-size: 15px;
+    border-radius: 0 8px 8px 0;
+  }
+  .callout strong { color: var(--accent); }
+
+  /* SVG figures */
+  figure.diagram {
+    margin: 28px 0;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px 18px 16px;
+  }
+  figure.diagram svg { display: block; width: 100%; height: auto; max-width: 100%; }
+  figure.diagram figcaption {
+    text-align: center;
+    color: var(--text-mute);
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  /* expandable cards */
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 22px 0; }
+  .card {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .card:hover { border-color: var(--accent-soft); }
+  .card-head {
+    cursor: pointer;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    user-select: none;
+  }
+  .card-head .t { font-weight: 600; font-size: 15px; }
+  .card-head .t small { display: block; font-weight: 400; color: var(--text-mute); font-size: 12.5px; margin-top: 3px; }
+  .card-head .ico {
+    width: 22px; height: 22px; flex-shrink: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: grid; place-items: center;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 14px;
+    background: var(--bg);
+    transition: transform .25s;
+  }
+  .card.open .card-head .ico { transform: rotate(45deg); }
+  .card-body {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height .3s ease, opacity .25s ease, padding .25s ease;
+    padding: 0 16px;
+    border-top: 1px solid transparent;
+  }
+  .card.open .card-body {
+    max-height: 1400px;
+    opacity: 1;
+    padding: 14px 16px 18px;
+    border-top: 1px solid var(--line);
+  }
+  .card-body p { margin: 8px 0; font-size: 14.5px; line-height: 1.7; }
+  .card-body figure.diagram { background: var(--bg); margin: 12px 0; padding: 14px 10px 8px; }
+
+  /* questions block */
+  .questions {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 22px;
+  }
+  .questions ol { margin: 6px 0 0; padding-left: 22px; }
+  .questions li { margin: 6px 0; font-size: 15px; }
+
+  /* metric */
+  .metric-row { display: flex; gap: 14px; flex-wrap: wrap; margin: 18px 0; }
+  .metric {
+    flex: 1 1 200px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .metric .v { font-family: var(--mono); font-size: 26px; font-weight: 600; color: var(--accent); line-height: 1.2; }
+  .metric .l { font-size: 13px; color: var(--text-soft); margin-top: 4px; }
+
+  /* timeline */
+  .timeline {
+    position: relative;
+    margin: 22px 0 22px 14px;
+    padding-left: 22px;
+    border-left: 2px solid var(--line);
+  }
+  .timeline .item { position: relative; margin: 0 0 18px; }
+  .timeline .item:before {
+    content: '';
+    position: absolute;
+    left: -29px;
+    top: 8px;
+    width: 12px; height: 12px;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+  }
+  .timeline .item .t { font-weight: 600; font-size: 14.5px; color: var(--accent); }
+  .timeline .item .d { font-size: 14.5px; margin-top: 2px; }
+
+  /* threshold scale figure */
+  .scale-wrap { font-family: var(--mono); font-size: 12.5px; }
+
+  code, .mono { font-family: var(--mono); font-size: 13.5px; background: var(--bg-strong); padding: 1px 6px; border-radius: 4px; }
+
+  footer.site {
+    border-top: 1px solid var(--line);
+    margin-top: 80px;
+    padding: 28px;
+    text-align: center;
+    color: var(--text-mute);
+    font-size: 13px;
+    background: var(--bg-soft);
+  }
+  footer.site p { margin: 4px 0; }
+
+  @media (max-width: 880px) {
+    main { padding: 36px 20px 60px; }
+    .hero h1 { font-size: 26px; }
+    .cards { grid-template-columns: 1fr; }
+    header.site { padding: 12px 18px; }
+    header.site nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="brand">论文精读 · <strong>Timing Sensitive Turn-Taking</strong></div>
+  <nav>
+    <a href="#tldr">速读</a>
+    <a href="#problem">问题</a>
+    <a href="#prior">已有方案</a>
+    <a href="#method">本文思路</a>
+    <a href="#discuss">讨论</a>
+  </nav>
+  <a class="src" href="https://aclanthology.org/2024.yrrsds-1.12.pdf" target="_blank" rel="noopener">阅读原文 PDF ↗</a>
+</header>
+
+<main>
+
+  <div class="hero">
+    <h1>基于用户满意度的口语对话系统时机敏感轮替</h1>
+    <p class="sub">Timing Sensitive Turn-Taking in Spoken Dialogue Systems Based on User Satisfaction · YRRSDS 2024 学生研究计划</p>
+  </div>
+
+  <div class="meta">
+    <span><strong>作者</strong>Sadahiro Yoshikawa</span>
+    <span><strong>机构</strong>Equmenopolis, Inc. / JAIST</span>
+    <span><strong>会议</strong>YRRSDS 2024 · Kyoto, Japan</span>
+    <span><strong>页码</strong>32–34</span>
+    <span><strong>类型</strong>学生研究计划(Student Research Plan)</span>
+  </div>
+
+  <div class="tldr" id="tldr">
+    <h2>30 秒读懂</h2>
+    <p>这是一篇 YRRSDS 学生研究roundtable 的<strong>研究计划</strong>(非完整论文),作者基于自己在 InteLLA(英语口语评测虚拟 agent)的工程实践,提出围绕<strong>「轮替时机」与「用户满意度」</strong>的研究路线图。</p>
+    <ul>
+      <li><strong>核心动机</strong>:回应时机不仅影响印象,还会改变用户对意图的解读 —— 600–800 ms 之后的回应会被人感知为「不情愿 / 不接受」。</li>
+      <li><strong>关注的四个具体问题</strong>:回应时机预测的人感影响、未来轮替预测的实用性、对竞争性重叠的容忍阈值、画面卡顿对评测公平性的影响。</li>
+      <li><strong>方向</strong>:都收敛到「为 SDS 各模块定义<em>基于用户满意度</em>的可测量指标」这一主线。</li>
+    </ul>
+  </div>
+
+  <!-- 问题 -->
+  <section id="problem">
+    <h2><span class="num">01</span>问题:为什么轮替时机这么微妙</h2>
+    <p class="lead">SDS(Spoken Dialogue System)的好坏,常常不是「说得对不对」决定,而是「什么时候说」决定。</p>
+
+    <p>人与人对话里,几百毫秒的停顿差异就足以改变对方对你的态度判断。Roberts & Francis(2013)的实验观察到:对方在请求之后的回应,如果沉默超过约 600 ms,被感知到的<strong>「意愿度」</strong>就开始下降;到 700–800 ms 之间出现明显且显著的台阶式下跌。Kendrick & Torreira(2015)对真实语料的分析进一步指出 —— 大约 700 ms 之后到达的回应,以及比常态间隙(>300 ms)更长的间隙,显著降低无保留接受(unqualified acceptance)的概率,而被听作「不情愿」的比例反而升高。</p>
+
+    <figure class="diagram" aria-label="response timing tolerance">
+      <svg viewBox="0 0 760 220" role="img">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#5b5246"/>
+          </marker>
+        </defs>
+        <!-- baseline -->
+        <line x1="60" y1="150" x2="720" y2="150" stroke="#5b5246" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="730" y="155" font-size="12" fill="#5b5246">时间</text>
+
+        <!-- ticks -->
+        <g font-family="JetBrains Mono, monospace" font-size="11" fill="#5b5246" text-anchor="middle">
+          <line x1="120" y1="146" x2="120" y2="154" stroke="#5b5246"/>
+          <text x="120" y="172">0 ms</text>
+          <line x1="260" y1="146" x2="260" y2="154" stroke="#5b5246"/>
+          <text x="260" y="172">300 ms</text>
+          <line x1="420" y1="146" x2="420" y2="154" stroke="#5b5246"/>
+          <text x="420" y="172">600 ms</text>
+          <line x1="540" y1="146" x2="540" y2="154" stroke="#5b5246"/>
+          <text x="540" y="172">700–800 ms</text>
+        </g>
+
+        <!-- regions -->
+        <rect x="120" y="80" width="140" height="60" fill="#e8dcc7" opacity="0.7"/>
+        <text x="190" y="105" text-anchor="middle" font-size="13" fill="#2b2620" font-weight="600">自然区间</text>
+        <text x="190" y="125" text-anchor="middle" font-size="11.5" fill="#5b5246">人感觉「正常」</text>
+
+        <rect x="260" y="80" width="160" height="60" fill="#d9a677" opacity="0.45"/>
+        <text x="340" y="105" text-anchor="middle" font-size="13" fill="#2b2620" font-weight="600">轻微犹豫感</text>
+        <text x="340" y="125" text-anchor="middle" font-size="11.5" fill="#5b5246">超过常态(&gt;300 ms)</text>
+
+        <rect x="420" y="80" width="120" height="60" fill="#a8612a" opacity="0.35"/>
+        <text x="480" y="105" text-anchor="middle" font-size="13" fill="#2b2620" font-weight="600">意愿下降</text>
+        <text x="480" y="125" text-anchor="middle" font-size="11.5" fill="#5b5246">~600 ms 起</text>
+
+        <rect x="540" y="80" width="170" height="60" fill="#a8612a" opacity="0.6"/>
+        <text x="625" y="105" text-anchor="middle" font-size="13" fill="#fbf6ea" font-weight="600">被听成「不情愿」</text>
+        <text x="625" y="125" text-anchor="middle" font-size="11.5" fill="#fbf6ea">显著台阶下跌</text>
+
+        <!-- title -->
+        <text x="60" y="40" font-size="14" fill="#2b2620" font-weight="600">人类对回应延迟的感知阈值(综合 Roberts &amp; Francis 2013、Kendrick &amp; Torreira 2015)</text>
+      </svg>
+      <figcaption>图 1:人感「意愿度」并非线性下降,而是在 600–800 ms 之间出现明显台阶 —— 这是本文整个研究计划的出发点。</figcaption>
+    </figure>
+
+    <p>这意味着 SDS 不能只追求「平均误差小」,而要追求「误差落在感知友好的区间内」。作者特别强调:<strong>同样是 200 ms 的误差,落在 400 ms 附近和落在 1500 ms 附近,对人的影响完全不同。</strong>这恰恰是当前回归式时机预测模型不能直接回答的问题。</p>
+
+    <div class="callout">
+      <strong>作者的工程背景:</strong> 作者在 Equmenopolis 负责 <em>InteLLA</em> 系统的质量保障 —— 一个通过口语对话进行英语水平评估的虚拟 agent(Matsuyama et al. 2023)。质保目标是「持续让用户产生 wow 的体验」,但更深的挑战是:大规模部署时还要兼顾算力与带宽成本。所以「用户满意度指标」既是研究兴趣,也是真实业务约束。
+    </div>
+  </section>
+
+  <!-- 已有方案 -->
+  <section id="prior">
+    <h2><span class="num">02</span>已有方案速览与卡点</h2>
+    <p class="lead">点开每张卡片看「它怎么做的、卡在哪」。本文不是综述,这里只列出与作者计划形成直接对话的四个方向。</p>
+
+    <div class="cards" id="prior-cards">
+
+      <div class="card">
+        <div class="card-head">
+          <div class="t">回应时机回归模型<small>LSTM / 句法完整度等</small></div>
+          <div class="ico">+</div>
+        </div>
+        <div class="card-body">
+          <p>Roddy & Harte(2020)用 LSTM 直接回归下一次回应的时机;Sakuma et al.(2023)引入<strong>句法完整度</strong>预测来辅助判断 turn 边界。</p>
+          <p><strong>卡点:</strong>大部分是回归模型,但「误差 200 ms」在不同位置的人感影响截然不同。误差落在 400 ms 附近 vs 落在 1500 ms 附近,模型 loss 一样,用户体验天差地别。模型选择标准与人感不对齐。</p>
+          <figure class="diagram">
+            <svg viewBox="0 0 480 110" role="img">
+              <rect x="10" y="35" width="460" height="40" fill="none" stroke="#d8c8ab"/>
+              <line x1="10" y1="55" x2="470" y2="55" stroke="#d8c8ab" stroke-dasharray="3 3"/>
+              <circle cx="120" cy="55" r="5" fill="#a8612a"/>
+              <text x="120" y="30" text-anchor="middle" font-size="11" fill="#5b5246">误差 200ms @ 400ms</text>
+              <text x="120" y="95" text-anchor="middle" font-size="11" fill="#2b2620">体验差异小</text>
+              <circle cx="360" cy="55" r="5" fill="#a8612a"/>
+              <text x="360" y="30" text-anchor="middle" font-size="11" fill="#5b5246">误差 200ms @ 1500ms</text>
+              <text x="360" y="95" text-anchor="middle" font-size="11" fill="#2b2620">体验差异大</text>
+            </svg>
+          </figure>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="t">VAP:未来语音活动预测<small>Ekstedt &amp; Skantze 2022</small></div>
+          <div class="ico">+</div>
+        </div>
+        <div class="card-body">
+          <p>VAP(Voice Activity Projection)用一个<strong>「VAP window」</strong>预测未来一段时间内双方语音活跃状态,每个 bin 是「在不在说话」的二值预测。把窗口离散化后,作者把每一种 bit 配置当成一个独立类别 —— 4 bins × 2 speakers = 8 bits → <code>2^8 = 256</code> 类。</p>
+          <p>这种「枚举状态」(Discrete model)在 short-term turn-taking 事件预测(S-pred)上拿到了很高的表现。</p>
+          <p><strong>卡点:</strong>VAP 给出的是「未来某窗口内的概率分布」,但 SDS 真正落地时需要<strong>一个能开火的离散信号</strong> —— 模型本身不告诉你「就是现在该说话了」。</p>
+          <figure class="diagram">
+            <svg viewBox="0 0 480 130" role="img">
+              <text x="10" y="20" font-size="11.5" fill="#5b5246">当前时刻 →</text>
+              <line x1="80" y1="35" x2="80" y2="100" stroke="#a8612a" stroke-width="2"/>
+              <g font-size="10.5" font-family="JetBrains Mono, monospace" fill="#2b2620">
+                <text x="55" y="50" text-anchor="middle">User</text>
+                <rect x="90" y="42" width="30" height="14" fill="#e8dcc7" stroke="#d8c8ab"/>
+                <rect x="120" y="42" width="30" height="14" fill="#a8612a" opacity="0.6"/>
+                <rect x="150" y="42" width="30" height="14" fill="#a8612a" opacity="0.6"/>
+                <rect x="180" y="42" width="30" height="14" fill="#e8dcc7" stroke="#d8c8ab"/>
+
+                <text x="55" y="78" text-anchor="middle">Agent</text>
+                <rect x="90" y="70" width="30" height="14" fill="#e8dcc7" stroke="#d8c8ab"/>
+                <rect x="120" y="70" width="30" height="14" fill="#e8dcc7" stroke="#d8c8ab"/>
+                <rect x="150" y="70" width="30" height="14" fill="#a8612a" opacity="0.6"/>
+                <rect x="180" y="70" width="30" height="14" fill="#a8612a" opacity="0.6"/>
+              </g>
+              <text x="148" y="115" text-anchor="middle" font-size="11" fill="#5b5246">未来 VAP window(每 bin 预测 on/off)</text>
+              <text x="320" y="55" font-size="12" fill="#2b2620">→ 状态编码 <tspan font-family="JetBrains Mono, monospace">0110·0011</tspan></text>
+              <text x="320" y="78" font-size="12" fill="#2b2620">→ 256 类之一</text>
+            </svg>
+          </figure>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="t">触发轮替线索的实现<small>Ruede 2017 / Lala 2019</small></div>
+          <div class="ico">+</div>
+        </div>
+        <div class="card-body">
+          <p>Ruede et al.(2017)用<strong>滑动窗口内的局部最大值</strong>触发 backchannel(嗯、对)。Lala et al.(2019)在 ICMI 上用<strong>连续多个正向预测</strong>作为 robot 的轮替线索,并把它与 filler 词和眼神配合起来。</p>
+          <p><strong>卡点:</strong>第一种依赖产生「概率曲线」的模型(如 LSTM),不直接适配 VAP;并且必须等到窗口结束才能确认峰值,产生延迟。第二种已经验证在 filler + 眼神的多模态场景里,但<strong>能否照搬到 VAP 上,还没人验证过</strong>。</p>
+          <p>Raux & Eskenazi(2009)还提醒了一个反向问题:<em>latency 太低,反而会增加 SDS 打断用户的次数</em>。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="t">关于「重叠说话」的处理<small>Skantze 2021 / DeVault 2009</small></div>
+          <div class="ico">+</div>
+        </div>
+        <div class="card-body">
+          <p>Skantze(2021)把重叠分成两类:<strong>合作性重叠</strong>(cooperative,例如帮对方补完句子)和<strong>竞争性重叠</strong>(competitive,抢话)。</p>
+          <p>DeVault et al.(2009)做过一个系统主动帮用户补完句子的尝试,但实际效果是 —— 用户经常感觉 agent 在「打断我」。说明「合作性重叠」并不容易做到。</p>
+          <p><strong>卡点:</strong>竞争性重叠至今缺乏一个量化的可容忍阈值。在大规模部署里,意料外的竞争性重叠是不可避免的 —— 那么「多少次是可以接受的」「怎样的解决机制能让用户原谅这种重叠」,是空白。</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 本文方法 -->
+  <section id="method">
+    <h2><span class="num">03</span>本文的研究计划:四条主线</h2>
+    <p class="lead">作者把上面这些卡点拆成四个具体的研究主题,共同朝着「为 SDS 各模块定义基于用户满意度的可测指标」这一主线收敛。</p>
+
+    <figure class="diagram" aria-label="research roadmap">
+      <svg viewBox="0 0 780 280" role="img">
+        <!-- center -->
+        <ellipse cx="390" cy="140" rx="120" ry="44" fill="#a8612a" opacity="0.85"/>
+        <text x="390" y="135" text-anchor="middle" fill="#fbf6ea" font-size="14" font-weight="600">主线</text>
+        <text x="390" y="155" text-anchor="middle" fill="#fbf6ea" font-size="12.5">以用户满意度定义 SDS 指标</text>
+
+        <!-- 4 nodes -->
+        <g font-size="12.5" fill="#2b2620">
+          <rect x="20" y="40" width="180" height="60" rx="8" fill="#f4ead7" stroke="#d8c8ab"/>
+          <text x="110" y="62" text-anchor="middle" font-weight="600">① 回应时机预测</text>
+          <text x="110" y="80" text-anchor="middle" font-size="11.5" fill="#5b5246">让误差落在「人感友好区」</text>
+
+          <rect x="580" y="40" width="180" height="60" rx="8" fill="#f4ead7" stroke="#d8c8ab"/>
+          <text x="670" y="62" text-anchor="middle" font-weight="600">② 未来轮替预测</text>
+          <text x="670" y="80" text-anchor="middle" font-size="11.5" fill="#5b5246">从 VAP 概率到可触发信号</text>
+
+          <rect x="20" y="200" width="180" height="60" rx="8" fill="#f4ead7" stroke="#d8c8ab"/>
+          <text x="110" y="222" text-anchor="middle" font-weight="600">③ 重叠容忍阈值</text>
+          <text x="110" y="240" text-anchor="middle" font-size="11.5" fill="#5b5246">竞争性重叠的可接受度</text>
+
+          <rect x="580" y="200" width="180" height="60" rx="8" fill="#f4ead7" stroke="#d8c8ab"/>
+          <text x="670" y="222" text-anchor="middle" font-weight="600">④ 视频卡顿阈值</text>
+          <text x="670" y="240" text-anchor="middle" font-size="11.5" fill="#5b5246">动画质量 vs 评测公平</text>
+        </g>
+
+        <!-- lines -->
+        <g stroke="#a8612a" stroke-width="1.5" fill="none" opacity="0.7">
+          <line x1="200" y1="70" x2="280" y2="120"/>
+          <line x1="580" y1="70" x2="500" y2="120"/>
+          <line x1="200" y1="230" x2="280" y2="160"/>
+          <line x1="580" y1="230" x2="500" y2="160"/>
+        </g>
+      </svg>
+      <figcaption>图 2:作者的四条研究主线,都收敛到同一个根本目标。</figcaption>
+    </figure>
+
+    <h3>① 回应时机预测:让误差落在「人感友好区」</h3>
+    <p>作者计划用深度神经网络来处理「人类对回应时机的感知」这一难题。<strong>关键问题不是降低 MSE,而是让误差不要跨过 600 ms / 800 ms 这种感知阈值。</strong>另外,作者注意到 Levinson & Torreira(2015)和 Stivers et al.(2009)指出 —— 时机分布受对话场景(任务型 / 闲聊)和说话人语言的影响很大,因此模型部署时<strong>不能忽略落地语境</strong>。</p>
+
+    <h3>② 未来轮替预测:把 VAP 的概率变成可开火的信号</h3>
+    <p>预测得越早越准,留给 SDS「做反应」的推理预算就越多 —— 不只是用来生成回答,还可以用来做用户自适应、回应时机微调。这是「为什么要做未来预测」的核心动机。</p>
+    <p>但 VAP 在实战中有两个具体障碍:</p>
+    <ul>
+      <li>Raux & Eskenazi(2009)在公交信息电话系统的实验显示:<strong>latency 越低,用户被打断的次数越多</strong>。低延迟不等于好体验。</li>
+      <li>VAP 没有自带触发器。Ruede(2017)的局部极大值方案不适配 VAP;Lala(2019)的连续正向预测方案在 filler + eye-gaze 场景验证过,但<strong>能否搬到 VAP 上,作者认为这是亟需验证的问题</strong>。</li>
+    </ul>
+
+    <h3>③ 重叠容忍阈值:能不能让用户「原谅」抢话</h3>
+    <p>这条主线把焦点从「时机点」推广到「时机区间」。作者直接列出他打算回答的问题:</p>
+    <div class="questions">
+      <ol>
+        <li>SDS 的<strong>竞争性重叠</strong>到底有多糟?</li>
+        <li>重叠在多大程度上影响用户体验(UX)?</li>
+        <li>就算重叠很多,只要加上 resolution 机制(决定谁该占有发言权),够不够?</li>
+        <li>有没有办法<strong>让用户主动允许竞争性重叠</strong>?</li>
+      </ol>
+    </div>
+    <p>作者的目标是:把「重叠对 UX 的影响」量化成可与其他违规(如长延迟)<strong>横向比较</strong>的指标,并探索一种能争取用户容忍的轮替策略。</p>
+
+    <h3>④ 视频画面扰动阈值:为评测公平的工程指标</h3>
+    <p>这一条是从 InteLLA 真实运营里长出来的问题。InteLLA 通过视频流向用户传达虚拟 agent,因此<strong>计算资源 + 网络资源</strong>都直接影响画面稳定 —— 而画面卡顿、延迟会让 turn-taking 看上去「不自然」,进而影响一个非常严肃的事情:<strong>英语口语评测的公平性</strong>。</p>
+    <p>作者计划从 Min et al.(2024)的视频质量评估综述出发,先从<strong>有参考(Full-Reference, FR)</strong>分析入手,定义针对 SDS 动画扰动的指标。目标是:让 InteLLA 既能跑在低网络资源的用户端,又不至于因为画面崩坏而拉低评测结果。</p>
+
+    <div class="callout">
+      <strong>贯穿四条线的取向:</strong> 这不是一篇「我提出一个新模型」的论文,而是一份「我打算用满意度作为标尺,重新审视 SDS 这些模块」的研究计划。<em>所有问题都指向同一种动作:把『感觉差』翻译成『可测的数』。</em>
+    </div>
+  </section>
+
+  <!-- 亮点 -->
+  <section id="highlight">
+    <h2><span class="num">04</span>有意思的几个点</h2>
+
+    <h3>「低延迟」并不总是好事</h3>
+    <p>Raux & Eskenazi(2009)的发现非常反直觉:把 SDS 的响应延迟压到极低,反而会让用户感到被打断。这说明 <strong>turn-taking 的目标不是「越快越好」,而是「时机匹配」</strong>。</p>
+
+    <h3>合作性重叠没那么好做</h3>
+    <p>DeVault 2009 的系统本意是友善地帮用户把句子补完,结果用户反馈是「这个 agent 总是在打断我」。同一种行为,用户的解读取决于他对 agent 意图的判断,这进一步说明<strong>「时机 + 意图」是耦合的</strong>。</p>
+
+    <h3>未来 5–10 年的 SDS 工程化</h3>
+    <p>作者在「SDS 研究」一节给出了一个有意思的预测:</p>
+    <blockquote class="callout">
+      未来 5–10 年内,如果 SDS 能像云服务一样被个人轻松定制、发布到互联网上,这一领域将<strong>更靠近前端 / 游戏工程</strong>。SDS 软件会变得更复杂、依赖 OS(像浏览器一样),并由设计师参与设计。研究者的角色会转向<strong>「理解每个模块的机制 + 给工程师定义评估标准」</strong>,让 SDS 能稳定、安全、可复现。
+    </blockquote>
+    <p>10 年之后,核心技术还会向 VR、传感等新模态扩展 —— 这是作者对自己研究位置的判断。</p>
+  </section>
+
+  <!-- 实验 -->
+  <section id="result">
+    <h2><span class="num">05</span>实验结论(一句话)</h2>
+    <p>由于这是研究计划而非完整论文,本文<strong>没有实验结果</strong>。读者得到的不是数字,而是一份可执行的研究路线图与待回答的问题清单。</p>
+    <div class="metric-row">
+      <div class="metric"><div class="v">0</div><div class="l">本文实验数</div></div>
+      <div class="metric"><div class="v">4</div><div class="l">规划中的研究主线</div></div>
+      <div class="metric"><div class="v">3</div><div class="l">作者列出的讨论问题</div></div>
+    </div>
+  </section>
+
+  <!-- 讨论 -->
+  <section id="discuss">
+    <h2><span class="num">06</span>作者抛给社区的讨论题</h2>
+    <p class="lead">YRRSDS 是 roundtable 形式,作者明确列出了他希望与社区讨论的三个问题。</p>
+    <div class="questions">
+      <ol>
+        <li>如何评估轮替事件相关的用户满意度?</li>
+        <li>如何在实战中落地未来轮替预测?</li>
+        <li>如何评估对话中动画行为的质量?</li>
+      </ol>
+    </div>
+
+    <h3>作者简介</h3>
+    <p>Sadahiro Yoshikawa 是 Equmenopolis 的研究工程师,同时是 JAIST 计算机科学研究科的在职硕士。曾以自由职业身份做过数据工程师。研究兴趣是 SDS 的语音回应质量,以及面向质量保障的 SDS 指标定义。</p>
+  </section>
+
+  <!-- 阅读地图 -->
+  <section id="recap">
+    <h2><span class="num">07</span>一图回顾</h2>
+    <div class="timeline">
+      <div class="item">
+        <div class="t">出发点</div>
+        <div class="d">人类对回应时机非常敏感,600–800 ms 处出现台阶式的感知断点。</div>
+      </div>
+      <div class="item">
+        <div class="t">现状</div>
+        <div class="d">回归模型不对齐人感;VAP 准但无触发器;重叠没有可容忍阈值;视频质量没有 SDS 专用指标。</div>
+      </div>
+      <div class="item">
+        <div class="t">作者打算做的</div>
+        <div class="d">把「用户满意度」作为统一标尺,逐模块定义可测指标,让工程实践和研究互相校准。</div>
+      </div>
+      <div class="item">
+        <div class="t">长远视野</div>
+        <div class="d">5–10 年内 SDS 会工程化,研究者要担起「定义评估标准」的角色。</div>
+      </div>
+    </div>
+
+    <p style="margin-top: 28px; font-size: 14px; color: var(--text-mute);">原文链接:<a href="https://aclanthology.org/2024.yrrsds-1.12.pdf" target="_blank" rel="noopener">https://aclanthology.org/2024.yrrsds-1.12.pdf</a></p>
+  </section>
+
+</main>
+
+<footer class="site">
+  <p>原文:<a href="https://aclanthology.org/2024.yrrsds-1.12.pdf" target="_blank" rel="noopener">Timing Sensitive Turn-Taking in Spoken Dialogue Systems Based on User Satisfaction</a> · Sadahiro Yoshikawa · YRRSDS 2024(Kyoto)</p>
+  <p>会议页:<a href="https://aclanthology.org/2024.yrrsds-1.12/" target="_blank" rel="noopener">aclanthology.org/2024.yrrsds-1.12</a> · Association for Computational Linguistics</p>
+  <p style="margin-top: 12px; color: var(--text-mute);">本页为中文教学可视化精读,内容与图示均基于原文重绘 / 归纳,不代表原作者立场。</p>
+</footer>
+
+<script>
+  // expandable cards
+  document.querySelectorAll('#prior-cards .card').forEach(function (card) {
+    var head = card.querySelector('.card-head');
+    head.addEventListener('click', function () {
+      card.classList.toggle('open');
+    });
+  });
+</script>
+
+</body>
+</html>

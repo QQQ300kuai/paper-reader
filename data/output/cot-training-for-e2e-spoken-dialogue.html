@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用思维链训练开放式端到端语音对话系统 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #fbf6ea;
+    --bg-1: #f4ead7;
+    --bg-2: #e8dcc7;
+    --line: #d9c9ad;
+    --ink: #2a2419;
+    --ink-soft: #5b5142;
+    --ink-mute: #8a7e68;
+    --accent: #b6743a;
+    --accent-soft: #e7c79a;
+    --code-bg: #efe4cc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-0);
+    color: var(--ink);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  a:hover { border-bottom-color: var(--accent); }
+
+  /* Header */
+  header.site {
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-0);
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: saturate(120%);
+  }
+  header.site .inner {
+    max-width: 880px; margin: 0 auto;
+    padding: 14px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+  }
+  header.site .brand {
+    font-weight: 600; font-size: 14px; color: var(--ink-soft);
+    letter-spacing: 0.02em;
+  }
+  header.site .source-link {
+    font-size: 13px;
+  }
+
+  main {
+    max-width: 880px; margin: 0 auto;
+    padding: 48px 28px 80px;
+  }
+
+  /* Hero */
+  .hero { margin-bottom: 56px; }
+  .hero .meta {
+    font-size: 13px; color: var(--ink-mute);
+    letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: 36px; line-height: 1.25;
+    font-weight: 700; margin: 0 0 18px;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .hero .subtitle {
+    font-size: 17px; color: var(--ink-soft);
+    margin-bottom: 24px;
+  }
+  .hero .authors {
+    font-size: 14px; color: var(--ink-mute);
+    margin-bottom: 28px;
+  }
+  .tldr {
+    background: var(--bg-1);
+    border-left: 3px solid var(--accent);
+    padding: 22px 26px;
+    border-radius: 4px;
+  }
+  .tldr .label {
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 10px;
+  }
+  .tldr p { margin: 0 0 10px; }
+  .tldr p:last-child { margin-bottom: 0; }
+
+  /* Sections */
+  section { margin: 56px 0; }
+  h2 {
+    font-size: 24px; font-weight: 700;
+    margin: 0 0 8px; color: var(--ink);
+    letter-spacing: -0.005em;
+  }
+  h2 .num {
+    display: inline-block; width: 28px;
+    color: var(--ink-mute); font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+  }
+  h3 { font-size: 18px; font-weight: 600; margin: 28px 0 10px; }
+  p { margin: 0 0 14px; }
+  .lead { color: var(--ink-soft); font-size: 15px; margin-bottom: 22px; }
+
+  /* Figure */
+  figure {
+    margin: 28px 0; padding: 20px;
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  figure img {
+    display: block; width: 100%; height: auto;
+    border-radius: 4px;
+    background: #fff;
+  }
+  figcaption {
+    margin-top: 14px; font-size: 13.5px;
+    color: var(--ink-soft); line-height: 1.6;
+  }
+  figcaption .fig-num {
+    font-weight: 600; color: var(--accent);
+    margin-right: 6px;
+  }
+  .fig-source {
+    margin-top: 6px; font-size: 12px; color: var(--ink-mute);
+  }
+
+  /* Prior approaches cards */
+  .cards { display: grid; gap: 14px; margin: 20px 0; }
+  details.card {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  details.card[open] { border-color: var(--accent-soft); }
+  details.card summary {
+    cursor: pointer;
+    padding: 16px 20px;
+    list-style: none;
+    display: flex; align-items: baseline; gap: 14px;
+    font-weight: 600;
+  }
+  details.card summary::-webkit-details-marker { display: none; }
+  details.card summary::after {
+    content: '+'; margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink-mute); font-weight: 400;
+    font-size: 18px;
+    transition: transform 0.2s;
+  }
+  details.card[open] summary::after { content: '−'; }
+  details.card summary .pill {
+    font-size: 11px; font-weight: 500;
+    background: var(--bg-2); color: var(--ink-soft);
+    padding: 3px 8px; border-radius: 10px;
+    letter-spacing: 0.04em;
+  }
+  details.card .body {
+    padding: 4px 20px 20px;
+    border-top: 1px solid var(--line);
+    margin-top: 0;
+  }
+  details.card .body .one-liner {
+    color: var(--ink-soft); font-size: 14px;
+    margin: 14px 0 14px;
+  }
+  details.card .body p { font-size: 14.5px; }
+
+  /* SVG illustrations inside cards */
+  .svg-wrap { margin: 12px 0; }
+  .svg-wrap svg { display: block; width: 100%; height: auto; }
+
+  /* Method stages */
+  .stages {
+    display: grid; gap: 12px;
+    margin: 22px 0;
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 18px;
+    align-items: start;
+    padding: 16px 18px;
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .stage .step {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; color: var(--accent);
+    font-weight: 600;
+    background: var(--bg-0);
+    border: 1px solid var(--accent-soft);
+    padding: 6px 0; text-align: center;
+    border-radius: 4px;
+  }
+  .stage .head {
+    font-weight: 600; margin-bottom: 4px;
+  }
+  .stage .formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px; color: var(--ink-soft);
+    background: var(--code-bg);
+    padding: 3px 8px; border-radius: 3px;
+    display: inline-block; margin-top: 6px;
+  }
+  .stage p { font-size: 14.5px; margin: 6px 0 0; color: var(--ink-soft); }
+
+  /* Token sequence table */
+  .seq-table {
+    margin: 22px 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--bg-1);
+  }
+  .seq-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    border-bottom: 1px solid var(--line);
+  }
+  .seq-row:last-child { border-bottom: none; }
+  .seq-row .name {
+    padding: 14px 16px;
+    font-weight: 600; font-size: 13px;
+    background: var(--bg-2);
+    border-right: 1px solid var(--line);
+    display: flex; align-items: center;
+  }
+  .seq-row .tokens {
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    overflow-x: auto; white-space: nowrap;
+  }
+  .tk {
+    display: inline-block;
+    padding: 3px 7px; margin: 0 2px;
+    border-radius: 3px;
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    color: var(--ink-soft);
+  }
+  .tk.task { color: var(--accent); border-color: var(--accent-soft); font-weight: 600; }
+  .tk.intermediate { background: var(--accent-soft); color: #4a2f15; border-color: var(--accent); font-weight: 500; }
+  .tk.target { background: var(--bg-2); color: var(--ink); font-weight: 500; }
+  .legend {
+    display: flex; gap: 18px; flex-wrap: wrap;
+    margin-top: 14px; font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+
+  /* Metrics */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px; margin: 22px 0;
+  }
+  .metric {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 18px 20px;
+  }
+  .metric .v {
+    font-size: 28px; font-weight: 700;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.1;
+  }
+  .metric .u {
+    font-size: 12px; color: var(--ink-mute);
+    margin-top: 4px; letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .metric .d {
+    font-size: 13.5px; color: var(--ink-soft);
+    margin-top: 10px; line-height: 1.5;
+  }
+  .metric .delta {
+    font-size: 12px; color: var(--ink-mute);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Highlights / tricks */
+  .tricks { display: grid; gap: 12px; margin: 18px 0; }
+  .trick {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 16px 20px;
+  }
+  .trick .t {
+    font-weight: 600; margin-bottom: 6px;
+    font-size: 15px;
+  }
+  .trick .b {
+    font-size: 14.5px; color: var(--ink-soft);
+  }
+
+  /* Quote */
+  blockquote {
+    margin: 22px 0;
+    padding: 14px 20px;
+    border-left: 3px solid var(--accent-soft);
+    background: var(--bg-1);
+    font-style: normal;
+    color: var(--ink-soft);
+    font-size: 15px;
+    border-radius: 0 4px 4px 0;
+  }
+
+  /* Footer */
+  footer.site {
+    margin-top: 60px;
+    border-top: 1px solid var(--line);
+    background: var(--bg-1);
+  }
+  footer.site .inner {
+    max-width: 880px; margin: 0 auto;
+    padding: 28px;
+    font-size: 13px; color: var(--ink-soft);
+    display: flex; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+  }
+  footer.site .src { font-size: 13px; }
+  footer.site .meta-foot { color: var(--ink-mute); }
+
+  /* Responsive */
+  @media (max-width: 880px) {
+    main { padding: 32px 20px 60px; }
+    .hero h1 { font-size: 28px; }
+    .metrics { grid-template-columns: 1fr; }
+    .stage { grid-template-columns: 1fr; }
+    .stage .step { width: 80px; }
+    .seq-row { grid-template-columns: 80px 1fr; }
+    header.site .inner { padding: 12px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="inner">
+    <span class="brand">论文导读 · CoT for E2E Spoken Dialogue</span>
+    <a class="source-link" href="https://arxiv.org/abs/2506.00722" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="meta">INTERSPEECH 2025 · arXiv 2506.00722</div>
+    <h1>用思维链训练开放式端到端语音对话系统</h1>
+    <div class="subtitle">Chain-of-Thought Training for Open E2E Spoken Dialogue Systems</div>
+    <div class="authors">
+      Siddhant Arora, Jinchuan Tian, Hayato Futami, Jee-weon Jung, Jiatong Shi, Yosuke Kashiwagi, Emiru Tsunoo, Shinji Watanabe<br>
+      Carnegie Mellon University · Sony Group Corporation · 2025 年 5 月
+    </div>
+
+    <div class="tldr">
+      <div class="label">一句话主旨</div>
+      <p>把「先识别 → 再回应 → 再合成」这条思维链显式写进端到端语音对话模型的训练序列里,既保住了端到端的可微分性,又拿回了级联系统的语义连贯性,而且只用 300 小时 Switchboard 公开数据就能训出来。</p>
+      <p style="color: var(--ink-mute); font-size: 14px;">关键词:Spoken Dialogue · Chain-of-Thought · SpeechLM · Switchboard</p>
+    </div>
+  </section>
+
+  <!-- Section 1: 问题 -->
+  <section>
+    <h2><span class="num">01</span>这篇论文想解决什么</h2>
+    <p class="lead">让机器和人「说话」,而不是「先听写、再回复、再朗读」。</p>
+
+    <p>语音对话系统的目标是给定一段用户语音 <span class="mono">X</span> 和一个目标说话人音色 <span class="mono">X<sup>spk</sup></span>,直接生成回复语音 <span class="mono">Y</span>。传统做法把它拆成 ASR(识别)→ NLU/NLG(理解与生成)→ TTS(合成)四段流水线;新派端到端模型则把整个 <span class="mono">P(Y | X, X<sup>spk</sup>)</span> 一把梭。</p>
+
+    <p>两条路线各有死穴:级联系统每一段的误差会被下一段放大,而且各模块独立优化、没法吸收语音里那些非音素信息(笑声、语气、犹豫);纯端到端模型虽然全可微,但是<strong>语义层面回得很差</strong>,而且训练它要堆几百万小时的无标注音频和上万小时对话数据,普通学术组根本玩不起。</p>
+
+    <p>作者要做的就是在两者之间找一条折中路径:既要端到端的可微分性,又要级联系统那种「先想清楚再说」的语义结构。</p>
+  </section>
+
+  <!-- Section 2: 已有方案 -->
+  <section>
+    <h2><span class="num">02</span>已有两条路,各卡在哪</h2>
+    <p class="lead">点开看两条主流方案的内部结构和它们的痛点。</p>
+
+    <div class="cards">
+
+      <details class="card">
+        <summary>
+          <span>级联式语音对话系统</span>
+          <span class="pill">Cascaded</span>
+        </summary>
+        <div class="body">
+          <p class="one-liner">把对话拆成 ASR + 文本 LLM + TTS 三个独立模型串起来。</p>
+          <figure>
+            <img src="https://ar5iv.labs.arxiv.org/html/2506.00722/assets/x1.png" alt="级联式语音对话系统结构图">
+            <figcaption>
+              <span class="fig-num">图 1(a)</span>级联系统:用户语音先经 ASR 得到文本 S<sup>asr</sup>,文本 LLM 在此基础上生成回复 S<sup>res</sup>,最后 TTS 把它读出来。每个箭头都是一次独立的解码。
+              <div class="fig-source">来源:原论文 Figure 1(a)</div>
+            </figcaption>
+          </figure>
+          <p><strong>为什么有效:</strong>每个子任务都能用各自领域里成熟的大模型,文本 LLM 部分天然继承了强语义能力。</p>
+          <p><strong>卡在哪:</strong>三段独立优化,ASR 的错字会原封不动喂进 LLM;文本回复只看到「干净的转写」,丢掉了用户语气、犹豫、情绪这些只活在语音里的信息;TTS 也只读到文字,生成出来的回复缺乏共情。整条链不可微,没法端到端调优。</p>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <span>常规端到端 SpeechLM</span>
+          <span class="pill">Vanilla E2E</span>
+        </summary>
+        <div class="body">
+          <p class="one-liner">用一个大模型直接把语音 token 映射到语音 token,中间什么都不输出。</p>
+          <figure>
+            <img src="https://ar5iv.labs.arxiv.org/html/2506.00722/assets/x2.png" alt="常规端到端语音对话系统结构图">
+            <figcaption>
+              <span class="fig-num">图 1(b)</span>端到端系统:用户音频 token 与说话人音色 token 拼起来直接喂入 SpeechLM,自回归地预测目标语音 token,中间没有任何文本中介。
+              <div class="fig-source">来源:原论文 Figure 1(b)</div>
+            </figcaption>
+          </figure>
+          <p><strong>为什么有效:</strong>全程可微,音色、语气、停顿这些非音素信息可以一路传到输出。</p>
+          <p><strong>卡在哪:</strong>模型要在一步之内同时完成「听懂 + 想清楚 + 说出来」,语义连贯性差,容易答非所问。要把它训到能用的水平,作者引用 Moshi 等工作的数字——<strong>需要 700 万小时无标注音频 + 2 万小时对话音频</strong>。学术组根本拿不到这种规模的数据。</p>
+        </div>
+      </details>
+
+    </div>
+
+    <p>作者的核心观察是:级联系统之所以语义好,本质上是因为它把中间状态(转写、文本回复)<em>显式写下来</em>了——这给了模型「分步思考」的机会。那能不能把这种分步思考搬进端到端模型,既留下中间产物又保住可微分?</p>
+  </section>
+
+  <!-- Section 3: 本文方法 -->
+  <section>
+    <h2><span class="num">03</span>本文方法:把思维链写进训练序列</h2>
+    <p class="lead">关键想法只有一句:让端到端模型在生成最终语音前,先自回归地「写出」转写和文本回复。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2506.00722/assets/x3.png" alt="CoT 端到端语音对话系统结构图">
+      <figcaption>
+        <span class="fig-num">图 1(c)</span>提出的 CoT E2E 系统:仍然是一个 SpeechLM,但在解码目标语音之前,模型必须先输出 ASR 转写 S<sup>asr</sup> 和文本回复 S<sup>res</sup>,这两段中间结果在训练时同样计入损失。整条链依然是单一自回归模型,因此保持端到端可微。
+        <div class="fig-source">来源:原论文 Figure 1(c)</div>
+      </figcaption>
+    </figure>
+
+    <h3>3.1 数学骨架:三段链式分解</h3>
+    <p>把直接建模的 <span class="mono">P(Y | X, X<sup>spk</sup>)</span> 用 Viterbi 近似 + 条件独立假设展开:</p>
+    <blockquote class="mono" style="font-size: 13.5px;">
+      P(Y | X, X<sup>spk</sup>)<br>
+      &nbsp;&nbsp;≈ max<sub>S<sup>asr</sup>, S<sup>res</sup></sub> &nbsp; P(S<sup>asr</sup> | X) · P(S<sup>res</sup> | X, S<sup>asr</sup>) · P(Y | X, X<sup>spk</sup>, S<sup>asr</sup>, S<sup>res</sup>)
+    </blockquote>
+    <p>这三个因子恰好对应 SpeechLM 预训练时见过的三种任务——ASR、文本到文本、TTS。所以 CoT 训练实际上是<strong>把对话任务对齐到模型本来就会的三件事上</strong>,这也是为什么 300 小时的小数据就能训出来。</p>
+
+    <div class="stages">
+      <div class="stage">
+        <div class="step">Stage 1</div>
+        <div>
+          <div class="head">ASR · 听懂用户在说什么</div>
+          <p>给定用户音频 X,自回归预测转写 S<sup>asr</sup>。复用 SpeechLM 本身的 ASR 能力。</p>
+          <span class="formula">P(S<sup>asr</sup> | X)</span>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="step">Stage 2</div>
+        <div>
+          <div class="head">Text Response · 用文字想好怎么答</div>
+          <p>在前一阶段的转写基础上生成文本回复 S<sup>res</sup>。这一步对应一个纯文本 LM 任务,语义连贯性主要在此处获得。</p>
+          <span class="formula">P(S<sup>res</sup> | X, S<sup>asr</sup>)</span>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="step">Stage 3</div>
+        <div>
+          <div class="head">TTS · 用目标音色把回复说出来</div>
+          <p>最后以目标说话人 X<sup>spk</sup> 为条件,把文本回复合成成目标语音 Y。</p>
+          <span class="formula">P(Y | X, X<sup>spk</sup>, S<sup>asr</sup>, S<sup>res</sup>)</span>
+        </div>
+      </div>
+    </div>
+
+    <h3>3.2 怎么把三段拼进一个自回归序列</h3>
+    <p>作者用一个<strong>联合 tokenizer</strong>把 M 维的音频 codec token 和文本 token 统一进同一个词表 𝒱<sup>M</sup>(文本 token 在缺失维度上 padding)。这样语音和文字可以在同一个序列里被同一个 Transformer 自回归预测。</p>
+    <p>训练时用任务标签 <span class="mono">⟨asr⟩</span> / <span class="mono">⟨t2t⟩</span> / <span class="mono">⟨tts⟩</span> 把三段隔开,损失只计算在目标 token 上。下面对比常规 E2E 和 CoT E2E 的训练序列(下方<span style="color: var(--accent); font-weight:600;">琥珀色高亮</span>就是 CoT 多出来的中间监督):</p>
+
+    <div class="seq-table">
+      <div class="seq-row">
+        <div class="name">常规 E2E</div>
+        <div class="tokens">
+          <span class="tk task">⟨tts⟩</span><span class="tk">X</span><span class="tk">X<sup>spk</sup></span><span class="tk target">Y</span>
+        </div>
+      </div>
+      <div class="seq-row">
+        <div class="name">CoT E2E</div>
+        <div class="tokens">
+          <span class="tk task">⟨asr⟩</span><span class="tk">X</span><span class="tk intermediate">S<sup>asr</sup></span><span class="tk task">⟨t2t⟩</span><span class="tk intermediate">S<sup>res</sup></span><span class="tk task">⟨tts⟩</span><span class="tk">X<sup>spk</sup></span><span class="tk target">Y</span>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background: var(--bg-0); border:1px solid var(--line);"></span>条件 / 输入</span>
+      <span><span class="dot" style="background: var(--accent-soft); border:1px solid var(--accent);"></span>CoT 中间目标(本文新增)</span>
+      <span><span class="dot" style="background: var(--bg-2);"></span>最终目标</span>
+      <span><span class="dot" style="background: transparent; border:1px solid var(--accent-soft);"></span><span style="color: var(--accent); font-weight:600;">⟨task⟩</span> 任务标签</span>
+    </div>
+
+    <h3>3.3 推理时的小心机</h3>
+    <p>推理时三段顺序解码:ASR 阶段用<strong>贪心</strong>保证转写稳定;文本回复和语音合成阶段用 <span class="mono">top-k = 30, temperature = 0.8</span> 的采样保留多样性。最后还要做一次后处理(见后面「亮点」)来过滤掉概率高但听不清的语音样本。</p>
+  </section>
+
+  <!-- Section 4: 亮点 -->
+  <section>
+    <h2><span class="num">04</span>几个值得单独说的细节</h2>
+
+    <div class="tricks">
+      <div class="trick">
+        <div class="t">对齐 SpeechLM 的预训练任务,才是 300 小时能 work 的真正原因</div>
+        <div class="b">CoT 的三段分解 <span class="mono">P(S<sup>asr</sup>|X)</span>、<span class="mono">P(S<sup>res</sup>|·)</span>、<span class="mono">P(Y|·)</span> 分别对应底座模型在预训练阶段见过的 ASR、文本 LM、TTS 三种任务。换句话说,作者不是在教模型一种新技能,而是在<em>提醒它把已经会的三件事按顺序串起来用</em>。这也是为什么不需要几百万小时数据。</div>
+      </div>
+      <div class="trick">
+        <div class="t">基于可懂度的语音后处理</div>
+        <div class="b">语音生成阶段会采样若干候选,作者在生成出的语音上跑一次 ASR,选出与目标文本回复 <span class="mono">S<sup>res</sup></span> 一致度最高的前 10 条作为最终输出。这一步显著拉高了 WER 和 UTMOS。</div>
+      </div>
+      <div class="trick">
+        <div class="t">幻觉裁剪 & 长度约束</div>
+        <div class="b">ASR 阶段的幻觉会被显式裁掉,文本回复阶段做长度约束,避免链式解码越走越歪。</div>
+      </div>
+      <div class="trick">
+        <div class="t">prompt 不是随便写的</div>
+        <div class="b">作者在脚注里点了一句:任务 prompt 必须精心设计以匹配 SpeechLM 的预训练目标,「其他 prompt 设计都拿到了次优结果」。这是个值得后人复现时注意的坑。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: 实验 -->
+  <section>
+    <h2><span class="num">05</span>实验结论:小数据也能打</h2>
+    <p class="lead">在 Switchboard(300 小时)上训练,语义、音质、情感三项都对常规 E2E 形成明显优势,参数量还更小。</p>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="v">14.2</div>
+        <div class="u">ROUGE-1 · 语义</div>
+        <div class="d">CoT E2E 的回复质量,持平 SmolLM2 文本基线。</div>
+        <div class="delta">vs. 10.5(常规 E2E)</div>
+      </div>
+      <div class="metric">
+        <div class="v">37.2</div>
+        <div class="u">Perplexity</div>
+        <div class="d">回复的语言模型困惑度,数值越低越流畅。</div>
+        <div class="delta">vs. 302.2(常规 E2E)</div>
+      </div>
+      <div class="metric">
+        <div class="v">1.7B</div>
+        <div class="u">参数量</div>
+        <div class="d">同等任务下的级联系统需要 5.1B 参数。</div>
+        <div class="delta">−66% 参数</div>
+      </div>
+    </div>
+
+    <p>音质方面,CoT E2E 的合成语音 WER 降到 13.6(常规 E2E 直接「无法评估」,因为生成的语音根本听不清是在说什么);UTMOS 在使用高质量音色 prompt 时达到 3.55,接近单说话人 VITS 的 4.19。情感表达上,CoT E2E 的 Emotion Rank 1.77,显著好于常规 E2E 的 2.59。</p>
+
+    <h3>作者自己点出的边界</h3>
+    <p>CoT 训练会让 ASR 性能<em>略微</em>下降(Fisher 上 WER 19.5),不过下游回复质量依然稳;多段解码导致推理延迟和级联系统接近,没拿到端到端的速度优势;合成音质对音色 prompt 质量高度敏感——给一段差的 prompt,UTMOS 会跌到 2.05。</p>
+  </section>
+
+  <section style="margin-top: 60px; color: var(--ink-mute); font-size: 13.5px;">
+    <p>更多细节(联合 tokenizer 实现、各 ablation、prompt 模板原文)请参考 <a href="https://arxiv.org/abs/2506.00722" target="_blank" rel="noopener">arXiv 原文</a>。作者承诺开源模型与训练代码。</p>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="inner">
+    <div class="src">
+      原文:<a href="https://arxiv.org/abs/2506.00722" target="_blank" rel="noopener">Chain-of-Thought Training for Open E2E Spoken Dialogue Systems</a> · arXiv:2506.00722
+    </div>
+    <div class="meta-foot">
+      INTERSPEECH 2025 · 图片来自 ar5iv.labs.arxiv.org
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

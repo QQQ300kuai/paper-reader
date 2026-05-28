@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>语义感知的插话检测 — SID-Bench / APT / SID-model 解读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg-2:#f4ead7;
+    --bg-3:#e8dcc7;
+    --ink:#2a2418;
+    --ink-2:#5b5240;
+    --line:#d6c8ad;
+    --accent:#b8643a;        /* 低饱和暖橙,Anthropic-ish */
+    --accent-soft:#e8c7b2;
+    --good:#6b7d4a;
+    --bad:#a14b3a;
+    font-family: "Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+  .wrap{max-width:880px;margin:0 auto;padding:48px 24px 80px}
+  header.page{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:40px}
+  header.page .eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+  header.page h1{font-size:34px;line-height:1.25;margin:10px 0 12px;font-weight:700;letter-spacing:-.01em}
+  header.page .meta{font-size:14px;color:var(--ink-2)}
+  header.page .meta a{color:var(--ink-2);border-bottom:1px dotted var(--line)}
+  h2{font-size:24px;margin:48px 0 14px;font-weight:700;letter-spacing:-.005em}
+  h2 .num{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;background:var(--accent);color:var(--bg);border-radius:6px;font-size:14px;margin-right:10px;vertical-align:2px;font-family:"JetBrains Mono",monospace}
+  h3{font-size:18px;margin:28px 0 8px;font-weight:600}
+  p{margin:10px 0}
+  .lede{font-size:18px;color:var(--ink-2);margin:8px 0 24px}
+  .callout{background:var(--bg-2);border-left:3px solid var(--accent);padding:14px 18px;margin:18px 0;border-radius:0 6px 6px 0}
+  .callout.dim{border-left-color:var(--line);background:var(--bg-2)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr}}
+  details.card{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:0;margin:10px 0;overflow:hidden}
+  details.card>summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  details.card>summary::-webkit-details-marker{display:none}
+  details.card>summary::after{content:"+";font-family:"JetBrains Mono",monospace;color:var(--accent);font-size:18px}
+  details.card[open]>summary::after{content:"–"}
+  details.card>.body{padding:0 18px 16px;border-top:1px solid var(--line)}
+  figure{margin:24px 0;padding:14px;background:var(--bg-2);border:1px solid var(--line);border-radius:8px}
+  figure img{width:100%;height:auto;display:block;border-radius:4px;background:#fff}
+  figcaption{font-size:13.5px;color:var(--ink-2);margin-top:10px;line-height:1.6}
+  figcaption b{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  thead th{text-align:left;background:var(--bg-3);padding:10px 12px;border-bottom:1px solid var(--line);font-weight:600}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--line)}
+  tbody tr.hi{background:var(--accent-soft)}
+  tbody tr.hi td{font-weight:600}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg-3);color:var(--ink-2);margin-right:6px;font-family:"JetBrains Mono",monospace}
+  .tag.bad{background:#e8c4bd;color:#7a2e1f}
+  .tag.good{background:#d7dfc4;color:#4a5a2e}
+  .scenario{display:grid;grid-template-columns:120px 1fr 90px;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);align-items:start}
+  .scenario:last-child{border-bottom:none}
+  .scenario .label{font-weight:600;font-family:"JetBrains Mono",monospace;font-size:13px}
+  .scenario .penalty{text-align:right;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--accent)}
+  .formula{background:var(--bg-3);padding:14px 18px;border-radius:6px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:15px;margin:14px 0}
+  .pipe{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  .pipe .step{flex:1 1 140px;background:var(--bg-2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:13.5px;position:relative}
+  .pipe .step .n{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--accent);display:block;margin-bottom:4px}
+  footer.page{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
+  footer.page a{color:var(--ink-2)}
+  .kbd{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--bg-3);padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
+  ul.clean{padding-left:20px}
+  ul.clean li{margin:4px 0}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:640px){.twocol{grid-template-columns:1fr}}
+  .num-hi{font-size:30px;font-weight:700;color:var(--accent);font-family:"JetBrains Mono",monospace;line-height:1}
+  .num-cap{font-size:13px;color:var(--ink-2);margin-top:6px}
+  .stat{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="page">
+  <div class="eyebrow">arXiv 论文解读 · 语音对话系统</div>
+  <h1>当用户「打断」AI 时,机器要不要停下来?</h1>
+  <p class="meta">
+    Semantic-Aware Interruption Detection in Spoken Dialogue Systems: Benchmark, Metric, and Model<br/>
+    Kangxiang Xia, Bingshen Mu, Xian Shi, Jin Xu, Lei Xie ·
+    <a href="https://arxiv.org/abs/2603.24144" target="_blank" rel="noopener">arXiv:2603.24144</a>
+  </p>
+</header>
+
+<p class="lede">
+  全双工语音对话里,AI 说到一半被「啊」「嗯嗯」打断该不该停?停得太快,变得「神经质」;停得太慢,显得「迟钝」。
+  这篇论文给出了第一个真实人声构建的基准 <b>SID-Bench</b>、一个能同时衡量「响应」和「鲁棒」的新指标 <b>APT</b>,
+  并训练了一个把 APT 砍到原来 1/3 的 LLM 模型。
+</p>
+
+<!-- 1. 问题 -->
+<h2><span class="num">1</span>问题:让 AI 学会「该不该停下来」</h2>
+
+<p>想象你和语音助手对话。它正在念一段长长的回答,你忽然插了一句:</p>
+
+<div class="grid2">
+  <div class="callout">
+    <b>场景 A</b> ——「等等,你说的第二点是什么意思?」<br/>
+    <span class="tag bad">真打断</span> AI 应当<b>立刻闭嘴</b>,把麦克风交给你。
+  </div>
+  <div class="callout dim">
+    <b>场景 B</b> ——「嗯嗯。」「对对。」<br/>
+    <span class="tag good">附和</span> AI 应当<b>继续说</b>,因为你只是在表示「我在听」。
+  </div>
+</div>
+
+<p>
+  这两类声音在波形和时长上极其相似,但语义上完全相反。要做出对的判断,系统必须同时理解
+  <b>「声音是什么」</b> 和 <b>「说话人想干什么」</b>。这就是 <em>语义感知的插话检测(Semantic-aware Interruption Detection, SID)</em>。
+</p>
+
+<!-- 2. 已有方案的卡点 -->
+<h2><span class="num">2</span>已有方案为什么不够用</h2>
+
+<p>现有系统在「灵敏度」这条轴上严重两极分化:</p>
+
+<details class="card" open>
+  <summary>方案 A:基于 VAD 的级联系统 — 太「敏感」</summary>
+  <div class="body">
+    <p>
+      经典做法是:语音活动检测(VAD)一听到用户开口就停。问题是 VAD 只看「有没有声音」,不看「说的是什么」。
+      用户随口「嗯」一声、咳嗽一下、背景里有人讲话,AI 就被吓得闭嘴。
+    </p>
+    <p><span class="tag">代表</span> FSMN-VAD:延迟近乎为零,但<b>误打断率高达 84%</b>。</p>
+  </div>
+</details>
+
+<details class="card">
+  <summary>方案 B:端到端全双工模型(Moshi 等) — 太「迟钝」</summary>
+  <div class="body">
+    <p>
+      像 Moshi 这种模型把音频建模和对话耦合在一起,理论上能听懂语义。但它们在被打断时倾向于「把话说完」,
+      平均要拖 <b>2.5 秒</b> 才肯停。用户体验上就是:你叫它,它装作没听见。
+    </p>
+  </div>
+</details>
+
+<details class="card">
+  <summary>方案 C:已有评测基准 — 数据是「假」的</summary>
+  <div class="body">
+    <p>
+      过去的 benchmark 几乎全部用 TTS 合成「打断」音频。合成语音缺少真实人声里的<b>时机抖动、情绪、韵律</b>,
+      训出来的模型一到真场景就翻车。
+    </p>
+  </div>
+</details>
+
+<!-- 3. 本文方法 -->
+<h2><span class="num">3</span>本文方案:基准 + 指标 + 模型,三件套</h2>
+
+<p>论文把问题拆成三层来打:先要有一份<b>真实数据</b>,再要一把<b>能量化「好坏」的尺子</b>,最后才是模型。</p>
+
+<h3>3.1 SID-Bench:首个真实人声打断基准</h3>
+
+<p>作者从约 10 小时精挑细选的真实对话中,提炼出 <b>3,700 条</b>评测样本,中英双语,涵盖五种情境:</p>
+
+<table>
+  <thead><tr><th>类别</th><th>含义</th><th>样本数</th></tr></thead>
+  <tbody>
+    <tr><td>句首打断</td><td>用户在 AI 刚开口就抢话</td><td>500 / 语言</td></tr>
+    <tr><td>句中打断</td><td>用户在 AI 中途抢话</td><td>600 / 语言</td></tr>
+    <tr><td>不打断</td><td>纯附和、点头声(「嗯嗯」「对」)</td><td>500 / 语言</td></tr>
+    <tr><td>环境噪声</td><td>背景说话、敲打、远场人声</td><td>200</td></tr>
+    <tr><td>近场杂音</td><td>呼吸、咳嗽、轻微摩擦音</td><td>300</td></tr>
+  </tbody>
+</table>
+
+<p>关键定义:<b>「打断」 = 说话人开启一个具有新交际意图、在语义上要求对方让出话轮的发言。</b>这把单纯的附和从打断中剥离开。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2603.24144/assets/x1.png" alt="SID-Bench 半自动标注流水线" loading="lazy" />
+  <figcaption><b>图 1.</b> SID-Bench 的半自动标注流水线。原始音频和转写文本进入流水线后,LLM 负责判断<b>这段话语是否构成「语义层面的打断」</b>,Kaldi 强制对齐则把它对应到精确的时间戳,产出每条样本的 <span class="kbd">Break_point</span> 真值。半自动让标注既准又便宜。</figcaption>
+</figure>
+
+<h3>3.2 APT:一把衡量「响应 × 鲁棒」的新尺子</h3>
+
+<p>传统准确率没法刻画「我停得快不快」「我误停了多久」。作者提出 <b>Average Penalty Time(平均惩罚时长)</b>:每个样本不论结果对错,都换算成<b>「让用户多痛苦了几秒」</b>,然后取平均。</p>
+
+<div class="formula">APT &nbsp;=&nbsp; (1 / N) · Σ<sub>i=1..N</sub> &nbsp;PenaltyTime<sub>i</sub></div>
+
+<p>四种情境对应不同的代价:</p>
+
+<div class="callout">
+  <div class="scenario">
+    <div class="label"><span class="tag good">TP</span> 真打断</div>
+    <div>用户确实想抢话,模型也停了。代价 = 不可避免的反应延迟(IRL)。</div>
+    <div class="penalty">≈ 几百毫秒</div>
+  </div>
+  <div class="scenario">
+    <div class="label"><span class="tag bad">FP</span> 误打断</div>
+    <div>用户只是「嗯嗯」,模型却停了。整段回答作废,后果最严重。</div>
+    <div class="penalty">= 整段话长度</div>
+  </div>
+  <div class="scenario">
+    <div class="label"><span class="tag bad">FN</span> 漏打断</div>
+    <div>用户想抢话,模型没听见。继续讲废话的时间就是惩罚。</div>
+    <div class="penalty">= 多说的秒数</div>
+  </div>
+  <div class="scenario">
+    <div class="label"><span class="tag good">TN</span> 正确不停</div>
+    <div>用户没要抢话,模型也没停。</div>
+    <div class="penalty">= 0</div>
+  </div>
+</div>
+
+<p>APT 的好处:一个数字同时压住「太敏感」和「太迟钝」两个极端 — 谁过头都会被惩罚。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2603.24144/assets/x2.png" alt="APT 四类情境的时间惩罚示意" loading="lazy" />
+  <figcaption><b>图 2.</b> 四种评测情境与对应时间惩罚。用户话语中带有真值打断点 <span class="kbd">&lt;break&gt;</span>;系统在某一帧给出「停 / 不停」的决策。绿色短条对应可容忍的反应延迟,红色长条对应灾难性的误停或漏停。</figcaption>
+</figure>
+
+<h3>3.3 SID-model:小 LLM + 音频前端</h3>
+
+<p>有了基准和指标,模型本身反而是「克制」的设计 — 不堆参数,而是<b>把音频信号塞给一个轻量 LLM 去做语义判断</b>。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2603.24144/assets/x3.png" alt="SID-model 整体架构" loading="lazy" />
+  <figcaption><b>图 3.</b> 整体架构。音频经 Audio Transformer(AuT)编码成帧级嵌入序列,送入 Qwen-0.6B 这个轻量 LLM,模型在每一帧输出二分类:<b>「截至当前是否构成打断」</b>。训练时利用预标注的打断点切出不同长度的片段,使模型学会「在意图刚成型的那一刻」就敢拍板。</figcaption>
+</figure>
+
+<div class="twocol">
+  <div>
+    <h3>两阶段训练</h3>
+    <ul class="clean">
+      <li><b>预训练:</b> 在大规模 ASR 数据上让 LLM 学会「读懂声音」,弥合声学到语言的鸿沟。</li>
+      <li><b>微调:</b> 随机时间裁剪 + 边界附近<b>密集采样</b>,让模型对「打断刚刚发生」的瞬间格外敏感。</li>
+      <li><b>意图确认延迟:</b> 把标签向后挪一个词宽度,防止模型在意图刚冒头就误判。</li>
+    </ul>
+  </div>
+  <div>
+    <h3>推理:决策平滑</h3>
+    <ul class="clean">
+      <li>每一帧都做判断,但<b>连续 K 帧都判「停」才真的停</b>(实验中 K=3)。</li>
+      <li>抵抗突发噪声、单帧抖动,代价仅是极小的延迟。</li>
+    </ul>
+    <div class="formula" style="margin-top:14px">stop ⇐ Σ<sub>t..t-K+1</sub> ŷ = K</div>
+  </div>
+</div>
+
+<!-- 4. 亮点 -->
+<h2><span class="num">4</span>亮点:三件套之间的化学反应</h2>
+
+<div class="grid2">
+  <div class="stat">
+    <div class="num-hi">3 ×</div>
+    <div class="num-cap">APT 相对最强基线降到约 1/3 — 同时把「太敏感」和「太迟钝」按下去</div>
+  </div>
+  <div class="stat">
+    <div class="num-hi">0.124</div>
+    <div class="num-cap">误打断率(FIR),只有 VAD 的约 1/7</div>
+  </div>
+  <div class="stat">
+    <div class="num-hi">0.389<span style="font-size:14px"> s</span></div>
+    <div class="num-cap">平均反应延迟(IRL),用户几乎感觉不出滞后</div>
+  </div>
+  <div class="stat">
+    <div class="num-hi">0.6B</div>
+    <div class="num-cap">用的是 Qwen-0.6B 小模型,部署友好</div>
+  </div>
+</div>
+
+<p style="margin-top:18px">
+  方法层面的核心洞见有两个:其一,<b>把「打断」明确定义成语义事件</b>,而不是声学事件,让小 LLM 有了用武之地;
+  其二,<b>APT 让评测本身变成可优化目标</b>,逼着模型在「敢停」和「敢不停」之间找平衡。
+</p>
+
+<!-- 5. 实验 -->
+<h2><span class="num">5</span>实验一句话</h2>
+
+<table>
+  <thead><tr><th>模型</th><th>平均 IRL (s) ↓</th><th>平均 FIR ↓</th><th>平均 APT (s) ↓</th></tr></thead>
+  <tbody>
+    <tr><td>FSMN-VAD</td><td>0.000</td><td>0.840</td><td>3.627</td></tr>
+    <tr><td>Freeze-Omni</td><td>0.173</td><td>0.532</td><td>2.129</td></tr>
+    <tr><td>FireRedChat</td><td>1.045</td><td>0.476</td><td>2.627</td></tr>
+    <tr><td>Moshi</td><td>2.517</td><td>0.118</td><td>3.192</td></tr>
+    <tr class="hi"><td>SID-model(本文)</td><td>0.389</td><td>0.124</td><td><b>0.711</b></td></tr>
+  </tbody>
+</table>
+
+<p class="callout">
+  <b>一句话:</b>在 SID-Bench 上,SID-model 把综合代价 APT 压到最强基线的约三分之一,
+  在纯噪声 / 静音场景下 FIR 进一步降到 0.026,鲁棒性极强。
+</p>
+
+<!-- 6. 小结 -->
+<h2><span class="num">6</span>读完之后留下什么</h2>
+
+<ul class="clean">
+  <li>「全双工」的真正难点不是「同时收发」,而是<b>「同时理解」</b> — 让机器知道你这一句是不是真的想接管话轮。</li>
+  <li>当一个领域的评测指标对真实体验失真时,<b>设计一个新指标</b>比堆模型更有价值。APT 就是这样的尺子。</li>
+  <li>把「语音 + 语义」交给一个<b>足够小的 LLM</b>,配上聪明的训练策略,能直接打败重型端到端方案。</li>
+</ul>
+
+<footer class="page">
+  <p>
+    原文:<a href="https://arxiv.org/abs/2603.24144" target="_blank" rel="noopener">arXiv:2603.24144</a> ·
+    ar5iv:<a href="https://ar5iv.labs.arxiv.org/html/2603.24144" target="_blank" rel="noopener">ar5iv 全文</a>
+  </p>
+  <p>本页为中文教学可视化解读,图片来源于论文原文(arxiv / ar5iv),版权归原作者所有。</p>
+</footer>
+
+</div>
+</body>
+</html>

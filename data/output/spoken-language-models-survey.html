@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>口语语言模型全景综述 · 论文可视化</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --line: #d9c9ac;
+    --ink: #2c2620;
+    --ink-2: #5c5145;
+    --ink-3: #847664;
+    --accent: #b86b2a;
+    --accent-soft: #efe2cf;
+    --code-bg: #ece0c6;
+    --shadow: 0 1px 0 rgba(60, 45, 25, 0.06), 0 8px 24px -16px rgba(60, 45, 25, 0.18);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(251, 246, 234, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 980px; margin: 0 auto;
+    padding: 14px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { font-weight: 600; font-size: 14px; color: var(--ink-2); }
+  .brand .dot { color: var(--accent); }
+  .topbar a.source {
+    font-size: 13px;
+    color: var(--accent);
+    text-decoration: none;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    padding: 6px 12px;
+    border-radius: 999px;
+    transition: background 0.15s ease;
+  }
+  .topbar a.source:hover { background: var(--accent-soft); }
+
+  main {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 56px 28px 96px;
+  }
+
+  .eyebrow {
+    font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--accent); font-weight: 600;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 38px; line-height: 1.25;
+    margin: 0 0 20px;
+    letter-spacing: -0.01em;
+    font-weight: 700;
+  }
+  h1 .sub {
+    display: block;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-3);
+    margin-top: 10px;
+    letter-spacing: 0;
+  }
+  .meta {
+    color: var(--ink-3);
+    font-size: 14px;
+    margin-bottom: 36px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .meta a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+
+  h2 {
+    font-size: 26px; margin: 64px 0 18px;
+    letter-spacing: -0.005em;
+    font-weight: 700;
+  }
+  h2 .num {
+    display: inline-block;
+    width: 32px; height: 32px;
+    line-height: 32px; text-align: center;
+    background: var(--bg-3); color: var(--ink-2);
+    border-radius: 8px;
+    font-size: 14px; font-weight: 600;
+    margin-right: 14px;
+    vertical-align: 2px;
+    font-family: "JetBrains Mono", monospace;
+  }
+  h3 {
+    font-size: 19px; margin: 36px 0 12px;
+    font-weight: 600;
+  }
+  p { margin: 0 0 16px; }
+  strong { color: var(--ink); font-weight: 600; }
+  em { color: var(--ink-2); font-style: normal; background: var(--accent-soft); padding: 1px 4px; border-radius: 3px; }
+
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin: 32px 0 8px;
+  }
+  .tldr h4 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .tldr p { margin-bottom: 0; }
+  .tldr p + p { margin-top: 10px; }
+
+  /* Metric cards row */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 24px 0 8px;
+  }
+  .metric {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 16px;
+  }
+  .metric .big {
+    font-size: 28px; font-weight: 700;
+    color: var(--accent);
+    font-family: "JetBrains Mono", monospace;
+    line-height: 1.1;
+  }
+  .metric .label {
+    font-size: 13px;
+    color: var(--ink-3);
+    margin-top: 8px;
+  }
+
+  /* Figure */
+  figure {
+    margin: 28px 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  figure img { display: block; width: 100%; height: auto; border-radius: 6px; background: #fff; }
+  figcaption {
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--ink-2);
+    line-height: 1.65;
+  }
+  figcaption .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-right: 8px;
+  }
+
+  /* Related-work expandable cards */
+  .priors { display: grid; gap: 12px; margin: 20px 0 8px; }
+  .prior {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+  .prior.open { border-color: var(--accent); }
+  .prior summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+  }
+  .prior summary::-webkit-details-marker { display: none; }
+  .prior summary .label {
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .prior summary .one-liner {
+    font-size: 13px;
+    color: var(--ink-3);
+    flex: 1;
+    margin-left: 14px;
+  }
+  .prior summary .chev {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--accent);
+    font-size: 14px;
+    transition: transform 0.2s ease;
+  }
+  .prior[open] summary .chev { transform: rotate(45deg); }
+  .prior-body {
+    padding: 4px 20px 22px;
+    border-top: 1px solid var(--line);
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+  .prior-body p { margin: 14px 0 0; }
+
+  /* Three-type taxonomy */
+  .taxonomy {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 18px 0 8px;
+  }
+  .tax {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 18px 20px;
+  }
+  .tax .formula {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    color: var(--accent);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    border-radius: 5px;
+    display: inline-block;
+    margin-bottom: 10px;
+  }
+  .tax h4 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  .tax p { font-size: 13.5px; color: var(--ink-2); margin: 0; line-height: 1.6; }
+  .tax .ex {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--ink-3);
+    font-family: "JetBrains Mono", monospace;
+  }
+
+  /* Component pipeline */
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 22px 0 8px;
+    position: relative;
+  }
+  .stage {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    position: relative;
+  }
+  .stage .idx {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .stage h5 {
+    margin: 4px 0 6px;
+    font-size: 14px; font-weight: 600;
+  }
+  .stage p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .stage:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    right: -10px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-3);
+    font-size: 14px;
+    z-index: 2;
+    background: var(--bg);
+    width: 16px; text-align: center;
+  }
+
+  /* Hybrid generation strategies tabs */
+  .tabs {
+    margin: 22px 0 8px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .tab-buttons {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-3);
+  }
+  .tab-btn {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    padding: 12px 8px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--ink-2);
+    cursor: pointer;
+    border-right: 1px solid var(--line);
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .tab-btn:last-child { border-right: 0; }
+  .tab-btn:hover { background: var(--bg-2); color: var(--ink); }
+  .tab-btn.active { background: var(--bg-2); color: var(--accent); font-weight: 600; }
+  .tab-panel { padding: 20px 22px; display: none; }
+  .tab-panel.active { display: block; }
+  .tab-panel h5 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  .tab-panel p { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
+  .token-seq {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    margin: 12px 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+  }
+  .tok {
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .tok.text { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); }
+  .tok.speech { background: var(--bg-3); color: var(--ink-2); }
+  .tok.pad { background: var(--bg); color: var(--ink-3); font-style: italic; opacity: 0.7; }
+
+  /* Highlight callout */
+  .callout {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 24px 0;
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+  .callout strong { color: var(--ink); }
+
+  /* List */
+  ul.clean { padding-left: 22px; margin: 12px 0 16px; }
+  ul.clean li { margin: 8px 0; line-height: 1.7; }
+
+  /* Footer */
+  footer {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 36px 28px 60px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-3);
+    font-size: 13.5px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  footer .row + .row { margin-top: 10px; }
+
+  @media (max-width: 880px) {
+    main { padding: 36px 20px 64px; }
+    h1 { font-size: 28px; }
+    .metrics, .taxonomy { grid-template-columns: 1fr; }
+    .pipeline { grid-template-columns: 1fr; }
+    .stage:not(:last-child)::after {
+      content: "↓";
+      right: 50%; top: auto; bottom: -14px;
+      transform: translateX(50%);
+    }
+    .tab-buttons { flex-wrap: wrap; }
+    .tab-btn { flex: 1 1 50%; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">论文可视化 <span class="dot">·</span> 口语语言模型综述</div>
+    <a class="source" href="https://arxiv.org/abs/2504.08528" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</div>
+
+<main>
+
+  <div class="eyebrow">arXiv 2504.08528 · Survey</div>
+  <h1>口语语言模型的全景图
+    <span class="sub">On The Landscape of Spoken Language Models: A Comprehensive Survey</span>
+  </h1>
+  <div class="meta">
+    Siddhant Arora, Kai-Wei Chang, Chung-Ming Chien, Yifan Peng, Haibin Wu, Yossi Adi, Emmanuel Dupoux, Hung-Yi Lee, Karen Livescu, Shinji Watanabe · 发表于 TMLR · 原文：
+    <a href="https://arxiv.org/abs/2504.08528" target="_blank" rel="noopener">arxiv.org/abs/2504.08528</a>
+  </div>
+
+  <div class="tldr">
+    <h4>30 秒读懂</h4>
+    <p>语音领域正在经历 NLP 走过的同一条路：从「一个任务一个模型」走向「一个通用模型搞定所有任务」。这种通用模型被称为 <strong>口语语言模型（Spoken Language Model, SLM）</strong>。</p>
+    <p>但这条路上术语乱、评测乱、设计选项极多。这篇综述把所有 SLM 拆成 <strong>四个统一组件</strong>（语音编码器 / 模态适配器 / 序列模型 / 语音解码器），并按 <strong>p(speech)、p(text,speech)、p(text|speech,text)</strong> 三种概率建模目标把现有工作分成三类，给出了清晰的设计选项地图。</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="big">3</div><div class="label">SLM 类别<br/>纯语音 / 语音+文本 / 语音感知文本</div></div>
+    <div class="metric"><div class="big">4</div><div class="label">通用架构组件<br/>编码器 / 适配器 / 序列模型 / 解码器</div></div>
+    <div class="metric"><div class="big">2</div><div class="label">主流 token 流派<br/>语音学 token / 编解码 token</div></div>
+  </div>
+
+  <h2><span class="num">01</span>为什么需要这篇综述</h2>
+
+  <p>过去十年，NLP 走过了一条非常清晰的路径：<em>任务特定模型 → 预训练上下文模型 → 通用大语言模型 → 对话系统</em>。每一步都让模型更通用、更易用。</p>
+
+  <p>语音领域却<strong>大致卡在第二阶段</strong>。今天的 SOTA 仍然是「拿一个自监督编码器（wav2vec 2.0、HuBERT、Whisper），上面接一个任务专用预测头」。换一个任务就要换一个头，更别提让模型「听完直接说话」。</p>
+
+  <p>近两年涌现了 GPT-4o、Moshi、AudioLM、SpiRit-LM 等一批想要打破这堵墙的工作，但它们：</p>
+  <ul class="clean">
+    <li>术语不统一（什么是 SLM？是不是必须能输出语音？要不要支持 text-only 输入？）；</li>
+    <li>评测集各玩各的，结果不可比；</li>
+    <li>设计选项爆炸——光是怎么把语音变成 token 就有连续特征、语音学 token、神经编解码 token 三大派系。</li>
+  </ul>
+
+  <p>这篇综述的价值不在于「列了一百篇论文」，而在于<strong>给整个设计空间画了一张坐标系</strong>，让你知道每个新模型到底在哪一格、和别人差在哪里。</p>
+
+  <h2><span class="num">02</span>SLM 是什么：三种概率建模目标</h2>
+
+  <p>作者用一个很干净的视角统一了所有 SLM：<strong>它们都是在建模某种联合或条件概率分布</strong>。区别只在分布的形状。</p>
+
+  <div class="taxonomy">
+    <div class="tax">
+      <div class="formula">p(speech)</div>
+      <h4>纯语音 LM</h4>
+      <p>只对语音序列建模，输入输出都是语音。代表：GSLM、AudioLM、TWIST、SpeechSSM。</p>
+      <div class="ex">GSLM · AudioLM</div>
+    </div>
+    <div class="tax">
+      <div class="formula">p(text, speech)</div>
+      <h4>语音+文本 LM</h4>
+      <p>同一个模型联合建模文本和语音 token，可任意方向生成。代表：SpiRit-LM、Moshi、GLM-4-Voice。</p>
+      <div class="ex">Moshi · SpiRit-LM</div>
+    </div>
+    <div class="tax">
+      <div class="formula">p(text | speech, text)</div>
+      <h4>语音感知文本 LM</h4>
+      <p>给文本 LLM 接一个语音编码器，输入可含语音，<strong>输出仍是文本</strong>。代表：SALMONN、DeSTA、Qwen-Audio。</p>
+      <div class="ex">SALMONN · DeSTA</div>
+    </div>
+  </div>
+
+  <p>这三类的边界并不死板——一个模型可以同时具备多种能力——但这三个概率式给后面所有讨论提供了清晰的坐标。</p>
+
+  <h2><span class="num">03</span>已有方案速览：在 SLM 之前我们是怎么做的</h2>
+
+  <p>在「通用 SLM」出现之前，要让模型既听懂又会说，主流做法有几条路。理解它们卡在哪，才能理解 SLM 的设计动机。</p>
+
+  <div class="priors">
+
+    <details class="prior">
+      <summary>
+        <span class="label">方案 A · 任务专用编码器 + 预测头</span>
+        <span class="one-liner">一个任务训一个模型，扩展性差</span>
+        <span class="chev">+</span>
+      </summary>
+      <div class="prior-body">
+        <p>典型做法：拿一个自监督预训练的语音编码器（wav2vec 2.0、HuBERT、WavLM），冻住或微调，然后在上面接一个任务专用的小预测头——ASR 接 CTC 头、说话人识别接分类头、翻译接 seq2seq 头。</p>
+        <p><strong>卡点：</strong>每个任务都要单独训练和维护；模型不会「生成语音」、也不会「按指令切换任务」。本质上还是 BERT 时代的范式：编码器 + 任务头，离「通用对话」差一个生成模型的距离。</p>
+      </div>
+    </details>
+
+    <details class="prior">
+      <summary>
+        <span class="label">方案 B · ASR + 文本 LLM + TTS 级联</span>
+        <span class="one-liner">丢失声学信息，延迟高</span>
+        <span class="chev">+</span>
+      </summary>
+      <div class="prior-body">
+        <p>典型做法：把用户语音先用 ASR 转成文字，丢给 ChatGPT 这类文本 LLM，再用 TTS 把回答合成语音。工程上简单可行，也是早期所有「语音助手」的标配。</p>
+        <p><strong>卡点：</strong>ASR→TEXT 这一步把<em>说话人身份、语调、情感、笑声、停顿</em>全部抹掉了，下游 LLM 看到的只是干瘪文字，无法对「这个人是不是在生气」「这是不是悄悄话」做出反应。同时级联架构难以做到实时、低延迟的全双工对话（会被打断、能边听边说）。</p>
+      </div>
+    </details>
+
+    <details class="prior">
+      <summary>
+        <span class="label">方案 C · 早期生成式语音 LM (GSLM)</span>
+        <span class="one-liner">能生成语音但缺乏长程语义</span>
+        <span class="chev">+</span>
+      </summary>
+      <div class="prior-body">
+        <p>典型做法：把语音离散成 token（用 HuBERT 之类的语音学单元），然后像训练文本 GPT 一样训练一个 token 自回归模型。代表作 GSLM（2021）。</p>
+        <p><strong>卡点：</strong>生成的语音局部听起来像人话，但<strong>长程上语义会跑偏</strong>，没有真正的「在讲什么」的概念。原因是纯语音 token 信息密度极高、训练数据又远不如文本充足，模型学不到稳定的语义结构。这直接催生了「让文本 LLM 来帮语音模型」的思路。</p>
+      </div>
+    </details>
+
+  </div>
+
+  <p>看清这三条路的卡点之后，SLM 的目标就很清晰了：<strong>既要能直接吃语音、能直接吐语音（解决 B 的痛），又要有 LLM 级别的语义和指令跟随（解决 C 的痛），还要尽量通用（解决 A 的痛）。</strong></p>
+
+  <h2><span class="num">04</span>本文方法：四段流水线 + 设计选项地图</h2>
+
+  <p>这是综述最有价值的部分。作者把所有 SLM 抽象成一条统一的四段流水线，并把每一段的设计选项一一列出。下面这张原文图把整个架构画在了一页里：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2504.08528/assets/imgs/overall_v5.png" alt="SLM 整体架构图" />
+    <figcaption><span class="tag">原文 Figure 1</span>SLM 的通用架构：原始波形先经过<strong>语音编码器</strong>变成连续特征或离散 token；<strong>模态适配器</strong>把它对齐到序列模型期望的维度和时间分辨率；<strong>序列模型</strong>（通常基于 LLM）做自回归预测，可同时输出文本和语音 token；最后<strong>语音解码器</strong>把语音 token 还原成可播放的波形。文本支路可选，决定模型属于哪一类 SLM。</figcaption>
+  </figure>
+
+  <h3>组件 1 · 语音编码器：连续特征 vs. 离散 token</h3>
+
+  <p>把波形变成模型能消化的形式，是 SLM 的第一道分岔口。这一步的选择会决定后面所有事——能不能保留情感语调、能不能直接复用文本 LLM 的词表、能不能做到低延迟。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2504.08528/assets/imgs/encoding_v2.png" alt="语音编码与离散化流水线" />
+    <figcaption><span class="tag">原文 Figure 2</span>语音编码的三步：<strong>表征模型</strong>（mel / SSL / Whisper / 神经编解码器）→ 可选的<strong>量化</strong>（kmeans / RVQ）→ 可选的<strong>时间压缩</strong>（去重 / BPE / 时长建模）。两种主流 token 的取舍：<em>语音学 token</em>（HuBERT k-means）擅长承载语义内容、信息密度低、容易和文本对齐；<em>音频编解码 token</em>（如 EnCodec、SoundStream 的 RVQ 多码本）保留说话人音色和声学细节，但码本多、生成慢。</figcaption>
+  </figure>
+
+  <h3>组件 2 · 模态适配器：把语音「翻译」成 LLM 听得懂的形式</h3>
+
+  <p>语音的帧率（每秒几十到上百帧）远高于文本 token，而且维度也不同。适配器要解决两个问题：<strong>对齐维度、压缩长度</strong>。常见做法有几种：</p>
+
+  <div class="pipeline">
+    <div class="stage">
+      <div class="idx">OPTION</div>
+      <h5>线性 / 词表扩展</h5>
+      <p>最简单：直接把语音 token 当成新词加进 LLM 词表。</p>
+    </div>
+    <div class="stage">
+      <div class="idx">OPTION</div>
+      <h5>CNN 下采样</h5>
+      <p>用带步长的卷积压缩时间轴，常用 2×~4× 压缩。</p>
+    </div>
+    <div class="stage">
+      <div class="idx">OPTION</div>
+      <h5>Q-Former</h5>
+      <p>用 M 个可学习 query 跨注意力把变长语音编码成固定 M 个 embedding。</p>
+    </div>
+    <div class="stage">
+      <div class="idx">OPTION</div>
+      <h5>CTC / AlignFormer</h5>
+      <p>用 ASR 给出的 CTC 后验做关键帧选择，再喂给 Q-Former。</p>
+    </div>
+  </div>
+
+  <p>作者在文中报告了一个有意思的经验：在 Dynamic-SUPERB 这类多任务评测上，<strong>Q-Former 类适配器一般比简单 CNN 更强</strong>，代价是引入了固定 query 数的瓶颈，对超长音频不友好。</p>
+
+  <h3>组件 3 · 序列模型：怎么同时吐文本和语音</h3>
+
+  <p>这是 SLM 最难也最有创造力的部分。一旦语音被多码本量化（一个时间步有 4~8 个 token），<strong>「在一个自回归模型里怎么排列这些 token」</strong> 就变成了核心设计问题。下图是综述里最关键的一张图，把四种主流的「分层生成」策略并列展示：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2504.08528/assets/x1.png" alt="四种分层 token 生成策略" />
+    <figcaption><span class="tag">原文 Figure 3</span>分层生成的四种策略：<strong>(a) 粗到细两阶段</strong>（AudioLM / VALL-E）：先生成所有时间步的粗 token，再补细节，质量高但延迟也高；<strong>(b) 交错 token</strong>（SpiRit-LM）：粗细 token 在序列里交替出现；<strong>(c) 时间+深度分工</strong>（Moshi / UniAudio）：大模型负责时间轴，一个小 Transformer 头负责同一帧内的多码本预测；<strong>(d) 延迟模式</strong>（pGSLM）：让细 token 比粗 token 延后若干步，等价于给模型一个「先看再细化」的展望窗口。</figcaption>
+  </figure>
+
+  <p>除了语音 token 内部怎么排，<strong>文本和语音怎么混在一条序列里</strong>是另一个核心设计选项。这张图刻画了四种典型策略——点下面的按钮逐一对比：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2504.08528/assets/x2.png" alt="文本-语音混合生成的四种类型" />
+    <figcaption><span class="tag">原文 Figure 4</span>文本-语音混合生成的四种类型。区别在于<strong>文本和语音 token 在时间轴上的对齐方式</strong>：是先文本再语音、还是同时进行、还是交错。</figcaption>
+  </figure>
+
+  <div class="tabs" id="hybrid-tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="t1">Type 1 · 串行</button>
+      <button class="tab-btn" data-tab="t2">Type 2 · 固定填充</button>
+      <button class="tab-btn" data-tab="t3">Type 3 · 动态填充</button>
+      <button class="tab-btn" data-tab="t4">Type 4 · 交错</button>
+    </div>
+
+    <div class="tab-panel active" id="t1">
+      <h5>Type 1：先文本再语音（Mini-Omni 风格）</h5>
+      <p>模型先生成完整的文本回答，再生成对应的语音 token。简单，但<strong>必须等文本说完才能开始合成语音</strong>，首字延迟高。</p>
+      <div class="token-seq">
+        <span class="tok text">T1</span><span class="tok text">T2</span><span class="tok text">T3</span>
+        <span class="tok speech">S1</span><span class="tok speech">S2</span><span class="tok speech">S3</span><span class="tok speech">S4</span><span class="tok speech">S5</span>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t2">
+      <h5>Type 2：固定填充（LLaMA-Omni 风格）</h5>
+      <p>每个文本 token 后强制塞固定数量的语音 token 位，文本和语音几乎同步推进，<strong>降低首字延迟</strong>但灵活性差。</p>
+      <div class="token-seq">
+        <span class="tok text">T1</span><span class="tok speech">S1</span><span class="tok speech">S2</span>
+        <span class="tok text">T2</span><span class="tok speech">S3</span><span class="tok speech">S4</span>
+        <span class="tok text">T3</span><span class="tok speech">S5</span><span class="tok speech">S6</span>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t3">
+      <h5>Type 3：动态填充（Moshi 风格）</h5>
+      <p>模型自己学习每个文本 token 后该放多少语音 token。<strong>实时性最好</strong>，也是 Moshi 能做全双工对话的关键。</p>
+      <div class="token-seq">
+        <span class="tok text">T1</span><span class="tok speech">S1</span>
+        <span class="tok text">T2</span><span class="tok speech">S2</span><span class="tok speech">S3</span><span class="tok speech">S4</span>
+        <span class="tok text">T3</span><span class="tok speech">S5</span>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t4">
+      <h5>Type 4：交错（SpiRit-LM / GLM-4-Voice 风格）</h5>
+      <p>不再区分「这个 token 是文本还是语音」，模型可以在任意位置自由切换模态。<strong>最大程度让文本能力迁移到语音上</strong>，但训练数据要求更高。</p>
+      <div class="token-seq">
+        <span class="tok text">T1</span><span class="tok speech">S1</span><span class="tok text">T2</span><span class="tok speech">S2</span><span class="tok speech">S3</span><span class="tok text">T3</span><span class="tok speech">S4</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>组件 4 · 语音解码器：把 token 变回声音</h3>
+
+  <p>这一步相对成熟：连续特征用普通声码器（HiFi-GAN、WavFit），语音学 token 用 unit-based 声码器，编解码 token 直接走对应 codec 的 decoder。技术难点已基本被神经声码器消化掉，<strong>真正的难题在前面三步</strong>。</p>
+
+  <h2><span class="num">05</span>有意思的点</h2>
+
+  <h3>双工对话：从「轮流说话」到「同时说话」</h3>
+
+  <p>普通对话模型默认「半双工」：人说完，模型再说，不能打断。真实人类对话却充满了打断、附和、重叠。综述专门用一张图整理了让 SLM 学会全双工的两种思路：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2504.08528/assets/x3.png" alt="全双工对话架构对比" />
+    <figcaption><span class="tag">原文 Figure 5</span>全双工对话的两条路径：<strong>双通道 / 双塔</strong>（dGSLM）让两个并行的语音流共享一个 transformer，天然支持重叠；<strong>时间复用</strong>（Synchronous LLM、OmniFlatten）则在单序列里穿插用户和模型 token，并允许模型「闭嘴等用户说完」。前者更自然但训练数据稀缺，后者数据友好但建模复杂。</figcaption>
+  </figure>
+
+  <div class="callout">
+    <strong>训练数据是真正的瓶颈。</strong>双工对话需要真实人类双轨对话录音，远不如单人朗读数据丰富。当前大多数双工 SLM 仍然依赖 TTS 合成的「假对话」训练，这也是综述指出的核心未解问题之一。
+  </div>
+
+  <h3>用文本 LLM 给语音 LM 当起点</h3>
+
+  <p>TWIST 那条线给出了一个反直觉但有效的结论：<strong>把语音 LM 的初始参数从一个预训练文本 LLM 拷过来，比从头训语音 LM 更好</strong>——即便语音 token 和文本 token 看起来完全是两套词表。这暗示文本 LLM 学到的「序列建模能力」是相当模态无关的，这也是后来所有「拿 Llama 改造成 SLM」工作的基石。</p>
+
+  <h3>语音学 token vs. 编解码 token 没有绝对赢家</h3>
+
+  <p>一个很实际的取舍：<em>语音学 token</em>（HuBERT 簇心）扔掉了说话人音色和韵律，但因此容易和文本对齐、做语义任务效果好；<em>音频编解码 token</em>（EnCodec RVQ）保留了说话人、情感、噪声，但码本多、序列长、生成慢。选哪个取决于你想让模型做什么——单纯问答用前者，要复刻特定说话人语气用后者。</p>
+
+  <h2><span class="num">06</span>实验结论与未解问题</h2>
+
+  <p>这是一篇综述，没有自己的实验数字。作者在最后给出了几个值得记住的判断：</p>
+
+  <ul class="clean">
+    <li><strong>没有标准评测。</strong>sWUGGY / sBLIMP / StoryCloze 等似然度评测已饱和；生成式评测又高度任务相关。这是该领域最迫切的缺口。</li>
+    <li><strong>工业模型不透明。</strong>GPT-4o、Gemini 这类商业 SLM 没有公开架构，学界对它们的能力评估只能盲人摸象。</li>
+    <li><strong>参数冻不冻是个大问题。</strong>把文本 LLM 改造成 SLM 时，哪些参数冻、哪些更新，目前没有共识，但对最终语言能力影响巨大。</li>
+    <li><strong>「通用」其实还很窄。</strong>大部分 SLM 仍只在 ASR、TTS、SQA 等少数任务上评测，真正意义上的「通用语音处理」还没到。</li>
+  </ul>
+
+  <div class="callout">
+    <strong>一句话总结：</strong>SLM 已经从「能不能做」进入了「该怎么设计」的阶段。这篇综述的贡献，是把所有可选设计画在了同一张地图上，让接下来的工作不必再各自发明术语。
+  </div>
+
+</main>
+
+<footer>
+  <div class="row">原文：<a href="https://arxiv.org/abs/2504.08528" target="_blank" rel="noopener">On The Landscape of Spoken Language Models: A Comprehensive Survey</a> · arXiv 2504.08528 · TMLR 2025</div>
+  <div class="row">所有图片来自原论文，通过 <a href="https://ar5iv.labs.arxiv.org/html/2504.08528" target="_blank" rel="noopener">ar5iv</a> 引用。本页仅为非商业的中文教学可视化。</div>
+</footer>
+
+<script>
+  (function () {
+    // Hybrid generation tabs
+    var tabRoot = document.getElementById("hybrid-tabs");
+    if (!tabRoot) return;
+    var buttons = tabRoot.querySelectorAll(".tab-btn");
+    var panels = tabRoot.querySelectorAll(".tab-panel");
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var target = btn.getAttribute("data-tab");
+        buttons.forEach(function (b) { b.classList.remove("active"); });
+        panels.forEach(function (p) { p.classList.remove("active"); });
+        btn.classList.add("active");
+        var panel = document.getElementById(target);
+        if (panel) panel.classList.add("active");
+      });
+    });
+
+    // Mark prior cards as open for styling
+    document.querySelectorAll("details.prior").forEach(function (d) {
+      d.addEventListener("toggle", function () {
+        if (d.open) d.classList.add("open"); else d.classList.remove("open");
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>

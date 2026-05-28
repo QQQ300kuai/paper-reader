@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Harness Engineering: A Survey — 可视化阅读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --line: #d9c9aa;
+    --ink: #2b2418;
+    --ink-soft: #5a4d36;
+    --ink-mute: #8a7a5d;
+    --accent: #b8651a;
+    --accent-soft: #d99c5b;
+    --layer-E: #c97a4a;
+    --layer-T: #b89238;
+    --layer-C: #8fa249;
+    --layer-L: #4f8a76;
+    --layer-O: #4d7aa5;
+    --layer-V: #8a5b9e;
+    --layer-G: #a04a55;
+    --radius: 10px;
+    --shadow: 0 1px 0 rgba(80,60,30,0.06), 0 6px 18px -10px rgba(80,60,30,0.18);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(184,101,26,0.35); }
+  a:hover { border-bottom-color: var(--accent); }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 28px; }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(251,246,234,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px;
+    max-width: 980px; margin: 0 auto;
+    gap: 16px;
+  }
+  .topbar .brand { font-weight: 600; font-size: 14px; color: var(--ink-soft); }
+  .topbar .brand b { color: var(--ink); }
+  .topbar nav { display: flex; gap: 18px; font-size: 13px; }
+  .topbar nav a { color: var(--ink-soft); border: none; }
+  .topbar nav a:hover { color: var(--accent); }
+  .topbar .src { font-size: 13px; }
+
+  /* Hero */
+  header.hero { padding: 64px 0 32px; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-mute); font-weight: 600; }
+  h1 { font-size: 40px; line-height: 1.18; margin: 14px 0 8px; letter-spacing: -0.01em; }
+  .subtitle { font-size: 18px; color: var(--ink-soft); margin: 0 0 18px; }
+  .authors { font-size: 13px; color: var(--ink-mute); margin-bottom: 18px; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 100px; font-size: 12px; color: var(--ink-soft); }
+
+  /* Section structure */
+  section { padding: 40px 0; border-top: 1px solid var(--line); }
+  section:first-of-type { border-top: none; }
+  h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.005em; }
+  h2 .sec-num { color: var(--ink-mute); font-weight: 500; font-size: 18px; margin-right: 10px; }
+  .lede { font-size: 16px; color: var(--ink-soft); margin: 0 0 24px; max-width: 720px; }
+  h3 { font-size: 18px; margin: 28px 0 10px; }
+  p { margin: 0 0 14px; }
+
+  /* TLDR */
+  .tldr {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px 26px;
+    margin: 8px 0 24px;
+  }
+  .tldr h3 { margin-top: 0; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .tldr p { margin-bottom: 8px; }
+  .tldr p:last-child { margin-bottom: 0; }
+
+  /* Metric cards */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0 6px; }
+  .metric {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 18px 16px;
+  }
+  .metric .num { font-size: 30px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; line-height: 1.1; }
+  .metric .lab { font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
+  .metric .src { font-size: 11px; color: var(--ink-mute); margin-top: 8px; }
+
+  /* Phase evolution */
+  .phases {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: 16px 0 6px;
+  }
+  .phase {
+    padding: 22px 22px 24px;
+    border-right: 1px solid var(--line);
+    position: relative;
+  }
+  .phase:last-child { border-right: none; }
+  .phase .yr { font-size: 11px; letter-spacing: 0.1em; color: var(--ink-mute); font-weight: 600; text-transform: uppercase; }
+  .phase h4 { margin: 6px 0 8px; font-size: 16px; }
+  .phase p { font-size: 13.5px; color: var(--ink-soft); margin: 0; line-height: 1.65; }
+  .phase.cur { background: linear-gradient(180deg, #f7eccd 0%, #f4ead7 100%); }
+  .phase.cur h4 { color: var(--accent); }
+  .phase-arrow {
+    position: absolute; right: -10px; top: 50%; transform: translateY(-50%);
+    width: 20px; height: 20px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-left: none; border-bottom: none;
+    transform: translateY(-50%) rotate(45deg);
+    z-index: 1;
+  }
+  .phase:last-child .phase-arrow { display: none; }
+
+  /* ETCLOVG diagram */
+  .etclovg-diagram {
+    margin: 18px 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px 22px;
+  }
+  .etc-row { display: grid; gap: 10px; margin-bottom: 10px; }
+  .etc-row.core { grid-template-columns: repeat(4, 1fr); }
+  .etc-row.ctrl { grid-template-columns: repeat(3, 1fr); }
+  .etc-cap { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); font-weight: 600; margin-bottom: 6px; }
+  .etc-box {
+    border-radius: 8px;
+    padding: 14px 14px 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    position: relative;
+  }
+  .etc-box:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .etc-box .letter {
+    display: inline-block; width: 24px; height: 24px;
+    line-height: 24px; text-align: center;
+    border-radius: 6px;
+    color: #fff; font-weight: 700; font-size: 13px;
+    margin-right: 6px;
+  }
+  .etc-box .lname { font-weight: 600; font-size: 14px; }
+  .etc-box .ldesc { font-size: 12px; color: var(--ink-soft); margin-top: 6px; line-height: 1.55; }
+  .etc-box[data-l="E"] .letter { background: var(--layer-E); }
+  .etc-box[data-l="T"] .letter { background: var(--layer-T); }
+  .etc-box[data-l="C"] .letter { background: var(--layer-C); }
+  .etc-box[data-l="L"] .letter { background: var(--layer-L); }
+  .etc-box[data-l="O"] .letter { background: var(--layer-O); }
+  .etc-box[data-l="V"] .letter { background: var(--layer-V); }
+  .etc-box[data-l="G"] .letter { background: var(--layer-G); }
+  .etc-box.active { background: var(--bg-3); border-color: var(--ink-soft); }
+
+  /* Layer panels */
+  .layer-panels { margin-top: 18px; }
+  .layer-panel {
+    display: none;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-top: 12px;
+    animation: fadeIn 0.2s ease;
+  }
+  .layer-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .layer-panel h4 { margin: 0 0 4px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+  .layer-panel .tagline { color: var(--ink-soft); font-size: 14px; margin-bottom: 16px; }
+  .layer-panel ul { padding-left: 18px; margin: 8px 0 0; }
+  .layer-panel li { margin-bottom: 6px; font-size: 14px; }
+  .layer-panel .subhead { font-weight: 600; font-size: 13px; margin-top: 14px; color: var(--ink); text-transform: uppercase; letter-spacing: 0.08em; }
+  .layer-panel .examples { font-size: 12.5px; color: var(--ink-mute); margin-top: 4px; }
+  .layer-panel code { background: var(--bg-2); padding: 1px 6px; border-radius: 4px; font-size: 12.5px; }
+
+  /* Trilemma diagram */
+  .tri-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 12px 0; }
+  .tri-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    background: var(--bg-2);
+  }
+  .tri-card h4 { margin: 0 0 8px; font-size: 15px; color: var(--accent); }
+  .tri-card p { font-size: 13.5px; color: var(--ink-soft); margin: 0; line-height: 1.65; }
+
+  /* Open problems */
+  .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .op {
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .op .n { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .op h4 { margin: 4px 0 6px; font-size: 15px; }
+  .op p { font-size: 13.5px; color: var(--ink-soft); margin: 0; line-height: 1.6; }
+
+  /* Quote */
+  .quote {
+    border-left: 3px solid var(--accent);
+    padding: 4px 0 4px 18px;
+    margin: 16px 0;
+    font-style: italic;
+    color: var(--ink-soft);
+  }
+
+  /* Hook diagram */
+  .hook-flow {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px 18px; margin: 14px 0; gap: 8px;
+    font-size: 12.5px;
+  }
+  .hook-node {
+    flex: 1; text-align: center;
+    padding: 10px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+    font-weight: 600;
+  }
+  .hook-hk {
+    flex: 0.6; text-align: center;
+    padding: 8px 6px;
+    border: 1px dashed var(--accent);
+    border-radius: 6px;
+    color: var(--accent);
+    background: rgba(184,101,26,0.06);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .hook-arrow { color: var(--ink-mute); font-size: 14px; flex: 0 0 auto; }
+
+  /* Footer */
+  footer { padding: 36px 0 60px; border-top: 1px solid var(--line); color: var(--ink-mute); font-size: 13px; }
+  footer p { margin-bottom: 6px; }
+
+  /* Responsive */
+  @media (max-width: 880px) {
+    .wrap { padding: 0 18px; }
+    .topbar-inner { padding: 12px 18px; flex-wrap: wrap; }
+    .topbar nav { display: none; }
+    h1 { font-size: 30px; }
+    .phases { grid-template-columns: 1fr; }
+    .phase { border-right: none; border-bottom: 1px solid var(--line); }
+    .phase-arrow { display: none; }
+    .metrics { grid-template-columns: 1fr; }
+    .etc-row.core, .etc-row.ctrl { grid-template-columns: 1fr 1fr; }
+    .tri-grid { grid-template-columns: 1fr; }
+    .ops { grid-template-columns: 1fr; }
+    .hook-flow { flex-direction: column; align-items: stretch; }
+    .hook-arrow { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">📐 <b>Agent Harness Engineering</b> · A Survey · 中文可视化</div>
+    <nav>
+      <a href="#tldr">概述</a>
+      <a href="#phases">三阶段</a>
+      <a href="#etclovg">七层</a>
+      <a href="#synthesis">张力</a>
+      <a href="#open">开放问题</a>
+    </nav>
+    <a class="src" href="https://openreview.net/forum?id=eONq7FdiHa" target="_blank" rel="noopener">原文 ↗</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">TMLR Submission · 2026 · Survey</div>
+  <h1>Agent Harness Engineering: A Survey</h1>
+  <p class="subtitle">把 LLM Agent 的可靠性,从「模型够不够强」转向「外面的工程脚手架够不够好」。</p>
+  <p class="authors">Junjie Li, Xi Xiao, Yunbei Zhang, Chen Liu et al. · CMU / Yale / JHU / NEU / Tulane / UAB / OSU / Virginia Tech / Amazon</p>
+  <div class="hero-meta">
+    <span class="pill">🧱 ETCLOVG 七层分类法</span>
+    <span class="pill">📦 170+ 开源项目映射</span>
+    <span class="pill">🏭 OpenAI · Anthropic · LangChain 实践</span>
+    <span class="pill"><a href="https://openreview.net/forum?id=eONq7FdiHa" target="_blank" rel="noopener" style="color:inherit;border:none">阅读原文 ↗</a></span>
+  </div>
+</header>
+
+<!-- TL;DR -->
+<section id="tldr">
+  <div class="tldr">
+    <h3>TL;DR</h3>
+    <p><b>核心论断(Binding-Constraint Thesis):</b>长程任务上,Agent 的可靠性差异越来越多地<b>不是来自模型</b>,而是来自包裹模型的那一层基础设施 ——「Agent Harness」(执行壳)。</p>
+    <p><b>三件最近发生的事</b>佐证了这一点:仅调整 harness、模型不变,就能在编码 benchmark 上拿到 10× / +13.7pp / 76.4% 的提升,各自都远超同期模型升级带来的 2–4pp 收益。</p>
+    <p><b>这篇 survey 做的三件事:</b>① 提出 <b>ETCLOVG 七层分类法</b>(把 Observability 与 Governance 升级为一等公民);② 把 170+ 开源项目映射到这个分类里,暴露生态密疏与缺口;③ 把 OpenAI / Anthropic / LangChain 的实战经验,翻译成研究社区可用的词汇表。</p>
+  </div>
+
+  <h3 style="margin-top:28px;">三个「只改 harness、不动模型」的实证</h3>
+  <div class="metrics">
+    <div class="metric">
+      <div class="num">10×</div>
+      <div class="lab">仅修改 edit-tool 格式与外围 harness,在 15 个模型上的编码 benchmark 提升</div>
+      <div class="src">Bölük 2026a</div>
+    </div>
+    <div class="metric">
+      <div class="num">+13.7 pp</div>
+      <div class="lab">同一 GPT-5.2-Codex,通过 prompt 重构 / 中间件注入 / 自检 hook,Terminal-Bench 2.0 从 52.8% → 66.5%</div>
+      <div class="src">Trivedy 2026 · LangChain DeepAgents</div>
+    </div>
+    <div class="metric">
+      <div class="num">76.4 %</div>
+      <div class="lab">Meta-Harness 自动化 harness 搜索,在 Terminal-Bench-2 超过所有手工方案</div>
+      <div class="src">Lee et al. 2026</div>
+    </div>
+  </div>
+</section>
+
+<!-- Three phases -->
+<section id="phases">
+  <h2><span class="sec-num">§2</span>三阶段:Prompt → Context → Harness</h2>
+  <p class="lede">2022–2026 这四年,LLM 工程社区主要优化的目标在不断扩张:从「优化一段文本」,到「编排进入上下文的信息流」,再到「设计围绕模型的整个控制回路」。后一阶段并不替代前一阶段,而是把它包了进去。</p>
+
+  <div class="phases">
+    <div class="phase">
+      <div class="yr">2022 – 2024</div>
+      <h4>Prompt Engineering</h4>
+      <p>优化对象是一段静态文本输入。手段:更好的指令、few-shot 示例、推理模板。范围:单次模型调用的单个输入。</p>
+      <div class="phase-arrow"></div>
+    </div>
+    <div class="phase">
+      <div class="yr">2025</div>
+      <h4>Context Engineering</h4>
+      <p>问题从「输入是什么」变成「每一步应该给模型看什么」。手段:RAG、摘要、压缩、缓存,管理多条信息流注入上下文窗口。</p>
+      <div class="phase-arrow"></div>
+    </div>
+    <div class="phase cur">
+      <div class="yr">2026 —</div>
+      <h4>Harness Engineering</h4>
+      <p>模型已足够强,瓶颈成了外围基础设施:状态维护、工具中介、反馈注入、约束执行、进度校验。七层 ETCLOVG 被作为一个整体设计。</p>
+    </div>
+  </div>
+
+  <div class="quote">
+    「Every harness component encodes an assumption about what the model cannot do on its own. Those assumptions go stale as models improve.」 —— Anthropic, Harness Design for Long-Running Apps (2026)
+  </div>
+  <p>这条心法直接预示了 §12.5 的核心开放问题:<b>模型变强后,要把哪些 harness 拆掉?</b></p>
+</section>
+
+<!-- ETCLOVG -->
+<section id="etclovg">
+  <h2><span class="sec-num">§2.3</span>ETCLOVG 七层分类法</h2>
+  <p class="lede">作者的关键设计选择有两点:① 把 <b>Observability (O)</b> 与 <b>Governance (G)</b> 提升为独立层,而非生命周期钩子的副作用 —— 它们在生产里各自有完整的工具链,由不同团队负责;② 把<b>状态管理</b>放回 Lifecycle (L) 里,跟读写它的执行流放在一起。</p>
+
+  <p style="font-size:13px;color:var(--ink-mute);margin-bottom:10px;">👇 点击任一层卡片,展开细节面板。</p>
+
+  <div class="etclovg-diagram">
+    <div class="etc-cap">结构核心 · 跑、连、记、流</div>
+    <div class="etc-row core">
+      <div class="etc-box" data-l="E" onclick="showLayer('E')">
+        <span class="letter">E</span><span class="lname">Execution</span>
+        <div class="ldesc">执行环境与沙箱:agent 代码在哪儿跑、被怎样限制</div>
+      </div>
+      <div class="etc-box" data-l="T" onclick="showLayer('T')">
+        <span class="letter">T</span><span class="lname">Tooling</span>
+        <div class="ldesc">工具接口与协议:外部能力如何被描述、发现、调用</div>
+      </div>
+      <div class="etc-box" data-l="C" onclick="showLayer('C')">
+        <span class="letter">C</span><span class="lname">Context</span>
+        <div class="ldesc">上下文与记忆:模型在短/中/长期能看见什么</div>
+      </div>
+      <div class="etc-box" data-l="L" onclick="showLayer('L')">
+        <span class="letter">L</span><span class="lname">Lifecycle</span>
+        <div class="ldesc">生命周期与编排:控制流如何读写状态、协调多 agent</div>
+      </div>
+    </div>
+
+    <div class="etc-cap" style="margin-top:16px;">控制平面 · 看、判、管</div>
+    <div class="etc-row ctrl">
+      <div class="etc-box" data-l="O" onclick="showLayer('O')">
+        <span class="letter">O</span><span class="lname">Observability</span>
+        <div class="ldesc">trace / cost / 故障 / 可靠性信号的捕获与运营</div>
+      </div>
+      <div class="etc-box" data-l="V" onclick="showLayer('V')">
+        <span class="letter">V</span><span class="lname">Verification</span>
+        <div class="ldesc">把任务和 trace 转成评估、故障归因、回归反馈</div>
+      </div>
+      <div class="etc-box" data-l="G" onclick="showLayer('G')">
+        <span class="letter">G</span><span class="lname">Governance</span>
+        <div class="ldesc">权限 / 身份 / 策略 / 加固 / 审计 / 人类监督</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layer-panels">
+
+    <!-- E -->
+    <div class="layer-panel" data-panel="E">
+      <h4><span style="display:inline-block;width:10px;height:10px;background:var(--layer-E);border-radius:3px;"></span> E · Execution Environment &amp; Sandbox</h4>
+      <p class="tagline">沙箱不只是安全,在 Agent 时代它同时承担三个角色:<b>security · reproducibility · liveness</b>。</p>
+      <p>第三个最特殊:没有沙箱,每个文件写、包安装、出站请求都要弹窗求人,要么用户放弃、要么用户全部点同意。Anthropic 报告 Claude Code 引入沙箱后,permission prompt 减少了 <b>84%</b>,同时安全性得以保留。</p>
+      <div class="subhead">七大类沙箱</div>
+      <ul>
+        <li><b>通用托管沙箱</b> — Daytona / E2B / Modal / Northflank / OpenSandbox / Docker Sandboxes(microVM 默认化)</li>
+        <li><b>Computer-Use 基础设施</b> — Anthropic Computer Use / CUA / OSWorld(完整桌面,VM 隔离)</li>
+        <li><b>代码专用沙箱</b> — Judge0 / Code Interpreter / langchain-sandbox(Pyodide+WASM,微秒级启动)</li>
+        <li><b>框架内置 runtime</b> — OpenHands / agent-infra sandbox / smolagents executors</li>
+        <li><b>浏览器评测环境</b> — WebArena / VisualWebArena / BrowserGym / WorkArena(沙箱与评估二合一)</li>
+        <li><b>OS 级权限沙箱</b> — Anthropic sandbox-runtime / Claude Code / IsolateGPT(bubblewrap / Seatbelt,「窄化」而非「分区」)</li>
+        <li><b>沙箱抽象层</b> — SWE-ReX / K8s Agent Sandbox CRD(同一 API 切多后端)</li>
+      </ul>
+      <div class="subhead">威胁现状</div>
+      <p>SandboxEscapeBench 报告:针对 Docker 配置的沙箱,前沿模型的逃逸成功率在 <b>15%–35%</b> 之间;CIBER 显示生产配置部分可被绕过。攻防严重失衡 —— 攻击侧有可复现 benchmark,防御侧仍是各自为政的 prototype。</p>
+    </div>
+
+    <!-- T -->
+    <div class="layer-panel" data-panel="T">
+      <h4><span style="display:inline-block;width:10px;height:10px;background:var(--layer-T);border-radius:3px;"></span> T · Tool Interface &amp; Protocol</h4>
+      <p class="tagline">这一层站在两个目标的断层带上:<b>增加工具覆盖</b> vs. <b>保住决策质量</b>。生产实践反复报告:工具菜单一大就崩。</p>
+      <div class="subhead">按「跨越的集成边界」分类(比按厂商分类更有用)</div>
+      <ul>
+        <li><b>Model ↔ Function</b> · Function Calling — JSON schema,显式 call/return</li>
+        <li><b>Agent ↔ Capability</b> · MCP / OpenAPI — MCP 已成事实标准,关键不只是 schema 而是<b>生态流动性</b>(开箱即用的 server 目录)</li>
+        <li><b>Agent ↔ Agent</b> · A2A / ACP / ANP — 跨进程委派,Agent Card 发现机制</li>
+        <li><b>Agent ↔ Repo/Env</b> · AGENTS.md / AGENT.md — 把工具用法和工作流约束写进版本控制</li>
+      </ul>
+      <div class="subhead">两条经验</div>
+      <ul>
+        <li><b>「少而精」胜过「多而全」</b>:暴露太多工具同时增加 prompt 熵和 planner 分支。如果人类工程师都说不清何时该用哪个工具,模型更说不清。</li>
+        <li><b>Discovery 必须自适应</b>:静态全局工具列表在多租户/快速迭代仓库中根本不可扩展。ToolRet / MCP-Zero / ToolRegistry 都在做检索化的工具呈现。</li>
+      </ul>
+    </div>
+
+    <!-- C -->
+    <div class="layer-panel" data-panel="C">
+      <h4><span style="display:inline-block;width:10px;height:10px;background:var(--layer-C);border-radius:3px;"></span> C · Context &amp; Memory Management</h4>
+      <p class="tagline">核心原则:<b>用最少的高信号 token,最大化下一步成功的概率。</b>不是塞得越多越好。</p>
+      <div class="subhead">为什么必须主动管理</div>
+      <ul>
+        <li><b>Quadratic attention</b>:context 翻倍,代价四倍。</li>
+        <li><b>Lost-in-the-Middle</b>:相关文档放中间,准确率掉超过 30%。位置 ≈ 存在。</li>
+        <li><b>Context Rot</b>:即使没填满窗口,200K 模型在 50K 就开始明显衰退。这是 Agent 累积 tool 输出的<b>正常工况</b>,不是 edge case。</li>
+      </ul>
+      <div class="subhead">三层记忆架构(对应 OS 内存层级)</div>
+      <ul>
+        <li><b>短期(active window)</b> · 系统提示标定、token-efficient tool 设计、<b>just-in-time 渐进披露</b>、KV-cache-aware 排版(Manus:cached $0.30/MTok vs uncached $3.00/MTok)</li>
+        <li><b>中期(session)</b> · 结构化笔记(NOTES.md / todo.md)、planning-with-files、Trellis、claude-mem。Claude 玩宝可梦自发发明了地图/战术/目标的笔记结构,把工作记忆外化到磁盘。</li>
+        <li><b>长期(persistent)</b> · MemGPT(OS 风格 paging)→ Generative Agents(observation/reflection/retrieval 三件套)→ MemoryBank(遗忘曲线)→ Mem0 / A-MEM / Hindsight / Honcho / Mozilla cq</li>
+      </ul>
+      <div class="subhead">长程 100+ 轮的核心技术</div>
+      <ul>
+        <li><b>Compaction</b>:先最大召回再剪枝,绝不能反过来;一旦丢就找不回。</li>
+        <li><b>Sub-agent isolation</b>:子任务 1000–2000 token 摘要返回主控,但跨上下文共享会击碎 KV-cache,要按任务结构选。</li>
+        <li><b>Context drift</b>(仍是<b>开放问题</b>):跟 context rot 不同,这是<b>轨迹层面</b>的退化 —— 100 轮后 agent 反复重做、自相矛盾、遗忘目标。compaction 和 retrieval 都救不了。</li>
+      </ul>
+    </div>
+
+    <!-- L -->
+    <div class="layer-panel" data-panel="L">
+      <h4><span style="display:inline-block;width:10px;height:10px;background:var(--layer-L);border-radius:3px;"></span> L · Lifecycle &amp; Orchestration</h4>
+      <p class="tagline">把执行流和操作状态放进同一层 —— 状态就该跟读写它的代码挨着。</p>
+      <div class="subhead">三个组织层级</div>
+      <ul>
+        <li><b>单 agent 内循环</b>(ReAct 范式)— Claude Code · Codex CLI · Gemini CLI · Aider · SWE-Agent。Codex CLI 是无状态 replay 的范本;其他多是 hybrid。</li>
+        <li><b>多 agent 编排</b> — 五种 pattern:
+          <ul>
+            <li>Hierarchical(DeerFlow / AutoGen / OpenAI Agents SDK / DeepAgents)</li>
+            <li>Team(oh-my-claudecode)</li>
+            <li>Workflow(Semantic Kernel)</li>
+            <li>Fan-out(Emdash)</li>
+            <li>Graph composition(LangGraph / Hive)</li>
+          </ul>
+        </li>
+        <li><b>Full Lifecycle Pipeline (Issue → PR)</b> — Vibe Kanban / Symphony / GitHub Agentic Workflows。「Task runner」抽象统一调度、状态持久化、重试、验证、迭代精炼。</li>
+      </ul>
+      <div class="subhead">状态执行模型</div>
+      <ul>
+        <li><b>Stateless replay</b>:从历史交互重建运行,可重现、可审计;轨迹一长就烧钱。</li>
+        <li><b>Stateful</b>:在文件/库/数据库存外部状态,适合连续性与恢复;代价是一致性与调试。</li>
+        <li><b>Hybrid</b>:大多数生产系统的选择 —— 可 replay 的历史 + 持久化产物。</li>
+      </ul>
+    </div>
+
+    <!-- O -->
+    <div class="layer-panel" data-panel="O">
+      <h4><span style="display:inline-block;width:10px;height:10px;background:var(--layer-O);border-radius:3px;"></span> O · Observability &amp; Operations</h4>
+      <p class="tagline">为何升级为一等公民:已经有完整工具链(Langfuse / Phoenix / OpenLLMetry)、独立工程实践(OTel instrumentation / cost attribution),且在生产里由独立团队负责。</p>
+      <div class="subhead">四条子线索</div>
+      <ul>
+        <li><b>Tracing 平台</b>:Langfuse / Opik / Phoenix / MLflow,底层逐步标准化到 <b>OpenTelemetry</b>(GenAI semantic conventions)。AgentSight 用 eBPF 在 SSL 边界拦截 LLM 流量,从外部观察 agent 行为,&lt;3% CPU 开销且无法被被入侵的 agent 绕过。</li>
+        <li><b>Agent 专属 Ops 平台</b>:AgentOps / RagaAI / Laminar。NLAH 把 harness 自身当作可消融的研究对象 —— 工具注册表、权限系统、hooks、skills、context folding 都是「旋钮」。Watson 通过「替代 agent」重建推理 trace,带来认知层可观测性。</li>
+        <li><b>成本追踪与优化</b>:Helicone / TensorZero 在 API 层;FrugalGPT 的 prompt adaptation + LLM cascading 能在保持 GPT-4 表现的同时省到 98% 成本;TALE 揭示 token-budget 设得过低反而会让 CoT 溢出消耗更多。</li>
+        <li><b>可靠性工程</b>:Anthropic 总结四种长程故障 —— one-shot 整任务、过早宣布完成、留下破环境、未测试就标 done。<b>Managed Agents</b> 架构把「脑」「手」「会话」解耦,把 agent 实例从「宠物」变成「牲畜」:harness 崩了就 <code>wake(sessionId)</code> 重启。</li>
+      </ul>
+      <div class="subhead">三层反应式检测</div>
+      <p>规则化(catch 结构错误,38% 故障来自 parsing) + 统计监控(catch 漂移) + LLM-as-judge(catch 语义/计划失配)。</p>
+    </div>
+
+    <!-- V -->
+    <div class="layer-panel" data-panel="V">
+      <h4><span style="display:inline-block;width:10px;height:10px;background:var(--layer-V);border-radius:3px;"></span> V · Verification &amp; Evaluation</h4>
+      <p class="tagline">把评估从「打分排行榜」重构为「Task→Feedback 五阶段质量控制回路」。任何 benchmark score 都应被读作 <b>(model, harness)</b> 对的属性,不是模型的属性。</p>
+      <div class="subhead">五阶段循环</div>
+      <ul>
+        <li><b>Stage 1 · Task Grounding</b>:SWE-bench / Terminal-Bench / WebArena / OSWorld / GAIA / TheAgentCompany。强 verifier 需要强 grounding。</li>
+        <li><b>Stage 2 · Readiness Validation</b>:在 agent 跑起来之前,把 sandbox / 依赖 / 工具 / context / 权限 / budget / grader 都验过 —— 否则下游失败无法归因。</li>
+        <li><b>Stage 3 · Controlled Execution &amp; Trace Capture</b>:trace 是<b>主要评估证据</b>而非 debug 副产物。报告 success-cost-latency 前沿,不只 success rate。</li>
+        <li><b>Stage 4 · Multi-level Judgement &amp; Failure Attribution</b>:三层判 —— outcome / trajectory / evaluator 自身。轨迹评估给出修复路径:错工具 → T 层、忘约束 → C 层、循环不退 → L 层。</li>
+        <li><b>Stage 5 · Continuous Regression</b>:harness 一改就要回归。production trace ↔ regression case 双向打通。Meta-Harness 进一步把 harness 设计本身当作搜索目标。</li>
+      </ul>
+      <p>关键洞察:Anthropic 量化研究显示「基础设施配置」单独能让 benchmark 分数偏移 <b>6pp (p&lt;0.01)</b>,意味着评估和可观测必须当成同一个反馈回路。</p>
+    </div>
+
+    <!-- G -->
+    <div class="layer-panel" data-panel="G">
+      <h4><span style="display:inline-block;width:10px;height:10px;background:var(--layer-G);border-radius:3px;"></span> G · Governance &amp; Security</h4>
+      <p class="tagline">为何升级为一等公民:生产里有专门的<b>权限引擎 · 策略语言 · 审计管道 · 网关控制</b>,跨越模型/系统/组织三个层级。</p>
+      <div class="subhead">五大机制</div>
+      <ul>
+        <li><b>权限模型 &amp; 身份</b> — 静态边界(Codex / Gemini CLI 的 allow/deny 列表)→ Context-dependent(Progent DSL)→ 任务派生(Conseca:LLM 生成策略,独立 deterministic checker 执行)→ <b>认证委派</b>(SAGA / South et al:OAuth2 + Agent ID Token + Delegation Token)→ 跨组织(agent-permissions.json,类比 robots.txt)。</li>
+        <li><b>Lifecycle Hooks</b> — 四个切入点(见下图):H1 输入护栏、H2 动作护栏、H3 信息流控(CaMeL 的 taint tracking)、H4 人在回路。</li>
+        <li><b>组件加固</b> — Instruction Hierarchy 训练优先级、Llama Guard 旁路分类器、MCP 安全扩展(ETDI 签名 + 版本化,防 rug-pull)、SAFEFLOW 协议级事务回滚。供应链:slopsquatting 显示开源模型幻觉包名率 21.7%。</li>
+        <li><b>声明式 Constitution</b> — 训练时(Claude Constitution 四层优先级:safety/ethics/compliance/helpfulness)+ 部署时(AutoHarness 的 YAML)+ 形式化 DSL(Progent / Formal-LLM 用下推自动机表达计划约束)。</li>
+        <li><b>审计基础设施</b> — 结构化 JSONL 记录、按动作 vs 按轨迹两种粒度异常检测、tiered governance pipeline。</li>
+      </ul>
+
+      <div class="subhead">Lifecycle Hooks 四点位</div>
+      <div class="hook-flow">
+        <div class="hook-node">Input</div>
+        <span class="hook-arrow">→</span>
+        <div class="hook-hk">H1<br>Input guardrail</div>
+        <span class="hook-arrow">→</span>
+        <div class="hook-node">LLM</div>
+        <span class="hook-arrow">→</span>
+        <div class="hook-hk">H2<br>Action guardrail</div>
+        <span class="hook-arrow">→</span>
+        <div class="hook-node">Tool</div>
+        <span class="hook-arrow">→</span>
+        <div class="hook-hk">H3<br>Info-flow control</div>
+        <span class="hook-arrow">→</span>
+        <div class="hook-node">Response</div>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-mute);margin-top:-4px;">H4 · Human-in-the-loop 跨在 H2/H3 之上,门控破坏性或越界动作。挑战:Felt et al. 在 Android 上发现仅 17% 用户看权限弹窗,3% 能正确回答 —— Agent 的 approval 对话面临同样的<b>习惯化和理解风险</b>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- Cross-layer synthesis -->
+<section id="synthesis">
+  <h2><span class="sec-num">§11</span>三组跨层张力</h2>
+  <p class="lede">分层是为了讨论清楚;但生产 harness 最常崩在层与层的接缝处。这三组张力解释了为什么<b>局部最优经常导致整体退化</b>。</p>
+
+  <div class="tri-grid">
+    <div class="tri-card">
+      <h4>Cost · Quality · Speed Trilemma</h4>
+      <p>更强的沙箱、更丰富的 context、更深的 evaluation 与 observability,都在加成本和延迟。生产系统必须决定:哪些检查同步、哪些离线、哪些故障值得昂贵恢复路径。质量不是标量目标。</p>
+    </div>
+    <div class="tri-card">
+      <h4>Capability · Control Tradeoff</h4>
+      <p>更大的工具菜单 → 更大的 prompt-injection 表面;持久化记忆 → 出处/陈旧/隐私风险;宽松沙箱 → 错位行动的 blast radius 更大。安全不是附加品,是和 schema / context / 身份 / 审计同源的设计轴。</p>
+    </div>
+    <div class="tri-card">
+      <h4>Harness Coupling Problem</h4>
+      <p>层与层耦合:工具描述吃 context 预算;trace 只有在身份/权限被同粒度捕获时才是治理证据;评估设计反过来奖励某些 recovery loop。harness 改动必须当成<b>系统改动</b>测试。同一模型在不同 controller 下,行为完全不同。</p>
+    </div>
+  </div>
+
+  <h3>更深一层:从「Agent 框架」到「Agent 平台」</h3>
+  <p>框架打包本地抽象(agent / tool / memory / loop);平台叠加跨多次运行、多个用户的持久工作区、托管沙箱、身份、计费、可观测、评估、治理、人类交接。设计问题从「我怎么搭一个 agent」变成「我怎么运营一支 agent 舰队,让它们的行动随时间始终可检查、可回退」。</p>
+</section>
+
+<!-- Open problems -->
+<section id="open">
+  <h2><span class="sec-num">§12</span>五个开放问题</h2>
+  <p class="lede">这五个问题不属于任何单层,而是 harness 作为「长程控制系统」尚未成熟的地方。</p>
+
+  <div class="ops">
+    <div class="op">
+      <div class="n">Open Problem 1</div>
+      <h4>加固与扩展执行环境</h4>
+      <p>SandboxEscapeBench 显示前沿模型可逃逸现实配置;同时 one-container-per-task 撑不住大规模训练。需要跨 prompt-injection / 目标失配 / 复合放大的统一安全评估,以及在 container / microVM / OS 权限 / 桌面 VM / 浏览器 / 学习代理之间做选择的成本模型。</p>
+    </div>
+    <div class="op">
+      <div class="n">Open Problem 2</div>
+      <h4>在长程 agent 里维持可靠状态</h4>
+      <p>把上下文管理重新表述为<b>状态估计</b>:量化每一次 compaction / retrieval / forgetting 丢失的任务相关信息,给「agent 内部状态 ↔ 真实任务状态」之间的偏差一个 bound。需要带不确定性的摘要、记忆出处、矛盾处理、显式陈旧标记。</p>
+    </div>
+    <div class="op">
+      <div class="n">Open Problem 3</div>
+      <h4>从 agent trace 中诊断故障</h4>
+      <p>LangChain 调查:89% 团队用 observability,只有 52.4% 跑离线 evaluation。要做 <b>trace-native evaluation</b> —— 把异常生产 trace 自动转成回归用例,在 span 上直接计算轨迹指标。Reflexion 已在短程证明 agent 能从 trace 自我学习,扩展到多会话是开放挑战。</p>
+    </div>
+    <div class="op">
+      <div class="n">Open Problem 4</div>
+      <h4>标准化交接(agent · tool · human)</h4>
+      <p>MCP / A2A / OpenTelemetry 是局部标准,但缺一个<b>跨层交接合约</b>:planner 把工作交给 executor、agent 调工具、subagent 返回控制、系统升级给人类 —— 应传递的不只是文本摘要,还有 intent / constraints / permissions / artifacts / provenance / budget state / risk level。</p>
+    </div>
+    <div class="op">
+      <div class="n">Open Problem 5</div>
+      <h4>模型变强时,如何让 harness 仍然有用?</h4>
+      <p>每个 wrapper / reset / verifier 都编码了「模型还做不到 X」的假设。Anthropic 从 Opus 4.5 升 4.6 时,直接<b>删掉了 sprint construct 和 context reset</b>,成本从 $200 降到 $125 而质量不降。Meta-Harness 把 harness 设计当成搜索目标。未来需要自适应简化机制 —— harness 持续问自己:还有哪些控制是必要的?</p>
+    </div>
+    <div class="op">
+      <div class="n">心法</div>
+      <h4>Harness as Adaptive Control System</h4>
+      <p>把 harness 当反馈控制器看。它的价值不是「越复杂越好」,而是「正好够」—— 跟着模型能力变化持续重估每一个干预的必要性。这是这本 survey 想推动的视角转变。</p>
+    </div>
+  </div>
+</section>
+
+<!-- Conclusion -->
+<section>
+  <h2><span class="sec-num">§13</span>一句话总结</h2>
+  <div class="quote" style="font-size:16px;font-style:normal;">
+    <b>Agent 的可靠性天花板,不取决于模型有多强,而取决于围绕模型的那层基础设施 —— harness —— 工程得有多好。</b>
+  </div>
+  <p>ETCLOVG 是这本 survey 给社区的描述性词汇表。它的下一步是变成<b>规范性</b>的 —— 能直接指导 harness 设计决策。这也是作者希望大家接力的方向。</p>
+
+  <h3>承认的局限</h3>
+  <p>语料偏向英文世界、GitHub 可见、开源项目、编码 agent 生态;闭源生产系统与非编码场景被欠采样。<b>所以「某层在表里空白」只意味着「公开证据不足」,不等于「实现不存在」。</b></p>
+</section>
+
+</div><!-- /wrap -->
+
+<footer>
+  <div class="wrap">
+    <p><b>原文</b> · <a href="https://openreview.net/forum?id=eONq7FdiHa" target="_blank" rel="noopener">Agent Harness Engineering: A Survey</a> · OpenReview · Junjie Li, Xi Xiao, Yunbei Zhang et al. · TMLR submission, May 2026</p>
+    <p>项目页:Awesome-Agent-Harness · 涉及 OpenAI / Anthropic / LangChain 等多家公开工程实践</p>
+    <p style="margin-top:10px;font-size:12px;">本页为中文阅读辅助,内容基于论文原文摘录与重构,并非原作者作品。术语保留英文以便检索。</p>
+  </div>
+</footer>
+
+<script>
+  function showLayer(letter) {
+    document.querySelectorAll('.etc-box').forEach(function(el) {
+      el.classList.toggle('active', el.getAttribute('data-l') === letter);
+    });
+    document.querySelectorAll('.layer-panel').forEach(function(el) {
+      el.classList.toggle('active', el.getAttribute('data-panel') === letter);
+    });
+    var p = document.querySelector('.layer-panel[data-panel="' + letter + '"]');
+    if (p) {
+      var rect = p.getBoundingClientRect();
+      if (rect.top < 60 || rect.top > window.innerHeight - 100) {
+        p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }
+  // Default: open E
+  showLayer('E');
+</script>
+
+</body>
+</html>

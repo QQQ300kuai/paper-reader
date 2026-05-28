@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WavChat 综述导读 · 语音对话大模型的全景图</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg-2:#f4ead7;
+    --bg-3:#e8dcc7;
+    --line:#d9caa9;
+    --ink:#2d241b;
+    --ink-soft:#5a4c3c;
+    --ink-mute:#8a7a64;
+    --accent:#b6612f;
+    --accent-soft:#e5b894;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(182,97,47,.3)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  code{background:var(--bg-2);padding:1px 6px;border-radius:4px;font-size:.88em;color:var(--ink-soft)}
+  .wrap{max-width:880px;margin:0 auto;padding:32px 28px 80px}
+  header.top{display:flex;justify-content:space-between;align-items:center;padding:14px 0 28px;border-bottom:1px solid var(--line);margin-bottom:36px;flex-wrap:wrap;gap:12px}
+  header.top .brand{font-weight:600;letter-spacing:.02em;color:var(--ink-soft);font-size:.92rem}
+  header.top .brand b{color:var(--ink)}
+  header.top .src{font-size:.88rem}
+  h1{font-size:2rem;line-height:1.25;margin:.2em 0 .35em;letter-spacing:-.01em}
+  h2{font-size:1.35rem;line-height:1.35;margin:2.6em 0 .8em;letter-spacing:-.005em;padding-top:.4em;border-top:1px solid var(--line)}
+  h2 .num{color:var(--ink-mute);font-weight:500;margin-right:.5em;font-family:"JetBrains Mono",monospace;font-size:.85em}
+  h3{font-size:1.08rem;margin:1.8em 0 .5em;color:var(--ink)}
+  p{margin:.85em 0;color:var(--ink)}
+  .lede{font-size:1.08rem;color:var(--ink-soft);margin:.4em 0 1.4em}
+  .meta{font-size:.88rem;color:var(--ink-mute);margin-bottom:1.6em}
+  .meta span+span:before{content:"·";margin:0 .55em;color:var(--line)}
+
+  .tldr{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin:1.4em 0 2em}
+  .tldr h4{margin:0 0 .5em;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  .tldr p{margin:.5em 0}
+  .tldr ul{margin:.4em 0 0;padding-left:1.2em}
+  .tldr li{margin:.3em 0}
+
+  figure{margin:1.6em 0;padding:0}
+  figure img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+  figcaption{font-size:.85rem;color:var(--ink-mute);text-align:center;margin-top:.7em;line-height:1.55;padding:0 8px}
+  figcaption b{color:var(--ink-soft)}
+
+  .callout{border-left:3px solid var(--accent);background:var(--bg-2);padding:.9em 1.1em;margin:1.4em 0;border-radius:0 6px 6px 0}
+  .callout p{margin:.3em 0}
+  .callout .tag{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;display:block;margin-bottom:.3em}
+
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:1.4em 0}
+  .twocol .panel{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .twocol .panel h5{margin:0 0 .5em;font-size:.95rem;color:var(--ink)}
+  .twocol .panel .tag{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute);font-weight:600;margin-bottom:.4em;display:block}
+  .twocol .panel p{margin:.4em 0;font-size:.94rem;color:var(--ink-soft)}
+  .twocol .panel.bad{border-color:#d9b8a3}
+  .twocol .panel.good{border-color:#b6612f}
+
+  details.card{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;margin:.7em 0;overflow:hidden;transition:border-color .2s}
+  details.card[open]{border-color:var(--accent-soft);background:#faf2e1}
+  details.card>summary{cursor:pointer;list-style:none;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  details.card>summary::-webkit-details-marker{display:none}
+  details.card>summary .ttl{font-weight:600;color:var(--ink);font-size:1rem}
+  details.card>summary .sub{font-size:.86rem;color:var(--ink-mute);flex:1;margin-left:1em;font-weight:400}
+  details.card>summary .chev{color:var(--accent);font-size:.85em;transition:transform .2s;flex-shrink:0}
+  details.card[open]>summary .chev{transform:rotate(90deg)}
+  details.card .body{padding:4px 18px 18px;border-top:1px solid var(--line);margin-top:0}
+  details.card[open] .body{border-top-color:var(--accent-soft)}
+  details.card .body p{font-size:.94rem;color:var(--ink-soft);margin:.7em 0}
+  details.card .body p:first-child{margin-top:.9em}
+
+  .schema{margin:1.2em 0;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:.86rem;color:var(--ink-soft);line-height:1.9;overflow-x:auto;white-space:nowrap}
+  .schema .blk{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:5px;padding:4px 12px;margin:0 2px}
+  .schema .blk.acc{border-color:var(--accent);color:var(--accent);font-weight:600}
+  .schema .arr{color:var(--ink-mute);margin:0 4px}
+
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin:1em 0}
+  .pill{background:var(--bg-2);border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-size:.85rem;color:var(--ink-soft);font-weight:500}
+  .pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  .metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:1.4em 0}
+  .metric{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:18px;text-align:center}
+  .metric .v{font-size:1.7rem;font-weight:700;color:var(--accent);line-height:1.1;letter-spacing:-.01em;font-family:"JetBrains Mono",monospace}
+  .metric .u{font-size:.78rem;color:var(--ink-mute);margin-top:.35em;letter-spacing:.04em}
+  .metric .l{font-size:.84rem;color:var(--ink-soft);margin-top:.5em;line-height:1.5}
+
+  table.cmp{width:100%;border-collapse:collapse;margin:1.4em 0;font-size:.92rem}
+  table.cmp th,table.cmp td{padding:11px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  table.cmp th{background:var(--bg-2);font-weight:600;color:var(--ink);font-size:.85rem;letter-spacing:.02em}
+  table.cmp td{color:var(--ink-soft)}
+  table.cmp td:first-child{color:var(--ink);font-weight:500}
+
+  .stage-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:1.4em 0}
+  .stage{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:14px 14px;position:relative}
+  .stage .step{font-family:"JetBrains Mono",monospace;font-size:.74rem;color:var(--accent);letter-spacing:.08em;font-weight:600;margin-bottom:.3em}
+  .stage h6{margin:0 0 .35em;font-size:.95rem;color:var(--ink);font-weight:600}
+  .stage p{margin:0;font-size:.83rem;color:var(--ink-soft);line-height:1.55}
+
+  hr.soft{border:none;border-top:1px solid var(--line);margin:2.2em 0}
+
+  footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);font-size:.87rem;color:var(--ink-mute);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  footer .src a{color:var(--ink-soft);border-bottom-color:var(--line)}
+
+  @media (max-width: 880px){
+    .wrap{padding:24px 18px 60px}
+    h1{font-size:1.6rem}
+    h2{font-size:1.18rem}
+    .twocol,.metric-grid,.stage-row{grid-template-columns:1fr}
+    .schema{white-space:normal;text-align:left}
+    .schema .blk{margin:3px 2px;display:inline-block}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand"><b>WavChat</b> · 语音对话大模型综述导读</div>
+  <div class="src"><a href="https://arxiv.org/abs/2411.13577" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+</header>
+
+<h1>当大模型学会「听」与「说」</h1>
+<p class="lede">一篇综述把过去两年所有语音对话大模型的技术脉络梳清楚了——从 GPT-4o 这种秒回的端到端系统，到老式的「识别 → 思考 → 合成」三段式流水线，背后究竟差在哪。</p>
+<div class="meta">
+  <span>WavChat: A Survey of Spoken Dialogue Models</span>
+  <span>Ji et al., 2024</span>
+  <span>arXiv:2411.13577</span>
+</div>
+
+<div class="tldr">
+  <h4>TL;DR</h4>
+  <p>语音对话模型正从「ASR + LLM + TTS」的三段式（cascaded）走向直接吃语音、直接吐语音的端到端架构。这篇综述把这一年新出的近 30 个系统（Moshi、Mini-Omni、SpeechGPT、GLM-4-Voice、IntrinsicVoice、LLaMA-Omni 等）放在同一张地图上，沿着四个维度分类：</p>
+  <ul>
+    <li><b>语音表征</b>：用 semantic token（保语义、丢音色）还是 acoustic token（保音色、压缩低）</li>
+    <li><b>架构范式</b>：text-then-speech、并行生成、还是 speech-to-speech</li>
+    <li><b>训练 pipeline</b>：从纯文本 LLM 一路对齐到全双工对话的多阶段套路</li>
+    <li><b>实时与全双工</b>：能不能一边听一边说，能不能被打断</li>
+  </ul>
+</div>
+
+<!-- =================== 1. 问题 =================== -->
+
+<h2><span class="num">01</span>为什么这件事突然变重要</h2>
+
+<p>2024 年 5 月的 GPT-4o demo 让所有人意识到一件事：当对话模型的延迟降到几百毫秒、并且能直接表达情感与语气时，「语音助手」和「聊天 bot」之间的体验差距是断崖式的。这背后是一整代新架构在涌现，但社区里没有一篇文章把它们放在一起讲清楚。这篇综述就是来补这个口子的。</p>
+
+<p>作者首先把「语音对话模型应该有什么能力」拆成 <b>9 项</b>：文本智能、语音智能、音乐生成、音频理解、多语言、in-context 学习、交互能力（被打断、抢话）、低延迟流式、多模态。每一项后面都对应着一篇或几篇代表论文。这 9 项就是后面所有分类的「评分维度」。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2411.13577/assets/images/img1-paper-list.png" alt="按时间线排布的语音对话模型代表作">
+  <figcaption><b>图 1（原文）·</b> 过去两年代表性语音对话模型的时间线。黄色高亮表示有公开 checkpoint。直观感受是：2024 年下半年起，端到端架构密集出现。</figcaption>
+</figure>
+
+<!-- =================== 2. 老办法 =================== -->
+
+<h2><span class="num">02</span>老办法卡在哪：三段式流水线的天花板</h2>
+
+<p>在 GPT-4o 之前，「让 LLM 说话」基本就是把它夹在 ASR 和 TTS 中间——AudioGPT 就是典型代表。这种做法工程上最省事，但有三个绕不开的硬伤。先理解它的瓶颈，才能理解后面的端到端架构「在拼命躲开什么」。</p>
+
+<div class="schema">
+  <span class="blk">🎤 用户语音</span><span class="arr">→</span>
+  <span class="blk">ASR</span><span class="arr">→</span>
+  <span class="blk">文本</span><span class="arr">→</span>
+  <span class="blk acc">LLM</span><span class="arr">→</span>
+  <span class="blk">文本</span><span class="arr">→</span>
+  <span class="blk">TTS</span><span class="arr">→</span>
+  <span class="blk">🔊 语音</span>
+</div>
+
+<div class="twocol">
+  <div class="panel bad">
+    <span class="tag">✗ 痛点 1</span>
+    <h5>延迟叠加</h5>
+    <p>三个模型串联，每段都要等上一段说完整句话再开工。整体延迟动辄秒级，无法做到真人对话的「话音未落，对方接上」。</p>
+  </div>
+  <div class="panel bad">
+    <span class="tag">✗ 痛点 2</span>
+    <h5>副语言信息蒸发</h5>
+    <p>语音里的情感、语气、音色、节奏在「转文本」这一步全部丢掉。LLM 看到的是冰冷的文字，回答自然也带不出情绪。</p>
+  </div>
+  <div class="panel bad">
+    <span class="tag">✗ 痛点 3</span>
+    <h5>无法处理非语言声音</h5>
+    <p>背景里的笑声、咳嗽、音乐、环境噪声，ASR 要么忽略要么报错。模型对世界的「听觉感知」被压缩成了一行字符串。</p>
+  </div>
+  <div class="panel bad">
+    <span class="tag">✗ 痛点 4</span>
+    <h5>无法被打断</h5>
+    <p>TTS 一旦开始合成就是单向播放，用户想插话只能等模型把整段说完——这违背了所有人的对话直觉。</p>
+  </div>
+</div>
+
+<p>有人尝试在 cascaded 框架内打补丁，比如 <b>ParalinGPT</b> 在文本旁边加一路情感标签、<b>Qwen-Audio</b> 把多种音频任务塞进同一个 encoder。但这些方案本质上还是在「文本中心」的架构里腾挪，根治不了延迟和信息蒸发。真正的范式转移发生在端到端模型出现之后。</p>
+
+<!-- =================== 3. 本文方法 / 端到端范式 =================== -->
+
+<h2><span class="num">03</span>本文方法：把整个图谱铺出来</h2>
+
+<p>这是一篇综述，所以「方法」不是某个具体算法，而是作者搭起来的<b>一张分类地图</b>——任何一个新出的语音对话模型，都能在这张地图上找到自己的坐标。地图的主结构如下。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2411.13577/assets/x1.png" alt="WavChat 综述的整体结构图">
+  <figcaption><b>图 2（原文 Fig. x1）·</b> 综述的整体结构。围绕「表征 → 架构 → 训练 → 流式与双工 → 数据与评测」五个维度组织。</figcaption>
+</figure>
+
+<h3>3.1 第一刀：cascaded vs end-to-end</h3>
+
+<p>最顶层的分类按「文本到底在不在 LLM 内部」来切。如果 LLM 看到的依然是文本（哪怕 ASR/TTS 是端到端训出来的），归为 cascaded；如果 LLM 直接吞语音 token，归为 end-to-end。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2411.13577/assets/images/img2-method.png" alt="cascaded 与 end-to-end 范式的对比">
+  <figcaption><b>图 3（原文）·</b> 两类范式的输入输出对照。上方为 cascaded：语音通过 ASR/TTS 被翻译成文本再进 LLM；下方为 end-to-end：语音 token 直接喂进 LLM 并直接生成。</figcaption>
+</figure>
+
+<h3>3.2 第二刀：端到端内部，三种生成姿势</h3>
+
+<p>同样是端到端，「语音和文本怎么一起被生成」又分三派。这是本综述最值得停下来理解的一张图——理解了它，你就理解了 Moshi / Mini-Omni / SpeechGPT 之间真正的差异在哪。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2411.13577/assets/x11.png" alt="三种端到端语音生成范式的对比图">
+  <figcaption><b>图 4（原文 Fig. x11）·</b> 端到端范式的三种姿势：(a) Chain-of-Modality 先生成文本再合成语音；(b) Parallel 文本和语音 token 在同一序列上并行；(c) Speech-to-Speech 完全跳过文本中间表示。</figcaption>
+</figure>
+
+<div style="margin:1.2em 0">
+  <details class="card">
+    <summary><span class="ttl">(a) Chain-of-Modality</span><span class="sub">先写文本草稿，再当场念出来</span><span class="chev">▸</span></summary>
+    <div class="body">
+      <p><b>怎么做</b>：LLM 先自回归生成文本回复，然后在同一个模型里继续生成对应的语音 token。代表作 SpeechGPT、LLaMA-Omni。</p>
+      <p><b>好处</b>：训练简单，可以直接复用现成的文本 LLM 的语言能力，几乎不损失文本对话质量。</p>
+      <p><b>代价</b>：必须等文本句子写完才能开始合成语音，因此首字延迟较高，也很难做到「话还没想完先开口」的人类感。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary><span class="ttl">(b) Parallel Text–Speech</span><span class="sub">文本和语音 token 同步并行</span><span class="chev">▸</span></summary>
+    <div class="body">
+      <p><b>怎么做</b>：把文本 token 和语音 token 排成两路（或多路）平行流，每一步同时预测两个模态的下一个 token。代表作 Moshi、Mini-Omni、GLM-4-Voice。</p>
+      <p><b>好处</b>：文本流给模型一个「语义脚手架」防跑题，语音流又能立刻输出——做到了低延迟和高质量兼顾。Moshi 甚至能在听的同时持续生成自己的「内心独白」文本流。</p>
+      <p><b>代价</b>：训练数据需要严格对齐的文本-语音帧级配对，工程难度大；模型每一步的 token 数也是单模态的若干倍。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary><span class="ttl">(c) Speech-to-Speech</span><span class="sub">彻底丢掉文本中间层</span><span class="chev">▸</span></summary>
+    <div class="body">
+      <p><b>怎么做</b>：模型只看语音 token、只生成语音 token，训练目标是从语音直接到语音，文本完全不参与推理时的解码。代表作 IntrinsicVoice、部分 Spirit-LM 变体。</p>
+      <p><b>好处</b>：理论上能最大化保留副语言信息，并彻底摆脱文本带来的语义瓶颈。</p>
+      <p><b>代价</b>：高质量语音对话语料稀缺（相比文本是几个数量级的差距），目前在通用语义能力上仍明显落后于另外两条路线。</p>
+    </div>
+  </details>
+</div>
+
+<!-- =================== 4. 表征 =================== -->
+
+<h2><span class="num">04</span>关键细节：语音怎么变成「token」</h2>
+
+<p>无论选哪种架构，第一个绕不开的问题都是——一段连续音频怎么离散化成 LLM 能吃的 token？综述把所有方案归到两个端点之间。</p>
+
+<div class="twocol">
+  <div class="panel">
+    <span class="tag">语义优先</span>
+    <h5>Semantic Tokens</h5>
+    <p>代表：HuBERT、Whisper encoder 出来的离散单元。25 Hz 量级、码本小，和文本 token 一一对齐自然。</p>
+    <p><b>赢在</b>：压缩率高、和 LLM 兼容好。<b>输在</b>：音色、情感、音高几乎丢光，合成出来的声音「正确但寡淡」。</p>
+  </div>
+  <div class="panel">
+    <span class="tag">音色优先</span>
+    <h5>Acoustic Tokens</h5>
+    <p>代表：EnCodec、SoundStream、Mimi。多码本（residual VQ），帧率 50–75 Hz，能重建近乎原音的波形。</p>
+    <p><b>赢在</b>：能唱歌、能笑、能模仿语气。<b>输在</b>：token 数巨大，长上下文困难，语义对齐难度高。</p>
+  </div>
+</div>
+
+<p>实际工程里，Moshi 这种新一代模型走的是「混合路线」：用 Mimi 这种 split-RVQ 编码器，把第一路码本对齐到 semantic（保语义），后面几路码本承载 acoustic（保音色），用单一 codec 同时拿到两端的好处。</p>
+
+<!-- =================== 5. 训练 pipeline =================== -->
+
+<h2><span class="num">05</span>训练 pipeline：四个阶段，一步都不能少</h2>
+
+<p>一个端到端语音对话模型不是 from scratch 训出来的——所有现有工作都遵循了一个相当稳定的多阶段套路。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2411.13577/assets/x12.png" alt="语音对话模型的多阶段训练流程">
+  <figcaption><b>图 5（原文 Fig. x12）·</b> 多阶段训练流程。文本 LLM 先打底，再做模态对齐，最后才是对话微调与偏好优化。</figcaption>
+</figure>
+
+<div class="stage-row">
+  <div class="stage">
+    <div class="step">STAGE 1</div>
+    <h6>文本 LLM 预训练</h6>
+    <p>直接拿现成的文本基座（Llama / Qwen 等），不重新预训练。语言能力的根全在这里。</p>
+  </div>
+  <div class="stage">
+    <div class="step">STAGE 2</div>
+    <h6>模态对齐</h6>
+    <p>用 ASR / TTS 数据让模型学会把语音 token 接到自己的语义空间里——核心是「让 LLM 看懂语音 token」。</p>
+  </div>
+  <div class="stage">
+    <div class="step">STAGE 3</div>
+    <h6>对话 SFT</h6>
+    <p>用真实或合成的多轮语音对话数据做监督微调，学习「该怎么回应」「该用什么语气」。</p>
+  </div>
+  <div class="stage">
+    <div class="step">STAGE 4</div>
+    <h6>偏好优化（可选）</h6>
+    <p>DPO / RLHF 让回复更自然、更安全、更符合语音对话的节奏感（不要长篇大论）。</p>
+  </div>
+</div>
+
+<p>第 2 步「模态对齐」是综述里花笔墨最多的环节，因为它直接决定了语音能力是「真的会听」还是「只是把语音映射成几个文本词」。下面这张图列了主流的对齐策略。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2411.13577/assets/x13.png" alt="模态对齐的几种具体训练方法">
+  <figcaption><b>图 6（原文 Fig. x13）·</b> 模态对齐阶段的具体方法。从最简单的 adapter 微调，到 continued pre-training，再到 interleaved 多模态预训练，工程量与效果递增。</figcaption>
+</figure>
+
+<!-- =================== 6. 有意思的点 =================== -->
+
+<h2><span class="num">06</span>几个值得单独拎出来的细节</h2>
+
+<h3>双工与「内心独白」</h3>
+<p>Moshi 的设计里有一条很有意思的路：模型自己生成两路语音流——一路是「说给用户听的」，一路是「自己的内心独白文本」。这条独白流并不发声，但持续提供语义脚手架，使得 token 级并行生成不会跑题。换个角度看，这就是把「思考」和「表达」物理上分离开来。</p>
+
+<h3>全双工 ≠ 半双工 + 打断检测</h3>
+<p>综述特别强调：真正的全双工模型，<b>听和说必须共享同一个时钟</b>。模型需要在每一帧都同时输出「我现在要说什么」和「我现在听到了什么」，而不是用一个 VAD 去检测用户开口然后中断 TTS。前者是建模问题，后者只是工程拼装。</p>
+
+<h3>数据不对称的现实</h3>
+<p>Llama 3.1 见过约 15 万亿文本 token。Moshi 用了 700 万小时语音预训练——按 25 Hz 算大约 6300 亿 token。语音侧的数据量只有文本的 4%。这就是为什么所有端到端模型都必须从文本基座开始：直接从语音学语义，目前还学不动。</p>
+
+<!-- =================== 7. 结论 =================== -->
+
+<h2><span class="num">07</span>实验与结论（一句话版本）</h2>
+
+<p>这是一篇综述，没有自己的 benchmark。但作者沿用了文献里反复出现的几个标尺，把当前一线模型的位置做了对齐。最值得记住的几个数字：</p>
+
+<div class="metric-grid">
+  <div class="metric">
+    <div class="v">7M</div>
+    <div class="u">HOURS</div>
+    <div class="l">Moshi 语音预训练规模，目前公开最大</div>
+  </div>
+  <div class="metric">
+    <div class="v">~200</div>
+    <div class="u">MS LATENCY</div>
+    <div class="l">并行生成路线已经能逼近人类对话延迟</div>
+  </div>
+  <div class="metric">
+    <div class="v">9</div>
+    <div class="u">CAPABILITIES</div>
+    <div class="l">作者总结的语音对话模型能力维度</div>
+  </div>
+</div>
+
+<div class="callout">
+  <span class="tag">作者点出的待解问题</span>
+  <p>当前没有任何一个模型在所有 9 个能力上同时领先；语音端的高质量对话数据依然是最大的瓶颈；真正可商用的全双工模型仍处于研究早期。</p>
+</div>
+
+<hr class="soft"/>
+
+<h2><span class="num">08</span>一张表回看全文</h2>
+
+<table class="cmp">
+  <thead><tr><th style="width:24%">维度</th><th>cascaded 路线</th><th>端到端路线</th></tr></thead>
+  <tbody>
+    <tr><td>LLM 看到的输入</td><td>文本（ASR 出来的）</td><td>语音 token / 混合 token</td></tr>
+    <tr><td>副语言信息</td><td>蒸发，仅靠附加标签补救</td><td>原生保留</td></tr>
+    <tr><td>首字延迟</td><td>秒级</td><td>百毫秒级</td></tr>
+    <tr><td>全双工</td><td>难（受限于 ASR / TTS 切片）</td><td>架构层面可建模</td></tr>
+    <tr><td>训练成本</td><td>低，模块可复用</td><td>高，需要大规模配对语音数据</td></tr>
+    <tr><td>代表系统</td><td>AudioGPT、ParalinGPT、Qwen-Audio</td><td>Moshi、Mini-Omni、SpeechGPT、GLM-4-Voice</td></tr>
+  </tbody>
+</table>
+
+<p>如果你只能从这篇综述带走一句话：<b>语音对话大模型的下一战场，是怎么用有限的语音数据，在端到端架构里同时守住文本侧的语义能力和语音侧的副语言保真度</b>。这正是 2025 年所有相关工作正在拼命解决的问题。</p>
+
+<footer>
+  <div class="src">原文：<a href="https://arxiv.org/abs/2411.13577" target="_blank" rel="noopener">WavChat: A Survey of Spoken Dialogue Models ↗</a> · arXiv 2411.13577</div>
+  <div>图片来源 · <a href="https://ar5iv.labs.arxiv.org/html/2411.13577" target="_blank" rel="noopener">ar5iv ↗</a></div>
+</footer>
+
+</div>
+</body>
+</html>
