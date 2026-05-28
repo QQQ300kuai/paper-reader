@@ -7,8 +7,10 @@ import logging
 import re
 import socketserver
 import sys
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
+
+TZ_CN = timezone(timedelta(hours=8))
 from urllib.parse import quote
 
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
@@ -99,7 +101,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             f'<a href="{href}">{esc(name)}</a>'
             f'{("<span class=\"title\">" + esc(title) + "</span>") if title else ""}'
             f'</div>'
-            f'<time>{datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M")}</time>'
+            f'<time>{datetime.fromtimestamp(mtime, TZ_CN).strftime("%Y-%m-%d %H:%M")}</time>'
             f'</li>'
             for name, href, mtime, title in entries
         )
