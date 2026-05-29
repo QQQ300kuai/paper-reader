@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从理念到编排：Claude Code 的多智能体之路</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-soft: #f4ead7;
+    --bg-card: #fdfaf2;
+    --line: #e8dcc7;
+    --line-strong: #d6c6a8;
+    --ink: #2a241a;
+    --ink-soft: #5a4f3d;
+    --ink-mute: #8a7d65;
+    --accent: #b67234;
+    --accent-soft: #f0d9b8;
+    --warn: #a06628;
+    --code-bg: #f4ead7;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 28px 96px; }
+
+  /* Top nav */
+  .topnav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(251, 246, 234, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topnav-inner {
+    max-width: 880px; margin: 0 auto;
+    padding: 11px 28px;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; font-size: 13px;
+  }
+  .topnav .brand { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .topnav .links { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+  .topnav a { color: var(--ink-soft); text-decoration: none; }
+  .topnav a:hover { color: var(--accent); }
+  .topnav .src-link { color: var(--accent); font-weight: 500; }
+
+  /* Header */
+  h1 { font-size: 33px; line-height: 1.25; margin: 28px 0 14px; letter-spacing: -0.01em; font-weight: 700; }
+  .subtitle { color: var(--ink-soft); font-size: 17px; margin-bottom: 20px; }
+  .meta { color: var(--ink-mute); font-size: 13.5px; margin-bottom: 8px; line-height: 2; }
+  .meta a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  .meta a:hover { border-bottom-color: var(--accent); }
+  .meta .sep { color: var(--line-strong); margin: 0 8px; }
+
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    padding: 22px 26px; border-radius: 6px;
+    margin: 30px 0 16px;
+  }
+  .tldr .label { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .tldr p { margin: 0 0 10px; }
+  .tldr p:last-child { margin-bottom: 0; }
+  .tldr b { color: var(--ink); }
+
+  /* Sections */
+  h2 { font-size: 24px; margin: 60px 0 10px; font-weight: 700; letter-spacing: -0.005em; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  h2 .num { color: var(--accent); font-weight: 600; margin-right: 10px; font-size: 17px; font-family: 'JetBrains Mono', monospace; }
+  .lead { color: var(--ink-soft); font-size: 16px; margin: 14px 0 22px; }
+  h3 { font-size: 18.5px; margin: 34px 0 10px; font-weight: 600; }
+  p { margin: 14px 0; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 0.88em; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: var(--ink); }
+  strong { font-weight: 600; }
+
+  /* Journey map */
+  .journey { margin: 30px 0 8px; }
+  .journey-track { display: flex; gap: 0; align-items: stretch; flex-wrap: wrap; }
+  .stop { flex: 1; min-width: 150px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 8px; padding: 16px 16px 18px; position: relative; }
+  .stop + .stop { margin-left: 26px; }
+  .stop + .stop::before { content: "→"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%); color: var(--line-strong); font-size: 18px; }
+  .stop .when { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-mute); letter-spacing: 0.04em; }
+  .stop .what { font-weight: 600; font-size: 15px; margin: 6px 0 4px; }
+  .stop .desc { font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+
+  /* two-col compare */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0; }
+  .compare .col { border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; background: var(--bg-card); }
+  .compare .col .tag { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .compare .col h4 { margin: 0 0 8px; font-size: 16px; }
+  .compare .col p { margin: 6px 0; font-size: 14.5px; color: var(--ink-soft); }
+
+  /* pattern cards grid */
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 22px 0; }
+  .card { border: 1px solid var(--line); border-radius: 10px; background: var(--bg-card); overflow: hidden; transition: border-color .18s; }
+  .card.open { border-color: var(--line-strong); }
+  .card-head { padding: 16px 18px; cursor: pointer; display: flex; align-items: flex-start; gap: 12px; }
+  .card-head:hover { background: var(--bg-soft); }
+  .card-ic { flex: none; width: 30px; height: 30px; border-radius: 7px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .card-titles { flex: 1; min-width: 0; }
+  .card-en { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-mute); letter-spacing: 0.02em; }
+  .card-zh { font-weight: 600; font-size: 15.5px; margin-top: 1px; }
+  .card-one { font-size: 13.5px; color: var(--ink-soft); margin-top: 5px; line-height: 1.5; }
+  .card-chev { flex: none; color: var(--ink-mute); transition: transform .2s; margin-top: 4px; }
+  .card.open .card-chev { transform: rotate(90deg); }
+  .card-body { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .3s ease, opacity .25s ease; }
+  .card.open .card-body { max-height: 720px; opacity: 1; }
+  .card-body-inner { padding: 4px 18px 20px; border-top: 1px dashed var(--line); }
+  .card-body-inner .figwrap { margin: 14px 0 6px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .card-body-inner .figwrap img { display: block; width: 100%; height: auto; border-radius: 4px; }
+  .card-body-inner .figcap { font-size: 12px; color: var(--ink-mute); text-align: center; margin: 8px 0 2px; }
+  .card-body-inner details.mine { margin: 8px 0 4px; }
+  .card-body-inner details.mine > summary { cursor: pointer; font-size: 12.5px; color: var(--accent); list-style: none; user-select: none; }
+  .card-body-inner details.mine > summary::-webkit-details-marker { display: none; }
+  .card-body-inner details.mine > summary::before { content: "▸ "; }
+  .card-body-inner details.mine[open] > summary::before { content: "▾ "; }
+  .card.open .card-body { max-height: 1400px; }
+  .card-body-inner .svgwrap { margin: 12px 0 6px; display: flex; justify-content: center; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 8px; }
+  .card-body-inner p { margin: 8px 0; font-size: 14px; color: var(--ink-soft); }
+  .card-body-inner .ex { font-size: 13.5px; background: var(--bg-soft); border-radius: 6px; padding: 9px 12px; margin-top: 10px; }
+  .card-body-inner .ex b { color: var(--accent); }
+
+  /* mini svg diagram nodes */
+  .dgm text { font-family: 'Inter','Noto Sans SC',sans-serif; font-size: 11px; fill: var(--ink-soft); }
+  .dgm .nd { fill: var(--bg-card); stroke: var(--line-strong); stroke-width: 1.3; }
+  .dgm .nd-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.3; }
+  .dgm .ar { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+  .dgm .lbl-a { fill: var(--accent); font-weight: 600; }
+
+  /* principle mini cards */
+  .principles { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin: 20px 0; }
+  .pr { border: 1px solid var(--line); border-radius: 8px; padding: 16px 16px; background: var(--bg-card); }
+  .pr .n { font-family: 'JetBrains Mono',monospace; color: var(--accent); font-size: 13px; }
+  .pr h4 { margin: 6px 0 6px; font-size: 15.5px; }
+  .pr p { margin: 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; }
+
+  /* decision box */
+  .decision { border: 1px solid var(--line); border-radius: 8px; background: var(--bg-card); padding: 18px 22px; margin: 22px 0; }
+  .decision .dh { font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .decision .dh .ic { color: var(--accent); }
+  .decision ul { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .decision li { padding: 7px 0 7px 26px; position: relative; font-size: 14.5px; color: var(--ink-soft); border-top: 1px solid var(--line); }
+  .decision li:first-child { border-top: none; }
+  .decision li::before { content: "▸"; position: absolute; left: 4px; color: var(--accent); }
+  .decision li b { color: var(--ink); }
+
+  /* table */
+  .tablewrap { overflow-x: auto; margin: 22px 0; border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 560px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--bg-soft); font-weight: 600; color: var(--ink); font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  td .rh { font-weight: 600; color: var(--ink); }
+  td code { font-size: 12px; }
+
+  /* flow diagram (workflow run) */
+  .flow { margin: 24px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-card); padding: 22px 18px 14px; }
+  .flow .cap { text-align: center; font-size: 13px; color: var(--ink-mute); margin-top: 10px; }
+
+  /* metric cards */
+  .metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin: 22px 0; }
+  .metric { border: 1px solid var(--line); border-radius: 10px; background: var(--bg-card); padding: 18px 18px; }
+  .metric .big { font-size: 30px; font-weight: 700; color: var(--accent); line-height: 1.1; letter-spacing: -0.01em; }
+  .metric .big small { font-size: 15px; font-weight: 600; }
+  .metric .cap { font-size: 13px; color: var(--ink-soft); margin-top: 7px; line-height: 1.5; }
+
+  /* quote */
+  .quote { border-left: 3px solid var(--accent); background: var(--bg-soft); padding: 16px 22px; border-radius: 0 6px 6px 0; margin: 18px 0; font-size: 15px; color: var(--ink-soft); }
+  .quote .who { display: block; margin-top: 8px; font-size: 13px; color: var(--ink-mute); font-style: normal; }
+  .quote .who b { color: var(--ink); font-weight: 600; }
+
+  /* callout */
+  .callout { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg-soft); padding: 16px 20px; margin: 22px 0; font-size: 14.5px; }
+  .callout .ct { font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+
+  /* code block */
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 16px 0; }
+  pre code { background: none; padding: 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
+  .term { color: var(--ink-mute); }
+  .term-a { color: var(--accent); font-weight: 500; }
+  .term-k { color: var(--warn); }
+
+  /* expandable full-script block */
+  details.script { border: 1px solid var(--line); border-radius: 8px; background: var(--bg-card); margin: 16px 0; overflow: hidden; }
+  details.script > summary { cursor: pointer; padding: 13px 18px; font-weight: 600; font-size: 14.5px; list-style: none; user-select: none; display: flex; align-items: center; gap: 8px; }
+  details.script > summary::-webkit-details-marker { display: none; }
+  details.script > summary::before { content: "▸"; color: var(--accent); transition: transform .2s; }
+  details.script[open] > summary::before { content: "▾"; }
+  details.script > summary:hover { background: var(--bg-soft); }
+  details.script > summary .hint { font-weight: 400; color: var(--ink-mute); font-size: 12.5px; }
+  details.script .sbody { padding: 0 18px 16px; border-top: 1px dashed var(--line); }
+  details.script .sbody pre { margin: 14px 0 6px; }
+  details.script .sbody p { font-size: 13.5px; color: var(--ink-soft); margin: 8px 0; }
+
+  /* footer */
+  footer { margin-top: 70px; padding-top: 26px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-mute); }
+  footer .srclist { margin: 12px 0 0; padding: 0; list-style: none; }
+  footer .srclist li { padding: 5px 0; }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  footer .note { margin-top: 18px; font-size: 12.5px; color: var(--line-strong); }
+
+  .endline { margin: 40px 0 0; padding: 22px 26px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
+  .endline b { color: var(--accent); }
+
+  @media (max-width: 880px) {
+    .compare, .cards, .principles, .metrics { grid-template-columns: 1fr; }
+    .journey-track { flex-direction: column; gap: 26px; }
+    .stop + .stop { margin-left: 0; }
+    .stop + .stop::before { content: "↓"; left: 50%; top: -22px; transform: translateX(-50%); }
+    h1 { font-size: 27px; }
+    .topnav .links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <div class="topnav-inner">
+    <span class="brand">多智能体编排 · 导览</span>
+    <span class="links">
+      <a href="#arc">主线</a>
+      <a href="#theory">理念地基</a>
+      <a href="#parallel">并行方式</a>
+      <a href="#workflows">动态工作流</a>
+      <a href="#opus">Opus 4.8</a>
+      <a class="src-link" href="#sources">原文 ↗</a>
+    </span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <h1>从理念到编排：Claude Code 的多智能体之路</h1>
+  <div class="subtitle">从《构建有效智能体》提出的简单可组合模式，到能调度上百个子智能体的「动态工作流」，再到驱动这一切的 Claude Opus 4.8 —— 一条主线读懂 5 篇官方文档与公告。</div>
+  <div class="meta">
+    本页综合 5 篇原文：
+    <a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">构建有效智能体</a><span class="sep">·</span>
+    <a href="https://code.claude.com/docs/en/agents" target="_blank" rel="noopener">并行运行智能体</a><span class="sep">·</span>
+    <a href="https://code.claude.com/docs/en/workflows" target="_blank" rel="noopener">动态工作流文档</a><span class="sep">·</span>
+    <a href="https://claude.com/blog/introducing-dynamic-workflows-in-claude-code" target="_blank" rel="noopener">动态工作流发布博客</a><span class="sep">·</span>
+    <a href="https://www.anthropic.com/news/claude-opus-4-8" target="_blank" rel="noopener">Claude Opus 4.8 公告</a>
+  </div>
+
+  <div class="tldr">
+    <div class="label">核心思想 · 30 秒</div>
+    <p>2024 年底，Anthropic 在《构建有效智能体》中给出一个朴素结论：<b>最成功的实现不靠复杂框架，而靠简单、可组合的模式</b>，并区分了两类系统 —— 走预定义代码路径的「工作流（workflow）」与自己决定下一步的「智能体（agent）」。</p>
+    <p>两年后，这些理念在 Claude Code 里落地为<b>四种并行干活的方式</b>（子智能体 / 智能体视图 / 智能体团队 / 动态工作流）。其中最新的<b>动态工作流</b>把编排逻辑写成一段 JavaScript 脚本，由后台运行时调度<b>几十到上百个子智能体</b>，还能让它们互相对抗式校验结果。</p>
+    <p>而承载这一切的，是与发布同期推出的 <b>Claude Opus 4.8</b>。读完本页，你会理解这条「理念 → 落地 → 编排 → 模型」的完整链条。</p>
+  </div>
+
+  <!-- ===================== ARC ===================== -->
+  <h2 id="arc"><span class="num">00</span>这条主线长什么样</h2>
+  <p class="lead">先看全局。下面四站，正是本页后续章节的顺序 —— 每一站都在回答上一站留下的问题。</p>
+  <div class="journey">
+    <div class="journey-track">
+      <div class="stop">
+        <div class="when">2024 · 理念</div>
+        <div class="what">什么是有效的智能体</div>
+        <div class="desc">区分 workflow 与 agent，沉淀出 6 种可组合模式与三条原则。</div>
+      </div>
+      <div class="stop">
+        <div class="when">2026 · 产品</div>
+        <div class="what">四种并行方式</div>
+        <div class="desc">Claude Code 把理念变成工具：谁来持有计划，决定你用哪一种。</div>
+      </div>
+      <div class="stop">
+        <div class="when">2026 · 编排</div>
+        <div class="what">动态工作流</div>
+        <div class="desc">把编排写成脚本，调度上百个子智能体并交叉验证。本页主角。</div>
+      </div>
+      <div class="stop">
+        <div class="when">2026 · 模型</div>
+        <div class="what">Opus 4.8</div>
+        <div class="desc">驱动这一切的底座，动态工作流与 effort 控制随它一起发布。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== THEORY ===================== -->
+  <h2 id="theory"><span class="num">01</span>理念地基：什么是「有效的智能体」</h2>
+  <p class="lead">来自 Anthropic 2024 年 12 月的研究文章《Building Effective Agents》（作者 Erik Schluntz、Barry Zhang）。它和后面所有产品的关系是：<strong>先把概念讲清楚，产品才有落点。</strong></p>
+
+  <p>文章首先做了一个贯穿全篇的区分。很多人把「agent」当成一个筐什么都往里装，但其实有两类截然不同的系统，区别在于<strong>谁来决定下一步做什么</strong>：</p>
+
+  <div class="compare">
+    <div class="col">
+      <div class="tag">Workflow 工作流</div>
+      <h4>由代码编排</h4>
+      <p>LLM 和工具<strong>沿着预先定义好的代码路径</strong>被调用。流程是写死的，可预测、可控、好调试。</p>
+      <p class="card-en" style="margin-top:10px">systems where LLMs and tools are orchestrated through predefined code paths.</p>
+    </div>
+    <div class="col">
+      <div class="tag">Agent 智能体</div>
+      <h4>由模型自主</h4>
+      <p>LLM <strong>自己决定流程和工具调用</strong>，掌控如何完成任务。步骤数无法预先确定时才需要它。</p>
+      <p class="card-en" style="margin-top:10px">systems where LLMs dynamically direct their own processes and tool usage.</p>
+    </div>
+  </div>
+
+  <p>大多数工作流可以用几种<strong>可组合的模式</strong>搭出来。点开每张卡片看示意图、适用场景和一个具体例子 —— 这 6 种模式是后面理解「动态工作流到底在编排什么」的词汇表。</p>
+
+  <div class="cards" id="patterns">
+
+    <!-- 1 prompt chaining -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ic">⛓️</div>
+        <div class="card-titles">
+          <div class="card-en">Prompt Chaining</div>
+          <div class="card-zh">提示链</div>
+          <div class="card-one">拆成固定的几步，每步处理上一步的输出，中间设「关卡」校验。</div>
+        </div>
+        <div class="card-chev">▸</div>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="figwrap">
+          <img loading="lazy" src="https://cdn.sanity.io/images/4zrzovbb/website/7418719e3dab222dccb379b8879e1dc08ad34c78-2401x1000.png?w=900&auto=format" alt="The prompt chaining workflow（原文官方示意图）">
+          <div class="figcap">原文官方图：The prompt chaining workflow</div>
+        </div>
+        <details class="mine"><summary>我的简化示意</summary>
+        <div class="svgwrap">
+          <svg class="dgm" width="320" height="70" viewBox="0 0 320 70">
+            <rect class="nd" x="6" y="22" width="64" height="28" rx="6"/><text x="38" y="40" text-anchor="middle">LLM 1</text>
+            <path class="ar" d="M72 36 H104" marker-end="url(#a1)"/>
+            <rect class="nd-a" x="106" y="22" width="44" height="28" rx="6"/><text x="128" y="40" text-anchor="middle">关卡</text>
+            <path class="ar" d="M152 36 H184" marker-end="url(#a1)"/>
+            <rect class="nd" x="186" y="22" width="64" height="28" rx="6"/><text x="218" y="40" text-anchor="middle">LLM 2</text>
+            <path class="ar" d="M252 36 H284" marker-end="url(#a1)"/>
+            <rect class="nd" x="286" y="22" width="30" height="28" rx="6"/><text x="301" y="40" text-anchor="middle">✓</text>
+            <defs><marker id="a1" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#b67234"/></marker></defs>
+          </svg>
+        </div>
+        </details>
+        <p>任务能拆成<strong>固定子步骤</strong>时最合适。用延迟换准确率：每次 LLM 调用都更简单，关卡（gate）确保前一步达标才往下走。</p>
+        <div class="ex"><b>例子：</b>先生成一段营销文案，再把它翻译成另一种语言。</div>
+      </div></div>
+    </div>
+
+    <!-- 2 routing -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ic">🔀</div>
+        <div class="card-titles">
+          <div class="card-en">Routing</div>
+          <div class="card-zh">路由</div>
+          <div class="card-one">先分类输入，再分发到各自专门优化的下游处理。</div>
+        </div>
+        <div class="card-chev">▸</div>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="figwrap">
+          <img loading="lazy" src="https://cdn.sanity.io/images/4zrzovbb/website/5c0c0e9fe4def0b584c04d37849941da55e5e71c-2401x1000.png?w=900&auto=format" alt="The routing workflow（原文官方示意图）">
+          <div class="figcap">原文官方图：The routing workflow</div>
+        </div>
+        <details class="mine"><summary>我的简化示意</summary>
+        <div class="svgwrap">
+          <svg class="dgm" width="320" height="96" viewBox="0 0 320 96">
+            <rect class="nd-a" x="10" y="34" width="70" height="28" rx="6"/><text x="45" y="52" text-anchor="middle">分类器</text>
+            <path class="ar" d="M82 44 C120 44 130 18 168 18" marker-end="url(#a2)"/>
+            <path class="ar" d="M82 48 H168" marker-end="url(#a2)"/>
+            <path class="ar" d="M82 52 C120 52 130 78 168 78" marker-end="url(#a2)"/>
+            <rect class="nd" x="170" y="6" width="120" height="24" rx="6"/><text x="230" y="22" text-anchor="middle">一般问题</text>
+            <rect class="nd" x="170" y="36" width="120" height="24" rx="6"/><text x="230" y="52" text-anchor="middle">退款请求</text>
+            <rect class="nd" x="170" y="66" width="120" height="24" rx="6"/><text x="230" y="82" text-anchor="middle">技术支持</text>
+            <defs><marker id="a2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#b67234"/></marker></defs>
+          </svg>
+        </div>
+        </details>
+        <p>当任务有<strong>明显不同的类别</strong>、且分类本身足够准确时好用。关注点分离：每条下游用各自的专用提示，互不拖累。</p>
+        <div class="ex"><b>例子：</b>把客服问题（一般咨询 / 退款 / 技术支持）分流到不同处理流程。</div>
+      </div></div>
+    </div>
+
+    <!-- 3 parallelization -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ic">🧵</div>
+        <div class="card-titles">
+          <div class="card-en">Parallelization</div>
+          <div class="card-zh">并行化</div>
+          <div class="card-one">同时跑多路再聚合。两种形态：分块（sectioning）与投票（voting）。</div>
+        </div>
+        <div class="card-chev">▸</div>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="figwrap">
+          <img loading="lazy" src="https://cdn.sanity.io/images/4zrzovbb/website/406bb032ca007fd1624f261af717d70e6ca86286-2401x1000.png?w=900&auto=format" alt="The parallelization workflow（原文官方示意图）">
+          <div class="figcap">原文官方图：The parallelization workflow</div>
+        </div>
+        <details class="mine"><summary>我的简化示意</summary>
+        <div class="svgwrap">
+          <svg class="dgm" width="320" height="96" viewBox="0 0 320 96">
+            <rect class="nd" x="8" y="34" width="50" height="28" rx="6"/><text x="33" y="52" text-anchor="middle">输入</text>
+            <path class="ar" d="M60 44 C100 44 110 16 150 16" marker-end="url(#a3)"/>
+            <path class="ar" d="M60 48 H150" marker-end="url(#a3)"/>
+            <path class="ar" d="M60 52 C100 52 110 80 150 80" marker-end="url(#a3)"/>
+            <rect class="nd-a" x="152" y="4" width="56" height="24" rx="6"/><text x="180" y="20" text-anchor="middle">LLM</text>
+            <rect class="nd-a" x="152" y="36" width="56" height="24" rx="6"/><text x="180" y="52" text-anchor="middle">LLM</text>
+            <rect class="nd-a" x="152" y="68" width="56" height="24" rx="6"/><text x="180" y="84" text-anchor="middle">LLM</text>
+            <path class="ar" d="M210 16 C250 16 258 44 286 44" marker-end="url(#a3)"/>
+            <path class="ar" d="M210 48 H286" marker-end="url(#a3)"/>
+            <path class="ar" d="M210 80 C250 80 258 44 286 44" marker-end="url(#a3)"/>
+            <rect class="nd" x="288" y="30" width="28" height="28" rx="6"/><text x="302" y="48" text-anchor="middle">聚合</text>
+            <defs><marker id="a3" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#b67234"/></marker></defs>
+          </svg>
+        </div>
+        </details>
+        <p><strong>分块</strong>：把任务切成互不依赖的子任务并行跑，提速。<strong>投票</strong>：同一任务跑多遍，用多视角换取高置信度。</p>
+        <div class="ex"><b>分块例：</b>一个模型回答用户，另一个并行筛查不当内容做护栏。<br><b>投票例：</b>用几个不同提示并行审查代码漏洞，任一发现问题就标记。</div>
+      </div></div>
+    </div>
+
+    <!-- 4 orchestrator-workers -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ic">🎯</div>
+        <div class="card-titles">
+          <div class="card-en">Orchestrator–Workers</div>
+          <div class="card-zh">编排者–工作者</div>
+          <div class="card-one">中心 LLM 动态拆分任务、分派给工作者、再汇总结果。</div>
+        </div>
+        <div class="card-chev">▸</div>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="figwrap">
+          <img loading="lazy" src="https://cdn.sanity.io/images/4zrzovbb/website/8985fc683fae4780fb34eab1365ab78c7e51bc8e-2401x1000.png?w=900&auto=format" alt="The orchestrator-workers workflow（原文官方示意图）">
+          <div class="figcap">原文官方图：The orchestrator-workers workflow</div>
+        </div>
+        <details class="mine"><summary>我的简化示意</summary>
+        <div class="svgwrap">
+          <svg class="dgm" width="320" height="96" viewBox="0 0 320 96">
+            <rect class="nd-a" x="120" y="6" width="80" height="26" rx="6"/><text x="160" y="23" text-anchor="middle">编排者</text>
+            <path class="ar" d="M150 32 C120 44 95 50 70 62" marker-end="url(#a4)"/>
+            <path class="ar" d="M160 32 V60" marker-end="url(#a4)"/>
+            <path class="ar" d="M170 32 C200 44 225 50 250 62" marker-end="url(#a4)"/>
+            <rect class="nd" x="30" y="62" width="60" height="24" rx="6"/><text x="60" y="78" text-anchor="middle">工作者</text>
+            <rect class="nd" x="130" y="62" width="60" height="24" rx="6"/><text x="160" y="78" text-anchor="middle">工作者</text>
+            <rect class="nd" x="230" y="62" width="60" height="24" rx="6"/><text x="260" y="78" text-anchor="middle">工作者</text>
+            <defs><marker id="a4" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#b67234"/></marker></defs>
+          </svg>
+        </div>
+        </details>
+        <p>与并行化的关键区别：<strong>子任务由编排者根据输入临时决定，而非预先写死</strong>。适合无法预测要拆成几块的复杂任务。</p>
+        <div class="ex"><b>例子：</b>每次都要对多个文件做复杂改动的编码任务 —— 这正是动态工作流的雏形。</div>
+      </div></div>
+    </div>
+
+    <!-- 5 evaluator-optimizer -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ic">♻️</div>
+        <div class="card-titles">
+          <div class="card-en">Evaluator–Optimizer</div>
+          <div class="card-zh">评估者–优化者</div>
+          <div class="card-one">一个 LLM 生成，另一个评估并给反馈，循环迭代。</div>
+        </div>
+        <div class="card-chev">▸</div>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="figwrap">
+          <img loading="lazy" src="https://cdn.sanity.io/images/4zrzovbb/website/14f51e6406ccb29e695da48b17017e899a6119c7-2401x1000.png?w=900&auto=format" alt="The evaluator-optimizer workflow（原文官方示意图）">
+          <div class="figcap">原文官方图：The evaluator-optimizer workflow</div>
+        </div>
+        <details class="mine"><summary>我的简化示意</summary>
+        <div class="svgwrap">
+          <svg class="dgm" width="320" height="80" viewBox="0 0 320 80">
+            <rect class="nd-a" x="40" y="26" width="84" height="28" rx="6"/><text x="82" y="44" text-anchor="middle">生成者</text>
+            <rect class="nd" x="196" y="26" width="84" height="28" rx="6"/><text x="238" y="44" text-anchor="middle">评估者</text>
+            <path class="ar" d="M124 34 H194" marker-end="url(#a5)"/><text x="159" y="28" text-anchor="middle" class="lbl-a">草稿</text>
+            <path class="ar" d="M196 48 C160 66 120 66 124 48" marker-end="url(#a5)"/><text x="159" y="74" text-anchor="middle" class="lbl-a">反馈</text>
+            <defs><marker id="a5" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#b67234"/></marker></defs>
+          </svg>
+        </div>
+        </details>
+        <p>当存在<strong>清晰的评估标准</strong>、且迭代确实能改进结果时特别有效。像人类作者打磨初稿。</p>
+        <div class="ex"><b>例子：</b>文学翻译 —— 译者 LLM 初译时抓不住的微妙之处，评估者 LLM 能给出有用的批评。</div>
+      </div></div>
+    </div>
+
+    <!-- 6 autonomous agents -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ic">🤖</div>
+        <div class="card-titles">
+          <div class="card-en">Autonomous Agents</div>
+          <div class="card-zh">自主智能体</div>
+          <div class="card-one">接到指令后自行规划与执行，每步从环境获取「真实反馈」。</div>
+        </div>
+        <div class="card-chev">▸</div>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="figwrap">
+          <img loading="lazy" src="https://cdn.sanity.io/images/4zrzovbb/website/58d9f10c985c4eb5d53798dea315f7bb5ab6249e-2401x1000.png?w=900&auto=format" alt="Autonomous agent（原文官方示意图）">
+          <div class="figcap">原文官方图：Autonomous agent</div>
+        </div>
+        <details class="mine"><summary>我的简化示意</summary>
+        <div class="svgwrap">
+          <svg class="dgm" width="320" height="80" viewBox="0 0 320 80">
+            <rect class="nd-a" x="44" y="26" width="80" height="28" rx="6"/><text x="84" y="44" text-anchor="middle">智能体</text>
+            <rect class="nd" x="200" y="26" width="80" height="28" rx="6"/><text x="240" y="44" text-anchor="middle">环境</text>
+            <path class="ar" d="M124 34 H198" marker-end="url(#a6)"/><text x="161" y="28" text-anchor="middle" class="lbl-a">行动</text>
+            <path class="ar" d="M200 48 C162 66 122 66 124 48" marker-end="url(#a6)"/><text x="161" y="74" text-anchor="middle" class="lbl-a">反馈 / 真实状态</text>
+            <defs><marker id="a6" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#b67234"/></marker></defs>
+          </svg>
+        </div>
+        </details>
+        <p>接到人类的指令或讨论后，智能体<strong>独立规划与运作</strong>，必要时回头找人确认。关键是每步都要从环境（工具结果、代码执行）拿到「ground truth」来评估进展。</p>
+        <div class="ex"><b>例子：</b>解决 GitHub issue 的编码智能体 —— 开放式、步数不可预知，正是它的主场。</div>
+      </div></div>
+    </div>
+
+  </div>
+
+  <h3>把复杂度留到真正需要时：三条实现原则</h3>
+  <div class="principles">
+    <div class="pr"><div class="n">01</div><h4>保持简单</h4><p>设计越简单越好。很多应用只需「单次 LLM 调用 + 检索 + 少量示例」就够了。</p></div>
+    <div class="pr"><div class="n">02</div><h4>保持透明</h4><p>显式展示智能体的规划步骤，让人能看懂它在想什么、做什么。</p></div>
+    <div class="pr"><div class="n">03</div><h4>打磨 ACI</h4><p>认真设计「智能体–计算机接口」：把工具文档写好、测试到位，和写人用的提示一样重要。</p></div>
+  </div>
+
+  <div class="decision">
+    <div class="dh"><span class="ic">⚖️</span>那到底什么时候才该上「智能体」？</div>
+    <ul>
+      <li><b>先别急着上：</b>多数场景，优化单次 LLM 调用（配检索与上下文示例）通常就够了。从简单开始，只在确有必要时增加复杂度。</li>
+      <li><b>该上的信号：</b>问题是开放式的、难以预测需要多少步、无法写死一条固定路径。</li>
+      <li><b>代价要认清：</b>自主性让智能体适合在可信环境中扩展任务，但伴随更高成本和误差累积的风险。</li>
+    </ul>
+  </div>
+
+  <!-- ===================== PARALLEL ===================== -->
+  <h2 id="parallel"><span class="num">02</span>落地为产品：Claude Code 的四种并行方式</h2>
+  <p class="lead">理念说清楚了。来自 Claude Code 文档《Run agents in parallel》：当一件事需要同时推进多个任务，Claude Code 给了四条路。<strong>选哪条，本质上取决于「谁来持有计划」。</strong></p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>方式</th><th>它给你什么</th><th>什么时候用</th></tr></thead>
+      <tbody>
+        <tr><td><span class="rh">子智能体<br>Subagents</span></td><td>同一会话内的下属工人，在自己的上下文里做支线任务，只把摘要带回来。</td><td>支线任务会产生大量搜索结果 / 日志 / 文件内容，塞进主对话又用不上。</td></tr>
+        <tr><td><span class="rh">智能体视图<br>Agent view</span></td><td>一块屏幕调度并监控后台会话（<code>claude agents</code>）。研究预览。</td><td>有几个互相独立的任务，想甩出去、扫一眼状态，只在需要时介入。</td></tr>
+        <tr><td><span class="rh">智能体团队<br>Agent teams</span></td><td>多个协同会话，共享任务列表、彼此发消息，由一个 lead 管理。实验性、默认关闭。</td><td>想让 Claude 把项目拆块、分配、并让工人之间保持同步。</td></tr>
+        <tr><td><span class="rh">动态工作流<br>Dynamic workflows</span></td><td>一段脚本，跑很多子智能体并<strong>交叉验证</strong>结果。研究预览。</td><td>任务大到一回合协调不过来，或需要让结论互相印证：全库审计、500 文件迁移、交叉核对的研究、多角度起草的方案。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="decision">
+    <div class="dh"><span class="ic">🧭</span>三个问题帮你选</div>
+    <ul>
+      <li><b>谁来协调？</b>Claude 在一个对话里分派并收集 → <b>子智能体</b>；你自己甩出去稍后回看 → <b>智能体视图</b>；Claude 规划、分配并监督一组工人 → <b>智能体团队</b>；让<b>脚本</b>持有计划而非 Claude 逐回合判断 → <b>动态工作流</b>。</li>
+      <li><b>工人之间要不要沟通？</b>子智能体只把结果报回发起它的对话；团队成员则共享任务列表、直接互发消息。</li>
+      <li><b>它们会动同一批文件吗？</b>会的话用 <code>worktrees</code> 隔离，每个会话一个独立 git 检出，避免互相踩踏。</li>
+    </ul>
+  </div>
+
+  <!-- ===================== WORKFLOWS ===================== -->
+  <h2 id="workflows"><span class="num">03</span>主角登场：动态工作流</h2>
+  <p class="lead">综合 Claude Code 文档《Orchestrate subagents at scale》与 2026 年 5 月 28 日的发布博客。这是上一章四种方式里最新、也最能体现「把理念落成编排」的一种。</p>
+
+  <p>一句话：<strong>动态工作流是一段 JavaScript 脚本，用来在更大规模上编排子智能体。</strong>你描述任务，Claude 替你写出脚本，一个运行时在后台执行它 —— 而你的会话照常响应。</p>
+
+  <p>那它和已有的「子智能体」「技能（skills）」有什么不同？三者都能跑多步任务，<strong>区别在于「计划」放在谁手里</strong>：</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>维度</th><th>子智能体</th><th>技能 Skills</th><th>动态工作流</th></tr></thead>
+      <tbody>
+        <tr><td><span class="rh">它是什么</span></td><td>Claude 派出的工人</td><td>Claude 遵循的指令</td><td>运行时执行的脚本</td></tr>
+        <tr><td><span class="rh">谁决定下一步</span></td><td>Claude，逐回合</td><td>Claude，按提示</td><td><strong>脚本</strong></td></tr>
+        <tr><td><span class="rh">中间结果存哪</span></td><td>Claude 的上下文窗口</td><td>Claude 的上下文窗口</td><td><strong>脚本变量</strong></td></tr>
+        <tr><td><span class="rh">可复用的是</span></td><td>工人定义</td><td>那套指令</td><td><strong>编排本身</strong></td></tr>
+        <tr><td><span class="rh">规模</span></td><td>每回合几个委派</td><td>同子智能体</td><td><strong>每次几十到上百个</strong></td></tr>
+        <tr><td><span class="rh">被打断时</span></td><td>重启该回合</td><td>重启该回合</td><td><strong>同会话内可恢复</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <div class="ct">为什么「把计划搬进代码」是关键</div>
+    用子智能体和技能时，Claude 是编排者，每个中间结果都落进它的上下文。工作流脚本自己持有循环、分支和中间结果，<strong>所以 Claude 的上下文里只剩最终答案</strong>。更重要的是，它能施加可复用的<strong>质量模式</strong>：让独立的智能体对抗式地审查彼此的发现，或从多个角度起草同一份方案再相互权衡 —— 比单趟跑一遍更值得信任。
+  </div>
+
+  <h3>它是怎么跑起来的</h3>
+  <p>下面这张图是整篇文档的骨架 —— 注意中间结果<strong>不经过</strong>你的对话上下文：</p>
+  <div class="flow">
+    <svg class="dgm" width="100%" viewBox="0 0 760 200" preserveAspectRatio="xMidYMid meet">
+      <!-- nodes -->
+      <rect class="nd" x="10" y="78" width="120" height="44" rx="8"/><text x="70" y="98" text-anchor="middle">你描述任务</text><text x="70" y="113" text-anchor="middle" fill="#8a7d65">（含 workflow）</text>
+      <rect class="nd-a" x="170" y="78" width="120" height="44" rx="8"/><text x="230" y="98" text-anchor="middle" fill="#b67234" font-weight="600">Claude 写脚本</text><text x="230" y="113" text-anchor="middle" fill="#8a7d65">JS 编排逻辑</text>
+      <rect class="nd" x="330" y="78" width="120" height="44" rx="8"/><text x="390" y="98" text-anchor="middle">后台运行时</text><text x="390" y="113" text-anchor="middle" fill="#8a7d65">隔离环境执行</text>
+
+      <rect class="nd" x="500" y="14" width="120" height="34" rx="8"/><text x="560" y="35" text-anchor="middle">子智能体 ×N</text>
+      <rect class="nd" x="500" y="58" width="120" height="34" rx="8"/><text x="560" y="79" text-anchor="middle">并行 / 流水线</text>
+      <rect class="nd-a" x="500" y="102" width="120" height="34" rx="8"/><text x="560" y="119" text-anchor="middle" fill="#b67234">对抗式交叉验证</text>
+
+      <rect class="nd-a" x="640" y="78" width="110" height="44" rx="8"/><text x="695" y="98" text-anchor="middle" fill="#b67234" font-weight="600">只交回</text><text x="695" y="113" text-anchor="middle" fill="#b67234" font-weight="600">最终答案</text>
+
+      <!-- arrows -->
+      <path class="ar" d="M130 100 H168" marker-end="url(#fa)"/>
+      <path class="ar" d="M290 100 H328" marker-end="url(#fa)"/>
+      <path class="ar" d="M450 96 C475 96 478 31 498 31" marker-end="url(#fa)"/>
+      <path class="ar" d="M450 100 H498" marker-end="url(#fa)"/>
+      <path class="ar" d="M450 104 C475 104 478 119 498 119" marker-end="url(#fa)"/>
+      <path class="ar" d="M620 31 C645 31 648 92 638 96" marker-end="url(#fa)"/>
+      <path class="ar" d="M620 75 C648 80 632 96 638 99" marker-end="url(#fa)"/>
+      <path class="ar" d="M620 119 C645 119 648 108 638 104" marker-end="url(#fa)"/>
+      <!-- result back to session -->
+      <path class="ar" d="M695 122 V160 H230 V124" stroke-dasharray="5 4" marker-end="url(#fa)"/>
+      <text x="430" y="176" text-anchor="middle" fill="#8a7d65">报告落回你的会话 · 中间结果留在脚本变量里，不挤占上下文</text>
+      <defs><marker id="fa" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#b67234"/></marker></defs>
+    </svg>
+    <div class="cap">动态工作流的执行链路：脚本持有编排，运行时调度子智能体并交叉验证，最终只把报告交回会话。</div>
+  </div>
+
+  <h3>三种发起方式</h3>
+  <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card open"><div class="card-head"><div class="card-ic">📦</div><div class="card-titles"><div class="card-en">/deep-research</div><div class="card-zh">内置工作流</div><div class="card-one">最快上手：对一个问题多角度搜索、抓取并交叉核对来源、对每条主张投票，返回带引用的报告。</div></div></div></div>
+    <div class="card open"><div class="card-head"><div class="card-ic">⌨️</div><div class="card-titles"><div class="card-en">workflow 关键词</div><div class="card-zh">即兴一次</div><div class="card-one">在提示里任意位置写上 <code>workflow</code>，Claude 就为这个任务写一个脚本，而不是逐回合硬做。</div></div></div></div>
+    <div class="card open"><div class="card-head"><div class="card-ic">🔥</div><div class="card-titles"><div class="card-en">/effort ultracode</div><div class="card-zh">交给 Claude 判断</div><div class="card-one">开启后，Claude 为每个实质任务都规划工作流：可能一个请求拆成「理解→修改→验证」三个连续工作流。</div></div></div></div>
+  </div>
+  <p style="font-size:14px;color:var(--ink-mute)">满意的运行可以在 <code>/workflows</code> 里按 <code>s</code> 存成自己的 <code>/&lt;name&gt;</code> 命令，下次直接复用同一套编排。</p>
+
+  <h3>不只是「跑更多 agent」，而是可复用的质量模式</h3>
+  <pre><code><span class="term">// 一个评审工作流的骨架：先评审，每条发现再被独立校验</span>
+const results = await pipeline(
+  DIMENSIONS,
+  d =&gt; agent(d.prompt, {schema: FINDINGS}),            <span class="term">// 多维度并行评审</span>
+  review =&gt; parallel(review.findings.map(f =&gt; () =&gt;
+    agent(<span class="term-a">`对抗式校验这条发现：${f.title}`</span>, {schema: VERDICT})
+  ))
+);
+const confirmed = results.flat().filter(f =&gt; f.verdict.isReal);  <span class="term">// 只保留扛住质疑的</span></code></pre>
+  <p style="font-size:14px;color:var(--ink-soft)">这正是第 1 章「并行化 / 投票」与「评估者–优化者」两种模式在产品里的合体：让独立智能体试图<strong>反驳</strong>彼此的结论，没扛住的就被过滤掉。</p>
+
+  <details class="script">
+    <summary>展开看完整脚本示例 <span class="hint">—— 一个 /deep-research 风格的工作流长什么样</span></summary>
+    <div class="sbody">
+      <p>下面是一个完整的「研究」工作流脚本：每个脚本都以 <code>meta</code> 开头声明阶段，脚本体里用 <code>phase()</code> 分组、用 <code>pipeline()</code> 让每条线索独立流水线推进 —— 多角度搜索 → 抓取深读 → 对抗式核查 → 汇总成带引用的报告。这正好对应博客里 <code>/deep-research</code> 做的事。</p>
+      <pre><code><span class="term-k">export const</span> meta = {
+  name: <span class="term-a">'deep-research'</span>,
+  description: <span class="term-a">'多角度调研一个问题，交叉核对来源后产出带引用的报告'</span>,
+  phases: [
+    { title: <span class="term-a">'Search'</span>,    detail: <span class="term-a">'按不同角度并行搜索'</span> },
+    { title: <span class="term-a">'Verify'</span>,    detail: <span class="term-a">'对每条主张对抗式核查'</span> },
+    { title: <span class="term-a">'Synthesize'</span>,detail: <span class="term-a">'汇总成一篇报告'</span> },
+  ],
+}
+
+<span class="term">// 1) 从几个互补的角度切入同一个问题</span>
+<span class="term-k">const</span> ANGLES = [<span class="term-a">'官方文档与变更日志'</span>, <span class="term-a">'一手基准与实测'</span>, <span class="term-a">'已知局限与反对意见'</span>]
+
+phase(<span class="term-a">'Search'</span>)
+<span class="term-k">const</span> claims = (<span class="term-k">await</span> pipeline(
+  ANGLES,
+  <span class="term">// 阶段一：每个角度搜索 + 抓取，产出候选主张</span>
+  angle =&gt; agent(<span class="term-a">`从「${angle}」角度检索 "${args.question}"，抓取来源并抽取主张`</span>,
+                 { phase: <span class="term-a">'Search'</span>, schema: CLAIMS_SCHEMA }),
+  <span class="term">// 阶段二：每条主张被一个独立 agent 对抗式核查（线索 A 在核查时，线索 B 还在搜）</span>
+  (res, angle) =&gt; parallel(res.claims.map(c =&gt; () =&gt;
+    agent(<span class="term-a">`尝试反驳这条主张：「${c.text}」。证据不足就判 supported=false`</span>,
+          { phase: <span class="term-a">'Verify'</span>, label: <span class="term-a">`verify:${angle}`</span>, schema: VERDICT_SCHEMA })
+      .then(v =&gt; ({ ...c, supported: v.supported }))
+  ))
+)).flat().filter(Boolean).filter(c =&gt; c.supported)   <span class="term">// 只留下扛住质疑的主张</span>
+
+<span class="term">// 2) 用幸存的主张汇总成报告 —— 中间所有搜索结果都留在脚本变量里，没挤占上下文</span>
+phase(<span class="term-a">'Synthesize'</span>)
+<span class="term-k">const</span> report = <span class="term-k">await</span> agent(
+  <span class="term-a">`基于这些已核实的主张写一篇带引用的报告：${JSON.stringify(claims)}`</span>,
+  { phase: <span class="term-a">'Synthesize'</span> }
+)
+<span class="term-k">return</span> report   <span class="term">// 只有这份报告会落回你的会话</span></code></pre>
+      <p>要点：<code>pipeline()</code> 没有阶段间的栅栏 —— 线索 A 可以在「核查」时，线索 B 还停在「搜索」，墙钟时间约等于最慢的<strong>单条</strong>链路，而非各阶段最慢之和。这就是「把计划搬进代码」相比逐回合编排的实际收益。</p>
+    </div>
+  </details>
+
+  <h3>边界与代价</h3>
+  <div class="metrics">
+    <div class="metric"><div class="big">16</div><div class="cap">最大并发智能体数（CPU 核少时更低），限制本地资源占用。</div></div>
+    <div class="metric"><div class="big">1,000</div><div class="cap">单次运行的智能体总数上限，防止失控循环。</div></div>
+    <div class="metric"><div class="big">可恢复</div><div class="cap">同一会话内停了能续跑：已完成的智能体返回缓存结果，其余继续。</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--ink-mute)">运行时还有两条硬约束：运行中途<strong>不接受用户输入</strong>（要分阶段签字就把每阶段拆成单独工作流）；脚本本身<strong>不能直接读写文件或跑 shell</strong> —— 这些都由它调度的智能体来做，脚本只负责协调。代价是 token 消耗明显高于普通会话，建议从小范围任务起步。</p>
+
+  <h3>它能干多大的活：一个真实案例</h3>
+  <p>发布博客给出的标志性案例 —— Jarred Sumner 用动态工作流把 <strong>Bun 从 Zig 移植到 Rust</strong>：</p>
+  <div class="metrics">
+    <div class="metric"><div class="big">750k<small> 行</small></div><div class="cap">生成的 Rust 代码量。其中一个工作流为 Zig 代码里每个结构体字段映射出正确的 Rust 生命周期。</div></div>
+    <div class="metric"><div class="big">99.8<small>%</small></div><div class="cap">既有测试套件的通过率。</div></div>
+    <div class="metric"><div class="big">11<small> 天</small></div><div class="cap">从首次提交到合并。</div></div>
+  </div>
+
+  <div class="quote">
+    「动态工作流在大型代码库的发现与评审任务上尤其有价值。我们用它识别死代码、找出传统静态分析漏掉的清理机会，效果显著。」
+    <span class="who"><b>Alessio Vallero</b> · Klarna 高级工程经理</span>
+  </div>
+  <div class="quote">
+    「动态工作流填补了『随手发一个子智能体』和『搭建一整支智能体团队』之间的空白。从计划到落地一气呵成，让我们能放心跑更长的任务而不失去可见性。」
+    <span class="who"><b>Ken Takao</b> · CyberAgent 首席系统工程师</span>
+  </div>
+
+  <!-- ===================== OPUS ===================== -->
+  <h2 id="opus"><span class="num">04</span>驱动这一切的模型：Claude Opus 4.8</h2>
+  <p class="lead">2026 年 5 月 28 日发布，与动态工作流同期。它是上面所有编排能力的底座 —— 编排得再聪明，最终干活的还是模型本身。</p>
+
+  <div class="metrics">
+    <div class="metric"><div class="big">$5<small> / $25</small></div><div class="cap">每百万输入 / 输出 token，与上一代 Opus 4.7 同价。API 标识 <code>claude-opus-4-8</code>。</div></div>
+    <div class="metric"><div class="big">~4×</div><div class="cap">比上一代<strong>更不容易</strong>让自己写出的代码缺陷蒙混过关。</div></div>
+    <div class="metric"><div class="big">2.5×<small> 速度</small></div><div class="cap">Fast mode 提速 2.5 倍（$10 / $50），比以往模型便宜约 3 倍。</div></div>
+  </div>
+
+  <p>除了编码、智能体推理与知识工作能力的提升，公告强调了几点和「编排可信结果」直接相关的特质：</p>
+  <div class="decision">
+    <div class="dh"><span class="ic">✨</span>为什么这代模型更适合跑工作流</div>
+    <ul>
+      <li><b>会提问、会自我纠错、会反驳：</b>早期用户反馈它「问对问题、抓住自己的错误、该顶就顶」，在复杂任务上判断力更好 —— 这正是对抗式校验所需要的。</li>
+      <li><b>更诚实：</b>更倾向于标注不确定，而不是给出没有依据的断言。对齐评估显示其「亲社会特质」达到新高。</li>
+      <li><b>随它一起发布的能力：</b><strong>动态工作流</strong>（Claude Code 研究预览）、<strong>effort 控制</strong>（按需选择投入的算力与 token），以及 Messages API 更新（中途插入 system 条目不再打断 prompt 缓存）。</li>
+    </ul>
+  </div>
+  <p style="font-size:14px;color:var(--ink-mute)">基准方面，公告称其在 Terminal-Bench 2.1、OSWorld-Verified、Finance Agent v2、Online-Mind2Web 等评测上有提升，并在若干智能体基准上刷新纪录。本页不逐项搬运数字 —— 重点是：<strong>它就是这条编排链条的发动机</strong>。</p>
+
+  <div class="endline">
+    回到开头那条主线：《构建有效智能体》告诉我们<b>用简单可组合的模式</b>而非堆复杂度；Claude Code 把这些模式落成<b>四种并行方式</b>；<b>动态工作流</b>把编排写进脚本、调度上百个子智能体并让它们互相印证；而 <b>Opus 4.8</b> 让这台机器真正跑得动、跑得可信。理念、产品、编排、模型 —— 这就是闭环。
+  </div>
+
+  <!-- ===================== SOURCES ===================== -->
+  <footer id="sources">
+    <div><strong>本页综合自 5 篇原文：</strong></div>
+    <ul class="srclist">
+      <li>1 · <a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Building Effective Agents</a> —— Anthropic Research，2024-12-19，Erik Schluntz &amp; Barry Zhang</li>
+      <li>2 · <a href="https://code.claude.com/docs/en/agents" target="_blank" rel="noopener">Run agents in parallel</a> —— Claude Code 官方文档</li>
+      <li>3 · <a href="https://code.claude.com/docs/en/workflows" target="_blank" rel="noopener">Orchestrate subagents at scale with dynamic workflows</a> —— Claude Code 官方文档</li>
+      <li>4 · <a href="https://claude.com/blog/introducing-dynamic-workflows-in-claude-code" target="_blank" rel="noopener">Introducing Dynamic Workflows in Claude Code</a> —— Claude 博客，2026-05-28</li>
+      <li>5 · <a href="https://www.anthropic.com/news/claude-opus-4-8" target="_blank" rel="noopener">Claude Opus 4.8</a> —— Anthropic News，2026-05-28</li>
+    </ul>
+    <div class="note">本页为教学性可视化整理，所有数字与引述均来自上述原文；如需精确表述请以原文为准。</div>
+  </footer>
+
+</div>
+
+<script>
+  // 展开 / 折叠模式卡片
+  document.querySelectorAll('#patterns .card .card-head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      head.parentElement.classList.toggle('open');
+    });
+  });
+
+  // 顶栏锚点高亮当前章节
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.topnav a[href^="#"]'));
+  var sections = navLinks
+    .map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); })
+    .filter(Boolean);
+  var spy = function () {
+    var y = window.scrollY + 120;
+    var current = null;
+    sections.forEach(function (s) { if (s.offsetTop <= y) current = s.id; });
+    navLinks.forEach(function (a) {
+      a.style.color = (a.getAttribute('href') === '#' + current) ? 'var(--accent)' : '';
+    });
+  };
+  window.addEventListener('scroll', spy, { passive: true });
+  spy();
+</script>
+
+</body>
+</html>
