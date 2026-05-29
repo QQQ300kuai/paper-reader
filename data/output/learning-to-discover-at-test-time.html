@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测试时训练去发现：让冻结的 LLM 学会在单个难题上自我进化 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --ink: #2b241b;
+    --ink-soft: #5b4e3e;
+    --ink-mute: #897a64;
+    --line: #d9cab0;
+    --accent: #b35a1f;
+    --accent-soft: #e8c9a8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 48px 28px 80px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 36px;
+    font-size: 14px;
+    color: var(--ink-mute);
+  }
+  .top-bar a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+  .top-bar a:hover { border-bottom-style: solid; }
+  .series-nav { margin: 0 0 30px; padding: 12px 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; }
+  .series-nav .series-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .series-nav ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; font-size: 13.5px; }
+  .series-nav li { color: var(--ink-mute); }
+  .series-nav li:not(:last-child)::after { content: "›"; margin: 0 11px; color: var(--ink-mute); font-weight: 400; }
+  .series-nav a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--accent-soft); }
+  .series-nav a:hover { border-bottom-style: solid; color: var(--accent); }
+  .series-nav li[aria-current="page"] { color: var(--ink); font-weight: 600; }
+  h1 {
+    font-size: 34px;
+    line-height: 1.3;
+    font-weight: 700;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle { color: var(--ink-soft); font-size: 17px; margin: 0 0 24px; }
+  .meta { font-size: 13.5px; color: var(--ink-mute); margin-bottom: 36px; }
+  .meta span { margin-right: 14px; }
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 60px 0 18px;
+    letter-spacing: -0.01em;
+    border-left: 3px solid var(--accent);
+    padding-left: 14px;
+  }
+  h3 { font-size: 18px; font-weight: 600; margin: 30px 0 10px; color: var(--ink); }
+  p { margin: 0 0 16px; color: var(--ink); }
+  ul, ol { color: var(--ink); }
+  li { margin: 6px 0; }
+  strong { color: var(--ink); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-weight: 500; }
+  a { color: var(--accent); }
+  code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    background: var(--bg-3);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin: 28px 0 8px;
+  }
+  .tldr-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .tldr p { margin: 0; font-size: 16px; }
+  /* figures */
+  figure {
+    margin: 28px 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  figure img { width: 100%; height: auto; border-radius: 6px; background: #fff; }
+  figcaption {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  figcaption .src { color: var(--ink-mute); font-size: 12.5px; }
+  /* metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 24px 0;
+  }
+  .metric {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .metric .v {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .metric .l { font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; }
+  /* nav */
+  .toc {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 28px 0 8px;
+    font-size: 14px;
+  }
+  .toc-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .toc ol { margin: 0; padding-left: 22px; color: var(--ink-soft); }
+  .toc li { margin: 4px 0; }
+  .toc a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed transparent; }
+  .toc a:hover { color: var(--accent); border-bottom-color: var(--accent-soft); }
+  /* expandable cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+  details.card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 18px;
+    transition: background .2s;
+  }
+  details.card[open] { background: var(--bg-3); }
+  details.card summary {
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+    color: var(--ink);
+    position: relative;
+    padding-right: 24px;
+  }
+  details.card summary::-webkit-details-marker { display: none; }
+  details.card summary::after {
+    content: "+";
+    position: absolute;
+    right: 0;
+    top: 0;
+    color: var(--accent);
+    font-weight: 400;
+    font-size: 18px;
+    transition: transform .2s;
+  }
+  details.card[open] summary::after { content: "\2212"; }
+  details.card .body { margin-top: 12px; font-size: 14.5px; color: var(--ink-soft); line-height: 1.7; }
+  details.card .body p { margin: 0 0 10px; color: var(--ink-soft); }
+  details.card .tag { font-size: 12px; color: var(--ink-mute); font-weight: 500; }
+  details.card .mini { margin: 4px 0 12px; }
+  /* diagram (CSS/SVG) */
+  .diagram {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px 18px;
+    margin: 24px 0;
+    overflow-x: auto;
+  }
+  .diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    text-align: center;
+    margin-top: 12px;
+  }
+  /* tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 14px;
+    background: var(--bg-2);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th { background: var(--bg-3); font-weight: 600; color: var(--ink); }
+  td { color: var(--ink-soft); }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-family: "JetBrains Mono", monospace; color: var(--ink); }
+  /* highlight quote */
+  blockquote {
+    margin: 22px 0;
+    padding: 14px 18px;
+    border-left: 3px solid var(--accent);
+    background: var(--bg-2);
+    color: var(--ink-soft);
+    font-style: normal;
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote p { margin: 0; }
+  /* footer */
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--ink-mute);
+    line-height: 1.7;
+  }
+  footer a { color: var(--accent); }
+  /* tabs (interactive step viewer) */
+  .step-viewer {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    margin: 24px 0;
+  }
+  .step-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .step-tab {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .step-tab:hover { color: var(--accent); }
+  .step-tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .step-panel { display: none; }
+  .step-panel.active { display: block; }
+  .step-panel h4 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .step-panel p { font-size: 14.5px; color: var(--ink-soft); margin: 0 0 10px; }
+  /* responsive */
+  @media (max-width: 880px) {
+    .container { padding: 28px 18px 60px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 20px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .cards { grid-template-columns: 1fr; }
+    table { font-size: 13px; }
+    th, td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="top-bar">
+  <div>论文导读 · LLM 科学发现 / 测试时训练</div>
+  <div><a href="https://arxiv.org/abs/2601.16175" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+</div>
+
+<nav class="series-nav" aria-label="Test-Time Training 系列导读">
+  <span class="series-label">Test-Time Training 系列 · 共 4 篇</span>
+  <ol>
+    <li><a href="test-time-training.html">① 自监督原作（2019）</a></li>
+    <li><a href="test-time-training-long-context.html">② 长上下文</a></li>
+    <li><a href="in-place-test-time-training.html">③ 就地更新</a></li>
+    <li aria-current="page">④ 测试时发现</li>
+  </ol>
+</nav>
+
+<h1>测试时训练去发现：让冻结的 LLM 在单个难题上自我进化</h1>
+<p class="subtitle">Learning to Discover at Test Time（TTT-Discover）</p>
+<div class="meta">
+  <span>Mert Yuksekgonul · Daniel Koceja · Yu Sun 等</span>
+  <span>Stanford · UCSD · NVIDIA</span>
+  <span>arXiv:2601.16175</span>
+</div>
+
+<div class="tldr">
+  <div class="tldr-label">TL;DR</div>
+  <p>想用 AI「刷新某个科学难题的世界纪录」，过去的做法（如 AlphaEvolve）是<strong>反复提示一个冻结的 LLM</strong>，靠进化算法挑选好答案——模型本身一个梯度都不更新，像一个永远学不会新点子的学生。本文反其道而行：在<strong>测试时</strong>对模型做<strong>强化学习</strong>，让它边解这道题边训练自己。这种「持续学习」很特殊——目标不是平均都不错，而是<strong>憋出一个最好的解</strong>；不是泛化到别的题，而是<strong>就把这一道题解到极致</strong>。所以他们专门设计了偏向最高奖励的<em>熵目标</em>和偏向高潜力状态的 <em>PUCT 搜索</em>。结果:在数学、GPU kernel、算法竞赛、单细胞生物学四个领域几乎全部刷新 SOTA,用的还是开源的 <code>gpt-oss-120b</code>,每题成本仅几百美元。</p>
+</div>
+
+<div class="toc">
+  <div class="toc-label">阅读路径</div>
+  <ol>
+    <li><a href="#problem">问题:用 AI 去发现,卡在哪</a></li>
+    <li><a href="#prior">已有方案为什么不够用</a></li>
+    <li><a href="#method">本文方法:测试时训练去发现</a></li>
+    <li><a href="#two-knobs">两个为「发现」量身定制的设计</a></li>
+    <li><a href="#interesting">几个有意思的点</a></li>
+    <li><a href="#results">实验:四个领域几乎全刷 SOTA</a></li>
+    <li><a href="#takeaway">值得记住的几个点</a></li>
+  </ol>
+</div>
+
+<h2 id="problem">问题:用 AI 去发现,卡在哪</h2>
+
+<p>「发现」和「答题」是两件不一样的事。答题有标准答案,做对就行;发现是要<strong>找到一个比人类此前所有努力都更好的解</strong>——哪怕只好一点点,也是新的世界纪录。这类问题往往有<strong>连续的奖励信号</strong>(一个 GPU kernel 跑多快、一个数学构造的常数有多小、一段去噪算法的得分有多高),本文就聚焦这类问题。</p>
+
+<p>近年「测试时扩展」(test-time scaling)给出了一条路:不重新训练模型,而是在推理时花更多算力去搜索。代表作 AlphaEvolve 把 LLM 当成一个<strong>变异/重组算子</strong>,反复提示它生成候选解,把好的存进缓冲区,再喂回去迭代。这条路确实拿过一些纪录,但有个根本局限:</p>
+
+<blockquote>
+  <p>冻结的 LLM 自己<strong>无法进步</strong>——就像一个永远没法把新想法内化的学生。每一轮它都从头开始想,昨天踩过的坑、悟到的窍门,今天一概不记得。</p>
+</blockquote>
+
+<p>本文的出发点很直接:既然要它在一道难题上死磕几十上百轮,<strong>为什么不让它边做边学</strong>?把测试时的搜索,升级成测试时的<em>训练</em>。</p>
+
+<h2 id="prior">已有方案为什么不够用</h2>
+
+<p>这里挑两类与本文形成直接对比的思路。折叠态是定位,展开看它做了什么、怎么做、卡在哪。</p>
+
+<div class="cards">
+  <details class="card">
+    <summary>进化式搜索(AlphaEvolve / ThetaEvolve)<span class="tag"><br>冻结模型 + 进化算法挑答案</span></summary>
+    <div class="body">
+      <svg class="mini" viewBox="0 0 320 110" width="100%" height="110" role="img" aria-label="进化式搜索示意">
+        <rect x="10" y="40" width="70" height="30" rx="6" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="45" y="59" text-anchor="middle" font-size="11" fill="#5b4e3e">冻结 LLM</text>
+        <text x="45" y="30" text-anchor="middle" font-size="10" fill="#897a64">权重不动</text>
+        <path d="M80 55 L120 55" stroke="#b35a1f" stroke-width="1.5" marker-end="url(#ah1)"/>
+        <rect x="120" y="40" width="80" height="30" rx="6" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="160" y="59" text-anchor="middle" font-size="11" fill="#5b4e3e">候选解缓冲区</text>
+        <path d="M200 55 L240 55" stroke="#b35a1f" stroke-width="1.5" marker-end="url(#ah1)"/>
+        <rect x="240" y="40" width="70" height="30" rx="6" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="275" y="59" text-anchor="middle" font-size="11" fill="#5b4e3e">变异/重组</text>
+        <path d="M275 40 C275 12, 45 12, 45 38" stroke="#897a64" stroke-width="1.2" fill="none" marker-end="url(#ah2)"/>
+        <defs>
+          <marker id="ah1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#b35a1f"/></marker>
+          <marker id="ah2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#897a64"/></marker>
+        </defs>
+      </svg>
+      <p><strong>做了什么:</strong>把 LLM 当作进化算法里的变异/重组算子。人手设计启发式,从历史好解里拼出新提示,让冻结模型生成下一批候选,再按奖励筛选,循环往复。</p>
+      <p><strong>怎么做:</strong>维护一个解的缓冲区,每轮采样若干父代,提示模型「在此基础上改进」,把新解的奖励记下来。</p>
+      <p><strong>卡在哪:</strong>(1) 模型权重永远不变,学不到这道题的「手感」;(2) 优化的是<em>平均奖励</em>,对「是否超过历史最好」并不敏感;(3) 每次尝试都从零起步,有效视野很短。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>朴素的测试时 RL(直接套 GRPO)<span class="tag"><br>会训练,但用错了目标</span></summary>
+    <div class="body">
+      <svg class="mini" viewBox="0 0 320 110" width="100%" height="110" role="img" aria-label="朴素测试时 RL 示意">
+        <rect x="20" y="40" width="90" height="30" rx="6" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="65" y="59" text-anchor="middle" font-size="11" fill="#5b4e3e">采样 N 个解</text>
+        <path d="M110 55 L150 55" stroke="#b35a1f" stroke-width="1.5" marker-end="url(#bh1)"/>
+        <rect x="150" y="40" width="100" height="30" rx="6" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="200" y="55" text-anchor="middle" font-size="10.5" fill="#5b4e3e">提升平均奖励</text>
+        <text x="200" y="67" text-anchor="middle" font-size="9" fill="#897a64">(向均值靠拢)</text>
+        <path d="M200 70 C200 95, 65 95, 65 72" stroke="#897a64" stroke-width="1.2" fill="none" marker-end="url(#bh2)"/>
+        <text x="132" y="105" text-anchor="middle" font-size="9" fill="#897a64">高潜力的「冒险解」被压低</text>
+        <defs>
+          <marker id="bh1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#b35a1f"/></marker>
+          <marker id="bh2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#897a64"/></marker>
+        </defs>
+      </svg>
+      <p><strong>做了什么:</strong>直接把标准 RL(如 GRPO)搬到测试时,在这道题上多次采样、按奖励更新权重。</p>
+      <p><strong>怎么做:</strong>最大化<em>期望奖励</em>,鼓励模型整体往高分区域移动。</p>
+      <p><strong>卡在哪:</strong>发现追求的是「一个最好的解」,不是「平均都不错」。优化期望奖励会让分布向均值聚拢、<strong>探索坍缩</strong>——稳妥的中高分动作主导一切,真正可能带来突破的「冒险解」被抹掉。本文证明这正是需要换掉的地方。</p>
+    </div>
+  </details>
+</div>
+
+<h2 id="method">本文方法:测试时训练去发现(TTT-Discover)</h2>
+
+<p>核心一句话:<strong>把一道难题当成一整个 RL 环境,让模型在解题过程中持续做梯度更新,目标专门偏向「最高分的那个解」。</strong>原文 Figure 1 给出了最直观的画面——随着测试时训练步数增加(0 → 9 → 24 → 49),解的奖励分布整体右移,逐渐甩开「冻结模型 best-of-N」基线。</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2601.16175v1/x1.png" alt="TTT-Discover 在 GPUMode TriMul 竞赛上随训练步数变化的奖励分布">
+  <figcaption><strong>这张图在说什么:</strong>横轴是解的奖励(越右越好),四条曲线是测试时训练的第 0、9、24、49(最终)步的奖励分布。第 0 步就是冻结模型的水平;随着训练推进,整条分布持续右移,说明模型确实<em>把这道题做得越来越好</em>,而不只是在原地多采样几次。这正是「训练」相对「搜索」的增量。<span class="src">— Figure 1, arXiv:2601.16175</span></figcaption>
+</figure>
+
+<p>整个循环可以浓缩成一段伪代码(原文 Algorithm 1)。它和标准 RL 的骨架一样:采状态、采动作、转移、拿奖励、更新——区别全在 <code>reuse</code>(怎么挑起点)和 <code>train</code>(用什么目标更新)这两个被特意改造的零件上。</p>
+
+<div class="diagram">
+<pre style="font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.7;color:#2b241b;margin:0;white-space:pre-wrap;">输入: 问题描述 d, 初始策略 πθ₀
+初始化缓冲区 H₀ (含一个空解)
+for i = 0 .. N-1:
+    sᵢ, cᵢ ← reuse(Hᵢ)            # 用 PUCT 从历史里挑一个有潜力的起点
+    aᵢ     ← πθᵢ(· | d, sᵢ, cᵢ)   # 当前策略生成一个动作(一段改进)
+    s'ᵢ    ← T(aᵢ)                # 执行,得到新解
+    rᵢ     ← R(s'ᵢ)               # 评测,拿到连续奖励
+    Hᵢ₊₁   ← Hᵢ ∪ {(sᵢ,aᵢ,s'ᵢ,rᵢ)}  # 写回缓冲区
+    θᵢ₊₁   ← train(θᵢ, data)      # 在「熵目标」上做一步梯度更新 ← 模型真的在学
+return 奖励最高的解 s*</pre>
+<div class="diagram-caption">Algorithm 1(改写为中文注释)。注意第一行和最后一行:<code>reuse</code> 和 <code>train</code> 就是下一节的两个旋钮。</div>
+</div>
+
+<p>用一个交互式的「三步」视角再过一遍,点开看每一步在干嘛。</p>
+
+<div class="step-viewer" id="stepViewer">
+  <div class="step-tabs">
+    <button class="step-tab active" data-step="0">① 挑起点 reuse</button>
+    <button class="step-tab" data-step="1">② 生成 + 评测</button>
+    <button class="step-tab" data-step="2">③ 训练 train</button>
+  </div>
+  <div class="step-panel active" data-step="0">
+    <h4>① 用 PUCT 从历史里挑一个有潜力的起点</h4>
+    <p>不是每次从空白开始,而是从缓冲区已有的解里选一个作为「父代」继续改。选择规则借鉴 AlphaGo 的 PUCT:既看这个状态后续能达到的<strong>最高</strong>奖励 Q(s),也给探索得少的状态加分。这样既能深挖已有好解,又不至于一直死守同一条路。</p>
+  </div>
+  <div class="step-panel" data-step="1">
+    <h4>② 当前策略生成一个改进,环境给出连续奖励</h4>
+    <p>用<em>当前(已被更新过)</em>的策略 πθᵢ 在选中的起点上生成一段动作(比如改写一段 kernel 代码、调整一个数学构造),执行后由领域评测器打出一个连续分数 r。这个分数既写回缓冲区,也作为训练信号。</p>
+  </div>
+  <div class="step-panel" data-step="2">
+    <h4>③ 在「熵目标」上做一步梯度更新</h4>
+    <p>关键的一步:模型权重真的更新了。用的不是普通的期望奖励,而是<strong>熵目标 Jβ</strong>——给高奖励解指数级更大的权重,逼模型去复现并超越目前最好的解,而不是向平均水平靠拢。β 通过 KL 约束逐步自适应,保证训练全程稳定。</p>
+  </div>
+</div>
+
+<h2 id="two-knobs">两个为「发现」量身定制的设计</h2>
+
+<p>为什么不能直接拿现成 RL 来跑?因为「发现」的两条特殊性质——<strong>只要一个最好解</strong>、<strong>只解这一道题</strong>——决定了目标函数和搜索策略都得改。这正是本文的两个核心零件。</p>
+
+<h3>设计一:熵目标(Entropic Objective)——只奖励顶尖,不奖励平均</h3>
+<p>标准 RL 最大化期望奖励 E[r],会把概率质量推向<em>均值</em>,导致探索坍缩:稳妥的中高分动作越来越多,真正可能破纪录的冒险解被淘汰。本文改成最大化一个熵目标,其梯度为:</p>
+<div class="diagram">
+<pre style="font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.7;color:#2b241b;margin:0;white-space:pre-wrap;">∇θ Jβ(θ) = E[ wβ(s)(a) · ∇θ log πθ(a|s) ]</pre>
+<div class="diagram-caption">权重 wβ 对<strong>高奖励解</strong>指数级放大。β 越大越「只认最高分」,通过 KL 约束按状态自适应调节,在训练不同阶段都保持稳定。</div>
+</div>
+<p>直觉:与其让全班平均分提高,不如盯着<strong>最有可能考满分的那个学生</strong>使劲培养。发现的本质就是产出一个极端样本,而不是抬高整体。</p>
+
+<h3>设计二:PUCT 复用启发式——把算力押在高潜力状态</h3>
+<p>每一步该从哪个历史解继续?本文用一条 PUCT 打分规则挑起点:</p>
+<div class="diagram">
+<pre style="font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.7;color:#2b241b;margin:0;white-space:pre-wrap;">score(s) = Q(s) + c · P(s) · √(1 + T) / (1 + n(s))</pre>
+<div class="diagram-caption">Q(s) 取该状态后代的<strong>最大</strong>奖励(不是均值);P(s) 按奖励排序给先验;n(s) 是已扩展次数,越少越鼓励探索;c 控制探索力度。</div>
+</div>
+<p>关键细节是 Q(s) 用<strong>最大值而非平均值</strong>——因为「高奖励状态更可能孕育高奖励后代」。这和熵目标一脉相承:全流程都偏向极值,而非中庸。</p>
+
+<h2 id="interesting">几个有意思的点</h2>
+<ul>
+  <li><strong>用开源模型也能破纪录。</strong>全部结果由开源的 <code>gpt-oss-120b</code> 取得,代码公开可复现;而此前不少最佳结果依赖闭源前沿模型。这把「AI 做科学发现」从大厂专利变成了人人可上手的事。</li>
+  <li><strong>便宜得离谱。</strong>测试时训练通过 Thinking Machines 的 Tinker API 跑,<em>每道题只花几百美元</em>。</li>
+  <li><strong>发现的解形态会变「怪」。</strong>在 Erdős 极小重叠问题上,AlphaEvolve 给的是 95 段的<em>对称</em>构造,TTT-Discover 给的是 600 段的<strong>非对称</strong>构造(见 Figure 2);在自相关不等式上更是搜出了 30000 段的阶梯函数。模型在自我训练中愿意走人类直觉之外的路。</li>
+  <li><strong>消融验证了两个零件缺一不可。</strong>原文 Figure 4 在统一采样预算下对比:去掉熵目标、去掉 PUCT、用固定 β、或干脆不做测试时训练,奖励分布都明显落后。</li>
+</ul>
+
+<figure>
+  <img src="https://arxiv.org/html/2601.16175v1/x2.png" alt="Erdős 极小重叠问题:TTT-Discover 的非对称阶梯构造对比 AlphaEvolve 的对称构造">
+  <figcaption><strong>这张图在说什么:</strong>归一化后的阶梯函数 f(x)(集合 A 的极限密度)。和过去 SOTA(AlphaEvolve)不同,TTT-Discover 搜出的是一个<em>非对称</em>构造——模型并没有被人类「解应该对称」的先验绑住,而是顺着奖励信号找到了更优的奇形怪状的解。<span class="src">— Figure 2, arXiv:2601.16175</span></figcaption>
+</figure>
+
+<h2 id="results">实验:四个领域几乎全刷 SOTA</h2>
+
+<p>论文对每一道尝试过的题都报了结果(不挑好的报),覆盖数学、GPU kernel、算法竞赛、生物学,几乎全部刷新当时的 SOTA,部分结果还经过专家或赛事组织方审核。</p>
+
+<div class="metrics">
+  <div class="metric"><div class="v">2×</div><div class="l">TriMul kernel(A100)较人类最优快约 1 倍</div></div>
+  <div class="metric"><div class="v">16×</div><div class="l">Erdős 问题上对 AlphaEvolve 改进量的倍数</div></div>
+  <div class="metric"><div class="v">gpt-oss-120b</div><div class="l">全程使用的开源模型</div></div>
+  <div class="metric"><div class="v">~$100s</div><div class="l">每道题的测试时训练成本</div></div>
+</div>
+
+<table>
+  <thead>
+    <tr><th>领域</th><th>问题</th><th>TTT-Discover</th><th>此前 SOTA / 基线</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>数学</td><td>Erdős 极小重叠</td><td class="num">0.380876</td><td>AlphaEvolve 0.380924(改进量约 16×)</td></tr>
+    <tr><td>数学</td><td>自相关不等式</td><td class="num">1.50287</td><td>ThetaEvolve 1.50314(更紧的界)</td></tr>
+    <tr><td>GPU kernel</td><td>TriMul(A100)</td><td class="num">2198 µs</td><td>人类 4531 µs(快约 51%)</td></tr>
+    <tr><td>GPU kernel</td><td>TriMul(H100)</td><td class="num">1161 µs</td><td>人类 1371 µs(快约 15%)</td></tr>
+    <tr><td>算法竞赛</td><td>AtCoder AHC(几何)</td><td class="num">567,062</td><td>人类第一 566,997(反超)</td></tr>
+    <tr><td>算法竞赛</td><td>AtCoder AHC(调度)</td><td class="num">848,414,228</td><td>人类第一 847,674,723(反超)</td></tr>
+    <tr><td>生物学</td><td>单细胞去噪(PBMC)</td><td class="num">0.71</td><td>MAGIC 0.64</td></tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p>表中数字以论文报告为准;此处仅取代表性条目用于说明量级,完整设置与误差请见原文实验章节与附录。</p>
+</blockquote>
+
+<figure>
+  <img src="https://arxiv.org/html/2601.16175v1/x4.png" alt="各消融配置在统一采样预算下的奖励分布对比">
+  <figcaption><strong>这张图在说什么:</strong>消融实验的奖励分布,所有配置统一采样预算(每步 512 个 rollout)。把熵目标、PUCT、自适应 β 等组件逐个换成普通版本或直接关掉(no-TTT),分布都明显左移。这说明<em>「会训练」+「专门偏向极值的目标和搜索」缺一不可</em>。<span class="src">— Figure 4, arXiv:2601.16175</span></figcaption>
+</figure>
+
+<h2 id="takeaway">值得记住的几个点</h2>
+<ul>
+  <li><strong>把搜索升级成训练。</strong>面对一道死磕几十轮的难题,与其反复提示一个冻结模型,不如让它边做边更新权重——这是 TTT-Discover 区别于 AlphaEvolve 一类工作的根本。</li>
+  <li><strong>「发现」需要专门的目标。</strong>因为只要一个最好解、只解一道题,标准 RL 的期望奖励目标会导致探索坍缩;熵目标 + 最大值 PUCT 让全流程都偏向极值。</li>
+  <li><strong>开源 + 低成本 + 可复现。</strong>用 <code>gpt-oss-120b</code>、每题几百美元、代码公开,把破纪录级的科学发现拉到了普通研究者够得着的范围。</li>
+</ul>
+
+<footer>
+  <p>原文:<strong>Learning to Discover at Test Time</strong>(TTT-Discover)· Mert Yuksekgonul, Daniel Koceja, Yu Sun 等 · <a href="https://arxiv.org/abs/2601.16175" target="_blank" rel="noopener">arXiv:2601.16175 ↗</a></p>
+  <p>本页为面向中文读者的教学性导读,图片直接引用自论文 arXiv HTML 版(Figure 1 / 2 / 4)。数字与结论以原文为准。</p>
+</footer>
+
+</div>
+
+<script>
+  (function () {
+    var viewer = document.getElementById("stepViewer");
+    if (!viewer) return;
+    var tabs = viewer.querySelectorAll(".step-tab");
+    var panels = viewer.querySelectorAll(".step-panel");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var step = tab.getAttribute("data-step");
+        tabs.forEach(function (t) { t.classList.remove("active"); });
+        panels.forEach(function (p) { p.classList.remove("active"); });
+        tab.classList.add("active");
+        panels.forEach(function (p) {
+          if (p.getAttribute("data-step") === step) { p.classList.add("active"); }
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>In-Place Test-Time Training:让现成 LLM 在推理时就地微调 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --ink: #2b241b;
+    --ink-soft: #5b4e3e;
+    --ink-mute: #897a64;
+    --line: #d9cab0;
+    --accent: #b35a1f;
+    --accent-soft: #e8c9a8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 48px 28px 80px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 36px;
+    font-size: 14px;
+    color: var(--ink-mute);
+  }
+  .top-bar a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+  .top-bar a:hover { border-bottom-style: solid; }
+  .series-nav { margin: 0 0 30px; padding: 12px 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; }
+  .series-nav .series-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .series-nav ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; font-size: 13.5px; }
+  .series-nav li { color: var(--ink-mute); }
+  .series-nav li:not(:last-child)::after { content: "›"; margin: 0 11px; color: var(--ink-mute); font-weight: 400; }
+  .series-nav a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--accent-soft); }
+  .series-nav a:hover { border-bottom-style: solid; color: var(--accent); }
+  .series-nav li[aria-current="page"] { color: var(--ink); font-weight: 600; }
+  h1 {
+    font-size: 34px;
+    line-height: 1.3;
+    font-weight: 700;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle { color: var(--ink-soft); font-size: 17px; margin: 0 0 24px; }
+  .meta { font-size: 13.5px; color: var(--ink-mute); margin-bottom: 36px; }
+  .meta span { margin-right: 14px; }
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 60px 0 18px;
+    letter-spacing: -0.01em;
+    border-left: 3px solid var(--accent);
+    padding-left: 14px;
+  }
+  h3 { font-size: 18px; font-weight: 600; margin: 30px 0 10px; color: var(--ink); }
+  p { margin: 0 0 16px; color: var(--ink); }
+  strong { color: var(--ink); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-weight: 500; }
+  a { color: var(--accent); }
+  code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    background: var(--bg-3);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin: 28px 0 8px;
+  }
+  .tldr-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .tldr p { margin: 0; font-size: 16px; }
+  /* figures */
+  figure {
+    margin: 28px 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  figure img { width: 100%; height: auto; border-radius: 6px; background: #fff; }
+  figcaption {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  figcaption .src { color: var(--ink-mute); font-size: 12.5px; }
+  /* metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 24px 0;
+  }
+  .metric {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .metric .v {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .metric .l { font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; }
+  /* nav */
+  .toc {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 28px 0 8px;
+    font-size: 14px;
+  }
+  .toc-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .toc ol { margin: 0; padding-left: 22px; color: var(--ink-soft); }
+  .toc li { margin: 4px 0; }
+  .toc a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed transparent; }
+  .toc a:hover { color: var(--accent); border-bottom-color: var(--accent-soft); }
+  /* expandable cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+  details.card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 18px;
+    transition: background .2s;
+  }
+  details.card[open] { background: var(--bg-3); }
+  details.card summary {
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+    color: var(--ink);
+    position: relative;
+    padding-right: 24px;
+  }
+  details.card summary::-webkit-details-marker { display: none; }
+  details.card summary::after {
+    content: "+";
+    position: absolute;
+    right: 0;
+    top: 0;
+    color: var(--accent);
+    font-weight: 400;
+    font-size: 18px;
+    transition: transform .2s;
+  }
+  details.card[open] summary::after { content: "−"; }
+  details.card .body { margin-top: 12px; font-size: 14.5px; color: var(--ink-soft); line-height: 1.7; }
+  details.card .body p { margin: 0 0 10px; color: var(--ink-soft); }
+  details.card .tag { font-size: 12px; color: var(--ink-mute); font-weight: 500; }
+  .mini-svg { width: 100%; height: auto; margin: 4px 0 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+  /* diagram (CSS/SVG) */
+  .diagram {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px 18px;
+    margin: 24px 0;
+    overflow-x: auto;
+  }
+  .diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    text-align: center;
+    margin-top: 12px;
+  }
+  /* tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 14px;
+    background: var(--bg-2);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th { background: var(--bg-3); font-weight: 600; color: var(--ink); }
+  td { color: var(--ink-soft); }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-family: "JetBrains Mono", monospace; color: var(--ink); }
+  /* highlight quote */
+  blockquote {
+    margin: 22px 0;
+    padding: 14px 18px;
+    border-left: 3px solid var(--accent);
+    background: var(--bg-2);
+    color: var(--ink-soft);
+    font-style: normal;
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote p { margin: 0; }
+  /* formula */
+  .formula {
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin: 18px 0;
+    text-align: center;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 16px;
+    color: var(--ink);
+    overflow-x: auto;
+  }
+  .formula .note { display: block; margin-top: 8px; font-family: "Inter","Noto Sans SC",sans-serif; font-size: 12.5px; color: var(--ink-mute); }
+  /* footer */
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--ink-mute);
+    line-height: 1.7;
+  }
+  footer a { color: var(--accent); }
+  /* tabs (interactive step viewer) */
+  .step-viewer {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    margin: 24px 0;
+  }
+  .step-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .step-tab {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .step-tab:hover { color: var(--accent); }
+  .step-tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .step-panel { display: none; }
+  .step-panel.active { display: block; }
+  .step-panel h4 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .step-panel p { font-size: 14.5px; color: var(--ink-soft); margin: 0 0 10px; }
+  /* responsive */
+  @media (max-width: 880px) {
+    .container { padding: 28px 18px 60px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 20px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .cards { grid-template-columns: 1fr; }
+    table { font-size: 13px; }
+    th, td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="top-bar">
+  <div>论文导读 · LLM 推理时学习</div>
+  <div><a href="https://arxiv.org/abs/2604.06169" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+</div>
+
+<nav class="series-nav" aria-label="Test-Time Training 系列导读">
+  <span class="series-label">Test-Time Training 系列 · 共 4 篇</span>
+  <ol>
+    <li><a href="test-time-training.html">① 自监督原作（2019）</a></li>
+    <li><a href="test-time-training-long-context.html">② 长上下文</a></li>
+    <li aria-current="page">③ 就地更新</li>
+    <li><a href="learning-to-discover-at-test-time.html">④ 测试时发现</a></li>
+  </ol>
+</nav>
+
+<h1>In-Place Test-Time Training:让现成 LLM 在推理时就地微调</h1>
+<p class="subtitle">In-Place Test-Time Training — 把 MLP 里早已存在的那块权重，临时变成会随上下文学习的「快权重」</p>
+<div class="meta">
+  <span>Guhao Feng · Shengjie Luo · Kai Hua · Ge Zhang · Di He · Wenhao Huang · Tianle Cai</span>
+  <span>arXiv:2604.06169</span>
+</div>
+
+<div class="tldr">
+  <div class="tldr-label">TL;DR</div>
+  <p>LLM 一旦训练完成,权重就「冻」住了,只能靠把历史 token 堆进上下文窗口来记事——但注意力是平方复杂度,越长越吃力。Test-Time Training(TTT)想让模型在推理时还能继续改自己的权重,但过去的做法要么<strong>得换架构、从头预训练</strong>,要么<strong>逐 token 更新拖垮并行</strong>,要么<strong>优化目标(重建输入)跟语言建模(预测下一个词)对不上</strong>。本文的招很省:不加新层,直接把每个 MLP 块里<strong>本来就有的下投影矩阵 <code>W_down</code></strong> 当成「快权重」,在推理时<em>就地</em>更新;再把更新目标换成<strong>对齐下一个词预测</strong>的形式,并以<strong>分块(chunk)</strong>方式更新以保住并行性。结果:一个 4B 模型在 128k 上下文上 RULER 准确率 <em>74.8 → 77.0</em>,且作为「即插即用」增强几乎零额外开销。</p>
+</div>
+
+<div class="toc">
+  <div class="toc-label">阅读路径</div>
+  <ol>
+    <li><a href="#problem">问题:权重冻住的模型,只能靠塞上下文记事</a></li>
+    <li><a href="#prior">已有 TTT 方案卡在哪</a></li>
+    <li><a href="#method">本文方法:就地、对齐、分块</a></li>
+    <li><a href="#objective">关键设计:让更新目标对齐「预测下一个词」</a></li>
+    <li><a href="#chunk">关键设计:分块更新换回并行性</a></li>
+    <li><a href="#results">实验:准确率、外推、开销</a></li>
+    <li><a href="#takeaway">值得记住的几个点</a></li>
+  </ol>
+</div>
+
+<h2 id="problem">问题:权重冻住的模型,只能靠塞上下文记事</h2>
+<p>今天主流的 LLM 走的是「先训练、后部署」的范式:训练阶段把知识压进权重,部署后权重就<strong>固定不动</strong>。模型想适应眼前这段新输入,唯一的办法是<em>把历史 token 全留在上下文窗口里</em>,靠注意力去翻查——这就是 in-context learning。</p>
+<p>问题在于注意力是<strong>平方复杂度</strong>:上下文翻倍,算力和显存都涨四倍。于是有人想:能不能让模型在推理时也能<strong>真的改一改自己的权重</strong>,把刚读到的内容「学」进参数里,而不是一直背在上下文这个越来越沉的书包里?这条路线就是 <strong>Test-Time Training(TTT,推理时训练)</strong>。</p>
+<p>TTT 的骨架其实很简单,就是两步反复做:对当前这段输入,先<strong>更新</strong>一份会随输入变化的「快权重」<code>W</code>,让某个键 <code>k</code> 关联上某个值 <code>v</code>;再用更新后的网络去<strong>处理</strong>查询 <code>q</code>。听起来很美,但要把它真正装进一个已经训练好的大模型,有三道坎。</p>
+
+<h2 id="prior">已有 TTT 方案卡在哪</h2>
+<p>本文把过往做法的痛点归纳成三条,正好对应本文三个设计动机。点开看看它们各自做了什么、卡在哪。</p>
+
+<div class="cards">
+  <details class="card">
+    <summary>专用快权重层(TTT-Linear / Titans 等)</summary>
+    <div class="body">
+      <span class="tag">定位:换架构换来动态适应,但代价是从头训</span>
+      <svg class="mini-svg" viewBox="0 0 320 90" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="30" width="70" height="30" rx="5" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="45" y="49" font-size="11" text-anchor="middle" fill="#5b4e3e">Attention</text>
+        <rect x="100" y="30" width="90" height="30" rx="5" fill="#e8c9a8" stroke="#b35a1f"/>
+        <text x="145" y="49" font-size="10" text-anchor="middle" fill="#b35a1f">新增 TTT 层</text>
+        <rect x="210" y="30" width="70" height="30" rx="5" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="245" y="49" font-size="11" text-anchor="middle" fill="#5b4e3e">MLP</text>
+        <text x="145" y="80" font-size="9.5" text-anchor="middle" fill="#897a64">新层 ≠ 预训练权重 → 必须重训</text>
+      </svg>
+      <p>这类方法在标准 Transformer 块之外<strong>插入专门的层</strong>来承载快权重,让模型有「会随序列演化的隐状态」。</p>
+      <p>问题是:这些新层不在原始预训练权重里,直接接到现成模型上对不齐,往往<strong>需要从头预训练</strong>才能用——成本极高,等于放弃了开源大模型的全部投入。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>逐 token 更新的串行机制</summary>
+    <div class="body">
+      <span class="tag">定位:严格因果,但牺牲并行,只能用小块</span>
+      <svg class="mini-svg" viewBox="0 0 320 90" xmlns="http://www.w3.org/2000/svg">
+        <g fill="#e8dcc7" stroke="#d9cab0">
+          <rect x="14" y="38" width="22" height="22" rx="3"/>
+          <rect x="46" y="38" width="22" height="22" rx="3"/>
+          <rect x="78" y="38" width="22" height="22" rx="3"/>
+          <rect x="110" y="38" width="22" height="22" rx="3"/>
+        </g>
+        <path d="M36 49 H46 M68 49 H78 M100 49 H110" stroke="#b35a1f" stroke-width="1.5" marker-end="url(#a)"/>
+        <defs><marker id="a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#b35a1f"/></marker></defs>
+        <text x="165" y="52" font-size="10" fill="#5b4e3e">逐个 token 串行更新…</text>
+        <text x="160" y="80" font-size="9.5" text-anchor="middle" fill="#897a64">每步依赖上一步 → 无法并行,只能切小块</text>
+      </svg>
+      <p>经典 TTT 的更新是<strong>逐 token</strong>的:第 i 步的权重依赖第 i-1 步,天生串行。</p>
+      <p>这跟现代硬件「大批并行」的胃口完全相反。为了不太掉点,实践中只能用<strong>很小的 chunk</strong>,既慢又限制了在长上下文上铺开。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>重建式优化目标(reconstruction)</summary>
+    <div class="body">
+      <span class="tag">定位:好优化,但学的东西和 LM 任务对不上</span>
+      <svg class="mini-svg" viewBox="0 0 320 90" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="35" width="60" height="28" rx="5" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="50" y="53" font-size="10" text-anchor="middle" fill="#5b4e3e">token xₜ</text>
+        <path d="M82 49 H128" stroke="#b35a1f" stroke-width="1.5" marker-end="url(#b)"/>
+        <defs><marker id="b" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#b35a1f"/></marker></defs>
+        <rect x="130" y="35" width="80" height="28" rx="5" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="170" y="53" font-size="10" text-anchor="middle" fill="#5b4e3e">重建 xₜ 自己</text>
+        <text x="255" y="46" font-size="9.5" text-anchor="middle" fill="#897a64">目标=当前词</text>
+        <text x="255" y="60" font-size="9.5" text-anchor="middle" fill="#897a64">≠ 下一个词</text>
+      </svg>
+      <p>很多 TTT 把更新的「值」<code>v</code> 直接取自输入 token 自身——也就是让快权重去<strong>重建当前看到的内容</strong>。</p>
+      <p>但语言模型真正在乎的是<strong>预测下一个词</strong>。重建目标和 next-token-prediction 没有显式对齐,作者的 Theorem 1 证明这种更新对「提高正确下一个词的 logit」<strong>几乎没帮助</strong>。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>本文的回应:三个坎,三个动作</summary>
+    <div class="body">
+      <span class="tag">定位:不换架构、不丢并行、对齐 LM 目标</span>
+      <svg class="mini-svg" viewBox="0 0 320 100" xmlns="http://www.w3.org/2000/svg">
+        <text x="10" y="24" font-size="10.5" fill="#5b4e3e">坎①架构不兼容</text>
+        <text x="200" y="24" font-size="10.5" fill="#b35a1f">→ 复用 W_down</text>
+        <text x="10" y="52" font-size="10.5" fill="#5b4e3e">坎②串行慢</text>
+        <text x="200" y="52" font-size="10.5" fill="#b35a1f">→ 分块并行更新</text>
+        <text x="10" y="80" font-size="10.5" fill="#5b4e3e">坎③目标错位</text>
+        <text x="200" y="80" font-size="10.5" fill="#b35a1f">→ 对齐下一词</text>
+      </svg>
+      <p>对应三道坎,本文恰好给出三个动作:<strong>就地</strong>复用 MLP 已有的 <code>W_down</code>(免新层、免重训)、<strong>分块</strong>更新(换回并行)、把目标<strong>对齐 next-token</strong>(有理论支撑)。下面进入正题。</p>
+    </div>
+  </details>
+</div>
+
+<h2 id="method">本文方法:就地、对齐、分块</h2>
+<p>核心洞察其实一句话:<strong>每个门控 MLP 块里早就有一个「最后的下投影矩阵」<code>W_down</code>,把它临时当成快权重就行了。</strong>不必新增任何层,所以这是一个对现成 LLM 的<em>即插即用(drop-in)</em>增强——预训练投入一点都不浪费。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2604.06169/assets/x1.png" alt="In-Place TTT 总体框架图:分块的 apply-then-update 循环">
+  <figcaption>
+    <strong>这张图在说什么:</strong>模块<strong>按 chunk 依次</strong>处理输入。对每个 chunk:第一步「<strong>apply(应用)</strong>」——用当前快权重 <code>W_down</code> 去处理该 chunk 的中间激活 <code>Z</code>,产出输出 <code>O = Z·W_downᵀ</code>;第二步「<strong>update(更新)</strong>」——再用这段的激活 <code>Z</code> 和一个由 token embedding 算出的目标 <code>V</code> 去就地改写 <code>W_down</code>。这个「先用后更」的循环,让模型严格按因果顺序、把刚读到的上下文动态吸收进权重。
+    <span class="src">图源:Figure 1,ar5iv.labs.arxiv.org/html/2604.06169</span>
+  </figcaption>
+</figure>
+
+<p>在这个 MLP 语境下,经典 TTT 的「键 / 查询 / 值」被巧妙地<strong>就地映射</strong>:门控与上投影之后的中间激活 <code>Z</code> 充当<strong>键</strong>,由 token embedding 推出的目标 <code>V</code> 充当<strong>值</strong>,而 <code>W_down</code> 就是那块<strong>负责存「键→值」关联的可适应参数</strong>。整个更新规则是一个简洁的外积累加:</p>
+
+<div class="formula">
+  W_down<sup>(i+1)</sup> = W_down<sup>(i)</sup> + η · V̂<sub>[i]</sub><sup>⊤</sup> · Z<sub>[i]</sub>
+  <span class="note">第 i 个 chunk:把「目标 V̂」与「激活 Z」的外积按学习率 η 累加进 W_down。η=学习率,Z=该 chunk 的 MLP 中间激活,V̂=对齐下一词的目标(下一节解释)。</span>
+</div>
+
+<p>因为 <code>W_down</code> 本来就在标准门控 MLP 里,这套机制<strong>不引入任何新层</strong>。唯一新增的可训练件只有一个 Conv1D 卷积核与一个投影矩阵 <code>W_target</code>(用于算 <code>V̂</code>),而且初始化在近零附近——所以接上去的那一刻,模型行为<strong>与原始预训练模型一致</strong>,不会破坏已有能力。</p>
+
+<h2 id="objective">关键设计:让更新目标对齐「预测下一个词」</h2>
+<p>这是本文与过往 TTT 最本质的区别。过去用<strong>重建目标</strong>:值 <code>V</code> 取自当前 token 的 embedding <code>E(xₜ)</code>,等于让快权重去<em>记住此刻看到的词</em>。但语言模型的真正任务是<strong>预测下一个词</strong>,记住当前词帮助甚微。</p>
+<p>本文改成 <strong>LM 对齐目标</strong>:目标值 <code>V̂ = Conv1D(X₀)·W_target</code>。这里的 Conv1D 用一个「<strong>取下一个 token、其余为 0</strong>」的因果卷积核,把<em>下一个词的信息</em>提取进目标,同时保持严格因果(不会偷看更远的未来)。<code>W_target</code> 再学习「该从未来 token 里抽取哪些信息」。</p>
+
+<blockquote>
+  <p>作者用 <strong>Theorem 1</strong> 给出理论支撑:LM 对齐的更新能<strong>切实抬高正确下一个词的 logit</strong>(增益下界约为 λ<sub>lr</sub>·c²<sub>norm</sub>·c<sub>align</sub>);而重建目标的更新带来的收益<em>可忽略不计</em>。换句话说,目标对齐不是工程细节,而是「TTT 到底有没有学到对 LM 有用的东西」的分水岭。</p>
+</blockquote>
+
+<div class="step-viewer">
+  <div class="step-tabs">
+    <button class="step-tab active" data-step="s1">① 切 chunk</button>
+    <button class="step-tab" data-step="s2">② Apply 应用</button>
+    <button class="step-tab" data-step="s3">③ 算目标 V̂</button>
+    <button class="step-tab" data-step="s4">④ Update 更新</button>
+  </div>
+  <div class="step-panel active" id="s1">
+    <h4>把长输入切成 k 个不重叠的 chunk</h4>
+    <p>输入按 chunk 大小 C 切成 k 段。论文发现 <strong>512–1024 token 的大 chunk</strong> 表现最好——既保因果,又把并行性吃满,而不是像经典 TTT 那样被迫用小块。</p>
+  </div>
+  <div class="step-panel" id="s2">
+    <h4>Apply:用当前快权重处理这段激活</h4>
+    <p>取该 chunk 在门控 MLP 里的中间激活 <code>Z[i]</code>,用<strong>当前</strong>的 <code>W_down<sup>(i)</sup></code> 算出输出 <code>O[i] = Z[i]·W_down<sup>(i)⊤</sup></code>。这一步「读」当前权重,还没改它。</p>
+  </div>
+  <div class="step-panel" id="s3">
+    <h4>算目标 V̂:把下一个词的信息抽出来</h4>
+    <p>对 token embedding <code>X₀</code> 做因果 <code>Conv1D</code>(核「取下一词」),再乘 <code>W_target</code>,得到 <code>V̂[i]</code>。这就是「值」,代表<strong>这段上下文应该让模型更倾向预测出的下一个词</strong>。</p>
+  </div>
+  <div class="step-panel" id="s4">
+    <h4>Update:就地累加进 W_down</h4>
+    <p>按规则 <code>W_down<sup>(i+1)</sup> = W_down<sup>(i)</sup> + η·V̂[i]ᵀ·Z[i]</code> 更新。多个 chunk 的增量 ΔW 之间可用<strong>前缀和(prefix-sum)</strong>并行累计,从而兼容 context parallelism,在分布式硬件上铺开。</p>
+  </div>
+</div>
+
+<h2 id="chunk">关键设计:分块更新换回并行性</h2>
+<p>逐 token 串行是经典 TTT 的并行杀手。本文把更新粒度提到 <strong>chunk 级</strong>:同一个 chunk 内部的处理是并行的,chunk 与 chunk 之间用<strong>对 ΔW_down 做关联式前缀和</strong>来累计,这样既保住「读到第 i 段时只用前 i 段的信息」的因果性,又能在分布式硬件(context parallelism)上并行展开。</p>
+<p>代价就是那点点额外计算。论文给出的吞吐与显存对比图(SWA 与 Full Attention 两种注意力下)显示:在实际场景中开销<strong>几乎可以忽略</strong>,prefill 吞吐与峰值显存都与 baseline 相当。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2604.06169/assets/x5.png" alt="不同上下文长度下,开启/关闭 In-Place TTT 的吞吐对比(SWA)">
+  <figcaption>
+    <strong>这张图在说什么:</strong>在滑动窗口注意力(SWA)下,随上下文长度变化,<strong>开启与关闭 In-Place TTT 的 prefill 吞吐曲线基本贴合</strong>——也就是说,这套「就地更新」并没有把推理拖慢。配套的显存图(x7/x8)同样显示峰值显存与 baseline 相当,印证了「几乎零额外开销」的说法。
+    <span class="src">图源:Figure 5,ar5iv.labs.arxiv.org/html/2604.06169(另有 Figure 6 Full Attention 吞吐、Figure 7/8 峰值显存)</span>
+  </figcaption>
+</figure>
+
+<h2 id="results">实验:准确率、外推、开销</h2>
+<p>本文从两个角度验证:作为<strong>即插即用增强</strong>挂到现成模型上,以及<strong>从头预训练</strong>。轻量看几个关键数字即可。</p>
+
+<div class="metrics">
+  <div class="metric"><div class="v">74.8→77.0</div><div class="l">Qwen3-4B,RULER@128k 准确率(即插即用)</div></div>
+  <div class="metric"><div class="v">74.3→78.7</div><div class="l">Qwen3-4B,RULER@64k 准确率(+4.4)</div></div>
+  <div class="metric"><div class="v">41.7→43.9</div><div class="l">256k 外推(训练未见的更长上下文)</div></div>
+  <div class="metric"><div class="v">≈0</div><div class="l">实际场景下的吞吐/显存额外开销</div></div>
+</div>
+
+<p>从头预训练时增益更夸张:在 <strong>4B Full Attention</strong> 设置下,RULER-16k 从 <code>6.58%</code> 跳到 <code>19.99%</code>,同时常识类基准基本保持或更优。跨模型家族也成立——把方法挂到 <strong>LLaMA-3.1-8B</strong>(64k)上有约 <strong>+2.1%</strong> 的提升,在 4B–14B 区间普遍受益。</p>
+
+<table>
+  <thead>
+    <tr><th>设置</th><th>基准</th><th>baseline</th><th>+In-Place TTT</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Qwen3-4B(即插即用)</td><td>RULER @64k</td><td class="num">74.3</td><td class="num">78.7</td></tr>
+    <tr><td>Qwen3-4B(即插即用)</td><td>RULER @128k</td><td class="num">74.8</td><td class="num">77.0</td></tr>
+    <tr><td>Qwen3-4B(外推)</td><td>RULER @256k</td><td class="num">41.7</td><td class="num">43.9</td></tr>
+    <tr><td>4B Full Attention(从头训)</td><td>RULER @16k</td><td class="num">6.58</td><td class="num">19.99</td></tr>
+  </tbody>
+</table>
+
+<h2 id="takeaway">值得记住的几个点</h2>
+<p><strong>一、最好的快权重可能已经在模型里了。</strong>与其新增专用 TTT 层再被迫从头训,不如复用 MLP 现成的 <code>W_down</code>——这一步把「换架构」的高墙直接绕开,换来真正的即插即用。</p>
+<p><strong>二、TTT 的目标必须对齐它服务的任务。</strong>重建当前词和预测下一个词只差一个「下一步」,但理论上前者对 LM 几乎无益、后者才有实质增益。优化目标的选择,是 TTT 有没有用的关键。</p>
+<p><strong>三、用「分块 + 前缀和」把因果性和并行性同时拿到手。</strong>大 chunk(512–1024)既保因果又喂饱硬件,让推理时学习的额外开销降到几乎可忽略——这才让它有真正部署的可能。</p>
+
+<footer>
+  <p>原文:<a href="https://arxiv.org/abs/2604.06169" target="_blank" rel="noopener">In-Place Test-Time Training</a> · Guhao Feng, Shengjie Luo, Kai Hua, Ge Zhang, Di He, Wenhao Huang, Tianle Cai · arXiv:2604.06169</p>
+  <p>本页为中文教学导读,图片引用自 ar5iv 渲染版(ar5iv.labs.arxiv.org/html/2604.06169),数字与论述以原文为准,如有出入请以 arXiv 原文为准。</p>
+</footer>
+
+</div>
+<script>
+  document.querySelectorAll(".step-tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      var target = tab.getAttribute("data-step");
+      document.querySelectorAll(".step-tab").forEach(function (t) { t.classList.remove("active"); });
+      document.querySelectorAll(".step-panel").forEach(function (p) { p.classList.remove("active"); });
+      tab.classList.add("active");
+      var panel = document.getElementById(target);
+      if (panel) { panel.classList.add("active"); }
+    });
+  });
+</script>
+</body>
+</html>

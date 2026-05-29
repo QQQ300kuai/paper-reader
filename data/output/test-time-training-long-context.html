@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>端到端测试时训练：把长上下文变成持续学习 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --ink: #2b241b;
+    --ink-soft: #5b4e3e;
+    --ink-mute: #897a64;
+    --line: #d9cab0;
+    --accent: #b35a1f;
+    --accent-soft: #e8c9a8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 48px 28px 80px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 36px;
+    font-size: 14px;
+    color: var(--ink-mute);
+  }
+  .top-bar a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+  .top-bar a:hover { border-bottom-style: solid; }
+  .series-nav { margin: 0 0 30px; padding: 12px 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; }
+  .series-nav .series-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .series-nav ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; font-size: 13.5px; }
+  .series-nav li { color: var(--ink-mute); }
+  .series-nav li:not(:last-child)::after { content: "›"; margin: 0 11px; color: var(--ink-mute); font-weight: 400; }
+  .series-nav a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--accent-soft); }
+  .series-nav a:hover { border-bottom-style: solid; color: var(--accent); }
+  .series-nav li[aria-current="page"] { color: var(--ink); font-weight: 600; }
+  h1 {
+    font-size: 34px;
+    line-height: 1.3;
+    font-weight: 700;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle { color: var(--ink-soft); font-size: 17px; margin: 0 0 24px; }
+  .meta { font-size: 13.5px; color: var(--ink-mute); margin-bottom: 36px; }
+  .meta span { margin-right: 14px; }
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 60px 0 18px;
+    letter-spacing: -0.01em;
+    border-left: 3px solid var(--accent);
+    padding-left: 14px;
+  }
+  h3 { font-size: 18px; font-weight: 600; margin: 30px 0 10px; color: var(--ink); }
+  p { margin: 0 0 16px; color: var(--ink); }
+  ul, ol.body-list { margin: 0 0 16px; padding-left: 22px; }
+  li { margin: 6px 0; }
+  strong { color: var(--ink); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-weight: 500; }
+  a { color: var(--accent); }
+  code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    background: var(--bg-3);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin: 28px 0 8px;
+  }
+  .tldr-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .tldr p { margin: 0; font-size: 16px; }
+  /* figures */
+  figure {
+    margin: 28px 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  figure img { width: 100%; height: auto; border-radius: 6px; background: #fff; }
+  figcaption {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  figcaption .src { color: var(--ink-mute); font-size: 12.5px; }
+  /* metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 24px 0;
+  }
+  .metric {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .metric .v {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .metric .l { font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; }
+  /* nav */
+  .toc {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 28px 0 8px;
+    font-size: 14px;
+  }
+  .toc-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .toc ol { margin: 0; padding-left: 22px; color: var(--ink-soft); }
+  .toc li { margin: 4px 0; }
+  .toc a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed transparent; }
+  .toc a:hover { color: var(--accent); border-bottom-color: var(--accent-soft); }
+  /* expandable cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+  details.card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 18px;
+    transition: background .2s;
+  }
+  details.card[open] { background: var(--bg-3); }
+  details.card summary {
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+    color: var(--ink);
+    position: relative;
+    padding-right: 24px;
+  }
+  details.card summary::-webkit-details-marker { display: none; }
+  details.card summary::after {
+    content: "+";
+    position: absolute;
+    right: 0;
+    top: 0;
+    color: var(--accent);
+    font-weight: 400;
+    font-size: 18px;
+    transition: transform .2s;
+  }
+  details.card[open] summary::after { content: "\2212"; }
+  details.card .body { margin-top: 12px; font-size: 14.5px; color: var(--ink-soft); line-height: 1.7; }
+  details.card .body p { margin: 0 0 10px; color: var(--ink-soft); }
+  details.card .tag { font-size: 12px; color: var(--ink-mute); font-weight: 500; }
+  .mini-svg { width: 100%; height: auto; margin: 4px 0 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+  /* diagram (CSS/SVG) */
+  .diagram {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px 18px;
+    margin: 24px 0;
+    overflow-x: auto;
+  }
+  .diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    text-align: center;
+    margin-top: 12px;
+  }
+  /* tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 14px;
+    background: var(--bg-2);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th { background: var(--bg-3); font-weight: 600; color: var(--ink); }
+  td { color: var(--ink-soft); }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-family: "JetBrains Mono", monospace; color: var(--ink); }
+  /* highlight quote */
+  blockquote {
+    margin: 22px 0;
+    padding: 14px 18px;
+    border-left: 3px solid var(--accent);
+    background: var(--bg-2);
+    color: var(--ink-soft);
+    font-style: normal;
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote p { margin: 0; }
+  /* footer */
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--ink-mute);
+    line-height: 1.7;
+  }
+  footer a { color: var(--accent); }
+  /* tabs (interactive step viewer) */
+  .step-viewer {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    margin: 24px 0;
+  }
+  .step-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .step-tab {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .step-tab:hover { color: var(--accent); }
+  .step-tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .step-panel { display: none; }
+  .step-panel.active { display: block; }
+  .step-panel h4 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .step-panel p { font-size: 14.5px; color: var(--ink-soft); margin: 0 0 10px; }
+  /* responsive */
+  @media (max-width: 880px) {
+    .container { padding: 28px 18px 60px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 20px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .cards { grid-template-columns: 1fr; }
+    table { font-size: 13px; }
+    th, td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="top-bar">
+  <div>论文导读 · 长上下文语言模型</div>
+  <div><a href="https://arxiv.org/abs/2512.23675" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+</div>
+
+<nav class="series-nav" aria-label="Test-Time Training 系列导读">
+  <span class="series-label">Test-Time Training 系列 · 共 4 篇</span>
+  <ol>
+    <li><a href="test-time-training.html">① 自监督原作（2019）</a></li>
+    <li aria-current="page">② 长上下文</li>
+    <li><a href="in-place-test-time-training.html">③ 就地更新</a></li>
+    <li><a href="learning-to-discover-at-test-time.html">④ 测试时发现</a></li>
+  </ol>
+</nav>
+
+<h1>端到端测试时训练：把长上下文变成一次「持续学习」</h1>
+<p class="subtitle">End-to-End Test-Time Training for Long Context</p>
+<div class="meta">
+  <span>Arnuv Tandon · Karan Dalal · Xinhao Li · Yu Sun 等</span>
+  <span>Stanford · UC San Diego 等</span>
+  <span>arXiv:2512.23675 · cs.LG</span>
+</div>
+
+<div class="tldr">
+  <div class="tldr-label">TL;DR</div>
+  <p>处理长上下文，主流思路是「把整段历史都存下来、需要时全量翻看」——这就是 full attention，质量好但 prefill 是 <code>O(T²)</code>、decode 是 <code>O(T)</code>，越长越贵。本文换了一个角度：<strong>长上下文不是架构问题，而是一个持续学习问题</strong>。模型在推理时一边读上下文，一边对自己做<em>测试时训练（test-time training, TTT）</em>——用「预测下一个 token」的损失对自身权重做梯度更新，把上下文压进 MLP 参数里，而不是堆进 KV cache。配合滑动窗口注意力和一个<strong>端到端 meta-learning 出来的好初始化</strong>，3B 模型在 164B token 上训练后，长度可扩展性追平 full attention，而 128K 上下文下推理快 <em>2.7×</em>、且延迟<strong>恒定</strong>不随上下文增长。</p>
+</div>
+
+<div class="toc">
+  <div class="toc-label">阅读路径</div>
+  <ol>
+    <li><a href="#problem">长上下文到底卡在哪</a></li>
+    <li><a href="#prior">已有方案各有各的妥协</a></li>
+    <li><a href="#method">本文方法:把推理变成一次训练</a></li>
+    <li><a href="#meta">关键一招:端到端学一个「好初始化」</a></li>
+    <li><a href="#design">几个有意思的设计选择</a></li>
+    <li><a href="#results">实验:扩展性、速度与代价</a></li>
+    <li><a href="#takeaway">值得记住的几个点</a></li>
+  </ol>
+</div>
+
+<h2 id="problem">长上下文到底卡在哪</h2>
+
+<p>把上下文做长,本质上要回答一个问题:<strong>过去几万、几十万个 token 的信息,该以什么形式被「记住」?</strong></p>
+
+<p>Transformer 的 full attention 给出的答案是「全都原样存着」:每个历史 token 的 key/value 都留在缓存里,生成时让当前 token 去和所有历史做注意力。好处是信息无损、检索精确;代价是 prefill 阶段计算量随长度平方增长(<code>O(T²)</code>),decode 阶段每生成一个 token 都要扫一遍越来越长的缓存(<code>O(T)</code>)。上下文拉到 128K,这套机制就慢得让人难受。</p>
+
+<p>作者的出发点是一个朴素的类比:<strong>人类并不会逐字记住读过的每一句话</strong>,而是把经验压缩进记忆,需要时再调用。如果模型也能把「读过的上下文」压缩成一种紧凑的内部状态,而不是无损缓存,那推理成本就能从「随长度增长」变成「恒定」。问题在于:这个压缩怎么做才不掉点?</p>
+
+<h2 id="prior">已有方案各有各的妥协</h2>
+
+<p>围绕「别再无损缓存了」这件事,已经有几条路线,但每条都付出了代价。下面挑三条与本文形成对比的展开看:</p>
+
+<div class="cards">
+  <details class="card">
+    <summary>RNN / SSM / 线性注意力 <span class="tag">· 固定状态路线</span></summary>
+    <div class="body">
+      <svg class="mini-svg" viewBox="0 0 300 70" role="img" aria-label="固定大小状态被逐 token 改写">
+        <rect x="10" y="25" width="34" height="20" rx="3" fill="#e8dcc7" stroke="#d9cab0"/>
+        <rect x="60" y="25" width="34" height="20" rx="3" fill="#e8dcc7" stroke="#d9cab0"/>
+        <rect x="110" y="25" width="34" height="20" rx="3" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="170" y="39" font-size="11" fill="#897a64">…</text>
+        <rect x="195" y="20" width="48" height="30" rx="4" fill="#e8c9a8" stroke="#b35a1f"/>
+        <text x="219" y="39" font-size="10" fill="#2b241b" text-anchor="middle">固定状态</text>
+        <line x1="44" y1="35" x2="60" y2="35" stroke="#b35a1f" stroke-width="1.2"/>
+        <line x1="94" y1="35" x2="110" y2="35" stroke="#b35a1f" stroke-width="1.2"/>
+        <line x1="144" y1="35" x2="160" y2="35" stroke="#b35a1f" stroke-width="1.2"/>
+      </svg>
+      <p>Mamba 2、Gated DeltaNet 等把历史压成一个<strong>固定大小的状态</strong>,逐 token 改写。每 token 成本恒定,推理便宜。</p>
+      <p>卡点:论文指出它们「<strong>在更长上下文里反而越来越没用</strong>」,随规模扩大也会退化——固定状态容量有限,塞不下足够长的历史;且常需要定制 kernel。</p>
+    </div>
+  </details>
+  <details class="card">
+    <summary>滑动窗口注意力 <span class="tag">· 只看近处</span></summary>
+    <div class="body">
+      <svg class="mini-svg" viewBox="0 0 300 70" role="img" aria-label="只对最近 k 个 token 做注意力">
+        <rect x="10" y="28" width="22" height="16" rx="2" fill="#f4ead7" stroke="#d9cab0"/>
+        <rect x="38" y="28" width="22" height="16" rx="2" fill="#f4ead7" stroke="#d9cab0"/>
+        <rect x="66" y="28" width="22" height="16" rx="2" fill="#f4ead7" stroke="#d9cab0"/>
+        <rect x="160" y="24" width="120" height="24" rx="4" fill="none" stroke="#b35a1f" stroke-dasharray="4 3"/>
+        <rect x="166" y="28" width="22" height="16" rx="2" fill="#e8c9a8" stroke="#b35a1f"/>
+        <rect x="194" y="28" width="22" height="16" rx="2" fill="#e8c9a8" stroke="#b35a1f"/>
+        <rect x="222" y="28" width="22" height="16" rx="2" fill="#e8c9a8" stroke="#b35a1f"/>
+        <rect x="250" y="28" width="22" height="16" rx="2" fill="#e8c9a8" stroke="#b35a1f"/>
+        <text x="115" y="40" font-size="11" fill="#897a64">…</text>
+        <text x="220" y="62" font-size="10" fill="#b35a1f" text-anchor="middle">窗口 k</text>
+      </svg>
+      <p>只对最近 <code>k</code> 个 token 做注意力,成本随长度线性,实现简单。</p>
+      <p>卡点:窗口之外的信息<strong>直接丢失</strong>。单靠它无法做长程依赖——这也是为什么本文把它当「短期记忆」,另配一份「长期记忆」补上。</p>
+    </div>
+  </details>
+  <details class="card">
+    <summary>已有 TTT 工作 <span class="tag">· 目标不对齐</span></summary>
+    <div class="body">
+      <svg class="mini-svg" viewBox="0 0 300 70" role="img" aria-label="逐层重构损失而非端到端">
+        <rect x="40" y="14" width="90" height="14" rx="3" fill="#e8dcc7" stroke="#d9cab0"/>
+        <rect x="40" y="32" width="90" height="14" rx="3" fill="#e8dcc7" stroke="#d9cab0"/>
+        <rect x="40" y="50" width="90" height="14" rx="3" fill="#e8dcc7" stroke="#d9cab0"/>
+        <text x="180" y="30" font-size="9.5" fill="#897a64">逐层各自</text>
+        <text x="180" y="44" font-size="9.5" fill="#897a64">重构损失</text>
+      </svg>
+      <p>测试时训练的早期工作(dynamic evaluation、TTT-KVB 等)思路相近:推理时也更新参数。</p>
+      <p>卡点:它们要么<strong>训练目标与测试目标不一致</strong>,要么用的是<strong>逐层重构损失</strong>而非端到端的「预测下一个 token」——优化的不是最终真正关心的指标。</p>
+    </div>
+  </details>
+  <details class="card">
+    <summary>本文:端到端 TTT <span class="tag">· 推理即学习</span></summary>
+    <div class="body">
+      <svg class="mini-svg" viewBox="0 0 300 70" role="img" aria-label="端到端下一 token 损失更新 MLP 长期记忆">
+        <rect x="20" y="26" width="80" height="22" rx="4" fill="#f4ead7" stroke="#d9cab0"/>
+        <text x="60" y="41" font-size="9.5" fill="#5b4e3e" text-anchor="middle">滑窗(短期)</text>
+        <rect x="130" y="26" width="80" height="22" rx="4" fill="#e8c9a8" stroke="#b35a1f"/>
+        <text x="170" y="41" font-size="9.5" fill="#2b241b" text-anchor="middle">MLP(长期)</text>
+        <path d="M250 20 q22 17 0 34" fill="none" stroke="#b35a1f" stroke-width="1.4"/>
+        <text x="258" y="40" font-size="9" fill="#b35a1f">↻ 梯度</text>
+      </svg>
+      <p>推理时对自身做梯度更新,用真正的<strong>下一 token 预测损失</strong>,把上下文压进 MLP 权重(长期记忆),再叠加滑动窗口(短期记忆)。</p>
+      <p>训练与测试目标完全一致,且通过 meta-learning 学出一个专为「测试时被继续训练」而优化的初始化。</p>
+    </div>
+  </details>
+</div>
+
+<h2 id="method">本文方法:把推理变成一次训练</h2>
+
+<p>核心想法一句话:<strong>推理不再只是前向传播,而是一次小规模的训练。</strong>模型读上下文时,不断对自己的部分权重做梯度下降,让这些权重「记住」刚读过的内容。下面拆成三层来看。</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2512.23675v1/x5.png" alt="本文方法的计算图:滑动窗口注意力 + 推理时更新的 MLP 权重,右侧为 TTT-KVB 简化变体">
+  <figcaption><strong>这张图在说什么:</strong>这是本文方法的计算图(原文 Figure)。左侧是完整方法——每个 block 里,注意力走<strong>滑动窗口</strong>(只看近处的短期记忆),而 MLP 权重会在推理过程中被<strong>持续梯度更新</strong>(承载长期记忆);右侧画的是一个简化变体 TTT-KVB,作者用它说明:只要把原本的「逐层重构损失」换成「下一 token 预测损失」,就能和本文的端到端形式对应起来。<span class="src">— Figure from arXiv:2512.23675</span></figcaption>
+</figure>
+
+<div class="step-viewer">
+  <div class="step-tabs">
+    <button class="step-tab active" data-step="1">① 内循环:推理即学习</button>
+    <button class="step-tab" data-step="2">② 双记忆:滑窗 + MLP</button>
+    <button class="step-tab" data-step="3">③ mini-batch 更新</button>
+  </div>
+  <div class="step-panel active" data-step="1">
+    <h4>① Test-Time Training(内循环)</h4>
+    <p>读上下文时,模型沿着序列对「预测下一个 token」的损失做<strong>梯度步</strong>,把信息压进权重而不是缓存进 KV。这相当于把每一段上下文当成一个临时的小训练集,在推理时现学现用。</p>
+    <p>关键约束:只更新<strong>最后 1/4 的 MLP 层</strong>,注意力层与 embedding 在 TTT 期间<strong>冻结</strong>,以保住预训练学到的通用知识不被推理时的几步梯度冲掉。</p>
+  </div>
+  <div class="step-panel" data-step="2">
+    <h4>② 两级记忆层级</h4>
+    <p>方法把记忆显式分成两层:<strong>滑动窗口注意力(窗口 k≈8K)</strong>充当短期记忆,精确记住最近的内容;<strong>被更新的 MLP 权重</strong>充当长期记忆,把窗口之外、更久远的信息压缩进参数。</p>
+    <p>实现上每个 block 用<strong>两个 MLP</strong>:一个保持静态(预训练知识),一个在推理时被更新(长期记忆)。短期精确 + 长期压缩,两者互补。</p>
+  </div>
+  <div class="step-panel" data-step="3">
+    <h4>③ Mini-Batch TTT</h4>
+    <p>不是每个 token 都更新一次权重,而是<strong>每 b≈1K 个 token 更新一次</strong>。这样既稳定(单 token 梯度噪声大),又能把一个 mini-batch 内的计算并行化,避免严格的逐 token 串行。</p>
+    <p>结果是推理保持 <code>O(T)</code> prefill、<code>O(1)</code> decode——和 RNN 同量级的成本结构,但用的是标准 Transformer 组件。</p>
+  </div>
+</div>
+
+<p>为了让读者先在最干净的设定下理解机制,论文还给了一个<strong>去掉自注意力的玩具示例</strong>:只靠「推理时更新权重」这一件事,看模型能不能把信息一路传递下去。</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2512.23675v1/x4.png" alt="玩具示例上各方法逐 token 测试损失,TTT-E2E 几乎追平 full attention">
+  <figcaption><strong>这张图在说什么:</strong>在去掉自注意力的玩具任务上,按 token 位置画出测试损失。本文的端到端 TTT(TTT-E2E)曲线几乎<strong>贴着 full attention</strong>,而其他压缩式方法明显偏高。它想传达的是:仅靠「推理时做梯度更新」这一压缩机制,信息就能被有效地携带到很远,逼近无损注意力的效果。<span class="src">— Figure from arXiv:2512.23675</span></figcaption>
+</figure>
+
+<h2 id="meta">关键一招:端到端学一个「好初始化」</h2>
+
+<p>如果只是推理时随便对权重做几步梯度,效果未必好——梯度从哪个初始权重出发,决定了这几步能学到多少。本文最关键的设计是把这件事<strong>放进预训练阶段一起学</strong>:</p>
+
+<blockquote>
+  <p>训练采用端到端的 <strong>meta-learning</strong>:对每条序列,<strong>内循环</strong>先在它上面做一遍 TTT(推理时的权重更新),<strong>外循环</strong>再通过「梯度的梯度」去优化<strong>初始权重</strong>,使得「做完 TTT 之后」的损失最小。</p>
+</blockquote>
+
+<p>换句话说,模型不是被训练成「在固定权重下表现好」,而是被训练成「<strong>一旦在测试时被继续训练,就能快速学好</strong>」——初始权重本身被优化成了一个适合现学现用的起点。训练目标(做完 TTT 后的下一 token 损失)和测试时真正发生的事完全对齐,这正是早期 TTT 工作缺的那块。</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2512.23675v1/x1.png" alt="左:相对 full attention 的测试损失差随上下文长度变化;右:推理延迟随上下文长度变化,128K 下快 2.7 倍">
+  <figcaption><strong>这张图在说什么:</strong>这是论文的「门面图」(原文 Figure 1)。<strong>左图</strong>:不同方法相对 full attention 的测试损失差随上下文长度的变化——本文方法(TTT-E2E)一路贴着 0(即追平 full attention),而 Mamba 2 / Gated DeltaNet 等随上下文变长损失差越拉越大。<strong>右图</strong>:推理延迟随上下文长度的变化——full attention 随长度陡增,本文方法基本<strong>持平(恒定延迟)</strong>,在 128K 上下文下达到约 <strong>2.7×</strong> 的加速。一句话:质量追平、速度不随长度涨。<span class="src">— Figure 1 from arXiv:2512.23675</span></figcaption>
+</figure>
+
+<h2 id="design">几个有意思的设计选择</h2>
+
+<ul>
+  <li><strong>「更大的隐藏状态,但更省算力」</strong>:与其更新很多层里的小 head,不如<strong>只更新少数几层但用更大的 MLP</strong>。后者的长期记忆容量更大,反而更高效——这是论文一个反直觉但站得住的发现。</li>
+  <li><strong>两份 MLP 的分工</strong>:每个 block 一份静态、一份可更新。静态那份守住预训练知识,可更新那份专门承载当前上下文,互不干扰。</li>
+  <li><strong>不需要定制 kernel</strong>:整套方法用标准基础设施(JAX cuDNN)就能跑,而 Mamba/线性注意力一类基线往往依赖手写 kernel,工程门槛更高。</li>
+  <li><strong>与 TTT-KVB 的对偶</strong>:论文从数学上说明,把已有 TTT-KVB 的逐层重构损失替换成下一 token 预测损失,就能推导出本文的端到端形式——把一系列看似不同的方法统一在了同一框架下。</li>
+</ul>
+
+<figure>
+  <img src="https://arxiv.org/html/2512.23675v1/x6.png" alt="对窗口大小 k、mini-batch 大小 b、被更新层数的消融实验">
+  <figcaption><strong>这张图在说什么:</strong>三组消融(原文 Figure),分别扫描<strong>滑动窗口大小 k</strong>、<strong>mini-batch 大小 b</strong>、<strong>被更新的层数</strong>。它支撑了上面的设计取舍:窗口与 batch 各有甜点区,而「少层 + 大 MLP」优于「多层 + 小 head」。这些曲线就是把前面那些设计选择落到数据上的依据。<span class="src">— Figure from arXiv:2512.23675</span></figcaption>
+</figure>
+
+<h2 id="results">实验:扩展性、速度与代价</h2>
+
+<p>主结论分三块:长度可扩展性、推理速度、以及作者诚实交代的代价。</p>
+
+<div class="metrics">
+  <div class="metric"><div class="v">2.7×</div><div class="l">128K 上下文下,推理快于 full attention</div></div>
+  <div class="metric"><div class="v">3B / 164B</div><div class="l">在此模型规模与训练 token 量下追平 full attention</div></div>
+  <div class="metric"><div class="v">O(1)</div><div class="l">decode 每 token 成本,不随上下文增长</div></div>
+  <div class="metric"><div class="v">3.4×</div><div class="l">8K 短上下文训练时,慢于 full attention(代价)</div></div>
+</div>
+
+<p><strong>长度扩展性。</strong>把上下文从短拉到 128K,本文方法的测试损失曲线与 full attention 几乎重合,而 Mamba 2、Gated DeltaNet 等随长度变长持续退化。这说明「把上下文压进推理时更新的权重」这条路,在长度维度上真的可扩展。</p>
+
+<p><strong>推理成本。</strong>prefill 为 <code>O(T)</code>、decode 为 <code>O(1)</code>(H100 上 prefill 约 0.0086 秒/1K token),因此延迟基本不随上下文增长,128K 下相对 full attention 约 2.7× 加速。</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2512.23675v1/x9.png" alt="32K 与 128K 上下文下按 token 位置拆解的损失,显示 TTT-E2E 的优势区间">
+  <figcaption><strong>这张图在说什么:</strong>在 32K 和 128K 上下文下,按 token 在序列里的位置拆解损失(原文 Figure)。它揭示了优势<strong>来自哪一段</strong>:越往序列后面(模型已读入越多上下文、长期记忆积累越充分),本文方法相对其他压缩方法的优势越明显。这正是「推理时持续学习」逐步生效的直接证据。<span class="src">— Figure from arXiv:2512.23675</span></figcaption>
+</figure>
+
+<p><strong>诚实的代价。</strong>论文没有回避两个短板:</p>
+<ul>
+  <li><strong>训练更慢</strong>:在 8K 短上下文上训练比 full attention 慢约 <em>3.4×</em>(因为内循环要做 TTT、外循环要算梯度的梯度);不过在 128K 长上下文上反而快 ~1.2×。</li>
+  <li><strong>精确检索掉点</strong>:在 Needle-in-a-Haystack(大海捞针)这类要求<strong>无损精确召回</strong>的任务上,full attention 大幅领先——这是「压缩换效率」必然的取舍,模型记的是要点而非逐字。</li>
+  <li><strong>训练算力越多优势越小</strong>:在很大的训练预算下,它与 full attention 趋势接近但优势收窄,需要到 3B、164B token 量级才追平。</li>
+</ul>
+
+<h2 id="takeaway">值得记住的几个点</h2>
+
+<ul>
+  <li><strong>视角转换</strong>:长上下文被重新表述为「<em>持续学习</em>」而非「架构」问题——记忆不是缓存,而是被更新进权重的东西。</li>
+  <li><strong>训练即测试</strong>:用端到端 meta-learning 学一个「专为测试时被继续训练」而优化的初始权重,让训练目标和推理时真正发生的事完全对齐。</li>
+  <li><strong>双记忆分工</strong>:滑动窗口(短期、精确)+ 推理时更新的 MLP(长期、压缩),用标准 Transformer 组件就能实现。</li>
+  <li><strong>清醒的取舍</strong>:换来恒定延迟与 2.7× 加速,代价是训练更慢、精确检索掉点——它适合「抓要点」的长程任务,不适合逐字捞针。</li>
+</ul>
+
+<footer>
+  <p>原文:<a href="https://arxiv.org/abs/2512.23675" target="_blank" rel="noopener">End-to-End Test-Time Training for Long Context</a> · arXiv:2512.23675 (cs.LG)</p>
+  <p>作者:Arnuv Tandon, Karan Dalal, Xinhao Li, Daniel Koceja, Marcel Rød, Sam Buchanan, Xiaolong Wang, Jure Leskovec, Sanmi Koyejo, Tatsunori Hashimoto, Carlos Guestrin, Jed McCaleb, Yejin Choi, Yu Sun</p>
+  <p>本页为面向中文读者的教学性导读,图片引用自 arXiv HTML 版,版权归原作者所有。文中数字与表述以原文为准。</p>
+</footer>
+
+</div>
+
+<script>
+  document.querySelectorAll(".step-tabs").forEach(function (tabs) {
+    var viewer = tabs.closest(".step-viewer");
+    tabs.querySelectorAll(".step-tab").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var step = tab.getAttribute("data-step");
+        tabs.querySelectorAll(".step-tab").forEach(function (t) { t.classList.remove("active"); });
+        tab.classList.add("active");
+        viewer.querySelectorAll(".step-panel").forEach(function (p) {
+          p.classList.toggle("active", p.getAttribute("data-step") === step);
+        });
+      });
+    });
+  });
+</script>
+</body>
+</html>

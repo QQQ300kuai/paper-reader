@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测试时训练：让模型在测试当下临时学习 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --ink: #2b241b;
+    --ink-soft: #5b4e3e;
+    --ink-mute: #897a64;
+    --line: #d9cab0;
+    --accent: #b35a1f;
+    --accent-soft: #e8c9a8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 48px 28px 80px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 36px;
+    font-size: 14px;
+    color: var(--ink-mute);
+  }
+  .top-bar a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--accent-soft);
+  }
+  .top-bar a:hover { border-bottom-style: solid; }
+  .series-nav { margin: 0 0 30px; padding: 12px 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; }
+  .series-nav .series-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .series-nav ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; font-size: 13.5px; }
+  .series-nav li { color: var(--ink-mute); }
+  .series-nav li:not(:last-child)::after { content: "›"; margin: 0 11px; color: var(--ink-mute); font-weight: 400; }
+  .series-nav a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--accent-soft); }
+  .series-nav a:hover { border-bottom-style: solid; color: var(--accent); }
+  .series-nav li[aria-current="page"] { color: var(--ink); font-weight: 600; }
+  h1 {
+    font-size: 34px;
+    line-height: 1.3;
+    font-weight: 700;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle { color: var(--ink-soft); font-size: 17px; margin: 0 0 24px; }
+  .meta { font-size: 13.5px; color: var(--ink-mute); margin-bottom: 36px; }
+  .meta span { margin-right: 14px; }
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 60px 0 18px;
+    letter-spacing: -0.01em;
+    border-left: 3px solid var(--accent);
+    padding-left: 14px;
+  }
+  h3 { font-size: 18px; font-weight: 600; margin: 30px 0 10px; color: var(--ink); }
+  p { margin: 0 0 16px; color: var(--ink); }
+  strong { color: var(--ink); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-weight: 500; }
+  a { color: var(--accent); }
+  code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    background: var(--bg-3);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  ul, ol { color: var(--ink); }
+  li { margin: 6px 0; }
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin: 28px 0 8px;
+  }
+  .tldr-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .tldr p { margin: 0; font-size: 16px; }
+  /* figures */
+  figure {
+    margin: 28px 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  figure img { width: 100%; height: auto; border-radius: 6px; background: #fff; }
+  figcaption {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  figcaption .src { color: var(--ink-mute); font-size: 12.5px; }
+  /* metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 24px 0;
+  }
+  .metric {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .metric .v {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .metric .l { font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; }
+  /* nav */
+  .toc {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 28px 0 8px;
+    font-size: 14px;
+  }
+  .toc-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .toc ol { margin: 0; padding-left: 22px; color: var(--ink-soft); }
+  .toc li { margin: 4px 0; }
+  .toc a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed transparent; }
+  .toc a:hover { color: var(--accent); border-bottom-color: var(--accent-soft); }
+  /* expandable cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+  details.card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 18px;
+    transition: background .2s;
+  }
+  details.card[open] { background: var(--bg-3); }
+  details.card summary {
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+    color: var(--ink);
+    position: relative;
+    padding-right: 24px;
+  }
+  details.card summary::-webkit-details-marker { display: none; }
+  details.card summary::after {
+    content: "+";
+    position: absolute;
+    right: 0;
+    top: 0;
+    color: var(--accent);
+    font-weight: 400;
+    font-size: 18px;
+    transition: transform .2s;
+  }
+  details.card[open] summary::after { content: "\2212"; }
+  details.card .body { margin-top: 12px; font-size: 14.5px; color: var(--ink-soft); line-height: 1.7; }
+  details.card .body p { margin: 0 0 10px; color: var(--ink-soft); }
+  details.card .tag { font-size: 12px; color: var(--ink-mute); font-weight: 500; }
+  /* diagram (CSS/SVG) */
+  .diagram {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px 18px;
+    margin: 24px 0;
+    overflow-x: auto;
+  }
+  .diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .diagram-caption {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    text-align: center;
+    margin-top: 12px;
+  }
+  /* tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 14px;
+    background: var(--bg-2);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th { background: var(--bg-3); font-weight: 600; color: var(--ink); }
+  td { color: var(--ink-soft); }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-family: "JetBrains Mono", monospace; color: var(--ink); }
+  /* highlight quote */
+  blockquote {
+    margin: 22px 0;
+    padding: 14px 18px;
+    border-left: 3px solid var(--accent);
+    background: var(--bg-2);
+    color: var(--ink-soft);
+    font-style: normal;
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote p { margin: 0; }
+  /* footer */
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--ink-mute);
+    line-height: 1.7;
+  }
+  footer a { color: var(--accent); }
+  /* tabs (interactive step viewer) */
+  .step-viewer {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    margin: 24px 0;
+  }
+  .step-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .step-tab {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .step-tab:hover { color: var(--accent); }
+  .step-tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .step-panel { display: none; }
+  .step-panel.active { display: block; }
+  .step-panel h4 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .step-panel p { font-size: 14.5px; color: var(--ink-soft); margin: 0 0 10px; }
+  /* responsive */
+  @media (max-width: 880px) {
+    .container { padding: 28px 18px 60px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 20px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .cards { grid-template-columns: 1fr; }
+    table { font-size: 13px; }
+    th, td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="top-bar">
+  <div>论文导读 · 鲁棒性与自监督</div>
+  <div><a href="https://arxiv.org/abs/1909.13231" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+</div>
+
+<nav class="series-nav" aria-label="Test-Time Training 系列导读">
+  <span class="series-label">Test-Time Training 系列 · 共 4 篇</span>
+  <ol>
+    <li aria-current="page">① 自监督原作（2019）</li>
+    <li><a href="test-time-training-long-context.html">② 长上下文</a></li>
+    <li><a href="in-place-test-time-training.html">③ 就地更新</a></li>
+    <li><a href="learning-to-discover-at-test-time.html">④ 测试时发现</a></li>
+  </ol>
+</nav>
+
+<h1>测试时训练：让模型在见到测试样本的当下临时「学」一下</h1>
+<p class="subtitle">Test-Time Training with Self-Supervision for Generalization under Distribution Shifts</p>
+<div class="meta">
+  <span>Yu Sun · Xiaolong Wang · Zhuang Liu · John Miller · Alexei A. Efros · Moritz Hardt</span>
+  <span>UC Berkeley</span>
+  <span>arXiv:1909.13231 (ICML 2020)</span>
+</div>
+
+<div class="tldr">
+  <div class="tldr-label">TL;DR</div>
+  <p>训练集和测试集分布一旦不一致(下雨、加噪、模糊、压缩……),模型精度就会塌方。本文的核心洞察是:<strong>每个测试样本本身就泄露了它来自哪个分布</strong>。于是在做预测之前,先用这张<strong>无标签</strong>测试图临时做一道<em>自监督小题</em>——「这张图被旋转了几度?」——用它的梯度顺手更新一下特征提取器,再去分类。模型不再是一套固定参数,而是<strong>每见一个新样本就微调一次</strong>。在 CIFAR-10-C / ImageNet-C 等多种损坏类型上普遍涨点,某些噪声类型上误差降低 <em>超过 24%</em>,像素化更是降 <em>38%</em>,并且是首个能在 CIFAR-10.1 这类「未知偏移」上改进现有模型的方法。</p>
+</div>
+
+<div class="toc">
+  <div class="toc-label">阅读路径</div>
+  <ol>
+    <li><a href="#problem">问题:模型为什么一换分布就崩</a></li>
+    <li><a href="#prior">已有方案为什么不够用</a></li>
+    <li><a href="#method">本文方法:测试时训练三步走</a></li>
+    <li><a href="#why">为什么「旋转预测」能帮上分类的忙</a></li>
+    <li><a href="#online">标准版 vs 在线版</a></li>
+    <li><a href="#results">实验:涨在哪、涨多少</a></li>
+    <li><a href="#takeaway">值得记住的几个点</a></li>
+  </ol>
+</div>
+
+<h2 id="problem">问题:模型为什么一换分布就崩</h2>
+
+<p>机器学习里有一条几乎人人默认、却经常被现实打脸的假设:<strong>训练数据和测试数据来自同一个分布</strong>。可现实中,测试时遇到的图片可能蒙了一层高斯噪声、被 JPEG 压糊、有运动模糊、或者只是换了个相机。这种「训练时没见过的退化」就是<em>分布偏移(distribution shift)</em>。一个在干净 CIFAR-10 上表现优异的模型,碰上 level-5 损坏后误差能从个位数飙到几十个百分点。</p>
+
+<p>传统应对方式是在<strong>训练阶段</strong>就想办法:要么把各种损坏数据都灌进训练集,要么设计更鲁棒的目标函数。但它们有一个共同的死穴——<strong>模型一旦训练完,决策边界就固定死了</strong>。测试时不管来什么样本,都用同一套参数硬接。问题是,你根本无法在训练时穷举测试时会遇到的所有偏移。</p>
+
+<p>本文换了个角度提问:既然<strong>那张待预测的测试图就摆在眼前</strong>,它本身不就携带了「我来自什么分布」的线索吗?哪怕没有标签,我们也可以临时用它把模型往这个分布上拽一拽,再做预测。这就是 <em>Test-Time Training(测试时训练,TTT)</em> 的出发点。</p>
+
+<blockquote>
+  <p>「测试时呈现的那个无标签样本 x,本身就给了我们一条关于它所来自分布的线索。」——这句话是全文的支点:把<strong>预测</strong>从一个静态查表,变成一个带<strong>临时学习</strong>的动作。</p>
+</blockquote>
+
+<h2 id="prior">已有方案为什么不够用</h2>
+
+<p>处理分布偏移的工作很多,这里只挑三类与本文形成鲜明对比的——它们都试图在<strong>训练时</strong>一劳永逸,而 TTT 把适应推迟到了测试时的每一刻。</p>
+
+<div class="cards">
+  <details class="card">
+    <summary>无监督域适应 (UDA)<span class="tag"> · 提前拿到整个测试集</span></summary>
+    <div class="body">
+      <p><strong>做了什么:</strong>训练时就假设能拿到<strong>整个</strong>无标签目标域数据集,逼模型学出一个对源域和目标域都成立的「不变表征」。</p>
+      <p><strong>卡在哪:</strong>它必须在<strong>两个分布之间找折中</strong>,而且要求测试分布提前可见、整体可见。本文的 TTT-Online 只能看见「已经流过的那些样本」,信息更少,却在 CIFAR-10-C 上 15/15 中赢了 13 项——因为它只需适应<strong>当前</strong>这个分布,不必两头兼顾。</p>
+    </div>
+  </details>
+  <details class="card">
+    <summary>对抗鲁棒性<span class="tag"> · 把决策边界磨平</span></summary>
+    <div class="body">
+      <p><strong>做了什么:</strong>通过对抗训练等手段平滑决策边界,抵御特定数学结构的扰动。</p>
+      <p><strong>卡在哪:</strong>存在公认的「精度 vs 鲁棒性」权衡,而且严重依赖扰动的<strong>数学形式</strong>。对一种扰动的鲁棒性往往<strong>不迁移</strong>到另一种,而真实世界的退化五花八门,无法预设。</p>
+    </div>
+  </details>
+  <details class="card">
+    <summary>训练时联合自监督 (Joint Training)<span class="tag"> · 本文的强基线</span></summary>
+    <div class="body">
+      <p><strong>做了什么:</strong>训练时同时优化「分类」和「旋转预测」两个任务(对应 Hendrycks et al. 2019 的思路),让特征更鲁棒。</p>
+      <p><strong>卡在哪:</strong>训完之后<strong>测试时参数依旧固定</strong>。它确实比纯分类强,但仍是一套静态边界。TTT 正是在它之上多走一步——把同一个自监督任务<strong>挪到测试时继续更新参数</strong>。</p>
+    </div>
+  </details>
+  <details class="card">
+    <summary>域泛化 (Domain Generalization)<span class="tag"> · 训多个源域赌未来</span></summary>
+    <div class="body">
+      <p><strong>做了什么:</strong>在多个源环境上训练,期望泛化到没见过的目标分布。</p>
+      <p><strong>卡在哪:</strong>同样受困于「一套固定决策边界在专一性和通用性之间的内在权衡」——你赌得越广,在任何具体偏移上就越平庸。</p>
+    </div>
+  </details>
+</div>
+
+<h2 id="method">本文方法:测试时训练三步走</h2>
+
+<p>TTT 的骨架是一个 <strong>Y 形(分叉)网络</strong>。底部是<strong>共享特征提取器</strong> <code>θ_e</code>;往上分出两条支路:一条是<strong>主任务</strong>分类头 <code>θ_m</code>,另一条是<strong>自监督</strong>旋转预测头 <code>θ_s</code>。自监督任务很朴素:把图随机旋转 0°/90°/180°/270°,让模型猜旋转角度——这道题<strong>不需要任何人工标签</strong>,标签由旋转操作本身免费生成。</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 360" role="img" aria-label="Y 形网络与测试时训练流程示意图">
+  <defs>
+    <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#b35a1f"></path>
+    </marker>
+  </defs>
+  <!-- input -->
+  <rect x="24" y="150" width="96" height="60" rx="8" fill="#e8dcc7" stroke="#d9cab0"></rect>
+  <text x="72" y="176" text-anchor="middle" font-size="13" fill="#2b241b" font-weight="600">测试图 x</text>
+  <text x="72" y="194" text-anchor="middle" font-size="11" fill="#897a64">(无标签)</text>
+  <!-- shared extractor -->
+  <rect x="170" y="140" width="120" height="80" rx="8" fill="#f4ead7" stroke="#b35a1f" stroke-width="2"></rect>
+  <text x="230" y="172" text-anchor="middle" font-size="13" fill="#2b241b" font-weight="600">共享特征</text>
+  <text x="230" y="190" text-anchor="middle" font-size="13" fill="#2b241b" font-weight="600">提取器 θe</text>
+  <text x="230" y="208" text-anchor="middle" font-size="10.5" fill="#b35a1f">↺ 测试时被更新</text>
+  <!-- main branch -->
+  <rect x="360" y="60" width="150" height="64" rx="8" fill="#f4ead7" stroke="#d9cab0"></rect>
+  <text x="435" y="86" text-anchor="middle" font-size="13" fill="#2b241b" font-weight="600">分类头 θm</text>
+  <text x="435" y="105" text-anchor="middle" font-size="11" fill="#897a64">主任务:预测类别</text>
+  <!-- ssl branch -->
+  <rect x="360" y="236" width="150" height="64" rx="8" fill="#f4ead7" stroke="#d9cab0"></rect>
+  <text x="435" y="262" text-anchor="middle" font-size="13" fill="#2b241b" font-weight="600">旋转头 θs</text>
+  <text x="435" y="281" text-anchor="middle" font-size="11" fill="#897a64">自监督:猜旋转角度</text>
+  <!-- loss -->
+  <rect x="560" y="244" width="136" height="48" rx="8" fill="#e8dcc7" stroke="#d9cab0"></rect>
+  <text x="628" y="264" text-anchor="middle" font-size="12" fill="#2b241b" font-weight="600">旋转损失 ℓs</text>
+  <text x="628" y="281" text-anchor="middle" font-size="10.5" fill="#897a64">无需标签</text>
+  <rect x="560" y="68" width="136" height="48" rx="8" fill="#e8dcc7" stroke="#d9cab0"></rect>
+  <text x="628" y="88" text-anchor="middle" font-size="12" fill="#2b241b" font-weight="600">预测类别 ŷ</text>
+  <text x="628" y="105" text-anchor="middle" font-size="10.5" fill="#897a64">更新后再输出</text>
+  <!-- arrows -->
+  <line x1="120" y1="180" x2="166" y2="180" stroke="#b35a1f" stroke-width="2" marker-end="url(#arr)"></line>
+  <line x1="290" y1="170" x2="356" y2="100" stroke="#b35a1f" stroke-width="2" marker-end="url(#arr)"></line>
+  <line x1="290" y1="190" x2="356" y2="262" stroke="#b35a1f" stroke-width="2" marker-end="url(#arr)"></line>
+  <line x1="510" y1="268" x2="556" y2="268" stroke="#b35a1f" stroke-width="2" marker-end="url(#arr)"></line>
+  <line x1="510" y1="92" x2="556" y2="92" stroke="#b35a1f" stroke-width="2" marker-end="url(#arr)"></line>
+  <!-- gradient feedback -->
+  <path d="M628,244 C628,180 360,200 290,196" fill="none" stroke="#b35a1f" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arr)"></path>
+  <text x="430" y="186" text-anchor="middle" font-size="10.5" fill="#b35a1f">梯度回传,只更新 θe</text>
+</svg>
+<div class="diagram-caption">自制示意图:测试时只用旋转损失 ℓs 的梯度更新<strong>共享特征提取器 θe</strong>(虚线),分类头 θm 不动;参数更新后再让分类头输出预测。原文以文字描述该架构,未给出对应配图。</div>
+</div>
+
+<p>测试时的流程,可以拆成三步看:</p>
+
+<div class="step-viewer" id="ttt-steps">
+  <div class="step-tabs">
+    <button class="step-tab active" data-step="0">① 出题</button>
+    <button class="step-tab" data-step="1">② 临时学习</button>
+    <button class="step-tab" data-step="2">③ 预测</button>
+  </div>
+  <div class="step-panel active" data-panel="0">
+    <h4>① 拿测试样本临时出一道自监督题</h4>
+    <p>来了一张待预测的图 x(没有标签)。把它旋转成 0°/90°/180°/270° 四个版本,旋转角度就是这道题的「答案」。模型完全不需要知道这张图是猫是狗,就能给自己出题、自己批改。</p>
+  </div>
+  <div class="step-panel" data-panel="1">
+    <h4>② 用这道题的梯度,只更新共享特征提取器</h4>
+    <p>对旋转损失 <code>ℓs</code> 求梯度,但<strong>只更新底部的共享特征提取器 θe</strong>,旋转头和分类头都不动。直觉:逼模型把这张「被噪声/模糊污染过」的图的特征,理顺到能正确判断旋转方向的程度——而能理顺旋转,往往也意味着特征对这个新分布更靠谱了。</p>
+  </div>
+  <div class="step-panel" data-panel="2">
+    <h4>③ 用更新后的特征再做分类</h4>
+    <p>θe 微调完毕,这才让分类头 θm 在<strong>新特征</strong>上输出类别预测。整个过程对每张测试图独立发生:预测之前,模型先针对这张图把自己「调」了一下。</p>
+  </div>
+</div>
+
+<h2 id="why">为什么「旋转预测」能帮上分类的忙</h2>
+
+<p>这是全文最关键也最容易让人犯嘀咕的一点:<strong>我优化的是旋转任务,凭什么分类会跟着变好?</strong>本文给出的答案是<strong>梯度相关性(gradient correlation)</strong>。</p>
+
+<p>道理其实直白:测试时我们只能拿到旋转损失的梯度(因为没有真标签,分类损失算不出来)。如果在共享特征提取器 θe 上,<strong>旋转任务的梯度方向</strong>和<strong>分类任务的梯度方向</strong>呈正相关,那么沿着旋转梯度走一步,顺带也把分类损失往下推了一步。换句话说,只要两个任务在特征层「劲往一处使」,免费的自监督信号就能借力提升主任务。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/1909.13231/assets/x12.png" alt="标准版 TTT 的梯度内积与测试误差改进的散点图">
+  <figcaption><strong>Figure 4(左,标准版).</strong> 这张图在说什么:横轴是「旋转任务梯度」与「分类任务梯度」在 θe 上的内积(越正代表两者越同向),纵轴是 TTT 带来的测试误差改进。每个点是某个损坏类型上的平均。两者呈<strong>强正相关(相关系数 0.93)</strong>——梯度越同向,TTT 涨得越多。这就是「为什么有用」的经验证据。在线版的相关系数为 0.89。<span class="src">— Figure 4 from original paper</span></figcaption>
+</figure>
+
+<h2 id="online">标准版 vs 在线版</h2>
+
+<p>同一个机制有两种用法,差别在于<strong>临时学到的参数用完是丢掉还是留着</strong>。</p>
+
+<table>
+  <thead>
+    <tr><th>维度</th><th>标准版 TTT</th><th>在线版 TTT-Online</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>每个样本走几步梯度</td><td class="num">10 步</td><td class="num">1 步</td></tr>
+    <tr><td>预测后参数怎么办</td><td>丢弃,回到原始权重</td><td>保留,作为下一个样本的起点</td></tr>
+    <tr><td>样本之间</td><td>互相独立,可乱序</td><td>沿测试流累积适应</td></tr>
+    <tr><td>适合场景</td><td>独立样本、无顺序假设</td><td>测试样本成流到达、分布相近</td></tr>
+  </tbody>
+</table>
+
+<p>在线版的妙处在 ImageNet-C 上看得最清楚:随着评测的样本越来越多,精度<strong>持续往上爬</strong>,且不损害原始干净分布上的表现——模型像是在测试流里「越跑越懂这个新环境」。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/1909.13231/assets/x1.png" alt="CIFAR-10-C level 5 各损坏类型上四种方法的测试误差对比">
+  <figcaption><strong>Figure 1.</strong> 这张图在说什么:CIFAR-10-C level-5 各损坏类型下,四种方法的测试误差(越低越好)。两条基线是「纯分类(无自监督)」和「联合训练但测试时固定」;TTT 普遍压过两条基线,TTT-Online 在多数损坏类型上再降一截。<span class="src">— Figure 1 from original paper</span></figcaption>
+</figure>
+
+<h2 id="results">实验:涨在哪、涨多少</h2>
+
+<p>结论很轻量地说:<strong>在分布偏移上普遍涨,在干净分布上不掉甚至略升</strong>。几个有代表性的数字:</p>
+
+<div class="metrics">
+  <div class="metric"><div class="v">&gt;24%</div><div class="l">三种噪声损坏上 TTT-Online 的误差相对降低</div></div>
+  <div class="metric"><div class="v">38%</div><div class="l">像素化(pixelation)损坏上误差降低</div></div>
+  <div class="metric"><div class="v">13/15</div><div class="l">CIFAR-10-C 上胜过「看到全测试集」的 UDA-SS</div></div>
+  <div class="metric"><div class="v">15.9%</div><div class="l">CIFAR-10.1 误差(基线 16.7%),首个改进者</div></div>
+</div>
+
+<p>在 CIFAR-10.1 这个「来源不明的真实偏移」基准上,TTT 把误差从联合训练的 <code>16.7%</code> 降到 <code>15.9%</code>——绝对 0.8 个点、相对约 4.8%,并且是<strong>第一个能在该基准上改进现有模型</strong>的方法。在 VID-Robust 视频鲁棒性数据集上,CIFAR 类别的平均精度从联合训练的 <code>42.4%</code> 提升到标准版 <code>45.2%</code> / 在线版 <code>45.4%</code>;在旋转任务更「有意义」的 ship、dog 类上提升尤其大(airplane 这类朝向不明确的类则提升有限)。</p>
+
+<p>值得一提的是与 UDA-SS 的对比:UDA-SS <strong>训练时就能看到整个无标签测试集</strong>,信息上占尽优势,而 TTT-Online 只能看见已流过的样本,却仍在 CIFAR-10-C 的 15 种损坏里赢下 13 种。原因前面说过——它不必在两个分布间折中,只管适应眼前这一个。</p>
+
+<h2 id="takeaway">值得记住的几个点</h2>
+
+<ul>
+  <li><strong>预测可以是一个带学习的动作。</strong>把适应从训练时推迟到测试时,每个无标签样本都能成为一次微型自监督学习问题。这是范式层面的转变。</li>
+  <li><strong>免费的自监督信号能借力主任务,前提是梯度同向。</strong>Figure 4 的 0.93 相关系数把「为什么有效」从直觉落到了经验证据上——这也提示:换更契合的自监督任务,可能涨得更多。</li>
+  <li><strong>在线版会越跑越好。</strong>测试样本成流到达时,保留并累积适应能持续提升,而不伤害原分布——很贴合真实部署里数据连续到来的场景。</li>
+  <li><strong>它不预设偏移的形式。</strong>不像对抗鲁棒性绑定某种数学扰动,TTT 对「未知偏移」(如 CIFAR-10.1)也能起作用,因为它只依赖眼前样本本身的线索。</li>
+</ul>
+
+<footer>
+  <p>本页为论文导读,内容与图表均来自原文,仅作教学解读之用。</p>
+  <p>原文:<em>Test-Time Training with Self-Supervision for Generalization under Distribution Shifts</em> · Yu Sun, Xiaolong Wang, Zhuang Liu, John Miller, Alexei A. Efros, Moritz Hardt · <a href="https://arxiv.org/abs/1909.13231" target="_blank" rel="noopener">arXiv:1909.13231 ↗</a></p>
+  <p>图片来源:ar5iv (<a href="https://ar5iv.labs.arxiv.org/html/1909.13231" target="_blank" rel="noopener">ar5iv.labs.arxiv.org/html/1909.13231 ↗</a>);Figure 1 / Figure 4 直接引用自原文。</p>
+</footer>
+
+</div>
+
+<script>
+  document.querySelectorAll(".step-viewer").forEach(function (viewer) {
+    var tabs = viewer.querySelectorAll(".step-tab");
+    var panels = viewer.querySelectorAll(".step-panel");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var step = tab.getAttribute("data-step");
+        tabs.forEach(function (t) { t.classList.remove("active"); });
+        panels.forEach(function (p) { p.classList.remove("active"); });
+        tab.classList.add("active");
+        var panel = viewer.querySelector('.step-panel[data-panel="' + step + '"]');
+        if (panel) { panel.classList.add("active"); }
+      });
+    });
+  });
+</script>
+
+</body>
+</html>
