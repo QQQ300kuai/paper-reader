@@ -5,6 +5,7 @@ services:
     container_name: paper-reader
     ports:
       - "8765:8765"
+    env_file: .env
     volumes:
       - ./data/output:/app/data/output:ro
     restart: unless-stopped

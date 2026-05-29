@@ -3,15 +3,20 @@
 import argparse
 import html as html_lib
 import http.server
+import json
 import logging
+import os
 import re
 import socketserver
 import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from urllib.parse import quote
+
+import psycopg
+from psycopg.rows import dict_row
 
 TZ_CN = timezone(timedelta(hours=8))
-from urllib.parse import quote
 
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 
@@ -36,6 +41,40 @@ logging.basicConfig(
 log = logging.getLogger("paper-reader")
 
 ROOT = Path(__file__).parent / "data" / "output"
+
+_DATABASE_URL = os.environ.get("DATABASE_URL", "")
+
+
+def db() -> psycopg.Connection:
+    if not _DATABASE_URL:
+        raise RuntimeError("DATABASE_URL environment variable is not set")
+    return psycopg.connect(_DATABASE_URL, row_factory=dict_row)
+
+
+def init_db():
+    with db() as conn:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS read_status ("
+            "key TEXT PRIMARY KEY, "
+            "read INTEGER NOT NULL DEFAULT 0, "
+            "updated_at TEXT NOT NULL)"
+        )
+
+
+def get_read_keys() -> set:
+    with db() as conn:
+        rows = conn.execute("SELECT key FROM read_status WHERE read=1").fetchall()
+    return {r["key"] for r in rows}
+
+
+def set_read(key: str, read: bool):
+    now = datetime.now(TZ_CN).isoformat(timespec="seconds")
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO read_status (key, read, updated_at) VALUES (%s, %s, %s) "
+            "ON CONFLICT(key) DO UPDATE SET read=EXCLUDED.read, updated_at=EXCLUDED.updated_at",
+            (key, 1 if read else 0, now),
+        )
 
 LOGO_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" '
@@ -66,6 +105,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.path = "/" + rel.rstrip("/") + "/index.html"
         return super().do_GET()
 
+    def do_POST(self):
+        if self.path != "/api/read":
+            self.send_error(404)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            payload = json.loads(self.rfile.read(length) or b"{}")
+            key = payload["key"]
+            read = bool(payload["read"])
+        except (ValueError, KeyError, TypeError):
+            self.send_error(400, "bad request")
+            return
+        set_read(key, read)
+        body = json.dumps({"key": key, "read": read}).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def log_message(self, format, *args):
         log.info("%s - %s", self.address_string(), format % args)
 
@@ -91,17 +150,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             elif p.is_file() and p.suffix.lower() in (".html", ".htm"):
                 entries.append((p.stem, f"/{quote(p.name)}", p.stat().st_mtime, extract_title(p)))
         entries.sort(key=lambda e: e[2], reverse=True)
+        read_keys = get_read_keys()
 
         def esc(s: str) -> str:
             return html_lib.escape(s, quote=True)
 
         items = "\n".join(
-            f'<li data-name="{esc((name + " " + title).lower())}" data-mtime="{mtime:.0f}">'
+            f'<li data-name="{esc((name + " " + title).lower())}" data-mtime="{mtime:.0f}"'
+            f' data-read="{1 if href in read_keys else 0}"'
+            f'{" class=\"read\"" if href in read_keys else ""}>'
             f'<div class="meta">'
             f'<a href="{href}">{esc(name)}</a>'
             f'{("<span class=\"title\">" + esc(title) + "</span>") if title else ""}'
             f'</div>'
             f'<time>{datetime.fromtimestamp(mtime, TZ_CN).strftime("%Y-%m-%d %H:%M")}</time>'
+            f'<input type="checkbox" class="rd" data-key="{esc(href)}"'
+            f'{" checked" if href in read_keys else ""} title="标记已读">'
             f'</li>'
             for name, href, mtime, title in entries
         )
@@ -124,6 +188,9 @@ li{{padding:10px 0;border-bottom:1px solid #f3f3f3;display:flex;justify-content:
 li .meta{{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}}
 li .title{{font-size:12px;color:#666;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 li time{{font-size:12px;color:#888;font-variant-numeric:tabular-nums;flex:none}}
+li .rd{{flex:none;width:16px;height:16px;cursor:pointer;accent-color:#0366d6}}
+li.read .meta a{{color:#999}}
+li.read{{opacity:.65}}
 li.hide{{display:none}}
 a{{color:#0366d6;text-decoration:none;font-size:16px}}
 a:hover{{text-decoration:underline}}
@@ -209,6 +276,21 @@ function apply(){{
   empty.style.display=total?'none':'block';
   renderPager(total,per);
 }}
+list.addEventListener('change',async e=>{{
+  const cb=e.target.closest('.rd');
+  if(!cb)return;
+  const li=cb.closest('li'),read=cb.checked;
+  li.classList.toggle('read',read);
+  li.dataset.read=read?'1':'0';
+  try{{
+    const r=await fetch('/api/read',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+      body:JSON.stringify({{key:cb.dataset.key,read}})}});
+    if(!r.ok)throw new Error(r.status);
+  }}catch(err){{
+    cb.checked=!read;li.classList.toggle('read',!read);li.dataset.read=!read?'1':'0';
+    alert('保存失败: '+err);
+  }}
+}});
 q.addEventListener('input',()=>{{page=1;apply();}});
 sort.addEventListener('change',()=>{{page=1;apply();}});
 size.addEventListener('change',()=>{{page=1;apply();}});
@@ -232,6 +314,7 @@ def main():
     if not ROOT.exists():
         raise SystemExit(f"missing {ROOT}")
 
+    init_db()
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer((args.host, args.port), Handler) as srv:
         log.info("root: %s", ROOT)

@@ -4,8 +4,9 @@ version = "0.1.0"
 description = "A lightweight server for browsing rendered paper reading notes"
 readme = "README.md"
 requires-python = ">=3.12"
-# serve.py runs entirely on the Python standard library — no runtime dependencies.
-dependencies = []
+dependencies = [
+    "psycopg>=3.0",
+]
 
 [dependency-groups]
 dev = [

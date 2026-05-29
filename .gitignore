@@ -4,5 +4,9 @@ __pycache__/
 # uv-managed virtual environment (pyproject.toml + uv.lock are committed)
 .venv/
 
+.ruff_cache/
+
 # runtime-generated read-state database
 data/read_state.db
+
+.env
