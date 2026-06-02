@@ -145,10 +145,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         for p in ROOT.iterdir():
             if p.is_dir() and (p / "index.html").exists():
                 idx = p / "index.html"
-                mtime = idx.stat().st_mtime
-                entries.append((p.name, f"/{quote(p.name)}/", mtime, extract_title(idx)))
+                st = idx.stat()
+                ctime = getattr(st, "st_birthtime", st.st_mtime)
+                entries.append((p.name, f"/{quote(p.name)}/", ctime, extract_title(idx)))
             elif p.is_file() and p.suffix.lower() in (".html", ".htm"):
-                entries.append((p.stem, f"/{quote(p.name)}", p.stat().st_mtime, extract_title(p)))
+                st = p.stat()
+                ctime = getattr(st, "st_birthtime", st.st_mtime)
+                entries.append((p.stem, f"/{quote(p.name)}", ctime, extract_title(p)))
         entries.sort(key=lambda e: e[2], reverse=True)
         read_keys = get_read_keys()
 
