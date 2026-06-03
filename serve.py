@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import psycopg
+from psycopg import conninfo, sql
 from psycopg.rows import dict_row
 
 TZ_CN = timezone(timedelta(hours=8))
@@ -51,7 +52,34 @@ def db() -> psycopg.Connection:
     return psycopg.connect(_DATABASE_URL, row_factory=dict_row)
 
 
+def ensure_database():
+    """Create the target database if missing.
+
+    The shared PostgreSQL service is already running, so POSTGRES_DB-style
+    first-init creation never fires. Connect to the maintenance database and
+    create our own database on demand. Requires the role to have CREATEDB.
+    """
+    if not _DATABASE_URL:
+        raise RuntimeError("DATABASE_URL environment variable is not set")
+    params = conninfo.conninfo_to_dict(_DATABASE_URL)
+    dbname = params.get("dbname")
+    if not dbname:
+        return
+    admin_url = conninfo.make_conninfo(**{**params, "dbname": "postgres"})
+    with psycopg.connect(admin_url, autocommit=True) as conn:
+        exists = conn.execute(
+            "SELECT 1 FROM pg_database WHERE datname = %s", (dbname,)
+        ).fetchone()
+        if exists:
+            return
+        # CREATE DATABASE can't run in a transaction (autocommit above) and the
+        # identifier can't be parameterized, so quote it safely via sql.Identifier.
+        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(dbname)))
+        log.info("created database %s", dbname)
+
+
 def init_db():
+    ensure_database()
     with db() as conn:
         conn.execute(
             "CREATE TABLE IF NOT EXISTS read_status ("
