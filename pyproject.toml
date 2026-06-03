@@ -5,7 +5,7 @@ description = "A lightweight server for browsing rendered paper reading notes"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "psycopg>=3.0",
+    "psycopg[binary]>=3.0",
 ]
 
 [dependency-groups]

@@ -1,5 +1,7 @@
 services:
   paper-reader:
+    # deploy: use registry image instead of build
+    # image: registry.cn-hangzhou.aliyuncs.com/fs1124/phil:latest
     build: .
     image: paper-reader
     container_name: paper-reader
@@ -9,3 +11,9 @@ services:
     volumes:
       - ./data/output:/app/data/output:ro
     restart: unless-stopped
+    networks:
+      - my-p1
+
+networks:
+  my-p1:
+    external: true

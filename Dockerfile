@@ -4,7 +4,7 @@ WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1
 
-RUN pip install --no-cache-dir "psycopg>=3.0"
+RUN pip install --no-cache-dir "psycopg[binary]>=3.0"
 
 COPY serve.py ./
 
