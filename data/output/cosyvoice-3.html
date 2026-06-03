@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CosyVoice 3 深度解析 · 野外语音生成的规模化与后训练</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --line: #d9caa9;
+    --ink: #2c1810;
+    --ink-soft: #5a4c3c;
+    --ink-mute: #8a7a64;
+    --accent: #b6612f;
+    --accent-soft: #e5b894;
+    --nav-h: 54px;
+    --code-bg: #2c1810;
+    --code-text: #f4ead7;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.75;
+    font-size: 16px;
+  }
+
+  nav.series-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    background: var(--bg-3);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    z-index: 100;
+  }
+  nav.series-nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 28px;
+    height: var(--nav-h);
+    font-size: .92rem;
+    font-weight: 500;
+    letter-spacing: .01em;
+    color: var(--ink-soft);
+    border-bottom: none;
+    border-right: 1px solid var(--line);
+    text-decoration: none;
+    transition: background .15s, color .15s;
+  }
+  nav.series-nav a:first-child { border-left: 1px solid var(--line); }
+  nav.series-nav a:hover { background: var(--bg-2); color: var(--ink); }
+  nav.series-nav a.active { background: var(--accent); color: #fff; font-weight: 600; }
+
+  .page-wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: calc(var(--nav-h) + 40px) 28px 80px;
+  }
+
+  .page-header {
+    padding: 52px 0 40px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 52px;
+  }
+
+  .paper-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(182,97,47,0.1);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: clamp(26px, 4vw, 36px);
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 16px;
+    color: var(--ink);
+  }
+
+  .subtitle {
+    font-size: 17px;
+    color: var(--ink-soft);
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    align-items: center;
+  }
+
+  section {
+    margin-bottom: 64px;
+  }
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-top: 2.5em;
+    margin-bottom: 20px;
+    padding-top: .6em;
+    border-top: 2px solid var(--line);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  h2 .section-num {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(182,97,47,0.1);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+
+  h4 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--ink-soft);
+  }
+
+  p {
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+
+  .tldr-box {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 28px 32px;
+    margin-bottom: 40px;
+  }
+
+  .tldr-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .tldr-text {
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+
+  .three-upgrades {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 24px;
+  }
+
+  .upgrade-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .upgrade-num {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .upgrade-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+
+  .upgrade-desc {
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin: 28px 0;
+  }
+
+  .metric-card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px 16px;
+    text-align: center;
+  }
+
+  .metric-val {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.1;
+  }
+
+  .metric-val.good { color: #5a8a3a; }
+
+  .metric-unit {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  .metric-label {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    line-height: 1.4;
+  }
+
+  .figure-wrap {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+    margin: 28px 0;
+  }
+
+  .figure-wrap img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .figure-caption {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .figure-caption strong {
+    color: var(--ink);
+  }
+
+  .callout {
+    background: rgba(182,97,47,0.1);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    padding: 14px 18px;
+    margin: 20px 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink);
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin: 24px 0;
+  }
+
+  .info-card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  .info-card h4 {
+    color: var(--ink);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .info-card ul {
+    padding-left: 16px;
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.8;
+  }
+
+  .info-card ul li {
+    margin-bottom: 4px;
+  }
+
+  .flow-diagram {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 28px 24px;
+    margin: 28px 0;
+  }
+
+  .flow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+
+  .flow-node {
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    text-align: center;
+    min-width: 90px;
+    line-height: 1.4;
+  }
+
+  .flow-node.accent {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .flow-node.mid {
+    background: var(--bg-3);
+    border-color: var(--bg-3);
+  }
+
+  .flow-arrow {
+    color: var(--ink-soft);
+    font-size: 16px;
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+
+  .flow-cols {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: start;
+    margin: 16px 0;
+  }
+
+  .flow-tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .task-chip {
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .task-chip .tag {
+    background: rgba(182,97,47,0.1);
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin: 20px 0;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  thead th {
+    background: var(--bg-3);
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--bg-3);
+  }
+
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  tbody tr:hover {
+    background: var(--bg-2);
+  }
+
+  tbody td {
+    padding: 9px 12px;
+    color: var(--ink);
+    vertical-align: top;
+  }
+
+  td.best {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  td.human {
+    color: #5a8a3a;
+    font-weight: 600;
+  }
+
+  tr.highlight {
+    background: rgba(182,97,47,0.1);
+  }
+
+  .code-block {
+    background: var(--code-bg);
+    color: var(--code-text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 20px 24px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 16px 0;
+    line-height: 1.7;
+  }
+
+  .code-block .comment { color: #9b8a7a; }
+  .code-block .keyword { color: #d4845a; }
+  .code-block .math { color: #c8b87a; }
+
+  .expandable {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+
+  .expand-trigger {
+    background: var(--bg-2);
+    padding: 14px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    user-select: none;
+    transition: background 0.15s;
+  }
+
+  .expand-trigger:hover {
+    background: var(--bg-3);
+  }
+
+  .expand-icon {
+    font-size: 12px;
+    color: var(--accent);
+    transition: transform 0.2s;
+    font-weight: 700;
+  }
+
+  .expand-icon.open {
+    transform: rotate(180deg);
+  }
+
+  .expand-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease, opacity 0.25s;
+    opacity: 0;
+    background: var(--bg);
+  }
+
+  .expand-content.open {
+    max-height: 3000px;
+    opacity: 1;
+  }
+
+  .expand-inner {
+    padding: 20px;
+  }
+
+  .compare-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+  }
+
+  .compare-col {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px;
+  }
+
+  .compare-col h4 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--ink);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .compare-col ul {
+    padding-left: 16px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+  }
+
+  .bar-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 16px 0;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  .bar-label {
+    width: 160px;
+    flex-shrink: 0;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .bar-track {
+    flex: 1;
+    background: var(--bg-3);
+    border-radius: 3px;
+    height: 22px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    min-width: 4px;
+  }
+
+  .bar-fill.blue { background: #7a95b3; }
+  .bar-fill.green { background: #5a8a5a; }
+
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 20px 0;
+    position: relative;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 28px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--line);
+  }
+
+  .timeline-item {
+    display: flex;
+    gap: 20px;
+    padding: 0 0 28px;
+    position: relative;
+  }
+
+  .timeline-dot {
+    width: 58px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .timeline-circle {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    position: relative;
+    z-index: 1;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .timeline-version {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+  }
+
+  .timeline-body {
+    flex: 1;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 4px;
+  }
+
+  .timeline-body h4 {
+    margin-bottom: 8px;
+    font-size: 15px;
+  }
+
+  .timeline-body p {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  .section-divider {
+    height: 1px;
+    background: var(--line);
+    margin: 48px 0;
+  }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .tag {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .tag.accent-tag {
+    background: rgba(182,97,47,0.1);
+    border-color: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .formula-block {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px 24px;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--ink);
+    overflow-x: auto;
+    line-height: 2;
+  }
+
+  .formula-desc {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+    font-family: inherit;
+  }
+
+  footer {
+    background: var(--bg-3);
+    border-top: 1px solid var(--line);
+    padding: 32px 24px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-top: 80px;
+  }
+
+  footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  @media (max-width: 880px) {
+    .page-wrap { padding: calc(var(--nav-h) + 40px) 16px 60px; }
+    .three-upgrades { grid-template-columns: 1fr; }
+    .metric-row { grid-template-columns: repeat(2, 1fr); }
+    .cards-grid { grid-template-columns: 1fr; }
+    .compare-panel { grid-template-columns: 1fr; }
+    .flow-cols { grid-template-columns: 1fr; }
+    .bar-label { width: 110px; font-size: 12px; }
+  }
+
+  @media (max-width: 600px) {
+    .metric-row { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="series-nav">
+  <a href="cosyvoice-1.html">CosyVoice 1</a>
+  <a href="cosyvoice-2.html">CosyVoice 2</a>
+  <a href="cosyvoice-3.html" class="active">CosyVoice 3</a>
+</nav>
+
+<div class="page-wrap">
+
+  <header class="page-header">
+    <div class="paper-badge">论文解析 · 语音合成</div>
+    <h1>CosyVoice 3：走向野外语音生成<br>规模化与后训练</h1>
+    <p class="subtitle">
+      阿里通义实验室出品。从 10K 小时扩展到百万小时训练数据，模型参数从 0.5B 升级到 1.5B，
+      引入多任务语音 Tokenizer 和可微分奖励优化（DiffRO），支持 9 种语言和 18 种中文方言的零样本语音克隆。
+    </p>
+    <div class="meta-row">
+      <span>📄 arXiv: 2505.17589</span>
+      <span>🏢 Alibaba Tongyi Lab</span>
+      <span>📅 2025年5月</span>
+      <a href="https://arxiv.org/abs/2505.17589" target="_blank" style="color:var(--accent)">阅读原文</a>
+    </div>
+  </header>
+
+  <!-- TL;DR -->
+  <section>
+    <div class="tldr-box">
+      <div class="tldr-label">TL;DR · 30秒速览</div>
+      <div class="tldr-text">
+        CosyVoice 3 是 CosyVoice 2 的三大升级版本。核心问题是：真实世界语音（嘈杂录音、多语言混合、情感丰富）对原有系统挑战巨大，需要更好的语义 Token、更强的生成对齐以及更大规模的数据和模型。三步解法：① <strong>多任务语音 Tokenizer</strong>——让 Token 同时理解语音内容、情感、语言、说话人；② <strong>DiffRO 后训练</strong>——可微分奖励信号直接优化 LLM 的 Token 分布；③ <strong>百万小时 + 1.5B 参数</strong>——数据和模型双重规模化。
+      </div>
+      <div class="three-upgrades">
+        <div class="upgrade-card">
+          <span class="upgrade-num">①</span>
+          <div class="upgrade-title">多任务语音 Tokenizer</div>
+          <div class="upgrade-desc">基于 MinMo + FSQ，5 种监督任务注入语义，530K 小时训练</div>
+        </div>
+        <div class="upgrade-card">
+          <span class="upgrade-num">②</span>
+          <div class="upgrade-title">DiffRO 后训练</div>
+          <div class="upgrade-desc">Gumbel-Softmax 使奖励可微，KL 约束防止模式崩溃</div>
+        </div>
+        <div class="upgrade-card">
+          <span class="upgrade-num">③</span>
+          <div class="upgrade-title">双重规模化</div>
+          <div class="upgrade-desc">数据：10K → 1M 小时；模型：0.5B → 1.5B 参数</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-val good">-51%</div>
+        <div class="metric-unit">相对改进</div>
+        <div class="metric-label">英文 WER vs CosyVoice 2</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val good">-44%</div>
+        <div class="metric-unit">相对改进</div>
+        <div class="metric-label">中文 CER vs CosyVoice 2</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">1M</div>
+        <div class="metric-unit">小时</div>
+        <div class="metric-label">训练数据规模<br>9语言 + 18方言</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">4.84</div>
+        <div class="metric-unit">MOS 分</div>
+        <div class="metric-label">英文 MOS 超过人类水平 4.67</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1 -->
+  <section>
+    <h2><span class="section-num">01</span>问题：CosyVoice 2 的局限</h2>
+
+    <p>
+      「野外」（in-the-wild）语音指真实生活中录制的语音，而非专业录音棚采集的干净音频。
+      嘈杂的背景、多语言混合、丰富的情感表达、地方方言——这些在现实中随处可见，但对 CosyVoice 2 来说都是挑战。
+    </p>
+
+    <div class="cards-grid">
+      <div class="info-card">
+        <h4>🎤 语音 Token 的语义不足</h4>
+        <ul>
+          <li>CosyVoice 2 的 tokenizer 基于自监督预训练</li>
+          <li>Token 缺少情感、方言、说话风格的显式语义</li>
+          <li>LLM 生成的 Token 序列对韵律控制能力有限</li>
+          <li>多音字错误率高，稀有词和绕口令合成质量差</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>🌍 数据多样性不足</h4>
+        <ul>
+          <li>训练数据约 1 万小时，来源相对干净</li>
+          <li>主要覆盖中英文，其他语言支持有限</li>
+          <li>中文方言覆盖浅，跨语言克隆能力弱</li>
+          <li>情感风格样本少，难以泛化到真实场景</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>📉 跨语言迁移失败</h4>
+        <ul>
+          <li>中文→英文跨语言克隆 WER 高达 48.1%</li>
+          <li>日文→中文由于汉字/假名混用，几乎完全失败</li>
+          <li>韩文 WER 超过 19%，缺乏有效语言表征</li>
+          <li>无法真正实现单音频多语言合成</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>🎭 韵律与情感控制弱</h4>
+        <ul>
+          <li>情感克隆（文本无关情感）准确率仅 56%</li>
+          <li>指令集数据仅 1,500 小时，风格覆盖有限</li>
+          <li>无法精细控制语速、语调、角色扮演</li>
+          <li>DPO 奖励信号间接，无法直接优化生成质量</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      核心问题在于：语音合成系统需要同时完成「理解语义」和「生成韵律」两件事，而 CosyVoice 2 的离散 Token 在语义维度上信息太单薄，导致下游 LLM 无从发挥。CosyVoice 3 的核心改进思路是：<strong>让 Token 先丰富起来，再让 LLM 和数据跟上</strong>。
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 2 -->
+  <section>
+    <h2><span class="section-num">02</span>整体架构与三条主线</h2>
+
+    <p>CosyVoice 3 继承了 CosyVoice 2 的 LLM + Flow Matching 架构，但在三个关键位置做了升级：</p>
+
+    <div class="figure-wrap">
+      <img src="https://ar5iv.labs.arxiv.org/html/2505.17589/assets/x3.png"
+           alt="CosyVoice 3 多任务 tokenizer 训练架构图"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+      <div style="display:none; text-align:center; padding:20px; color:var(--ink-soft); font-size:13px;">
+        [原文 Figure 2：多任务 Tokenizer 训练架构图]
+      </div>
+      <p class="figure-caption">
+        <strong>Figure 2（原文）</strong>：CosyVoice 3 的监督多任务语音 Tokenizer 和训练流程。MinMo Voice Encoder 同时接入 ASR、情感识别、语言识别、说话人分析、音频事件检测五条任务分支，FSQ 模块将连续表示量化为离散 Token。
+      </p>
+    </div>
+
+    <div class="flow-diagram">
+      <div style="text-align:center; font-size:13px; color:var(--ink-soft); margin-bottom:20px; font-weight:600;">
+        CosyVoice 3 整体推理流程
+      </div>
+      <div class="flow-row">
+        <div class="flow-node">文本输入<br><span style="font-size:11px;color:var(--ink-soft)">含指令/情感标签</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node accent">LM（1.5B）<br><span style="font-size:11px">自回归生成</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node mid">离散语音 Token</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node accent">CFM（300M）<br><span style="font-size:11px">Flow Matching</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">Mel 频谱<br>→ 波形</div>
+      </div>
+      <div style="text-align:center; margin-top:14px; font-size:12px; color:var(--ink-soft)">
+        参考音频 → 说话人嵌入，注入到 LM 和 CFM 两个阶段
+      </div>
+    </div>
+
+    <p>三个关键升级对应三个模块：</p>
+    <ul style="padding-left:20px; line-height:2; font-size:14px; color:var(--ink-soft)">
+      <li><strong style="color:var(--ink)">新 Speech Tokenizer</strong>：MinMo + FSQ + 5 任务监督，提升 Token 语义密度</li>
+      <li><strong style="color:var(--ink)">DiffRO 后训练</strong>：Gumbel-Softmax + 奖励模型优化 LLM 生成分布</li>
+      <li><strong style="color:var(--ink)">规模化</strong>：1M 小时数据 + LM 升至 1.5B + CFM 升至 300M 参数</li>
+    </ul>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 3 -->
+  <section>
+    <h2><span class="section-num">03</span>多任务语音 Tokenizer（核心革新）</h2>
+
+    <p>
+      语音 Tokenizer 是整个 TTS 系统的基础。它决定了「语音应该被压缩成什么样的离散符号」。
+      符号越能携带语义，LLM 就越容易学会「根据文本生成合适的语音」。
+      CosyVoice 3 的 Tokenizer 与前作最大的不同是：<strong>用监督的多任务训练取代了自监督预训练</strong>。
+    </p>
+
+    <h3>3.1 架构设计：FSQ-MinMo</h3>
+
+    <p>
+      基础模型选用 <strong>MinMo</strong>——阿里在 140 万小时以上语音数据上训练的多模态 LLM。量化方式采用 <strong>FSQ（Finite Scalar Quantization）</strong>，嵌入到 MinMo 的 Voice Encoder 中。
+    </p>
+
+    <div class="formula-block">
+      // FSQ 量化过程：将连续表示 H 投影到 D 维，量化到 [-K, K]
+      H_bar = ROUND( Proj_down(H) )
+      H_hat = Proj_up(H_bar)
+
+      // Token 索引计算（以 (2K+1) 为基数）
+      mu_i = sum(j=0 to D-1) h_bar_{i,j} * (2K+1)^j
+
+      // 码本大小 Q = (2K+1)^D，Token 速率 25 Hz（每秒 25 个 Token）
+      <div class="formula-desc">其中 D 为量化维度，K 为量化范围，mu_i 为第 i 帧的离散 Token 索引</div>
+    </div>
+
+    <p>
+      相比 CosyVoice 2 的量化方案，FSQ 不需要维护码本，梯度可以直接通过 ROUND 操作的直通估计（straight-through estimator）回传，训练更稳定，且天然适合多任务监督信号。
+    </p>
+
+    <h3>3.2 五种监督任务</h3>
+
+    <p>训练时，Voice Encoder 输出的表示会同时接入 5 条任务分支，每条分支的监督信号都迫使 Encoder 在 Token 中保留对应的语义信息。</p>
+
+    <div class="flow-diagram">
+      <div style="text-align:center; font-size:13px; color:var(--ink-soft); margin-bottom:20px; font-weight:600;">
+        多任务 Tokenizer 训练架构
+      </div>
+      <div class="flow-cols">
+        <div>
+          <div class="flow-node" style="text-align:center; margin-bottom:12px">输入语音波形</div>
+          <div style="text-align:center; font-size:22px; color:var(--line); margin:8px 0">↓</div>
+          <div class="flow-node accent" style="text-align:center">MinMo Voice Encoder<br><span style="font-size:11px; font-weight:400">12层 Transformer + RoPE</span></div>
+          <div style="text-align:center; font-size:22px; color:var(--line); margin:8px 0">↓</div>
+          <div class="flow-node mid" style="text-align:center">FSQ 量化层<br><span style="font-size:11px">→ 25Hz 离散 Token</span></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center; font-size:24px; color:var(--line)">→</div>
+        <div class="flow-tasks">
+          <div class="task-chip"><span class="tag">ASR</span>语音识别 · 365K 小时</div>
+          <div class="task-chip"><span class="tag">LID</span>语言识别 · 85K 小时</div>
+          <div class="task-chip"><span class="tag">SER</span>情感识别 · 48K 小时</div>
+          <div class="task-chip"><span class="tag">AED</span>音频事件检测 · 21K 小时</div>
+          <div class="task-chip"><span class="tag">SPK</span>说话人分析 · 11K 小时</div>
+          <div style="margin-top:8px; font-size:12px; color:var(--ink-soft)">总计：530K 小时监督数据</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="expandable" id="tokenizer-tasks-exp">
+      <div class="expand-trigger" onclick="toggleExpand(this)">
+        <span>各任务详细说明与覆盖范围</span>
+        <span class="expand-icon">▼</span>
+      </div>
+      <div class="expand-content">
+        <div class="expand-inner">
+          <div class="cards-grid">
+            <div class="info-card">
+              <h4>🗣️ ASR 语音识别（365K 小时）</h4>
+              <ul>
+                <li>提供文本对齐监督，确保 Token 保留语音内容信息</li>
+                <li>覆盖语言：中文、英文、日文、韩文、俄文、法文、德文</li>
+                <li>包含嘈杂、方言、口音等野外录音</li>
+                <li>是所有任务中数据量最大的，奠定语义基础</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <h4>🌏 LID 语言识别（85K 小时）</h4>
+              <ul>
+                <li>迫使 Token 编码语言身份信息</li>
+                <li>覆盖 9 种语言 + 多种中文方言和口音</li>
+                <li>对跨语言克隆至关重要：让 LLM 知道「这段音频是什么语言的」</li>
+                <li>是 CosyVoice 3 支持多语言的关键监督信号</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <h4>😊 SER 情感识别（48K 小时）</h4>
+              <ul>
+                <li>情感类别：高兴、悲伤、愤怒、恐惧、厌恶、惊讶、中性等</li>
+                <li>细粒度情感：共情、好奇、确信、温柔、激动等 60+ 类</li>
+                <li>数据来源：EmoBox、SeCap 等情感语音数据集</li>
+                <li>使 Token 携带情感信息，支持情感克隆和指令情感控制</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <h4>🔊 AED 音频事件检测（21K 小时）</h4>
+              <ul>
+                <li>检测背景噪声、音乐、笑声、喘气等非语音事件</li>
+                <li>让 Tokenizer 理解「野外」录音中的环境信息</li>
+                <li>为嘈杂场景下的语音克隆提供鲁棒性</li>
+                <li>支持生成含有笑声、叹气等副语言特征</li>
+              </ul>
+            </div>
+          </div>
+          <div class="info-card" style="margin-top:12px">
+            <h4>👤 说话人分析（11K 小时）</h4>
+            <p style="font-size:13px; color:var(--ink-soft); margin:0">
+              包括说话人性别、年龄段、身份验证等分析任务。迫使 Token 保留说话人特征，支持零样本语音克隆时更准确地捕捉目标说话人的音色和风格。
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>3.3 与前代 Tokenizer 的对比</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tokenizer</th>
+            <th>训练方式</th>
+            <th>3K小时 CER(zh)</th>
+            <th>3K小时 WER(en)</th>
+            <th>170K小时 CER(zh)</th>
+            <th>170K小时 WER(en)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SoundStream VQ</td>
+            <td>无监督</td>
+            <td>14.19%</td>
+            <td>25.34%</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>HuBERT</td>
+            <td>自监督</td>
+            <td>18.68%</td>
+            <td>6.50%</td>
+            <td>1.45%</td>
+            <td>2.57%</td>
+          </tr>
+          <tr>
+            <td>W2v-BERT 2.0</td>
+            <td>自监督</td>
+            <td>2.62%</td>
+            <td>6.72%</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>CosyVoice 2 FSQ</td>
+            <td>监督（单任务）</td>
+            <td>1.92%</td>
+            <td>7.21%</td>
+            <td>1.45%</td>
+            <td>2.57%</td>
+          </tr>
+          <tr class="highlight">
+            <td><strong>CosyVoice 3 FSQ</strong></td>
+            <td><strong>监督（5任务）</strong></td>
+            <td class="best">1.68%</td>
+            <td class="best">6.60%</td>
+            <td class="best">1.27%</td>
+            <td class="best">2.46%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px; color:var(--ink-soft)">表格 12（原文）：不同 tokenizer 对下游 TTS 的影响。有监督的语义 tokenizer 显著优于无监督和自监督方案。</p>
+
+    <div class="callout">
+      值得注意：FSQ-MinMo 在上游 ASR 任务上比纯 MinMo（无量化）稍弱——这是量化带来的信息损失。但这个损失是「有意为之」：量化后的 Token 去掉了过度细粒度的说话人/环境特征，反而让 LLM 更容易学会「内容-风格分离」，在下游 TTS 任务上获益更大。
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 4 -->
+  <section>
+    <h2><span class="section-num">04</span>DiffRO：可微分奖励优化后训练</h2>
+
+    <p>
+      即使有了更好的 Tokenizer，LLM 自回归生成的 Token 序列仍可能出错——尤其是稀有词、多音字、跨语言切换等困难场景。传统的 RLHF（PPO）需要先生成完整音频再评分，计算代价极高。CosyVoice 3 提出 DiffRO，在 <strong>Token 层面</strong>直接引入可微分的奖励信号。
+    </p>
+
+    <h3>4.1 为什么不用 PPO 或 DPO？</h3>
+
+    <div class="compare-panel">
+      <div class="compare-col">
+        <h4>PPO 的问题</h4>
+        <ul>
+          <li>需要完整音频合成再评估，计算成本极高</li>
+          <li>奖励信号离 LLM 参数太远，梯度稀疏</li>
+          <li>需要维护参考模型、奖励模型等多个组件</li>
+          <li>训练不稳定，容易出现奖励黑客现象</li>
+        </ul>
+      </div>
+      <div class="compare-col">
+        <h4>DPO 的问题（CosyVoice 2 用过）</h4>
+        <ul>
+          <li>需要人工标注「好/坏」语音对，成本高</li>
+          <li>只做负样本对比，没有利用模型内部信号</li>
+          <li>偏好数据难以覆盖所有失败场景</li>
+          <li>对情感、方言等细粒度控制效果有限</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>DiffRO 的核心洞见</strong>：奖励信号不需要等到音频生成完再算。用 ASR 模型直接在离散 Token 上计算「能不能正确识别出目标文本」就够了——这个信号直接对应 LLM 的输出，可以通过 Gumbel-Softmax 让梯度回传。
+    </div>
+
+    <h3>4.2 数学形式</h3>
+
+    <div class="figure-wrap">
+      <div style="background:var(--bg); border-radius:8px; padding:24px;">
+        <div style="display:flex; gap:20px; align-items:stretch; flex-wrap:wrap;">
+          <div style="flex:1; min-width:200px;">
+            <div style="font-size:12px; color:var(--ink-soft); margin-bottom:8px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px">训练闭环</div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div class="flow-node accent" style="text-align:center">LLM 输出 Token 概率分布</div>
+              <div style="text-align:center; font-size:16px; color:var(--line)">↓</div>
+              <div class="flow-node mid" style="text-align:center">Gumbel-Softmax 可微分采样</div>
+              <div style="text-align:center; font-size:16px; color:var(--line)">↓</div>
+              <div class="flow-node" style="text-align:center">Token2Text ASR 计算奖励 R</div>
+              <div style="text-align:center; font-size:16px; color:var(--line)">↓</div>
+              <div class="flow-node accent" style="text-align:center">最大化 R - β·KL<br>梯度回传到 LLM</div>
+            </div>
+          </div>
+          <div style="flex:2; min-width:280px;">
+            <div style="font-size:12px; color:var(--ink-soft); margin-bottom:8px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px">关键公式</div>
+            <div class="formula-block" style="margin:0; font-size:12.5px">
+              // ASR 奖励（主要奖励信号）
+              R_ASR(Y) = log P_ASR(Y_n | Y_{1:n-1}; mu_{1:T})
+
+              // Gumbel-Softmax 可微分采样
+              mu_t = GumbelSoftmax( P_pi(mu_t | mu_{1:t-1}; Y) )
+
+              // 多任务奖励（MTR）用于指令跟随
+              R_MTR = sum_i log P_{task_i}(A_i | mu)
+
+              // 最终优化目标（KL 约束）
+              pi* = argmax E[R(Y)] - beta * KL[pi_theta || pi_ref]
+
+              // KL 在 Token 级 logits 上计算
+              KL = sum_t sum_k P_pi(k) * log(P_pi(k) / P_ref(k))
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="figure-caption">
+        <strong>DiffRO 训练闭环</strong>：LLM 输出 Token 概率，Gumbel-Softmax 保持可微地采样，Token2Text ASR 模型计算奖励，奖励梯度直接回传到 LLM 参数。KL 散度项约束模型不偏离 SFT 基准太远。
+      </p>
+    </div>
+
+    <div class="expandable" id="diffro-detail-exp">
+      <div class="expand-trigger" onclick="toggleExpand(this)">
+        <span>DiffRO 完整技术细节（Gumbel-Softmax 推导 + 工程实现）</span>
+        <span class="expand-icon">▼</span>
+      </div>
+      <div class="expand-content">
+        <div class="expand-inner">
+          <h4>Gumbel-Softmax 的作用</h4>
+          <p style="font-size:14px">
+            离散 Token 采样本质上是一次 argmax 操作，不可微分。Gumbel-Softmax 通过注入 Gumbel 噪声后做 softmax，给出一个近似的「软 Token」，使得梯度可以通过采样操作回传。温度参数 τ 控制软化程度：τ→0 时退化为 hard sampling，τ→∞ 时退化为均匀分布。
+          </p>
+
+          <h4 style="margin-top:16px">训练阶段安排</h4>
+          <p style="font-size:14px">
+            两阶段训练：先在大规模数据上做 <strong>SFT（监督微调）</strong>，学会基本语音生成能力；再用 DiffRO 做强化学习后训练，对齐奖励目标。DiffRO 阶段只更新 LLM 参数，Flow Matching 模型固定。
+          </p>
+
+          <h4 style="margin-top:16px">MTR 奖励的多任务扩展</h4>
+          <p style="font-size:14px">
+            除了 ASR 奖励，DiffRO 还支持多任务奖励（MTR）：情感奖励（R_EMO）、语速奖励（R_SPEED）、方言奖励（R_DIALECT）等。每类奖励都对应一个分类器在 Token 上计算概率。论文专门训练了 DiffRO-EMO 变体，加入情感奖励后文本无关情感准确率从 64% 提升到 98%（happy 类别）。
+          </p>
+
+          <h4 style="margin-top:16px">奖励黑客防范</h4>
+          <p style="font-size:14px">
+            实验中发现 DiffRO 有时会出现「奖励黑客」：模型用低可懂度但 ASR 评分高的方式「蒙骗」奖励模型。KL 散度项 β 起到关键约束作用——太大则学不到奖励信号，太小则偏离 SFT 过远。同时发现 DiffRO 略微降低了说话人相似度，这是质量与多样性的典型权衡。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <h3>4.3 DiffRO 的效果</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th>zh CER↓</th>
+            <th>zh SS↑</th>
+            <th>en WER↓</th>
+            <th>en SS↑</th>
+            <th>hard CER↓</th>
+            <th>hard SS↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="human">人类参考</td>
+            <td class="human">1.26%</td>
+            <td class="human">0.755</td>
+            <td class="human">2.14%</td>
+            <td class="human">0.734</td>
+            <td class="human">—</td>
+            <td class="human">—</td>
+          </tr>
+          <tr>
+            <td>CosyVoice 2</td>
+            <td>1.45%</td>
+            <td>0.748</td>
+            <td>2.57%</td>
+            <td>0.652</td>
+            <td>6.83%</td>
+            <td>0.724</td>
+          </tr>
+          <tr>
+            <td>CV3-0.5B（无DiffRO）</td>
+            <td>1.16%</td>
+            <td>0.780</td>
+            <td>2.02%</td>
+            <td>0.718</td>
+            <td>6.08%</td>
+            <td>0.758</td>
+          </tr>
+          <tr>
+            <td>CV3-0.5B+DiffRO</td>
+            <td>0.75%</td>
+            <td>0.774</td>
+            <td>1.76%</td>
+            <td>0.695</td>
+            <td>5.09%</td>
+            <td>0.750</td>
+          </tr>
+          <tr>
+            <td>CV3-1.5B（无DiffRO）</td>
+            <td>1.12%</td>
+            <td>0.781</td>
+            <td>2.21%</td>
+            <td>0.720</td>
+            <td>5.83%</td>
+            <td>0.758</td>
+          </tr>
+          <tr class="highlight">
+            <td><strong>CV3-1.5B+DiffRO</strong></td>
+            <td class="best">0.71%</td>
+            <td>0.775</td>
+            <td class="best">1.45%</td>
+            <td>0.695</td>
+            <td>5.66%</td>
+            <td>0.750</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px; color:var(--ink-soft)">SEED-TTS-Eval 结果（原文表格 4）。SS = 说话人相似度，CER/WER 越低越好。注意：DiffRO 会小幅降低说话人相似度（0.780 → 0.774），这是质量-相似度权衡的体现。</p>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 5 -->
+  <section>
+    <h2><span class="section-num">05</span>数据规模化：从万小时到百万小时</h2>
+
+    <p>
+      CosyVoice 3 将训练数据从约 10,000 小时扩展到超过 <strong>1,000,000 小时（百万小时）</strong>，跨越 9 种语言，覆盖 18 种中文方言和口音，以及 100+ 种说话风格。
+    </p>
+
+    <h3>5.1 9 种语言覆盖</h3>
+
+    <div class="bar-chart">
+      <div class="bar-row">
+        <span class="bar-label">中文（zh）</span>
+        <div class="bar-track"><div class="bar-fill" style="width:90%">核心语言</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">英文（en）</span>
+        <div class="bar-track"><div class="bar-fill" style="width:78%">核心语言</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">日文（ja）</span>
+        <div class="bar-track"><div class="bar-fill" style="width:42%">支持语言</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">韩文（ko）</span>
+        <div class="bar-track"><div class="bar-fill blue" style="width:28%">支持语言</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">德文（de）</span>
+        <div class="bar-track"><div class="bar-fill" style="width:35%">支持语言</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">法文（fr）</span>
+        <div class="bar-track"><div class="bar-fill" style="width:32%">支持语言</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">俄文（ru）</span>
+        <div class="bar-track"><div class="bar-fill" style="width:30%">支持语言</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">西班牙文（es）</span>
+        <div class="bar-track"><div class="bar-fill green" style="width:22%">未见语言</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">意大利文（it）</span>
+        <div class="bar-track"><div class="bar-fill green" style="width:18%">未见语言</div></div>
+      </div>
+    </div>
+    <p style="font-size:12px; color:var(--ink-soft); margin-top:4px">图示为相对比例。西班牙文、意大利文为「未见语言」（zero-shot 泛化测试）。</p>
+
+    <div class="figure-wrap">
+      <img src="https://ar5iv.labs.arxiv.org/html/2505.17589/assets/x4.png"
+           alt="少数语言和中文方言数据分布"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+      <div style="display:none; text-align:center; padding:20px; color:var(--ink-soft); font-size:13px;">
+        [原文 Figure 3：少数语言和中文方言/口音数据百分比分布]
+      </div>
+      <p class="figure-caption">
+        <strong>Figure 3（原文）</strong>：各语言及中文方言/口音数据占比。
+      </p>
+    </div>
+
+    <h3>5.2 18 种中文方言与口音</h3>
+
+    <div class="expandable" id="dialect-exp">
+      <div class="expand-trigger" onclick="toggleExpand(this)">
+        <span>展开：18 种方言完整列表</span>
+        <span class="expand-icon">▼</span>
+      </div>
+      <div class="expand-content">
+        <div class="expand-inner">
+          <div class="tag-list">
+            <span class="tag accent-tag">粤语（广东话）</span>
+            <span class="tag accent-tag">四川话</span>
+            <span class="tag accent-tag">上海话（沪语）</span>
+            <span class="tag accent-tag">闽南话（台湾话）</span>
+            <span class="tag accent-tag">东北话</span>
+            <span class="tag">安徽话</span>
+            <span class="tag">重庆话</span>
+            <span class="tag">河北话</span>
+            <span class="tag">山东话</span>
+            <span class="tag">天津话</span>
+            <span class="tag">西安话（关中话）</span>
+            <span class="tag">郑州话（河南话）</span>
+            <span class="tag">中式英语口音</span>
+            <span class="tag">印度英语口音</span>
+            <span class="tag">俄式英语口音</span>
+            <span class="tag">其他北方方言</span>
+            <span class="tag">其他南方方言</span>
+            <span class="tag">普通话轻微口音变体</span>
+          </div>
+          <p style="font-size:13px; color:var(--ink-soft); margin-top:12px">
+            方言数据通过主观评测验证真实性，每种方言均有标注的声调、语调特征。跨语言口音（中式英语、印度英语、俄式英语）也纳入方言类别，以增强系统对非标准英语的克隆能力。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <h3>5.3 数据质量控制流程</h3>
+
+    <div class="expandable" id="datacleaning-exp">
+      <div class="expand-trigger" onclick="toggleExpand(this)">
+        <span>展开：6 步数据清洗流程详情</span>
+        <span class="expand-icon">▼</span>
+      </div>
+      <div class="expand-content">
+        <div class="expand-inner">
+          <div class="timeline">
+            <div class="timeline-item">
+              <div class="timeline-dot">
+                <div class="timeline-circle"></div>
+                <div class="timeline-version">步骤1</div>
+              </div>
+              <div class="timeline-body">
+                <h4>语音检测与分割</h4>
+                <p>说话人分离（Diarization）+ 语音活动检测（VAD）+ 音频事件检测（AED），将长录音切分为小于30秒的片段，同时去除背景音乐主导的片段。</p>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot">
+                <div class="timeline-circle"></div>
+                <div class="timeline-version">步骤2</div>
+              </div>
+              <div class="timeline-body">
+                <h4>噪声消除</h4>
+                <p>使用 MossFormer2 模型进行降噪处理，同时检测并丢弃异常截断（开头或结尾被切断的语音片段）。</p>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot">
+                <div class="timeline-circle"></div>
+                <div class="timeline-version">步骤3</div>
+              </div>
+              <div class="timeline-body">
+                <h4>ASR 转录与交叉验证</h4>
+                <p>先用 Faster-Whisper Large-V3 识别语言 ID，再用三个 ASR 模型（Faster-Whisper、NVIDIA NeMo Canary-1B、Meta SeamlessM4T-V2）分别转录，两两比较 WER，丢弃两两 WER 均超过 15% 的片段。</p>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot">
+                <div class="timeline-circle"></div>
+                <div class="timeline-version">步骤4</div>
+              </div>
+              <div class="timeline-body">
+                <h4>标点调整</h4>
+                <p>用 Montreal Forced Aligner 分析停顿时长：停顿不小于 300ms 时插入逗号；停顿不超过 50ms 时删除停顿标点。保证文本标点与实际语音节律一致。</p>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot">
+                <div class="timeline-circle"></div>
+                <div class="timeline-version">步骤5</div>
+              </div>
+              <div class="timeline-body">
+                <h4>音量归一化</h4>
+                <p>公式：normalized_wav = (raw_wav / max(raw_wav)) × 0.6。统一所有片段的音量水平，避免因录音设备差异导致的训练不稳定。</p>
+              </div>
+            </div>
+            <div class="timeline-item" style="padding-bottom:0">
+              <div class="timeline-dot">
+                <div class="timeline-circle"></div>
+                <div class="timeline-version">步骤6</div>
+              </div>
+              <div class="timeline-body">
+                <h4>异常过滤</h4>
+                <p>丢弃语音时长/文本长度比例在最低 1% 或最高 5% 的片段（过短或过长的异常语句），确保数据分布均匀。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>5.4 域覆盖与风格多样性</h3>
+
+    <div class="cards-grid">
+      <div class="info-card">
+        <h4>📦 应用领域</h4>
+        <ul>
+          <li>电商、导航、金融、教育（客服场景）</li>
+          <li>有声书、播客、网络视频</li>
+          <li>新闻播报、直播、会议录音</li>
+          <li>嘈杂环境录音（野外场景核心）</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>🎭 风格多样性</h4>
+        <ul>
+          <li>对话、独白、演讲、吟诗</li>
+          <li>情感化表达（60+ 种情感）</li>
+          <li>角色扮演（19+ 种人物角色）</li>
+          <li>指令数据：1,500 → 5,000 小时</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 6 -->
+  <section>
+    <h2><span class="section-num">06</span>模型规模化：0.5B → 1.5B</h2>
+
+    <p>同时扩展了语言模型（LM）和条件流匹配模型（CFM）两个核心组件，并对 CFM 的架构做了简化。</p>
+
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-val">1.5B</div>
+        <div class="metric-unit">参数</div>
+        <div class="metric-label">LM 参数量（原 0.5B，3x 增长）</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">300M</div>
+        <div class="metric-unit">参数</div>
+        <div class="metric-label">CFM 参数量（原 100M，3x 增长）</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">DiT</div>
+        <div class="metric-unit">架构</div>
+        <div class="metric-label">CFM 使用 Diffusion Transformer 骨干</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">简化</div>
+        <div class="metric-unit">架构变更</div>
+        <div class="metric-label">移除文本编码器和长度正则模块</div>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="info-card">
+        <h4>📈 1.5B LM 的收益</h4>
+        <ul>
+          <li>韵律自然度提升（MOS 涨 0.03–0.19 分）</li>
+          <li>多语言能力增强（跨语言 WER 更低）</li>
+          <li>数据扩展收益更大（比 0.5B 更好地利用 1M 小时）</li>
+          <li>稀有词、专业术语处理能力更强</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>🔧 CFM 架构简化</h4>
+        <ul>
+          <li>移除文本编码器：文本信息已由 LM 生成的 Token 携带</li>
+          <li>移除长度正则模块：用简单插值对齐 Token 和 Mel 帧</li>
+          <li>DiT 骨干比原 UNet 更适合长序列建模</li>
+          <li>简化后训练更稳定，收敛更快</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>规模化的边际效益递减</strong>：从 3K 小时到 170K 小时，CER/WER 下降 63–75%，收益极大；从 170K 小时到 1M 小时，收益相对减弱，但对日文、韩文等低资源语言效果显著。更大的 1.5B 模型比 0.5B 模型在数据增量中受益更多，提示未来向更大模型+更多数据方向扩展有价值。
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 7 -->
+  <section>
+    <h2><span class="section-num">07</span>文本处理：发音修复与文本归一化</h2>
+
+    <p>野外文本中充满挑战：多音字、数字日期、专业缩略词、混合语言。CosyVoice 3 的文本处理管道在 CosyVoice 2 的基础上做了两项关键改进。</p>
+
+    <h3>7.1 发音嵌入修复（Pronunciation Inpainting）</h3>
+
+    <p>核心思路：对于有歧义的多音字（中文）或发音不规则词（英文），在文本输入序列中「就地替换」为发音符号，形成「字-音混合序列」。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>方法</th>
+            <th>中文纠正率</th>
+            <th>英文纠正率</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>全替换 + 混合音素（RepAll+MixPhn）</td>
+            <td>69.2%</td>
+            <td>72.7%</td>
+          </tr>
+          <tr>
+            <td>仅替换多音字 + 拼接音素（RepMono+CatPhn）</td>
+            <td>86.7%</td>
+            <td>100%</td>
+          </tr>
+          <tr class="highlight">
+            <td><strong>仅替换多音字 + 混合音素（RepMono+MixPhn）</strong></td>
+            <td class="best">100%</td>
+            <td class="best">100%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px; color:var(--ink-soft)">原文表格 13。RepMono+MixPhn 方案在中英文测试集上均达到 100% 纠正率。</p>
+
+    <h3>7.2 自训练文本归一化</h3>
+
+    <p>野外文本中大量存在未归一化的原始文本，传统规则覆盖不全。CosyVoice 3 用 LLM（Qwen-Max）辅助构建三路训练数据：</p>
+
+    <div class="cards-grid">
+      <div class="info-card">
+        <h4>路径①：规则归一化</h4>
+        <ul>
+          <li>内部规则系统处理，再用 CosyVoice 2 合成</li>
+          <li>覆盖常见场景，但遗漏特殊符号</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>路径②：LLM 归一化</h4>
+        <ul>
+          <li>Qwen-Max 处理，再用 CosyVoice 2 合成</li>
+          <li>覆盖长尾场景，但可能过度归一化</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>路径③：逆归一化</h4>
+        <ul>
+          <li>Qwen-Max 从已有归一化对还原原始文本</li>
+          <li>构建「原始文本 → 正确发音」训练对</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>结果</h4>
+        <ul>
+          <li>模型直接处理原始文本，无需外部 TN 模块</li>
+          <li>特殊符号、罕见词合成质量大幅提升</li>
+          <li>端到端架构更简洁，部署更方便</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 8 -->
+  <section>
+    <h2><span class="section-num">08</span>实验结果</h2>
+
+    <p>论文引入了新的评测基准 <strong>CV3-Eval</strong>，专门针对野外场景设计，包含多语言克隆、跨语言克隆、情感克隆、方言主观评测等多个子集。</p>
+
+    <h3>8.1 SEED-TTS-Eval 主要结果</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th>zh CER↓</th>
+            <th>zh SS↑</th>
+            <th>en WER↓</th>
+            <th>en SS↑</th>
+            <th>hard CER↓</th>
+            <th>hard SS↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="human">人类参考</td>
+            <td class="human">1.26%</td>
+            <td class="human">0.755</td>
+            <td class="human">2.14%</td>
+            <td class="human">0.734</td>
+            <td class="human">—</td>
+            <td class="human">—</td>
+          </tr>
+          <tr>
+            <td>MaskGCT</td>
+            <td>2.27%</td>
+            <td>0.774</td>
+            <td>2.62%</td>
+            <td>0.732</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>F5-TTS</td>
+            <td>1.56%</td>
+            <td>0.742</td>
+            <td>1.83%</td>
+            <td>0.682</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>Spark-TTS</td>
+            <td>1.19%</td>
+            <td>0.769</td>
+            <td>2.23%</td>
+            <td>0.723</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>CosyVoice 2</td>
+            <td>1.45%</td>
+            <td>0.748</td>
+            <td>2.57%</td>
+            <td>0.652</td>
+            <td>6.83%</td>
+            <td>0.724</td>
+          </tr>
+          <tr>
+            <td>CV3-0.5B</td>
+            <td>1.16%</td>
+            <td>0.780</td>
+            <td>2.02%</td>
+            <td>0.718</td>
+            <td>6.08%</td>
+            <td>0.758</td>
+          </tr>
+          <tr>
+            <td>CV3-0.5B+DiffRO</td>
+            <td>0.75%</td>
+            <td>0.774</td>
+            <td>1.76%</td>
+            <td>0.695</td>
+            <td>5.09%</td>
+            <td>0.750</td>
+          </tr>
+          <tr>
+            <td>CV3-1.5B</td>
+            <td>1.12%</td>
+            <td>0.781</td>
+            <td>2.21%</td>
+            <td>0.720</td>
+            <td>5.83%</td>
+            <td>0.758</td>
+          </tr>
+          <tr class="highlight">
+            <td><strong>CV3-1.5B+DiffRO</strong></td>
+            <td class="best">0.71%</td>
+            <td>0.775</td>
+            <td class="best">1.45%</td>
+            <td>0.695</td>
+            <td>5.66%</td>
+            <td>0.750</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>8.2 多语言克隆（CV3-Eval，CER/WER↓）</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th>zh</th>
+            <th>en</th>
+            <th>ja</th>
+            <th>ko</th>
+            <th>de</th>
+            <th>es</th>
+            <th>fr</th>
+            <th>it</th>
+            <th>ru</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>F5-TTS</td>
+            <td>5.47%</td>
+            <td>8.90%</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>CosyVoice 2</td>
+            <td>4.08%</td>
+            <td>6.32%</td>
+            <td>9.13%</td>
+            <td>19.7%</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>CV3-0.5B</td>
+            <td>3.89%</td>
+            <td>5.24%</td>
+            <td>10.4%</td>
+            <td>12.8%</td>
+            <td>7.41%</td>
+            <td>4.25%</td>
+            <td>12.9%</td>
+            <td>6.68%</td>
+            <td>6.77%</td>
+          </tr>
+          <tr class="highlight">
+            <td><strong>CV3-0.5B+DiffRO</strong></td>
+            <td class="best">2.89%</td>
+            <td class="best">3.68%</td>
+            <td class="best">5.15%</td>
+            <td class="best">4.02%</td>
+            <td class="best">4.51%</td>
+            <td class="best">2.99%</td>
+            <td class="best">8.56%</td>
+            <td class="best">2.94%</td>
+            <td class="best">3.79%</td>
+          </tr>
+          <tr>
+            <td>CV3-1.5B</td>
+            <td>3.91%</td>
+            <td>4.99%</td>
+            <td>7.57%</td>
+            <td>5.69%</td>
+            <td>6.43%</td>
+            <td>4.47%</td>
+            <td>11.8%</td>
+            <td>10.5%</td>
+            <td>6.64%</td>
+          </tr>
+          <tr>
+            <td>CV3-1.5B+DiffRO</td>
+            <td>3.01%</td>
+            <td>3.71%</td>
+            <td>5.27%</td>
+            <td>4.01%</td>
+            <td>3.93%</td>
+            <td>3.26%</td>
+            <td>8.09%</td>
+            <td>2.72%</td>
+            <td>4.11%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px; color:var(--ink-soft)">原文表格 5。仅 CosyVoice 3 支持全部 9 种语言。韩文 DiffRO 后相对提升 68.7%（19.7% → 4.02%）。</p>
+
+    <h3>8.3 跨语言克隆（zh↔en）</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th>zh→en WER↓</th>
+            <th>zh→en SS↑</th>
+            <th>en→zh WER↓</th>
+            <th>en→zh SS↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>F5-TTS</td>
+            <td>5.57%</td>
+            <td>64.7</td>
+            <td>11.6%</td>
+            <td>64.2</td>
+          </tr>
+          <tr>
+            <td>Spark-TTS</td>
+            <td>7.36%</td>
+            <td>56.7</td>
+            <td>12.4%</td>
+            <td>48.4</td>
+          </tr>
+          <tr>
+            <td>CosyVoice 2</td>
+            <td>6.47%</td>
+            <td>64.3</td>
+            <td>48.1%</td>
+            <td>—</td>
+          </tr>
+          <tr class="highlight">
+            <td><strong>CV3-1.5B+DiffRO</strong></td>
+            <td class="best">3.05%</td>
+            <td>—</td>
+            <td class="best">5.09%</td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px; color:var(--ink-soft)">原文表格 7–8。CosyVoice 2 中文说话人说英文时 WER 高达 48.1%，CV3+DiffRO 降至 5.09%，绝对改善 43 个百分点。</p>
+
+    <h3>8.4 情感克隆准确率</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th>happy 文本相关↑</th>
+            <th>happy 文本无关↑</th>
+            <th>sad 文本相关↑</th>
+            <th>sad 文本无关↑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>F5-TTS</td>
+            <td>0.92</td>
+            <td>0.80</td>
+            <td>0.52</td>
+            <td>0.28</td>
+          </tr>
+          <tr>
+            <td>CosyVoice 2</td>
+            <td>0.84</td>
+            <td>0.56</td>
+            <td>0.72</td>
+            <td>0.44</td>
+          </tr>
+          <tr>
+            <td>CV3-1.5B</td>
+            <td>0.86</td>
+            <td>0.64</td>
+            <td>0.64</td>
+            <td>0.44</td>
+          </tr>
+          <tr class="highlight">
+            <td><strong>CV3-1.5B+DiffRO-EMO</strong></td>
+            <td class="best">0.98</td>
+            <td class="best">0.98</td>
+            <td>0.68</td>
+            <td class="best">0.50</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px; color:var(--ink-soft)">原文表格 9。DiffRO-EMO 变体使 happy 文本无关情感准确率从 0.64 飙升至 0.98。悲伤等复杂情感提升有限，「文本无关情感」仍是挑战。</p>
+
+    <h3>8.5 主观 MOS 评测</h3>
+
+    <div class="figure-wrap">
+      <img src="https://ar5iv.labs.arxiv.org/html/2505.17589/assets/x6.png"
+           alt="MOS 主观评测结果"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+      <div style="display:none; text-align:center; padding:20px; color:var(--ink-soft); font-size:13px;">
+        [原文 Figure 4：零样本克隆模型的 MOS 评测结果对比图]
+      </div>
+      <p class="figure-caption">
+        <strong>Figure 4（原文）</strong>：零样本克隆模型的主观 MOS 评分对比。CosyVoice 3-1.5B 在英文上达到 4.84 分，超越人类录音水平（约 4.67 分）。
+      </p>
+    </div>
+
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-val">4.84</div>
+        <div class="metric-unit">MOS</div>
+        <div class="metric-label">CV3-1.5B 英文（超过人类 4.67）</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">4.65</div>
+        <div class="metric-unit">MOS</div>
+        <div class="metric-label">CV3-0.5B 英文（接近人类水平）</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">4.49</div>
+        <div class="metric-unit">MOS</div>
+        <div class="metric-label">CV3-1.5B 中文（CV2: 4.45）</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">3.87</div>
+        <div class="metric-unit">MOS</div>
+        <div class="metric-label">CosyVoice 2 英文（基准对比）</div>
+      </div>
+    </div>
+
+    <h3>8.6 指令跟随性能</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>评测集</th>
+            <th>指标</th>
+            <th>CosyVoice 2</th>
+            <th>CV3-1.5B</th>
+            <th>变化</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Expresso</td>
+            <td>风格相似度</td>
+            <td>60.98</td>
+            <td>68.25</td>
+            <td class="best">+11.9%</td>
+          </tr>
+          <tr>
+            <td>内部测试集</td>
+            <td>风格相似度</td>
+            <td>72.99</td>
+            <td>81.06</td>
+            <td class="best">+11.1%</td>
+          </tr>
+          <tr>
+            <td>内部测试集</td>
+            <td>WER</td>
+            <td>7.75%</td>
+            <td>7.31%</td>
+            <td class="best">-5.7%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 9 -->
+  <section>
+    <h2><span class="section-num">09</span>消融实验：每项技术贡献了多少？</h2>
+
+    <h3>9.1 Tokenizer 上游识别任务消融</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th>CV 英文 WER↓</th>
+            <th>CV 中文 WER↓</th>
+            <th>FLUERS 英文↓</th>
+            <th>FLUERS 中文↓</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SenseVoice（无量化）</td>
+            <td>7.70%</td>
+            <td>8.67%</td>
+            <td>4.57%</td>
+            <td>6.98%</td>
+          </tr>
+          <tr>
+            <td>MinMo（无量化）</td>
+            <td>7.36%</td>
+            <td>8.56%</td>
+            <td>4.43%</td>
+            <td>6.71%</td>
+          </tr>
+          <tr>
+            <td>VQ-SenseVoice（VQ量化）</td>
+            <td>18.26%</td>
+            <td>11.56%</td>
+            <td>7.65%</td>
+            <td>5.03%</td>
+          </tr>
+          <tr>
+            <td>FSQ-SenseVoice（FSQ量化）</td>
+            <td>10.67%</td>
+            <td>7.29%</td>
+            <td>6.58%</td>
+            <td>4.43%</td>
+          </tr>
+          <tr class="highlight">
+            <td><strong>FSQ-MinMo（CosyVoice 3）</strong></td>
+            <td>11.36%</td>
+            <td>9.21%</td>
+            <td class="best">4.46%</td>
+            <td class="best">3.35%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px; color:var(--ink-soft)">原文表格 10。FSQ-MinMo 在上游 ASR 任务上比纯 MinMo 稍弱（量化带来信息损失），但这正是设计意图——适度压缩让下游 TTS 学习更聚焦于语义。</p>
+
+    <h3>9.2 数据规模扩展消融</h3>
+
+    <div class="bar-chart">
+      <div class="bar-row">
+        <span class="bar-label">3K 小时 CER</span>
+        <div class="bar-track"><div class="bar-fill" style="width:85%; background:#c07060">1.92%</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">170K 小时 CER</span>
+        <div class="bar-track"><div class="bar-fill" style="width:45%">1.27%</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">1M 小时 CER</span>
+        <div class="bar-track"><div class="bar-fill green" style="width:22%">约 1.12%</div></div>
+      </div>
+    </div>
+
+    <div class="callout">
+      关键发现：从 3K 到 170K 小时，中文 CER 从 1.92% 降至 1.27%，相对降幅 34%，效果显著；170K 到 1M 小时的边际收益相对减弱，但对日文、韩文等低资源语言和野外场景帮助仍大。数据质量比数量更重要，且更大的模型（1.5B）能更充分地利用更多数据。
+    </div>
+
+    <h3>9.3 DiffRO 效果消融</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>场景</th>
+            <th>无 DiffRO</th>
+            <th>有 DiffRO</th>
+            <th>相对提升</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>韩文 WER（CV3-Eval）</td>
+            <td>12.8%</td>
+            <td>4.02%</td>
+            <td class="best">-68.6%</td>
+          </tr>
+          <tr>
+            <td>中文 CER（SEED）</td>
+            <td>1.16%</td>
+            <td>0.75%</td>
+            <td class="best">-35.3%</td>
+          </tr>
+          <tr>
+            <td>英文 WER（SEED）</td>
+            <td>2.02%</td>
+            <td>1.76%</td>
+            <td class="best">-12.9%</td>
+          </tr>
+          <tr>
+            <td>happy 情感准确率（文本无关）</td>
+            <td>0.64</td>
+            <td>0.98（DiffRO-EMO）</td>
+            <td class="best">+53.1%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 10 -->
+  <section>
+    <h2><span class="section-num">10</span>说话人微调与多语言能力迁移</h2>
+
+    <p>除了零样本克隆，CosyVoice 3 还支持「说话人定制微调」（Speaker Fine-tuning，SFT）：用少量目标说话人数据微调，获得一个专属模型，能用该说话人的声音说多国语言。</p>
+
+    <div class="cards-grid">
+      <div class="info-card">
+        <h4>🌏 单语 → 多语言迁移</h4>
+        <ul>
+          <li>用自然语言指令指定说话人 + 目标语言</li>
+          <li>示例：「你是说话人小明。请讲法语。」</li>
+          <li>支持将任意单语音色迁移到 9 种语言</li>
+          <li>日文（汉字/假名）和韩文（数据少）挑战仍大</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>🎭 指令跟随迁移</h4>
+        <ul>
+          <li>微调数据混合：高质量目标音色 + 指令数据</li>
+          <li>随机遮蔽说话人 ID 或风格标签，增强泛化</li>
+          <li>完整提示：「You are Speaker A. Please talk happily.」</li>
+          <li>部分标签缺失时模型自动推断合理风格</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="figure-wrap">
+      <img src="https://ar5iv.labs.arxiv.org/html/2505.17589/assets/x8.png"
+           alt="多语言说话人迁移结果"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+      <div style="display:none; text-align:center; padding:20px; color:var(--ink-soft); font-size:13px;">
+        [原文 Figure 6：单语说话人多语言迁移的内容一致性结果]
+      </div>
+      <p class="figure-caption">
+        <strong>Figure 6（原文）</strong>：单语说话人微调后的多语言迁移内容一致性（CER/WER）。中文、英文、德文、西班牙文、法文、意大利文、俄文均低于 3.5%；日文约 9%、韩文约 6%。
+      </p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 11 -->
+  <section>
+    <h2><span class="section-num">11</span>局限性与未来方向</h2>
+
+    <div class="cards-grid">
+      <div class="info-card">
+        <h4>⚠️ 当前局限</h4>
+        <ul>
+          <li>无法通过文字指令控制音色/音质特征</li>
+          <li>歌唱合成效果差（缺乏专门训练数据）</li>
+          <li>绕口令、稀有词错误率仍偏高</li>
+          <li>文本无关情感（纯靠韵律传情）能力弱</li>
+          <li>日文假名转换和韩文低资源问题未完全解决</li>
+          <li>DiffRO 奖励黑客需要仔细调参</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>🔭 未来方向</h4>
+        <ul>
+          <li>扩展到数千万小时数据（更大规模）</li>
+          <li>将歌唱数据纳入 Tokenizer 和 LM 训练</li>
+          <li>基于文本指令控制音色的机制</li>
+          <li>改进情感韵律建模（脱离文字语义）</li>
+          <li>DiffRO 多目标奖励平衡优化</li>
+          <li>扩展低资源语言支持</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Section 12 -->
+  <section>
+    <h2><span class="section-num">12</span>CosyVoice 系列演进：v1 → v2 → v3</h2>
+
+    <p>作为系列最终页，用一条时间线回顾三代系统的核心演进轨迹。</p>
+
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-dot">
+          <div class="timeline-circle" style="background:var(--bg-3)"></div>
+          <div class="timeline-version">v1</div>
+        </div>
+        <div class="timeline-body">
+          <h4>CosyVoice 1：奠基</h4>
+          <p>首次提出「LLM 自回归生成离散语音 Token + Conditional Flow Matching 声学建模」的双阶段架构。基于 Supervised Semantic Speech Tokenizer（SenseVoice）。证明了这一架构路线的可行性，支持中英文零样本克隆，初步验证指令控制（100+ 风格）。数据规模约数千小时。</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot">
+          <div class="timeline-circle" style="background:var(--accent-soft)"></div>
+          <div class="timeline-version">v2</div>
+        </div>
+        <div class="timeline-body">
+          <h4>CosyVoice 2：精调与对齐</h4>
+          <p>引入 DPO（直接偏好优化）做对齐，增强韵律和说话人相似度。FSQ 量化取代 RVQ，改善 Token 质量。扩展到约 10,000 小时多语言数据，加入流式推理支持，实现超低延迟（约 150ms）。指令数据扩展到 1,500 小时，支持情感、角色、速度等细粒度控制。</p>
+        </div>
+      </div>
+      <div class="timeline-item" style="padding-bottom:0">
+        <div class="timeline-dot">
+          <div class="timeline-circle"></div>
+          <div class="timeline-version">v3</div>
+        </div>
+        <div class="timeline-body" style="border-color:var(--accent)">
+          <h4>CosyVoice 3：规模化 + 后训练（当前）</h4>
+          <p>三重突破：①多任务 Tokenizer（MinMo + FSQ + 5任务监督，530K 小时），Token 语义更丰富；②DiffRO 后训练，Gumbel-Softmax 使奖励直接可微，中文 CER 降 44%，英文 WER 降 51%；③数据和模型双重规模化（1M 小时、9 语言、18 方言、1.5B 参数），英文 MOS 4.84 超越人类水平。CV3-Eval 基准让野外场景评测标准化。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>三代系统的核心线索</strong>：从「架构验证」到「对齐优化」再到「规模突破」，CosyVoice 始终以「离散语音 Token + LLM + Flow Matching」为主干，每一代在 Token 质量、数据规模、训练对齐三个维度上各有侧重地推进。v3 的最大贡献是：把 TTS 的「后训练」范式真正做起来了——DiffRO 让语音生成系统也能像 LLM 对齐一样受益于奖励信号。
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div style="max-width:900px; margin:0 auto;">
+    <p style="margin-bottom:8px">
+      原文：<a href="https://arxiv.org/abs/2505.17589" target="_blank">CosyVoice 3: Towards In-the-wild Speech Generation via Scaling-up and Post-training</a>
+      · Alibaba Tongyi Lab · arXiv 2505.17589 · 2025年5月
+    </p>
+    <p style="margin-bottom:8px">
+      Demo：<a href="https://funaudiollm.github.io/cosyvoice3" target="_blank">funaudiollm.github.io/cosyvoice3</a>
+    </p>
+    <p>
+      <a href="cosyvoice-1.html">CosyVoice 1</a> ·
+      <a href="cosyvoice-2.html">CosyVoice 2</a> ·
+      <span style="color:var(--ink)">CosyVoice 3</span>
+    </p>
+  </div>
+</footer>
+
+<script>
+function toggleExpand(trigger) {
+  var content = trigger.nextElementSibling;
+  var icon = trigger.querySelector('.expand-icon');
+  var isOpen = content.classList.contains('open');
+  if (isOpen) {
+    content.classList.remove('open');
+    icon.classList.remove('open');
+  } else {
+    content.classList.add('open');
+    icon.classList.add('open');
+  }
+}
+</script>
+
+</body>
+</html>

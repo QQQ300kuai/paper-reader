@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code · Part 1：架构与工作原理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-card: #f4ead7;
+    --bg-deep: #ede0c8;
+    --border: #ddd0b8;
+    --text: #2d2418;
+    --text-muted: #7a6a50;
+    --accent: #b5621b;
+    --accent-light: #f0dcc4;
+    --code-bg: #2c1e0f;
+    --code-text: #f0e0c8;
+    --success: #2d6a4f;
+    --danger: #7d1f2a;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+  }
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(251,246,234,0.97);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.75rem 2rem 0;
+  }
+  .nav-logo { font-weight: 700; font-size: 0.95rem; color: var(--text); text-decoration: none; }
+  .nav-source {
+    font-size: 0.78rem; color: var(--accent); text-decoration: none;
+    font-weight: 500; border: 1px solid var(--accent-light);
+    padding: 0.2rem 0.7rem; border-radius: 20px; transition: background 0.15s;
+  }
+  .nav-source:hover { background: var(--accent-light); }
+  .nav-tabs {
+    display: flex; padding: 0 1.5rem;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    padding: 0.55rem 1rem;
+    color: var(--text-muted); text-decoration: none;
+    font-size: 0.875rem; font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { color: var(--accent); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+  /* LAYOUT */
+  .page {
+    max-width: 860px; margin: 0 auto;
+    padding: 3.5rem 2rem;
+  }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; line-height: 1.2; margin-bottom: 1rem; }
+  h2 { font-size: 1.5rem; font-weight: 700; margin-top: 3.5rem; margin-bottom: 0.6rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+  h2:first-of-type { border-top: none; padding-top: 0; }
+  h3 { font-size: 1.15rem; font-weight: 600; margin-top: 2rem; margin-bottom: 0.6rem; }
+  p { margin-bottom: 1rem; }
+  strong { font-weight: 600; }
+  .lead { font-size: 1.1rem; color: var(--text-muted); line-height: 1.8; margin-bottom: 2.5rem; }
+  .part-badge {
+    display: inline-block;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent);
+    background: var(--accent-light);
+    padding: 0.25rem 0.8rem; border-radius: 20px;
+    margin-bottom: 1.2rem;
+  }
+
+  /* INSIGHT BOX */
+  .insight {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    padding: 1.2rem 1.5rem;
+    margin: 1.5rem 0;
+    font-size: 0.92rem;
+  }
+  .insight strong { color: var(--accent); }
+
+  /* CODE */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 10px;
+    padding: 1.2rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    margin: 1rem 0;
+  }
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: var(--bg-deep);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+  /* CARDS */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem;
+  }
+  .card-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 0.4rem; color: var(--text); }
+  .card-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+  .card-code { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; background: var(--bg-deep); border-radius: 4px; padding: 0.2rem 0.4rem; color: var(--accent); display: inline-block; margin-bottom: 0.4rem; }
+  details { margin: 0.8rem 0; }
+  details > summary {
+    cursor: pointer;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1.2rem;
+    font-weight: 600; font-size: 0.92rem;
+    list-style: none;
+    display: flex; justify-content: space-between; align-items: center;
+    transition: background 0.2s;
+    user-select: none;
+  }
+  details > summary:hover { background: var(--bg-deep); }
+  details > summary::after { content: '＋'; color: var(--accent); font-size: 1.1rem; }
+  details[open] > summary::after { content: '−'; }
+  details > .detail-body {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 1.2rem 1.5rem;
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+  details > .detail-body p { margin-bottom: 0.7rem; }
+  details > .detail-body p:last-child { margin-bottom: 0; }
+
+  /* LOOP DIAGRAM */
+  .loop-big {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    margin: 2rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .loop-big-title { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 1.5rem; }
+
+  .phase-row {
+    display: flex; gap: 0; align-items: stretch;
+    margin-bottom: 1rem;
+  }
+  .phase-block {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem;
+    text-align: center;
+    position: relative;
+  }
+  .phase-block.highlight {
+    background: var(--accent-light);
+    border-color: var(--accent);
+  }
+  .phase-block h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .phase-block p { font-size: 0.75rem; color: var(--text-muted); margin: 0; line-height: 1.5; }
+  .phase-arrow {
+    display: flex; align-items: center;
+    color: var(--text-muted); font-size: 1.2rem;
+    padding: 0 0.6rem;
+  }
+  .loop-label {
+    text-align: center;
+    font-size: 0.8rem; color: var(--text-muted);
+    margin-top: 1rem;
+    padding: 0.6rem;
+    background: var(--bg-deep);
+    border-radius: 8px;
+  }
+
+  /* PERMISSION TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.875rem;
+  }
+  th {
+    background: var(--bg-deep);
+    padding: 0.7rem 1rem;
+    text-align: left; font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  td {
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    vertical-align: top; line-height: 1.5;
+  }
+  tr:nth-child(even) td { background: var(--bg-card); }
+
+  /* STATUS */
+  .status-allow { color: var(--success); font-weight: 600; }
+  .status-deny { color: var(--danger); font-weight: 600; }
+  .status-ask { color: #7a5c00; font-weight: 600; }
+
+  /* FLOW ARROW DIAGRAM */
+  .flow-vert {
+    margin: 2rem 0;
+  }
+  .flow-item {
+    display: flex; align-items: flex-start; gap: 1.2rem;
+    margin-bottom: 0.8rem;
+  }
+  .flow-dot {
+    width: 32px; height: 32px; min-width: 32px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 0.8rem;
+  }
+  .flow-dot.small { background: var(--bg-deep); color: var(--text-muted); }
+  .flow-connector {
+    width: 32px; display: flex; justify-content: center;
+  }
+  .flow-connector-line { width: 2px; background: var(--border); height: 24px; margin: 0 auto; }
+  .flow-content { flex: 1; padding-top: 0.4rem; }
+  .flow-content h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.2rem; }
+  .flow-content p { font-size: 0.82rem; color: var(--text-muted); margin: 0; }
+
+  /* MULTI-AGENT DIAGRAM */
+  .agent-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 1.5rem 0;
+  }
+  .agent-row { display: flex; justify-content: center; gap: 1rem; margin-bottom: 0.8rem; flex-wrap: wrap; }
+  .agent-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    text-align: center;
+    min-width: 130px;
+    font-size: 0.82rem;
+  }
+  .agent-box.orchestrator {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  .agent-box h5 { font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; }
+  .agent-box p { font-size: 0.75rem; color: var(--text-muted); margin: 0; }
+  .agent-arrows { text-align: center; color: var(--text-muted); font-size: 1.1rem; margin-bottom: 0.5rem; }
+
+  /* QUOTE */
+  .quote-block {
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.5rem;
+    margin: 1.5rem 0;
+    background: var(--bg-card);
+    border-radius: 0 8px 8px 0;
+  }
+  .quote-block p { font-style: italic; color: var(--text-muted); font-size: 0.95rem; margin: 0; }
+
+  /* NAV BOTTOM */
+  .bottom-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 4rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .bottom-nav a {
+    color: var(--accent); text-decoration: none;
+    font-weight: 600; font-size: 0.9rem;
+    padding: 0.6rem 1.2rem;
+    border: 1px solid var(--accent-light);
+    border-radius: 8px;
+    transition: background 0.2s;
+  }
+  .bottom-nav a:hover { background: var(--accent-light); }
+
+  footer {
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    padding: 2.5rem 2rem;
+    margin-top: 2rem;
+  }
+  .footer-inner { max-width: 860px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+  .footer-source h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; }
+  .footer-source a { color: var(--accent); font-size: 0.85rem; text-decoration: none; }
+  .footer-copy { font-size: 0.8rem; color: var(--text-muted); }
+
+  @media (max-width: 880px) {
+    .phase-row { flex-direction: column; }
+    .phase-arrow { transform: rotate(90deg); align-self: center; }
+    .card-grid { grid-template-columns: 1fr 1fr; }
+    .agent-row { flex-direction: column; align-items: center; }
+    .nav-tab { font-size: 0.8rem; padding: 0.5rem 0.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-top">
+    <a class="nav-logo" href="claude-code-index.html">Claude Code 深度解析</a>
+    <a class="nav-source" href="https://github.com/anthropics/claude-code" target="_blank">原文 ↗</a>
+  </div>
+  <div class="nav-tabs">
+    <a href="claude-code-index.html" class="nav-tab">总览</a>
+    <a href="claude-code-part1.html" class="nav-tab active">Part 1 · 架构与原理</a>
+    <a href="claude-code-part2.html" class="nav-tab">Part 2 · 配置与扩展</a>
+    <a href="claude-code-part3.html" class="nav-tab">Part 3 · 优缺点评估</a>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="part-badge">Part 1 · 架构与工作原理</div>
+  <h1>Claude Code 是怎么工作的？</h1>
+  <p class="lead">
+    从一次任务的全生命周期入手，理解代理循环、工具调用、权限检查、上下文管理和多智能体协作——
+    这些机制共同决定了 Claude Code 能做什么、不能做什么，以及为什么这样设计。
+  </p>
+
+  <!-- ==============================
+       SECTION 1: AGENTIC LOOP
+       ============================== -->
+  <h2 id="loop">1. 代理循环：不只是「问答」</h2>
+
+  <p>
+    普通的 AI 聊天是单轮的：你问，它答，结束。Claude Code 是一个<strong>多轮自驱循环</strong>——
+    Claude 在一次任务里会持续调用工具、观察结果、更新计划，直到任务完成或遇到无法继续的障碍。
+  </p>
+
+  <div class="loop-big">
+    <p class="loop-big-title">代理循环 · 详细流程</p>
+    <div class="phase-row">
+      <div class="phase-block">
+        <h4>📩 收到提示</h4>
+        <p>用户自然语言输入，加载 CLAUDE.md / 记忆、工具列表</p>
+      </div>
+      <div class="phase-arrow">→</div>
+      <div class="phase-block highlight">
+        <h4>🧠 Claude 推理</h4>
+        <p>分析上下文，决定「下一步调用哪个工具」</p>
+      </div>
+      <div class="phase-arrow">→</div>
+      <div class="phase-block">
+        <h4>🔐 权限检查</h4>
+        <p>根据权限模式，决定允许/拒绝/询问用户</p>
+      </div>
+    </div>
+    <div class="phase-row">
+      <div class="phase-block">
+        <h4>✅ 返回最终结果</h4>
+        <p>任务完成，向用户总结所做的工作</p>
+      </div>
+      <div class="phase-arrow">←</div>
+      <div class="phase-block highlight">
+        <h4>👁 观察结果</h4>
+        <p>读取工具输出，判断是否已完成，还是需要继续</p>
+      </div>
+      <div class="phase-arrow">←</div>
+      <div class="phase-block">
+        <h4>⚡ 执行工具</h4>
+        <p>实际运行 Read / Edit / Bash / MCP 工具</p>
+      </div>
+    </div>
+    <div class="loop-label">
+      💡 中间三步（推理 → 权限 → 执行 → 观察 → 推理）会反复循环，一次复杂任务可循环数十次
+    </div>
+  </div>
+
+  <h3>为什么循环比单轮更强大？</h3>
+  <p>
+    单轮生成代码有个根本问题：Claude 看不到代码跑起来是什么样子。
+    有了循环，Claude 可以「写→跑→看报错→修→跑→确认」——
+    这模拟了人类写代码的真实过程，而不是「蒙眼写作文」。
+  </p>
+
+  <div class="insight">
+    <strong>非显然的设计取舍：</strong>
+    每次工具调用都要往返 API（读取工具结果），这意味着循环越长，延迟和成本越高。
+    Anthropic 的解法是「让 Claude 先想清楚再动手」——Extended Thinking 模式允许 Claude
+    在调用第一个工具之前先推理整个方案，减少无效的试错次数。
+  </div>
+
+  <!-- ==============================
+       SECTION 2: TOOLS
+       ============================== -->
+  <h2 id="tools">2. 内置工具体系</h2>
+
+  <p>
+    工具是 Claude Code 的「手」。Claude 本身只是语言模型，
+    工具让它能对外部世界产生真实影响。工具分三类：
+  </p>
+
+  <h3>文件系统工具</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-code">Read</div>
+      <div class="card-title">读取文件</div>
+      <div class="card-desc">支持限制行范围，避免整文件读入浪费 token；可读 PDF、图片（多模态）</div>
+    </div>
+    <div class="card">
+      <div class="card-code">Write</div>
+      <div class="card-title">写入文件</div>
+      <div class="card-desc">整文件覆盖写入。创建新文件或完全重写已有文件。</div>
+    </div>
+    <div class="card">
+      <div class="card-code">Edit</div>
+      <div class="card-title">精确编辑</div>
+      <div class="card-desc">基于字符串替换的精准修改，只发送 diff，比 Write 省 token</div>
+    </div>
+    <div class="card">
+      <div class="card-code">Glob</div>
+      <div class="card-title">文件查找</div>
+      <div class="card-desc">按 glob 模式搜索文件路径，例如 <code>src/**/*.ts</code></div>
+    </div>
+    <div class="card">
+      <div class="card-code">Grep</div>
+      <div class="card-title">内容搜索</div>
+      <div class="card-desc">正则搜索文件内容，返回匹配行，是「找哪个文件定义了 X」的利器</div>
+    </div>
+    <div class="card">
+      <div class="card-code">LS</div>
+      <div class="card-title">目录列表</div>
+      <div class="card-desc">列出目录内容，帮助 Claude 理解项目结构</div>
+    </div>
+  </div>
+
+  <h3>执行工具</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-code">Bash</div>
+      <div class="card-title">Shell 命令</div>
+      <div class="card-desc">运行任意 shell 命令——跑测试、执行脚本、调用 CLI 工具、操作 git</div>
+    </div>
+    <div class="card">
+      <div class="card-code">Monitor</div>
+      <div class="card-title">监控进程</div>
+      <div class="card-desc">监听后台脚本，每行输出都作为事件传给 Claude——适合长跑进程</div>
+    </div>
+  </div>
+
+  <h3>网络工具</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-code">WebSearch</div>
+      <div class="card-title">搜索网页</div>
+      <div class="card-desc">搜索最新信息，训练数据截止后的内容也能查到</div>
+    </div>
+    <div class="card">
+      <div class="card-code">WebFetch</div>
+      <div class="card-title">抓取网页</div>
+      <div class="card-desc">获取指定 URL 内容，转为 markdown 供 Claude 阅读</div>
+    </div>
+  </div>
+
+  <h3>元工具</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-code">Agent</div>
+      <div class="card-title">启动子智能体</div>
+      <div class="card-desc">将子任务委托给另一个 Claude 实例，隔离上下文</div>
+    </div>
+    <div class="card">
+      <div class="card-code">ToolSearch</div>
+      <div class="card-title">MCP 工具搜索</div>
+      <div class="card-desc">按需发现 MCP 工具，避免大量工具定义占满上下文</div>
+    </div>
+    <div class="card">
+      <div class="card-code">AskUserQuestion</div>
+      <div class="card-title">问用户问题</div>
+      <div class="card-desc">遇到需要决策的关键节点，向用户提问（带选项）</div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>为什么 Bash 是最强大也最危险的工具？</strong>
+    <br>Bash 工具本质上是「允许 AI 执行任意 shell 命令」。
+    这意味着 Claude 可以做任何人类开发者能做的事——包括 <code>rm -rf</code>。
+    权限系统（下一节）的核心工作之一就是限制 Bash 的无限制使用。
+  </div>
+
+  <!-- ==============================
+       SECTION 3: PERMISSIONS
+       ============================== -->
+  <h2 id="permissions">3. 权限模型：在能力和安全之间找平衡</h2>
+
+  <p>
+    权限模型决定了「Claude 能自己决定做什么，哪些事需要用户确认」。
+    这不是简单的开关，而是一套多层、可细粒度配置的系统。
+  </p>
+
+  <h3>六种权限模式</h3>
+
+  <table>
+    <tr>
+      <th>模式</th>
+      <th>行为</th>
+      <th>适用场景</th>
+    </tr>
+    <tr>
+      <td><strong>default</strong></td>
+      <td>每次危险操作都向用户确认</td>
+      <td>日常开发，默认推荐</td>
+    </tr>
+    <tr>
+      <td><strong>acceptEdits</strong></td>
+      <td>文件修改自动通过，其他操作仍需确认</td>
+      <td>信任 Claude 的代码修改，但控制 shell</td>
+    </tr>
+    <tr>
+      <td><strong>plan</strong></td>
+      <td>展示执行计划，用户确认后才执行</td>
+      <td>高风险任务，先看方案再批准</td>
+    </tr>
+    <tr>
+      <td><strong>auto</strong></td>
+      <td>基于规则自动分类「允许/拒绝/询问」</td>
+      <td>CI/CD、大量自动化</td>
+    </tr>
+    <tr>
+      <td><strong>dontAsk</strong></td>
+      <td>几乎不询问（危险）</td>
+      <td>完全信任的受控环境</td>
+    </tr>
+    <tr>
+      <td><strong>bypassPermissions</strong></td>
+      <td>跳过所有检查</td>
+      <td>仅限完全隔离的沙箱环境</td>
+    </tr>
+  </table>
+
+  <h3>细粒度规则：allow / deny / ask</h3>
+  <p>
+    在模式之上，可以为具体工具和命令设置精细规则。
+    规则支持通配符匹配，区分允许、拒绝和询问：
+  </p>
+
+  <pre>{
+  "permissions": {
+    "allow": [
+      "Bash(npm run lint)",        // 允许这个具体命令不询问
+      "Bash(npm run test *)",      // 允许测试命令（带参数）
+      "Read(~/.zshrc)"             // 允许读取这个文件
+    ],
+    "deny": [
+      "Bash(curl *)",              // 永远拒绝 curl
+      "Read(./.env)",              // 不允许读 .env
+      "Read(./secrets/**)"         // 不允许读 secrets 目录
+    ],
+    "ask": [
+      "Bash(git push *)"           // 推送前总是询问
+    ]
+  }
+}</pre>
+
+  <h3>Hooks：权限系统的扩展层</h3>
+  <p>
+    Hooks 允许用自定义脚本来控制权限决策。
+    比如，一个 <code>PreToolUse</code> hook 可以在 Bash 命令执行前检查命令内容，
+    如果包含 <code>rm -rf</code> 就返回 <code>deny</code>：
+  </p>
+
+  <details>
+    <summary>示例：用 Hook 阻止危险命令</summary>
+    <div class="detail-body">
+      <pre>#!/bin/bash
+# .claude/hooks/block-rm.sh
+
+COMMAND=$(jq -r '.tool_input.command' <<< "$1")
+
+if echo "$COMMAND" | grep -q 'rm -rf'; then
+  # 返回权限拒绝
+  jq -n '{
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: "rm -rf 被 Hook 拦截"
+    }
+  }'
+else
+  exit 0  # 正常流程
+fi</pre>
+      <p>配置：</p>
+      <pre>{
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "Bash",
+      "hooks": [{
+        "type": "command",
+        "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-rm.sh"
+      }]
+    }]
+  }
+}</pre>
+      <p>这种方式比只靠 <code>deny</code> 规则更灵活——Hook 可以运行任意逻辑（调用外部 API、检查 git diff、验证文件格式等）再返回权限决定。</p>
+    </div>
+  </details>
+
+  <h3>沙箱（macOS / Linux / WSL2）</h3>
+  <p>
+    对于最高安全需求，Claude Code 支持操作系统级沙箱：
+    限制 Bash 工具的文件系统访问范围和网络访问，
+    即使 Claude 决定执行某个命令，操作系统层面也会拦截越权访问。
+  </p>
+
+  <div class="insight">
+    <strong>设计哲学：</strong>Claude Code 的权限系统是「深度防御」——
+    多层保护，每层独立工作。Claude 的判断是第一层；
+    allow/deny 规则是第二层；Hooks 是第三层；
+    OS 沙箱是第四层。没有哪层是万能的，但叠加起来大幅降低风险。
+  </div>
+
+  <!-- ==============================
+       SECTION 4: CONTEXT MANAGEMENT
+       ============================== -->
+  <h2 id="context">4. 上下文管理：和「失忆」的战争</h2>
+
+  <p>
+    Claude 的上下文窗口是有限的。一次长会话后，对话历史、工具输出、文件内容可能会撑满上下文，
+    导致 Claude「忘记」早期的信息。Claude Code 用三种机制来应对这个问题。
+  </p>
+
+  <h3>机制一：CLAUDE.md 跨会话记忆</h3>
+  <p>
+    每次新会话开始，Claude Code 会读取项目目录里的 <code>CLAUDE.md</code> 文件，
+    把它注入到上下文开头。这让「架构约定、常用命令、编码规范」等信息永远存在，不会随会话结束消失。
+    （CLAUDE.md 详细设计见 Part 2）
+  </p>
+
+  <h3>机制二：/compact 压缩</h3>
+  <p>
+    当上下文接近限制时，运行 <code>/compact</code>。
+    Claude 会把当前会话总结为一段简短摘要，替换掉详细的对话历史，
+    腾出空间继续工作。
+  </p>
+
+  <div class="insight">
+    <strong>压缩的代价是什么？</strong>
+    压缩是有损的——细节会丢失。摘要保留了「做了什么」，但不保留「为什么这么做的具体推理过程」。
+    <br><br>
+    <strong>什么能幸存？</strong>根目录的 <code>CLAUDE.md</code> 在压缩后会被重新读取并注入。
+    子目录的 <code>CLAUDE.md</code> 则在 Claude 下次读取那个目录时才会再次加载——
+    所以真正重要的信息应该放在项目根目录的 <code>CLAUDE.md</code> 里。
+  </div>
+
+  <h3>机制三：MCP Tool Search（延迟加载工具）</h3>
+  <p>
+    MCP 工具太多时，把所有工具定义都塞进上下文会占用大量 token。
+    Tool Search 机制让 Claude 只在需要时「搜索」并加载特定工具的定义——
+    大多数工具只有名字出现在上下文，定义按需拉取。
+  </p>
+
+  <pre># 禁用 Tool Search（全部工具提前加载）
+ENABLE_TOOL_SEARCH=false claude
+
+# 自适应：工具定义超过上下文 5% 时才延迟加载
+ENABLE_TOOL_SEARCH=auto:5 claude</pre>
+
+  <h3>上下文窗口里有什么？</h3>
+  <p style="font-size:0.875rem; color:var(--text-muted);">从最先加载到最后加载，依次是：</p>
+  <div class="flow-vert">
+    <div class="flow-item">
+      <div class="flow-dot">1</div>
+      <div class="flow-content">
+        <h4>系统提示 + 管理员 CLAUDE.md</h4>
+        <p>Anthropic 的基础指令；企业级托管 CLAUDE.md</p>
+      </div>
+    </div>
+    <div class="flow-connector"><div class="flow-connector-line"></div></div>
+    <div class="flow-item">
+      <div class="flow-dot">2</div>
+      <div class="flow-content">
+        <h4>用户级 CLAUDE.md</h4>
+        <p><code>~/.claude/CLAUDE.md</code>：适用所有项目的个人偏好</p>
+      </div>
+    </div>
+    <div class="flow-connector"><div class="flow-connector-line"></div></div>
+    <div class="flow-item">
+      <div class="flow-dot">3</div>
+      <div class="flow-content">
+        <h4>项目 CLAUDE.md + 规则文件</h4>
+        <p><code>./CLAUDE.md</code>、<code>.claude/rules/*.md</code>：团队共享指令</p>
+      </div>
+    </div>
+    <div class="flow-connector"><div class="flow-connector-line"></div></div>
+    <div class="flow-item">
+      <div class="flow-dot">4</div>
+      <div class="flow-content">
+        <h4>Auto Memory 摘要</h4>
+        <p><code>MEMORY.md</code> 前 200 行：Claude 自动积累的项目知识</p>
+      </div>
+    </div>
+    <div class="flow-connector"><div class="flow-connector-line"></div></div>
+    <div class="flow-item">
+      <div class="flow-dot">5</div>
+      <div class="flow-content">
+        <h4>对话历史 + 工具调用记录</h4>
+        <p>当前会话的所有消息和工具调用/结果</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==============================
+       SECTION 5: MULTI-AGENT
+       ============================== -->
+  <h2 id="multiagent">5. 多智能体编排</h2>
+
+  <p>
+    当任务足够复杂，一个 Claude 实例可能不够——要么上下文太长，要么多个子任务可以并行。
+    Claude Code 支持三种多智能体模式。
+  </p>
+
+  <h3>模式一：子智能体（Subagents）</h3>
+  <p>
+    在一次会话内，Claude 可以通过 <code>Agent</code> 工具启动子智能体来处理侧任务。
+    子智能体有自己独立的上下文窗口——适合「搜索大量文件但只需要摘要」这类会污染主上下文的工作。
+  </p>
+
+  <div class="agent-diagram">
+    <div class="agent-row">
+      <div class="agent-box orchestrator">
+        <h5>🎯 主 Claude</h5>
+        <p>规划整体任务，分配子任务</p>
+      </div>
+    </div>
+    <div class="agent-arrows">↙　↓　↘</div>
+    <div class="agent-row">
+      <div class="agent-box">
+        <h5>🔍 子智能体 A</h5>
+        <p>搜索代码库<br>返回摘要</p>
+      </div>
+      <div class="agent-box">
+        <h5>🔧 子智能体 B</h5>
+        <p>修复 Bug<br>运行测试</p>
+      </div>
+      <div class="agent-box">
+        <h5>📝 子智能体 C</h5>
+        <p>生成文档<br>更新 README</p>
+      </div>
+    </div>
+    <div style="font-size:0.78rem; color:var(--text-muted); text-align:center; margin-top:1rem;">
+      子智能体在独立上下文中工作，只把结果返回给主 Claude，不污染主上下文
+    </div>
+  </div>
+
+  <h3>模式二：后台智能体（Background Agents）</h3>
+  <p>
+    通过桌面应用的「Agent View」，可以同时运行多个完整的 Claude 会话，
+    在一个界面里统一监控。适合「修复 20 个不同的 bug」这类互相独立的并行工作。
+  </p>
+
+  <h3>模式三：Agent SDK（编程式编排）</h3>
+  <p>
+    对于需要精确控制的场景，Agent SDK 提供 Python / TypeScript API，
+    让你的应用程序直接驱动 Claude 代理循环。
+    可以定义自定义子智能体、拦截每次工具调用、设置权限策略。
+  </p>
+
+  <pre>// TypeScript：启动带子智能体的任务
+import { query } from "@anthropic-ai/claude-agent-sdk";
+
+for await (const msg of query({
+  prompt: "审查整个代码库的安全漏洞",
+  options: {
+    allowedTools: ["Read", "Glob", "Grep", "Agent"],
+    agents: {
+      "security-reviewer": {
+        description: "专注安全漏洞分析的子智能体",
+        prompt: "寻找 SQL 注入、XSS、权限绕过等安全问题",
+        tools: ["Read", "Glob", "Grep"]
+      }
+    }
+  }
+})) {
+  if ("result" in msg) console.log(msg.result);
+}</pre>
+
+  <div class="insight">
+    <strong>多智能体的核心价值：</strong>
+    不只是「速度更快」——更重要的是「每个智能体的上下文保持干净」。
+    当一个子智能体在搜索 200 个文件时，这些文件内容不会填满主 Claude 的上下文；
+    主 Claude 只看到「子智能体的摘要」，可以把注意力集中在高层规划上。
+  </div>
+
+  <h3>Worktree 隔离</h3>
+  <p>
+    当多个智能体需要修改同一个代码库时，可以使用 git worktree 隔离——
+    每个智能体在独立的工作目录工作，避免并发修改冲突。
+    Agent SDK 中设置 <code>isolation: 'worktree'</code> 自动创建和清理。
+  </p>
+
+  <div class="quote-block">
+    <p>「多智能体的本质是上下文隔离，而不仅仅是并行。把侧任务隔离到子智能体，不只是省时间，更是让主智能体的推理更清晰。」</p>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="claude-code-index.html">← 返回总览</a>
+    <a href="claude-code-part2.html">Part 2：配置与扩展生态 →</a>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-source">
+      <h4>原始资料</h4>
+      <a href="https://github.com/anthropics/claude-code" target="_blank">anthropics/claude-code · GitHub ↗</a><br>
+      <a href="https://code.claude.com/docs/en/overview" target="_blank">官方文档 ↗</a>
+    </div>
+    <div class="footer-copy">Part 1 / 3 · 内容截止 2026-06</div>
+  </div>
+</footer>
+
+</body>
+</html>

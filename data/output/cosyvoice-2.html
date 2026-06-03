@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CosyVoice 2 深度解析 · FSQ + 统一 LLM + 流式推理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg-2:#f4ead7;
+    --bg-3:#e8dcc7;
+    --line:#d9caa9;
+    --ink:#2c1810;
+    --ink-soft:#5a4c3c;
+    --ink-mute:#8a7a64;
+    --accent:#b6612f;
+    --accent-soft:#e5b894;
+    --nav-h:54px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(182,97,47,.3)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  code{background:var(--bg-2);padding:1px 6px;border-radius:4px;font-size:.88em;color:var(--ink-soft)}
+
+  /* top nav */
+  nav.series-nav{
+    position:fixed;top:0;left:0;right:0;
+    height:var(--nav-h);
+    background:var(--bg-3);
+    border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;gap:0;
+    z-index:100;
+  }
+  nav.series-nav a{
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:0 28px;height:var(--nav-h);
+    font-size:.92rem;font-weight:500;letter-spacing:.01em;
+    color:var(--ink-soft);
+    border-bottom:none;
+    border-right:1px solid var(--line);
+    transition:background .15s,color .15s;
+  }
+  nav.series-nav a:first-child{border-left:1px solid var(--line)}
+  nav.series-nav a:hover{background:var(--bg-2);color:var(--ink)}
+  nav.series-nav a.active{background:var(--accent);color:#fff;font-weight:600}
+
+  /* layout */
+  .wrap{max-width:880px;margin:0 auto;padding:calc(var(--nav-h) + 40px) 28px 80px}
+  header.page-header{padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:36px}
+  .series-badge{display:inline-block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--accent);background:rgba(182,97,47,.1);border:1px solid rgba(182,97,47,.25);border-radius:20px;padding:3px 12px;margin-bottom:14px}
+  h1{font-size:1.9rem;line-height:1.28;margin:.1em 0 .4em;letter-spacing:-.01em}
+  .lede{font-size:1.06rem;color:var(--ink-soft);margin:.4em 0 1.2em;line-height:1.7}
+  .meta{font-size:.86rem;color:var(--ink-mute);margin-bottom:.6em}
+  .meta span+span:before{content:"·";margin:0 .55em;color:var(--line)}
+
+  h2{font-size:1.3rem;line-height:1.35;margin:2.8em 0 .8em;letter-spacing:-.005em;padding-top:.6em;border-top:2px solid var(--line)}
+  h2 .num{color:var(--ink-mute);font-weight:500;margin-right:.55em;font-family:"JetBrains Mono",monospace;font-size:.82em}
+  h3{font-size:1.05rem;margin:1.8em 0 .5em;color:var(--ink)}
+  h4{font-size:.97rem;margin:1.4em 0 .4em;color:var(--ink-soft);font-weight:600}
+  p{margin:.85em 0;color:var(--ink)}
+
+  /* TL;DR */
+  .tldr{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin:1.4em 0 2.2em}
+  .tldr .label{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:.55em}
+  .tldr p{margin:.4em 0;font-size:1rem}
+  .tldr ul{margin:.5em 0 0;padding-left:1.25em}
+  .tldr li{margin:.3em 0;font-size:.97rem}
+
+  /* figures */
+  figure{margin:1.8em 0;padding:0}
+  figure img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+  figcaption{font-size:.84rem;color:var(--ink-mute);text-align:center;margin-top:.75em;line-height:1.55;padding:0 10px}
+  figcaption b{color:var(--ink-soft)}
+
+  /* callout */
+  .callout{border-left:3px solid var(--accent);background:var(--bg-2);padding:.95em 1.15em;margin:1.5em 0;border-radius:0 7px 7px 0}
+  .callout .tag{font-size:.73rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;display:block;margin-bottom:.35em}
+  .callout p{margin:.3em 0;font-size:.96rem;color:var(--ink-soft)}
+
+  /* schema pipeline */
+  .schema{margin:1.4em 0;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:20px 18px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:.84rem;color:var(--ink-soft);line-height:2;overflow-x:auto;white-space:nowrap}
+  .schema .blk{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:5px;padding:4px 13px;margin:0 2px}
+  .schema .blk.acc{border-color:var(--accent);color:var(--accent);font-weight:600}
+  .schema .blk.dim{background:var(--bg-3);color:var(--ink-mute)}
+  .schema .arrow{margin:0 6px;color:var(--ink-mute)}
+
+  /* cards */
+  details.card{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;margin:.75em 0;overflow:hidden;transition:border-color .2s}
+  details.card[open]{border-color:var(--accent-soft)}
+  details.card>summary{cursor:pointer;list-style:none;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;user-select:none}
+  details.card>summary::-webkit-details-marker{display:none}
+  details.card>summary .ttl{font-weight:600;color:var(--ink);font-size:.99rem}
+  details.card>summary .sub{font-size:.85rem;color:var(--ink-mute);flex:1;margin-left:.9em;font-weight:400}
+  details.card>summary .chev{color:var(--accent);font-size:.82em;transition:transform .2s;flex-shrink:0}
+  details.card[open]>summary .chev{transform:rotate(90deg)}
+  details.card .body{padding:4px 18px 18px;border-top:1px solid var(--line)}
+  details.card .body p{font-size:.94rem;color:var(--ink-soft);margin:.7em 0}
+  details.card .body p:first-child{margin-top:.9em}
+  details.card .body code{font-size:.84rem}
+  details.card .body ul{margin:.5em 0;padding-left:1.3em}
+  details.card .body li{font-size:.93rem;color:var(--ink-soft);margin:.35em 0}
+
+  /* two-col */
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:1.4em 0}
+  .twocol .panel{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .twocol .panel h5{margin:0 0 .5em;font-size:.95rem;color:var(--ink)}
+  .twocol .panel .tag{font-size:.71rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute);font-weight:600;margin-bottom:.45em;display:block}
+  .twocol .panel p{margin:.4em 0;font-size:.93rem;color:var(--ink-soft)}
+  .twocol .panel ul{margin:.4em 0;padding-left:1.2em}
+  .twocol .panel li{font-size:.91rem;color:var(--ink-soft);margin:.25em 0}
+  .twocol .panel.good{border-color:var(--accent)}
+  .twocol .panel.bad{border-color:#d9b8a3}
+  @media(max-width:600px){.twocol{grid-template-columns:1fr}}
+
+  /* tables */
+  .tbl-wrap{overflow-x:auto;margin:1.4em 0}
+  table{width:100%;border-collapse:collapse;font-size:.88rem;background:var(--bg-2);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  thead tr{background:var(--bg-3)}
+  th{text-align:left;padding:10px 14px;font-weight:600;color:var(--ink-soft);font-size:.83rem;letter-spacing:.01em;border-bottom:1px solid var(--line)}
+  td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:.85rem}
+  td.tc{font-family:"Inter","Noto Sans SC",sans-serif;font-size:.88rem}
+  tr:last-child td{border-bottom:none}
+  tr.hl td{background:rgba(182,97,47,.08);font-weight:600}
+
+  /* stat pills */
+  .stats-row{display:flex;flex-wrap:wrap;gap:12px;margin:1.4em 0}
+  .stat{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:14px 18px;min-width:130px;flex:1}
+  .stat .val{font-size:1.5rem;font-weight:700;color:var(--accent);font-family:"JetBrains Mono",monospace;line-height:1.2}
+  .stat .lbl{font-size:.8rem;color:var(--ink-mute);margin-top:.2em}
+
+  /* math block */
+  .math{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:1.2em 0;font-family:"JetBrains Mono",monospace;font-size:.88rem;color:var(--ink-soft);overflow-x:auto;line-height:1.9}
+  .math .cm{color:var(--ink-mute);font-style:italic}
+
+  /* mask grid */
+  .mask-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:1.4em 0}
+  @media(max-width:600px){.mask-grid{grid-template-columns:1fr}}
+  .mask-card{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:15px 17px}
+  .mask-card .mn{font-weight:700;font-size:.95rem;color:var(--accent);margin-bottom:.3em}
+  .mask-card .ms{font-size:.78rem;color:var(--ink-mute);margin-bottom:.5em;text-transform:uppercase;letter-spacing:.06em}
+  .mask-card p{font-size:.9rem;color:var(--ink-soft);margin:.3em 0}
+  .mask-card .mv{font-family:"JetBrains Mono",monospace;font-size:.76rem;color:var(--ink-mute);margin-top:.6em;line-height:1.5;background:var(--bg-3);padding:8px 10px;border-radius:5px}
+
+  /* stream diagram */
+  .sdg{margin:1.6em 0;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:22px 20px;overflow-x:auto}
+  .sdr{display:flex;align-items:center;margin:.45em 0;min-width:560px}
+  .sdl{width:88px;font-size:.78rem;color:var(--ink-mute);flex-shrink:0;text-align:right;padding-right:12px;font-family:"JetBrains Mono",monospace}
+  .sdt{flex:1;display:flex;gap:3px;align-items:center}
+  .sc{height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:600;letter-spacing:.03em}
+  .sc.lm{background:rgba(182,97,47,.18);border:1px solid rgba(182,97,47,.35);color:var(--accent);min-width:52px}
+  .sc.fm{background:rgba(90,76,60,.12);border:1px solid var(--line);color:var(--ink-soft);min-width:52px}
+  .sc.au{background:rgba(182,97,47,.08);border:1px solid rgba(182,97,47,.2);color:var(--accent-soft);min-width:58px}
+  .sc.gp{background:transparent;border:none}
+  .sdleg{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}
+  .sdli{display:flex;align-items:center;gap:7px;font-size:.82rem;color:var(--ink-mute)}
+  .sddot{width:13px;height:13px;border-radius:3px}
+
+  /* code block */
+  .cb{background:#1e1a17;color:#d4c5a9;border-radius:8px;padding:18px 20px;margin:1.3em 0;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:.82rem;line-height:1.65}
+  .cb .cm{color:#6b5d4e;font-style:italic}
+
+  h2,h3{scroll-margin-top:calc(var(--nav-h) + 20px)}
+  @media(max-width:880px){.wrap{padding-left:18px;padding-right:18px}}
+</style>
+</head>
+<body>
+
+<nav class="series-nav">
+  <a href="cosyvoice-1.html">CosyVoice 1</a>
+  <a href="cosyvoice-2.html" class="active">CosyVoice 2</a>
+  <a href="cosyvoice-3.html">CosyVoice 3</a>
+</nav>
+
+<div class="wrap">
+
+<header class="page-header">
+  <div class="series-badge">CosyVoice 系列 · 第二篇</div>
+  <h1>CosyVoice 2：用大语言模型实现可扩展流式语音合成</h1>
+  <p class="lede">三大核心升级——FSQ 将码本利用率从 23% 提升至 100%；以 Qwen2.5-0.5B 为统一 LLM 骨干彻底取代分离的文本编码器；块感知因果流匹配在单一模型内同时支持极低延迟流式与最高质量非流式合成，实现人类水平自然度。</p>
+  <div class="meta">
+    <span>Zhihao Du, Yuxuan Wang, Qian Chen 等</span>
+    <span>阿里巴巴 / 通义实验室</span>
+    <span>arXiv 2412.10117</span>
+    <span><a href="https://arxiv.org/abs/2412.10117" target="_blank">论文链接</a></span>
+  </div>
+</header>
+
+<!-- TL;DR -->
+<div class="tldr">
+  <div class="label">TL;DR · 30 秒读完</div>
+  <p><strong>CosyVoice 2</strong> 在 v1 基础上系统性地解决了三个关键问题：</p>
+  <ul>
+    <li><strong>FSQ 替换 RVQ/VQ</strong>：有限标量量化将语音 token 码本利用率从 <strong>23% 提升到 100%</strong>，令 LLM 建模的 token 分布更均匀，内容一致性大幅改善。</li>
+    <li><strong>统一 LLM 骨干</strong>：移除独立文本编码器和说话人嵌入，以预训练 <strong>Qwen2.5-0.5B</strong> 直接接收 BPE 文本 token，SFT + DPO 实现自然语言控制。</li>
+    <li><strong>块感知因果流匹配</strong>：四种 mask 策略统一训练，支持非流式（最佳质量）到全流式（最低延迟）无缝切换，首包延迟 = M × (d_lm + d_fm + d_voc)（M=15 token）。</li>
+  </ul>
+</div>
+
+<!-- Key Metrics -->
+<div class="stats-row">
+  <div class="stat">
+    <div class="val">23%→100%</div>
+    <div class="lbl">码本利用率 VQ→FSQ</div>
+  </div>
+  <div class="stat">
+    <div class="val">2.47%</div>
+    <div class="lbl">LibriSpeech WER（人类 2.66%）</div>
+  </div>
+  <div class="stat">
+    <div class="val">3.96</div>
+    <div class="lbl">NMOS 自然度（人类 3.84）</div>
+  </div>
+  <div class="stat">
+    <div class="val">25 Hz</div>
+    <div class="lbl">语音 token 速率</div>
+  </div>
+  <div class="stat">
+    <div class="val">N=5, M=15</div>
+    <div class="lbl">流式文本:语音 chunk 比率</div>
+  </div>
+</div>
+
+<!-- Section 1 -->
+<h2><span class="num">01</span>CosyVoice 1 的局限：从问题出发理解改进</h2>
+
+<h3>1.1 RVQ 码本利用率低：dead codes 问题</h3>
+<p>
+  CosyVoice 1 的语音分词器使用<strong>向量量化（VQ）</strong>，码本大小为 4096。
+  理论上每个码字都应被频繁使用，但实际测量显示：<strong>只有约 963 个码字（23%）被有效利用</strong>，
+  其余 77% 处于"死码（dead codes）"状态——从未或极少被映射到。
+</p>
+<div class="callout">
+  <span class="tag">为什么会有 Dead Codes？</span>
+  <p>VQ 通过在连续空间中找最近邻码字来量化。高维空间中，若码字初始化后距训练样本分布中心太远，它们永远不会是最近邻，梯度无法流过，无法更新。即使加了指数移动平均（EMA），仍有大量码字游离在样本分布外无法被激活。</p>
+  <p>结果：实际可区分状态仅 963 种而非 4096 种，表达能力严重浪费。LLM 需建模的 token 分布极不均匀——某些 token 出现极多，某些几乎不出现，嵌入层的大量参数无法获得有效梯度。</p>
+</div>
+
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>量化方式</th>
+        <th>码本大小</th>
+        <th>有效利用（利用率）</th>
+        <th>WER — CV EN</th>
+        <th>WER — CV CN</th>
+        <th>WER — Fleurs EN</th>
+        <th>WER — Fleurs CN</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="tc">VQ（v1）</td>
+        <td>4,096</td>
+        <td>963 (23%)</td>
+        <td>18.26%</td>
+        <td>11.56%</td>
+        <td>7.65%</td>
+        <td>5.03%</td>
+      </tr>
+      <tr class="hl">
+        <td class="tc">FSQ（v2）</td>
+        <td>6,561</td>
+        <td>6,561 (100%)</td>
+        <td>10.67%</td>
+        <td>7.29%</td>
+        <td>6.58%</td>
+        <td>4.43%</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p style="font-size:.86rem;color:var(--ink-mute);margin-top:-.3em">表 4：语音分词器对比。FSQ 在所有测试集上显著降低 ASR WER，且码本利用率达 100%。</p>
+
+<h3>1.2 原 LLM 架构的问题：文本编码器与 LLM 分离</h3>
+<p>
+  CosyVoice 1 的 LLM 架构是：文本先经过独立的 <strong>Context Transformer（文本编码器）</strong> 得到上下文化嵌入，
+  再与 <strong>x-vector 说话人嵌入</strong> 拼接送入 LLM。这种设计有两个关键缺陷：
+</p>
+<div class="twocol">
+  <div class="panel bad">
+    <span class="tag">缺陷 1</span>
+    <h5>文本编码器参数孤立</h5>
+    <p>独立的文本编码器无法利用 LLM 预训练知识，需从头训练，数据效率低。文本表示与语音 token 的对齐在两个独立空间中进行，增加优化难度。</p>
+  </div>
+  <div class="panel bad">
+    <span class="tag">缺陷 2</span>
+    <h5>说话人嵌入导致信息泄露</h5>
+    <p>x-vector 说话人嵌入直接注入 LLM 会导致<strong>内容与音色纠缠</strong>——LLM 预测 token 时可能走捷径，把内容信息也编进说话人路径，破坏内容一致性。消融实验验证移除后 WER 下降。</p>
+  </div>
+</div>
+
+<h3>1.3 为什么不支持流式：非因果设计的根本局限</h3>
+<p>
+  CosyVoice 1 的 OT-CFM 流匹配模型使用<strong>双向注意力</strong>——每个 Mel 帧的生成依赖全部输入语音 token 序列。
+  这意味着必须等待 LLM 生成完整 token 序列后，流匹配才能开始工作，<strong>首包延迟 = 整句合成时间</strong>，
+  对话场景下一句 20 字的中文可能需要等待数秒才能收到第一帧音频。
+</p>
+
+<!-- Section 2: FSQ -->
+<h2><span class="num">02</span>核心改进一：有限标量量化（FSQ）</h2>
+
+<h3>2.1 FSQ 与 VQ 的本质区别</h3>
+<p>
+  VQ 通过<strong>学习码本</strong>——在连续向量空间维护一组可训练的码字 {e₁, …, eK}，量化时找最近邻。
+  FSQ 思路完全不同：它<strong>不学习任何码字</strong>，而是将连续向量的每个维度独立地映射到一个有限整数区间，
+  量化空间由区间大小直接决定，无需任何可学习参数。
+</p>
+<div class="twocol">
+  <div class="panel bad">
+    <span class="tag">向量量化 VQ</span>
+    <h5>需要学习码本</h5>
+    <p>码本 C = {e₁, …, e₄₀₉₆}，通过 argmin‖h−eₖ‖ 找最近邻。高维空间中初始化不好的码字永远不被更新，导致 dead codes（利用率仅 23%）。</p>
+  </div>
+  <div class="panel good">
+    <span class="tag">有限标量量化 FSQ</span>
+    <h5>无需学习，直接整数化</h5>
+    <p>将特征向量投影到 D 维，每维独立映射到 [−K, K] 整数区间，总码本大小 = (2K+1)^D。每个整数组合自动成为一个码字，利用率天然 100%。</p>
+  </div>
+</div>
+
+<h3>2.2 FSQ 数学形式</h3>
+<p>设中间表示为 H（来自语音编码器），完整 FSQ 流程：</p>
+<div class="math">
+<span class="cm">// Step 1: 低秩投影到 D 维整数空间</span>
+H&#772; = ROUND( Proj_down(H) )
+<span class="cm">// ROUND 前向取整，反向用直通估计器（STE）传梯度</span>
+
+<span class="cm">// Step 2: 每维值被限制在 [-K, K] 整数区间</span>
+h&#772;&#7522;,&#8321; &#8712; {-K, -(K-1), ..., 0, ..., K-1, K}   <span class="cm">// D 个维度，每维 2K+1 个值</span>
+
+<span class="cm">// Step 3: D 维整数向量编码为单一 token index</span>
+&#956;&#7522; = &#931;&#8321;&#7525;&#8320;^(D-1)  h&#772;&#7522;,&#8325; &#215; (2K+1)&#690;
+
+<span class="cm">// Step 4: 上投影回原始维度，作为流匹配条件输入</span>
+H&#770; = Proj_up(H&#772;)
+
+<span class="cm">// 论文配置：D=4, K=4</span>
+总码本大小 = (2K+1)^D = 9^4 = 6,561
+</div>
+
+<div class="callout">
+  <span class="tag">为什么利用率必然是 100%？</span>
+  <p>FSQ 不需要"找最近邻"——量化就是取整，每种 D 维整数组合天然就是一个合法码字。只要训练数据足够多样，每个整数组合都会出现。没有任何码字会因为"距离太远"而无法被激活，dead codes 问题从根本上被消除。</p>
+  <p>反向传播时，ROUND 操作的梯度通过直通估计器（STE）传递，使整个编码器可端到端训练，无需额外的 EMA 码本更新步骤。</p>
+</div>
+
+<h3>2.3 FSQ 对 LLM 建模的影响</h3>
+<p>
+  VQ 的 77% dead codes 意味着 LLM 词表中大量嵌入向量从不获得梯度，有效 token 分布极度长尾。
+  FSQ 的 6561 个 token 全部有效，分布更均匀，LLM 嵌入层容量得到充分利用。
+</p>
+<p>
+  消融实验中，FSQ 是单步最大改进：test-zh CER 从 2.56% → 1.45%（降幅 43%），
+  test-hard WER 从 9.66% → 6.83%（降幅 29%）。
+</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.10117/assets/img/fsq_vis.png" alt="FSQ 量化后的 t-SNE 可视化与说话人解耦验证" />
+  <figcaption><b>图 4：FSQ 表示可视化。</b>t-SNE 图显示不同说话人的量化 token 分布几乎无差异，证明 FSQ 有效解耦内容与说话人信息。SID（说话人识别）训练在量化 token 上不收敛，进一步验证说话人信息已被去除。</figcaption>
+</figure>
+
+<!-- Section 3: Unified LLM -->
+<h2><span class="num">03</span>核心改进二：统一 LLM 骨干（Qwen2.5 集成）</h2>
+
+<h3>3.1 架构对比：v1 vs v2</h3>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.10117/assets/x1.png" alt="CosyVoice 2 总体架构图" />
+  <figcaption><b>图 1：CosyVoice 2 架构总览。</b>与 v1 相比，文本编码器（Context Transformer）和说话人嵌入（x-vector）均被移除，Qwen2.5-0.5B 直接接收 BPE 文本 token 和语音 token 的混合序列，流匹配模型新增块感知因果 mask 支持流式输出。</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>模块</th>
+        <th>CosyVoice 1</th>
+        <th>CosyVoice 2</th>
+        <th>改进原因</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="tc">文本处理</td>
+        <td class="tc">独立 Context Transformer 文本编码器</td>
+        <td class="tc">Qwen2.5-0.5B 直接处理 BPE token</td>
+        <td class="tc">利用预训练知识，端到端优化</td>
+      </tr>
+      <tr>
+        <td class="tc">说话人嵌入</td>
+        <td class="tc">x-vector / ECAPA-TDNN 注入</td>
+        <td class="tc">移除，改由提示语音 token 隐式克隆</td>
+        <td class="tc">避免内容-音色信息泄露</td>
+      </tr>
+      <tr>
+        <td class="tc">语音量化</td>
+        <td class="tc">VQ，码本 4096，利用率 23%</td>
+        <td class="tc">FSQ，码本 6561，利用率 100%</td>
+        <td class="tc">消除 dead codes，改善 token 分布</td>
+      </tr>
+      <tr>
+        <td class="tc">流匹配模型</td>
+        <td class="tc">OT-CFM，非因果，仅非流式</td>
+        <td class="tc">块感知因果 CFM，四种 mask</td>
+        <td class="tc">支持低延迟流式推理</td>
+      </tr>
+      <tr>
+        <td class="tc">对齐训练</td>
+        <td class="tc">无 RLHF</td>
+        <td class="tc">DPO + 可微分 ASR 奖励</td>
+        <td class="tc">提升相似度与内容准确性</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>3.2 Qwen2.5-0.5B 骨干：统一词表处理</h3>
+<p>
+  CosyVoice 2 选用 <strong>Qwen2.5-0.5B</strong> 作为骨干。Qwen2.5 系列在超大规模多语言语料上预训练，
+  天然具备强大文本理解能力。选 0.5B 是在推理速度（流式 TTFB 敏感）与建模能力之间权衡。
+</p>
+<p>
+  两种 token 在<strong>同一 LLM 的统一词表</strong>中处理——在原有 Qwen2.5 文本词表之外，
+  额外添加 6561 个语音 token（对应 FSQ 码本），以及特殊 token：
+  START <code>S</code>、TURN <code>T</code>、END <code>E</code>、padding <code>P</code>。
+  无分离词表，无独立的语音嵌入矩阵。
+</p>
+
+<h3>3.3 序列结构：非流式 vs 流式</h3>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.10117/assets/x2.png" alt="统一文本-语音 LM 的四种推理模式序列结构" />
+  <figcaption><b>图 2：统一文本-语音 LM 的四种推理模式。</b>S = START，T = TURN，E = END，P = padding token。非流式模式先放所有文本 token，再自回归生成语音 token；流式模式按 N:M 比率（N=5 文本，M=15 语音）交错，边接收文本边生成音频。</figcaption>
+</figure>
+
+<div class="schema" style="white-space:normal;text-align:left;line-height:2.1">
+  <div style="margin-bottom:8px"><strong style="color:var(--ink-soft);font-size:.84rem">非流式 ICL 序列（in-context learning，零样本克隆）：</strong></div>
+  <span class="blk acc">S</span>
+  <span class="arrow">+</span>
+  <span class="blk">[prompt_text tokens]</span>
+  <span class="arrow">+</span>
+  <span class="blk">[text tokens]</span>
+  <span class="arrow">+</span>
+  <span class="blk acc">T</span>
+  <span class="arrow">+</span>
+  <span class="blk">[prompt_speech tokens]</span>
+  <span class="arrow">+</span>
+  <span class="blk acc">自回归生成</span>
+  <span class="arrow">+</span>
+  <span class="blk acc">E</span>
+  <br><br>
+  <div style="margin-bottom:8px"><strong style="color:var(--ink-soft);font-size:.84rem">流式模式（N=5 文本 : M=15 语音，交错生成）：</strong></div>
+  <span class="blk acc">S</span>
+  <span class="arrow">+</span>
+  <span class="blk">[5 text tok]</span>
+  <span class="arrow">+</span>
+  <span class="blk acc">[15 speech tok]</span>
+  <span class="arrow">+</span>
+  <span class="blk">[5 text tok]</span>
+  <span class="arrow">+</span>
+  <span class="blk acc">[15 speech tok]</span>
+  <span class="arrow">+</span>
+  <span class="blk dim">... 循环 ...</span>
+  <span class="arrow">+</span>
+  <span class="blk acc">E</span>
+  <br><br>
+  <div style="font-size:.82rem;color:var(--ink-mute)">流式模式中，若预测下一 token 应为文本 token，模型输出 padding token（不对应实际音频帧），保持序列对齐。SFT 模式（有指令）以 "S, text, T" 开始，ICL 模式（零样本克隆）包含 prompt 语音 token。</div>
+</div>
+
+<h3>3.4 文本分词器：BPE 直接处理原始文本</h3>
+<p>
+  v2 使用 BPE 分词器直接处理原始文本，<strong>无需图形到音素（g2p）转换</strong>，
+  简化数据预处理，模型端到端学习多种上下文中的发音。
+  对于中文，屏蔽多字 BPE token，改为逐字符编码，确保中文字粒度对齐。
+</p>
+
+<h3>3.5 指令微调（SFT）数据格式</h3>
+<p>
+  收集约 <strong>1500 小时</strong>带指令标注语音数据，特殊 token <code>&lt;|endofprompt|&gt;</code> 分隔指令和输入文本。
+</p>
+<details class="card" id="card-sft">
+  <summary>
+    <span class="ttl">SFT 数据格式与支持的控制类型</span>
+    <span class="sub">展开查看 Prompt 模板与指令分类</span>
+    <span class="chev">&#9658;</span>
+  </summary>
+  <div class="body">
+    <p><strong>Prompt 模板示例：</strong></p>
+    <div class="cb">
+<span class="cm">// 情感控制</span>
+用高兴的语气说：&lt;|endofprompt|&gt;今天天气真好，我们去公园吧！
+
+<span class="cm">// 语速控制</span>
+请用非常慢速朗读：&lt;|endofprompt|&gt;这是一段需要仔细听的重要信息。
+
+<span class="cm">// 方言控制</span>
+请用粤语说：&lt;|endofprompt|&gt;你好，今日天气好好。
+
+<span class="cm">// 细粒度声音标签（SenseVoice 自动标注）</span>
+&lt;|endofprompt|&gt;这真的太棒了[laughter]，我简直不敢相信！[breath]
+
+<span class="cm">// 强调标签</span>
+&lt;|endofprompt|&gt;这个产品的&lt;&lt;strong&gt;&gt;核心优势&lt;&lt;/strong&gt;&gt;在于性能。
+    </div>
+    <p><strong>支持的控制类型（表 1）：</strong></p>
+    <ul>
+      <li><strong>情感（8 种）</strong>：高兴、悲伤、惊讶、愤怒、恐惧、厌恶、冷静、严肃</li>
+      <li><strong>语速（4 种）</strong>：快速、非常快速、慢速、非常慢速</li>
+      <li><strong>方言（6 种）</strong>：粤语、四川话、上海话等中国方言</li>
+      <li><strong>角色风格（6 种）</strong>：神秘、凶猛、好奇、优雅、孤独、机器人</li>
+      <li><strong>声音迸发</strong>：[laughter]（笑声）、[breath]（呼吸声）</li>
+      <li><strong>强调标签</strong>：&lt;&lt;strong&gt;&gt;（强调词语）、&lt;&lt;laughter&gt;&gt;（带笑朗读段落）</li>
+    </ul>
+    <p><strong>训练数据构造</strong>：情感/方言从已有标注语料筛选对应样本；语速通过测量说话速率构造训练对；细粒度声音标签使用 SenseVoice 模型自动标注。总计约 1500 小时。</p>
+  </div>
+</details>
+
+<h3>3.6 多说话人微调（mSFT）</h3>
+<p>
+  预训练后，对目标说话人进行少样本微调，使用说话人提示标签（如 <code>Speaker A&lt;|endofprompt|&gt;</code>）防止多说话人训练时的音色混淆。
+  仅需 <strong>400 条音频记录</strong>即可达到合理合成质量，学习率 <strong>1e-5</strong>。
+</p>
+
+<!-- Section 4: DPO -->
+<h2><span class="num">04</span>核心改进三：强化学习对齐（DPO + 可微分 ASR 奖励）</h2>
+
+<h3>4.1 训练流程概述</h3>
+<p>
+  在 SFT 之后，使用<strong>直接偏好优化（DPO）</strong>进一步对齐 LLM。
+  奖励信号来自两个自动化指标：
+  (1) <strong>说话人相似度（SS）</strong>：ERes2Net 余弦相似度；
+  (2) <strong>ASR 字错误率（WER）</strong>：Whisper 转写后计算与原文的 WER。
+  对同一输入采样多条语音 token 序列，按 SS 和 WER 自动排序，取最优和最劣组成偏好对。
+</p>
+
+<details class="card" id="card-dpo">
+  <summary>
+    <span class="ttl">DPO 损失函数与可微分 ASR 奖励详解</span>
+    <span class="sub">展开查看公式推导与联合训练策略</span>
+    <span class="chev">&#9658;</span>
+  </summary>
+  <div class="body">
+    <p><strong>DPO 损失函数：</strong></p>
+    <div class="math">
+L_DPO = -log &#963;( &#946; log [&#960;&#952;(&#956;&#7269;|y) / &#960;_ref(&#956;&#7269;|y)] - &#946; log [&#960;&#952;(&#956;&#737;|y) / &#960;_ref(&#956;&#737;|y)] )
+<span class="cm">// &#956;&#7269; = 胜出语音 token 序列，&#956;&#737; = 失败序列</span>
+<span class="cm">// &#960;_ref = 参考策略（初始 SFT 模型），&#946; = KL 惩罚系数</span>
+    </div>
+    <p><strong>可微分 ASR 奖励（L_ASR）：</strong>为避免 DPO 只优化 token 选择而忽略内容准确性，额外引入可微分 ASR 损失。用 Gumbel Softmax 使 token 采样可微，将采样 token 反向解码为特征向量，送入冻结 ASR 模型计算 CTC 损失。</p>
+    <div class="math">
+<span class="cm">// FSQ 逆向解码（从 token index 恢复维度向量）</span>
+h&#772;&#7522;,&#8321; = &#8970;&#956;&#7522; / (2K+1)&#690;&#8971; mod (2K+1)
+H&#770; = Proj_up(H&#772;)
+
+<span class="cm">// 可微分 ASR 损失（&#952;_ASR 冻结）</span>
+L_ASR = -log P(Y | H&#770; ; &#952;_ASR)
+    </div>
+    <p><strong>联合训练：</strong>最终损失 = L_DPO + &#955;·L_ASR。实验（表 11）显示，单独 DPO 在困难集（test-hard）上反而变差（WER 8.31%），因为 DPO 把重复文本视为拒绝样本；加入 L_ASR 后修复该问题，联合训练 test-hard WER 降至 6.66%，为最优配置。</p>
+  </div>
+</details>
+
+<!-- Section 5: Flow Matching -->
+<h2><span class="num">05</span>核心改进四：块感知因果流匹配</h2>
+
+<h3>5.1 条件流匹配训练目标</h3>
+<p>
+  流匹配学习从高斯噪声 X₀ 到目标 Mel 频谱 X₁ 的概率流，采用<strong>最优传输（OT）线性路径</strong>：
+</p>
+<div class="math">
+&#966;ₜᴼᵀ(X₀, X₁) = (1-t)X₀ + tX₁     <span class="cm">// 线性插值路径</span>
+&#969;ₜ = X₁ - X₀                      <span class="cm">// 目标速度场（常数方向）</span>
+
+<span class="cm">// 训练目标（L1 损失）</span>
+&#952;* = argmin_&#952; &#120124;[ |&#969;ₜ - &#957;_&#952;(&#966;ₜᴼᵀ ; &#956;, X&#771;&#8321;, v, t)|&#8321; ]
+
+<span class="cm">// 条件输入：</span>
+&#956; = {&#956;&#8321;, ..., &#956;ₗ}   <span class="cm">// FSQ 语义 token 序列（来自 LLM）</span>
+X&#771;&#8321;              <span class="cm">// 提示语音的掩码 Mel 频谱（零样本克隆条件）</span>
+v               <span class="cm">// 说话人嵌入（流匹配阶段保留）</span>
+t               <span class="cm">// 扩散时间步 t &#8712; [0, 1]</span>
+</div>
+
+<p>推理时使用<strong>余弦时间调度</strong>和无分类器指导（CFG）：</p>
+<div class="math">
+<span class="cm">// 余弦时间调度（改善生成质量）</span>
+t := 1 - cos(&#189;t&#960;)
+
+<span class="cm">// 无分类器指导（&#946;=0.7，NFE=10）</span>
+&#957;&#771;ₜ = (1+&#946;)&#183;&#957;ₜ(&#936;) - &#946;&#183;&#957;ₜ(&#8709;)   <span class="cm">// &#936; = 完整条件，&#8709; = 无条件</span>
+</div>
+
+<details class="card" id="card-ode">
+  <summary>
+    <span class="ttl">ODE Solver 配置：NFE=10 的精度 vs 速度权衡</span>
+    <span class="sub">展开查看流估计步数与时间调度细节</span>
+    <span class="chev">&#9658;</span>
+  </summary>
+  <div class="body">
+    <p><strong>流估计步数（NFE）= 10：</strong>相比扩散模型（通常 50-1000 步），流匹配的 OT 路径更平直，仅需 10 步即可取得优秀质量。更少步数直接降低推理延迟，对流式场景重要。</p>
+    <p><strong>时间调度（余弦）：</strong>t := 1 - cos(½tπ) 在 t 较小（接近噪声端）时采样更密集，t 接近 1（干净信号端）时步长更大，整体质量优于均匀调度。</p>
+    <p><strong>CFG 强度 &#946;=0.7：</strong>在有条件和无条件速度场预测之间插值，提升说话人相似度，但每步需运行两次 UNet，对 RTF 有影响。</p>
+    <p><strong>与 v1 OT-CFM 的改进：</strong>v1 使用标准 OT-CFM（均匀时间步），v2 加入余弦调度和块感知 mask。核心流匹配目标函数相同，改进集中在 mask 机制和训练策略上。</p>
+  </div>
+</details>
+
+<h3>5.2 四种 Mask 类型详解</h3>
+<p>
+  为在单一模型内同时支持非流式（最高质量）和流式（最低延迟）合成，
+  引入<strong>四种因果 mask</strong>。训练时均匀随机采样，推理时按需选择，实现隐式自蒸馏。
+</p>
+
+<div class="mask-grid">
+  <div class="mask-card">
+    <div class="mn">非因果 Mask</div>
+    <div class="ms">Non-causal · 离线最佳质量</div>
+    <p>每个 Mel 帧可关注<strong>所有</strong>条件帧（双向注意力）。适用于非流式离线合成，全局上下文，质量最高。</p>
+    <div class="mv">条件帧: [1][2][3][4][5][6]
+当前帧:       [3]
+注意力: ←←←[3]→→→→→
+可见范围: 全部帧 (1~6)</div>
+  </div>
+  <div class="mask-card">
+    <div class="mn">全因果 Mask</div>
+    <div class="ms">Full-causal · 极低延迟</div>
+    <p>每帧只能关注<strong>过去帧</strong>，不看任何未来帧。延迟最低，质量损失相对较大，适合极端延迟敏感场景。</p>
+    <div class="mv">条件帧: [1][2][3][4][5][6]
+当前帧:       [3]
+注意力: ←←←[3]
+可见范围: 仅 1~3（历史帧）</div>
+  </div>
+  <div class="mask-card">
+    <div class="mn">Chunk-M Mask</div>
+    <div class="ms">首块生成 · 延迟与质量折中</div>
+    <p>可关注过去帧 + 未来 <strong>M 帧</strong>（chunk 大小）。适合首个音频 chunk 生成，在极低延迟和合理质量间取得平衡。</p>
+    <div class="mv">条件帧: [1][2][3][4][5][6]
+当前帧:       [3]
+注意力: ←←←[3]→→ (M=2)
+可见范围: 1~5（当前+M未来帧）</div>
+  </div>
+  <div class="mask-card">
+    <div class="mn">Chunk-2M Mask</div>
+    <div class="ms">后续块生成 · 接近离线质量</div>
+    <p>可关注过去帧 + 未来 <strong>2M 帧</strong>。用于首块之后的 chunk 生成，上下文更充足，质量接近离线，实际部署常用此模式级联生成。</p>
+    <div class="mv">条件帧: [1][2][3][4][5][6][7]
+当前帧:       [3]
+注意力: ←←←[3]→→→→ (2M=4)
+可见范围: 1~7（当前+2M未来帧）</div>
+  </div>
+</div>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.10117/assets/x3.png" alt="块感知因果流匹配的四种 mask 策略示意图" />
+  <figcaption><b>图 3：块感知因果流匹配 mask 策略。</b>四种 mask 在训练时随机混合（各 25% 概率），推理时按需选择。Chunk-M 和 Chunk-2M 对应不同 look-ahead 窗口大小 M，M 的大小直接影响首包延迟与质量。</figcaption>
+</figure>
+
+<h3>5.3 统一训练：隐式自蒸馏</h3>
+<p>
+  训练时对每个样本<strong>均匀随机选择</strong>一种 mask（各 25% 概率）。
+  流式（因果/chunk）模式在训练时共享 non-causal 模式的训练信号，形成隐式知识蒸馏，
+  使流式模式尽量逼近离线质量。推理时只需修改 attention mask，<strong>无需训练四个独立模型</strong>。
+</p>
+
+<!-- Section 6: Streaming -->
+<h2><span class="num">06</span>流式推理系统：延迟分析</h2>
+
+<h3>6.1 首包延迟（TTFB）公式推导</h3>
+<p>
+  流式模式下，LLM 生成 M 个语音 token 后立即触发流匹配生成对应 Mel 帧，再通过声码器解码为音频。
+  <strong>首包延迟（TTFB）</strong>为：
+</p>
+<div class="math">
+L_TTS = M &#215; d_lm + M &#215; d_fm + M &#215; d_voc
+
+<span class="cm">// 变量含义：</span>
+M      = 15   <span class="cm">// 每个 chunk 的语音 token 数（N:M = 5:15）</span>
+d_lm        <span class="cm">// 每个语音 token 的 LLM 自回归推理时间</span>
+d_fm        <span class="cm">// 每个语音 token 对应 Mel 帧的流匹配推理时间</span>
+d_voc       <span class="cm">// 每个语音 token 对应音频帧的声码器推理时间</span>
+
+<span class="cm">// 对话场景（TTS 前还有对话 LLM 推理）</span>
+L_Chat &#8804; N &#215; d_llm + L_TTS
+<span class="cm">// N=5：触发 TTS 所需的文本 token 数</span>
+<span class="cm">// d_llm：对话 LLM 每个 token 的推理时间</span>
+</div>
+
+<div class="callout">
+  <span class="tag">延迟关键洞见</span>
+  <p>M=15 个语音 token 在 25 Hz 下对应 <strong>600ms 的音频</strong>（15 ÷ 25 = 0.6s）。首包等待时间 = 仅处理一个 chunk 的时间，与句子总长度<strong>无关</strong>。对话场景额外仅加 5 个 LLM 文本 token 时间（N×d_llm），整体响应与句子长度解耦。</p>
+</div>
+
+<h3>6.2 流式推理时序：三级流水线并行</h3>
+
+<div class="sdg">
+  <div class="sdr">
+    <div class="sdl">LM token</div>
+    <div class="sdt">
+      <div class="sc lm" style="width:54px">Chunk1<br>15tok</div>
+      <div class="sc lm" style="width:54px">Chunk2<br>15tok</div>
+      <div class="sc lm" style="width:54px">Chunk3<br>15tok</div>
+      <div class="sc lm" style="width:54px">Chunk4<br>15tok</div>
+    </div>
+  </div>
+  <div class="sdr">
+    <div class="sdl">FlowMatch</div>
+    <div class="sdt">
+      <div class="sc gp" style="width:54px"></div>
+      <div class="sc fm" style="width:54px">FM-1<br>Mel</div>
+      <div class="sc fm" style="width:54px">FM-2<br>Mel</div>
+      <div class="sc fm" style="width:54px">FM-3<br>Mel</div>
+      <div class="sc fm" style="width:54px">FM-4<br>Mel</div>
+    </div>
+  </div>
+  <div class="sdr">
+    <div class="sdl">Vocoder</div>
+    <div class="sdt">
+      <div class="sc gp" style="width:108px"></div>
+      <div class="sc au" style="width:60px">Audio1<br>0.6s</div>
+      <div class="sc au" style="width:60px">Audio2<br>0.6s</div>
+      <div class="sc au" style="width:60px">Audio3<br>0.6s</div>
+    </div>
+  </div>
+  <div class="sdr">
+    <div class="sdl">播放</div>
+    <div class="sdt">
+      <div class="sc gp" style="width:162px"></div>
+      <div class="sc au" style="width:60px;opacity:.7">TTFB</div>
+      <div class="sc au" style="width:60px;opacity:.8">...</div>
+      <div class="sc au" style="width:60px;opacity:.9">...</div>
+    </div>
+  </div>
+  <div class="sdleg">
+    <div class="sdli">
+      <div class="sddot" style="background:rgba(182,97,47,.18);border:1px solid rgba(182,97,47,.35)"></div>
+      <span>LM 生成语音 token</span>
+    </div>
+    <div class="sdli">
+      <div class="sddot" style="background:rgba(90,76,60,.12);border:1px solid var(--line)"></div>
+      <span>Flow Matching 生成 Mel</span>
+    </div>
+    <div class="sdli">
+      <div class="sddot" style="background:rgba(182,97,47,.08);border:1px solid rgba(182,97,47,.2)"></div>
+      <span>声码器 + 音频播放</span>
+    </div>
+  </div>
+</div>
+<p style="font-size:.86rem;color:var(--ink-mute)">三阶段流水线并行：LM 生成 Chunk 2 时，FlowMatch 处理 Chunk 1，声码器同时运行上一批次。用户在 TTFB 时刻收到第一段可播放音频（约为一个 chunk 的处理时间），而非等待整句合成完毕。</p>
+
+<div class="twocol">
+  <div class="panel bad">
+    <span class="tag">传统非流式 TTS</span>
+    <h5>整句等待</h5>
+    <p>必须等待 LM 生成完整 token 序列（正比于文本长度），FM 再处理所有 Mel 帧。用户收到第一帧音频 = 完整合成时间，一句 20 字中文可达数秒。</p>
+  </div>
+  <div class="panel good">
+    <span class="tag">CosyVoice 2 流式</span>
+    <h5>首包 = 1 个 Chunk 的时间</h5>
+    <p>首包延迟仅为 15 个 token 的 LM+FM+Vocoder 时间，与句子总长度<strong>无关</strong>。对话场景额外加 5 个文本 token 时间，整体响应极快且可预测。</p>
+  </div>
+</div>
+
+<!-- Section 7: Data and Setup -->
+<h2><span class="num">07</span>训练数据与实验设置</h2>
+
+<h3>7.1 训练数据规模</h3>
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>语言</th>
+        <th>CosyVoice 2 训练时长</th>
+        <th>语音分词器训练时长</th>
+        <th>标注工具</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="tc">中文</td>
+        <td>130,000 小时</td>
+        <td>110,884 小时</td>
+        <td class="tc">Paraformer</td>
+      </tr>
+      <tr>
+        <td class="tc">英文</td>
+        <td>30,000 小时</td>
+        <td>99,918 小时</td>
+        <td class="tc">SenseVoice</td>
+      </tr>
+      <tr>
+        <td class="tc">日文</td>
+        <td>4,600 小时</td>
+        <td>—</td>
+        <td class="tc">SenseVoice</td>
+      </tr>
+      <tr>
+        <td class="tc">韩文</td>
+        <td>2,200 小时</td>
+        <td>—</td>
+        <td class="tc">SenseVoice</td>
+      </tr>
+      <tr class="hl">
+        <td class="tc"><strong>合计</strong></td>
+        <td><strong>~167,000 小时</strong></td>
+        <td><strong>200,000 小时 (分词器)</strong></td>
+        <td class="tc">—</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>7.2 评估基准</h3>
+<div class="twocol">
+  <div class="panel">
+    <span class="tag">第一组：LibriSpeech test-clean</span>
+    <h5>英文经典基准</h5>
+    <ul>
+      <li>WER：Whisper-Large V3 转写</li>
+      <li>NMOS：神经 MOS 自然度打分</li>
+      <li>SS：ERes2Net 余弦相似度</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <span class="tag">第二组：SEED 测试集</span>
+    <h5>多难度中英文评估</h5>
+    <ul>
+      <li>test-zh：2000 个中文样本（CommonVoice）</li>
+      <li>test-en：1000 个英文样本（CommonVoice）</li>
+      <li>test-hard：400 个困难案例（重复、绕口令）</li>
+      <li>CER/WER + SS（WavLM + ERes2Net 双模型）</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Section 8: Results -->
+<h2><span class="num">08</span>实验结果：全面数字对比</h2>
+
+<h3>8.1 LibriSpeech test-clean</h3>
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr><th>模型</th><th>WER (%)</th><th>NMOS</th><th>SS</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="tc">人类参考</td><td>2.66</td><td>3.84</td><td>0.697</td></tr>
+      <tr><td class="tc">ChatTTS</td><td>6.84</td><td>3.89</td><td>—</td></tr>
+      <tr><td class="tc">GPT-SoVITs</td><td>5.13</td><td>3.93</td><td>0.405</td></tr>
+      <tr><td class="tc">OpenVoice</td><td>3.47</td><td>3.87</td><td>0.299</td></tr>
+      <tr><td class="tc">ParlerTTS</td><td>3.16</td><td>3.86</td><td>—</td></tr>
+      <tr><td class="tc">EmotiVoice</td><td>3.14</td><td>3.93</td><td>—</td></tr>
+      <tr><td class="tc">CosyVoice 1</td><td>2.89</td><td>3.93</td><td>0.743</td></tr>
+      <tr class="hl"><td class="tc"><strong>CosyVoice 2（非流式）</strong></td><td><strong>2.47</strong></td><td><strong>3.96</strong></td><td><strong>0.745</strong></td></tr>
+      <tr class="hl"><td class="tc"><strong>CosyVoice 2-S（流式）</strong></td><td><strong>2.45</strong></td><td>3.90</td><td><strong>0.751</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+<p style="font-size:.86rem;color:var(--ink-mute);margin-top:-.3em">CosyVoice 2 的 WER 2.47% 低于人类参考 2.66%，NMOS 3.96 超越人类参考 3.84。流式版本 WER 甚至略低（2.45%），说明流式模式对内容准确性影响极小。</p>
+
+<h3>8.2 SEED 测试集详细对比（表 6）</h3>
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>模型</th>
+        <th>zh CER (%)</th>
+        <th>zh SS</th>
+        <th>en WER (%)</th>
+        <th>en SS</th>
+        <th>hard WER (%)</th>
+        <th>hard SS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="tc">人类参考</td><td>1.26</td><td>0.755 (0.775)</td><td>2.14</td><td>0.734 (0.742)</td><td>—</td><td>—</td></tr>
+      <tr><td class="tc">Vocoder 重合</td><td>1.27</td><td>0.720</td><td>2.17</td><td>0.700</td><td>—</td><td>—</td></tr>
+      <tr><td class="tc">Seed-TTS†（闭源）</td><td>1.12</td><td>0.796</td><td>2.25</td><td>0.762</td><td>7.59</td><td>0.776</td></tr>
+      <tr><td class="tc">FireRedTTS</td><td>1.51</td><td>0.635 (0.653)</td><td>3.82</td><td>0.460 (0.526)</td><td>17.45</td><td>0.621 (0.639)</td></tr>
+      <tr><td class="tc">MaskGCT</td><td>2.27</td><td>0.774 (0.752)</td><td>2.62</td><td>0.714 (0.730)</td><td>10.27</td><td>0.748 (0.720)</td></tr>
+      <tr><td class="tc">E2 TTS†（闭源）</td><td>1.97</td><td>0.730</td><td>2.19</td><td>0.710</td><td>—</td><td>—</td></tr>
+      <tr><td class="tc">F5-TTS</td><td>1.56</td><td>0.741 (0.794)</td><td>1.83</td><td>0.647 (0.742)</td><td>8.67</td><td>0.713 (0.762)</td></tr>
+      <tr><td class="tc">CosyVoice 1</td><td>3.63</td><td>0.723 (0.775)</td><td>4.29</td><td>0.609 (0.699)</td><td>11.75</td><td>0.709 (0.755)</td></tr>
+      <tr class="hl"><td class="tc"><strong>CosyVoice 2</strong></td><td><strong>1.45</strong></td><td><strong>0.748 (0.806)</strong></td><td><strong>2.57</strong></td><td><strong>0.652 (0.736)</strong></td><td><strong>6.83</strong></td><td><strong>0.724 (0.776)</strong></td></tr>
+      <tr class="hl"><td class="tc"><strong>CosyVoice 2-S（流式）</strong></td><td><strong>1.45</strong></td><td><strong>0.753 (0.812)</strong></td><td><strong>2.38</strong></td><td><strong>0.654 (0.743)</strong></td><td>8.08</td><td>0.732 (0.785)</td></tr>
+    </tbody>
+  </table>
+</div>
+<p style="font-size:.86rem;color:var(--ink-mute);margin-top:-.3em">SS 括号内为 ERes2Net 得分，括号外为 WavLM SV 模型得分。† 非公开模型。CosyVoice 2 在 test-zh（1.45%）和 test-hard（6.83%）上超越所有开源模型。流式版本普通案例几乎无损，仅困难案例有约 1.25% WER 绝对增加。</p>
+
+<h3>8.3 日文和韩文结果（表 9）</h3>
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr><th>模型</th><th>JA CER (%)</th><th>JA SS</th><th>JA NMOS</th><th>KO CER (%)</th><th>KO SS</th><th>KO NMOS</th></tr>
+    </thead>
+    <tbody>
+      <tr class="hl"><td class="tc">CosyVoice 2（非流式）</td><td>18.79</td><td>0.630</td><td>3.42</td><td>7.98</td><td>0.707</td><td>3.73</td></tr>
+      <tr><td class="tc">CosyVoice 2-S（流式）</td><td>21.41</td><td>0.629</td><td>3.35</td><td>9.06</td><td>0.714</td><td>3.60</td></tr>
+    </tbody>
+  </table>
+</div>
+<p style="font-size:.86rem;color:var(--ink-mute);margin-top:-.3em">日文 CER 高（18.79%）主因：日文汉字与中文共享字符，模型有时以中文发音读日文。韩文不与其他语言共享字符集，CER 更低（7.98%）。训练数据不均衡（日文 4600 小时、韩文 2200 小时）也是因素之一。</p>
+
+<!-- Section 9: Ablation -->
+<h2><span class="num">09</span>消融实验：每个改进的单独贡献</h2>
+
+<h3>9.1 模块化消融：逐步叠加各改进（表 7）</h3>
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>模型配置（逐步叠加）</th>
+        <th>zh CER (%)</th>
+        <th>zh SS</th>
+        <th>en WER (%)</th>
+        <th>en SS</th>
+        <th>hard WER (%)</th>
+        <th>hard SS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="tc">基线：CosyVoice 1</td><td>3.63</td><td>0.775</td><td>4.29</td><td>0.699</td><td>11.75</td><td>0.755</td></tr>
+      <tr><td class="tc">+ LLM 预训练初始化（Qwen2.5）</td><td>2.96</td><td>0.808</td><td>4.57</td><td>0.730</td><td>9.94</td><td>0.789</td></tr>
+      <tr><td class="tc">+ 移除说话人嵌入</td><td>2.56</td><td>0.804</td><td>3.81</td><td>0.740</td><td>9.66</td><td>0.778</td></tr>
+      <tr class="hl"><td class="tc"><strong>+ FSQ 替换 VQ（CosyVoice 2 基础）</strong></td><td><strong>1.45</strong></td><td><strong>0.806</strong></td><td><strong>2.57</strong></td><td><strong>0.736</strong></td><td><strong>6.83</strong></td><td><strong>0.776</strong></td></tr>
+      <tr><td class="tc">+ 音高损失</td><td>1.19</td><td>0.802</td><td>2.40</td><td>0.728</td><td>6.29</td><td>0.769</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="callout">
+  <span class="tag">消融关键发现</span>
+  <p><strong>LLM 预训练初始化</strong>：test-zh CER 相对改善 18.5%（3.63→2.96），test-hard WER 相对改善 15.4%（11.75→9.94）。说明预训练语言知识显著帮助文本-语音对齐。</p>
+  <p><strong>移除说话人嵌入</strong>：test-zh 继续降 0.4%，test-en WER 降 0.76%。说话人嵌入确实导致了内容-音色纠缠，移除后内容准确性反而提升。</p>
+  <p><strong>FSQ 替换 VQ</strong>：最大单步改进——test-zh CER 从 2.56% 降至 1.45%（降幅 43%），test-en WER 从 3.81% 降至 2.57%（降幅 33%），test-hard WER 从 9.66% 降至 6.83%（降幅 29%）。这是整个 v2 改进链贡献最大的一步。</p>
+</div>
+
+<h3>9.2 流式模块消融：LM 流式 vs FM 流式的影响（表 8）</h3>
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>模型</th>
+        <th>LM 模式</th>
+        <th>FM 模式</th>
+        <th>zh CER (%)</th>
+        <th>zh SS</th>
+        <th>en WER (%)</th>
+        <th>en SS</th>
+        <th>hard WER (%)</th>
+        <th>hard SS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="hl"><td class="tc">M1（基准）</td><td class="tc">离线</td><td class="tc">离线</td><td>1.45</td><td>0.806</td><td>2.57</td><td>0.736</td><td>6.83</td><td>0.776</td></tr>
+      <tr><td class="tc">M2</td><td class="tc">离线</td><td class="tc">流式</td><td>1.46</td><td>0.811</td><td>2.60</td><td>0.743</td><td>7.12</td><td>0.788</td></tr>
+      <tr><td class="tc">M3</td><td class="tc">流式</td><td class="tc">离线</td><td>1.38</td><td>0.806</td><td>2.51</td><td>0.737</td><td>7.88</td><td>0.773</td></tr>
+      <tr><td class="tc">M4（CosyVoice 2-S）</td><td class="tc">流式</td><td class="tc">流式</td><td>1.45</td><td>0.812</td><td>2.38</td><td>0.743</td><td>8.08</td><td>0.785</td></tr>
+    </tbody>
+  </table>
+</div>
+<p style="font-size:.86rem;color:var(--ink-mute);margin-top:-.3em">M4（完全流式）与 M1（完全离线）差异极小，只在 test-hard 上有 1.25% WER 绝对增加。说话人相似度在流式模式下甚至略有提升（首个 chunk 中提示语音占比更高）。流式 FM 主要影响困难案例，对普通案例几乎透明。</p>
+
+<h3>9.3 RL 微调消融（表 11，说话人 E）</h3>
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>模型配置</th>
+        <th>目标说话人 WER</th>
+        <th>NMOS</th>
+        <th>SS</th>
+        <th>SEED zh CER</th>
+        <th>SEED en WER</th>
+        <th>SEED hard WER</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="tc">真实语音</td><td>6.00%</td><td>3.87</td><td>0.697</td><td>1.26%</td><td>2.14%</td><td>—</td></tr>
+      <tr><td class="tc">CosyVoice 2 基础</td><td>5.34%</td><td>3.91</td><td>0.721</td><td>1.45%</td><td>2.57%</td><td>6.83%</td></tr>
+      <tr><td class="tc">+ SFT（说话人微调）</td><td>7.15%</td><td>3.96</td><td>0.795</td><td>1.50%</td><td>4.26%</td><td>7.90%</td></tr>
+      <tr><td class="tc">+ L_ASR 可微分奖励</td><td>6.79%</td><td>3.96</td><td>0.795</td><td>1.29%</td><td>3.53%</td><td>7.30%</td></tr>
+      <tr><td class="tc">+ L_DPO</td><td>6.83%</td><td>3.96</td><td>0.792</td><td>1.43%</td><td>4.02%</td><td>8.31%</td></tr>
+      <tr class="hl"><td class="tc"><strong>+ L_ASR + L_DPO（联合）</strong></td><td><strong>6.64%</strong></td><td><strong>3.97</strong></td><td><strong>0.796</strong></td><td><strong>1.25%</strong></td><td><strong>3.17%</strong></td><td><strong>6.66%</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+<p style="font-size:.86rem;color:var(--ink-mute);margin-top:-.3em">SFT 提升说话人相似度（0.721→0.795）但增加 WER。L_ASR 修复内容准确性，L_DPO 单独使用 test-hard WER 反而变差（8.31%，因 DPO 将重复文本视为拒绝样本）。L_ASR + L_DPO 联合训练为最优。</p>
+
+<h3>9.4 指令生成评估（表 10）</h3>
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr><th>模型</th><th>CER (%)</th><th>SS</th><th>NMOS</th><th>MOS-I（指令准确性）</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="tc">CosyVoice 1 Instruct</td><td>1.72</td><td>0.797</td><td>3.94</td><td>3.09</td></tr>
+      <tr class="hl"><td class="tc"><strong>CosyVoice 2（含指令）</strong></td><td><strong>1.52</strong></td><td><strong>0.804</strong></td><td><strong>3.94</strong></td><td><strong>4.06</strong></td></tr>
+      <tr><td class="tc">CosyVoice 2（无指令数据，消融）</td><td>0.97</td><td>0.817</td><td>4.02</td><td>2.28</td></tr>
+    </tbody>
+  </table>
+</div>
+<p style="font-size:.86rem;color:var(--ink-mute);margin-top:-.3em">MOS-I 是人工评估指令执行准确性的主观分数（1-5）。CosyVoice 2 的 4.06 相比 v1 的 3.09 提升显著。移除指令训练数据后，MOS-I 下降到 2.28，说明指令能力必须专门训练，无法隐式习得。</p>
+
+<!-- Section 10: SFT Results -->
+<h2><span class="num">10</span>说话人微调（mSFT）实验结果</h2>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.10117/assets/x4.png" alt="多说话人 SFT 性能随训练样本数变化曲线" />
+  <figcaption><b>图 6：多说话人微调（mSFT）性能随训练样本数的变化。</b>仅需约 400 条音频记录即可达到合理合成性能，且不同说话人之间性能差异较小，表明预训练模型具备较强泛化性。</figcaption>
+</figure>
+
+<p>
+  mSFT 使用说话人提示标签（如 <code>Speaker A&lt;|endofprompt|&gt;</code>）防止多说话人训练时的音色混淆。
+  在单个说话人上微调时，仅需 <strong>400 条音频（约 0.5–1 小时数据）</strong>即可达到可用质量。
+  学习率设为 <strong>1e-5</strong>，防止过拟合到少量数据。
+</p>
+
+<!-- Section 11: Limitations & Conclusion -->
+<h2><span class="num">11</span>局限性与结论</h2>
+
+<h3>11.1 已知局限</h3>
+<div class="twocol">
+  <div class="panel bad">
+    <span class="tag">局限 1</span>
+    <h5>跨语言字符冲突</h5>
+    <p>日文汉字与中文汉字共享字符集，导致模型有时以中文发音读日文文本，日文 CER 高达 18.79%，远差于中英文表现。</p>
+  </div>
+  <div class="panel bad">
+    <span class="tag">局限 2</span>
+    <h5>声学特征控制受限</h5>
+    <p>当前指令 TTS 主要控制韵律和情感风格，无法通过自然语言精确控制音色、基频等底层声学参数。</p>
+  </div>
+</div>
+<div class="twocol">
+  <div class="panel bad">
+    <span class="tag">局限 3</span>
+    <h5>歌唱任务弱</h5>
+    <p>歌唱合成任务性能较差，架构和训练数据均面向说话语音而非歌唱。</p>
+  </div>
+  <div class="panel bad">
+    <span class="tag">局限 4</span>
+    <h5>DPO 与困难文本的矛盾</h5>
+    <p>DPO 训练将带有重复词语的文本视为低质量（拒绝）样本，而 test-hard 包含大量重复文本，导致 DPO 单独使用时困难集性能下降（WER 从 7.90% 升至 8.31%）。</p>
+  </div>
+</div>
+
+<h3>11.2 结论</h3>
+<p>
+  CosyVoice 2 通过三个系统性改进——FSQ 量化、统一 Qwen2.5-0.5B 骨干、块感知因果流匹配——
+  在大规模多语言数据（约 167,000 小时）上训练后，在 SEED 中文测试集上超越所有开源模型，
+  在 LibriSpeech 上以 WER 2.47%、NMOS 3.96 达到或超越人类水平。
+  流式模式与非流式模式几乎无损，首包延迟由句子长度解耦为仅 15 个 token 的处理时间。
+  指令 TTS 能力（MOS-I 4.06）大幅领先 v1（3.09），少样本微调仅需 400 条样本。
+</p>
+
+<hr style="border:none;border-top:1px solid var(--line);margin:3em 0 1.5em" />
+<p style="font-size:.85rem;color:var(--ink-mute);text-align:center">
+  论文：<a href="https://arxiv.org/abs/2412.10117" target="_blank">arXiv 2412.10117</a>
+  &nbsp;·&nbsp;
+  全文：<a href="https://ar5iv.labs.arxiv.org/html/2412.10117" target="_blank">ar5iv 渲染版</a>
+  &nbsp;·&nbsp;
+  <a href="cosyvoice-1.html">← CosyVoice 1</a>
+  &nbsp;·&nbsp;
+  <a href="cosyvoice-3.html">CosyVoice 3 →</a>
+</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code · Part 2：配置与扩展生态</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-card: #f4ead7;
+    --bg-deep: #ede0c8;
+    --border: #ddd0b8;
+    --text: #2d2418;
+    --text-muted: #7a6a50;
+    --accent: #b5621b;
+    --accent-light: #f0dcc4;
+    --code-bg: #2c1e0f;
+    --code-text: #f0e0c8;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', 'Noto Sans SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; font-size: 16px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(251,246,234,0.97); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.75rem 2rem 0;
+  }
+  .nav-logo { font-weight: 700; font-size: 0.95rem; color: var(--text); text-decoration: none; }
+  .nav-source {
+    font-size: 0.78rem; color: var(--accent); text-decoration: none;
+    font-weight: 500; border: 1px solid var(--accent-light);
+    padding: 0.2rem 0.7rem; border-radius: 20px; transition: background 0.15s;
+  }
+  .nav-source:hover { background: var(--accent-light); }
+  .nav-tabs {
+    display: flex; padding: 0 1.5rem;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    padding: 0.55rem 1rem;
+    color: var(--text-muted); text-decoration: none;
+    font-size: 0.875rem; font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { color: var(--accent); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+  .page { max-width: 860px; margin: 0 auto; padding: 3.5rem 2rem; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; line-height: 1.2; margin-bottom: 1rem; }
+  h2 { font-size: 1.5rem; font-weight: 700; margin-top: 3.5rem; margin-bottom: 0.6rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+  h2:first-of-type { border-top: none; padding-top: 0; }
+  h3 { font-size: 1.1rem; font-weight: 600; margin-top: 2rem; margin-bottom: 0.6rem; }
+  p { margin-bottom: 1rem; }
+  .lead { font-size: 1.1rem; color: var(--text-muted); line-height: 1.8; margin-bottom: 2.5rem; }
+  .part-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); background: var(--accent-light); padding: 0.25rem 0.8rem; border-radius: 20px; margin-bottom: 1.2rem; }
+
+  .insight { background: var(--bg-deep); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; padding: 1.2rem 1.5rem; margin: 1.5rem 0; font-size: 0.92rem; }
+  .insight strong { color: var(--accent); }
+
+  pre { background: var(--code-bg); color: var(--code-text); border-radius: 10px; padding: 1.2rem 1.5rem; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; line-height: 1.6; margin: 1rem 0; }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; background: var(--bg-deep); padding: 0.1em 0.4em; border-radius: 4px; color: var(--accent); }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+  details { margin: 0.8rem 0; }
+  details > summary { cursor: pointer; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1.2rem; font-weight: 600; font-size: 0.92rem; list-style: none; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; user-select: none; }
+  details > summary:hover { background: var(--bg-deep); }
+  details > summary::after { content: '＋'; color: var(--accent); font-size: 1.1rem; }
+  details[open] > summary::after { content: '−'; }
+  details > .detail-body { background: var(--bg); border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; padding: 1.2rem 1.5rem; font-size: 0.9rem; line-height: 1.7; }
+  details > .detail-body p { margin-bottom: 0.7rem; }
+  details > .detail-body p:last-child { margin-bottom: 0; }
+
+  /* MEMORY LAYERS DIAGRAM */
+  .memory-layers {
+    margin: 2rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .mem-layer {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    position: relative;
+  }
+  .mem-layer.top { border-color: var(--accent); background: var(--accent-light); }
+  .mem-layer-num { min-width: 28px; height: 28px; background: var(--accent); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; }
+  .mem-layer.ghost .mem-layer-num { background: var(--bg-deep); color: var(--text-muted); }
+  .mem-layer-content { flex: 1; }
+  .mem-layer-title { font-weight: 700; font-size: 0.92rem; }
+  .mem-layer-path { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--accent); }
+  .mem-layer-desc { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem; }
+  .mem-layer-badge { font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 20px; font-weight: 600; }
+  .badge-shared { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+  .badge-local { background: #fff3cd; color: #7a5c00; border: 1px solid #ffc107; }
+  .badge-managed { background: #cce5ff; color: #004085; border: 1px solid #b8daff; }
+
+  /* HOOKS DIAGRAM */
+  .hooks-timeline {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 1.5rem 0;
+  }
+  .hooks-title { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 1.5rem; }
+  .hook-phase { margin-bottom: 1.5rem; }
+  .hook-phase-name { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.6rem; }
+  .hook-events { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .hook-event {
+    font-size: 0.75rem; font-weight: 600;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    border: 1px solid;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .hook-event.session { background: #e8f4e8; color: #2d5a2d; border-color: #b0d4b0; }
+  .hook-event.tool { background: #e8f0f4; color: #1a3f5c; border-color: #a0c4d8; }
+  .hook-event.turn { background: #f4ead7; color: #7a5c00; border-color: #ddd0b8; }
+  .hook-event.perm { background: #fce8e8; color: #5c1a1a; border-color: #e8b0b0; }
+
+  /* SETTINGS SCOPE */
+  .scope-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+  }
+  .scope-row { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+  .scope-row:last-child { border-bottom: none; }
+  .scope-priority { width: 40px; text-align: center; font-weight: 700; font-size: 0.85rem; color: var(--accent); padding: 1rem 0.5rem; background: var(--bg-deep); border-right: 1px solid var(--border); }
+  .scope-info { flex: 1; padding: 0.8rem 1.2rem; }
+  .scope-name { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.2rem; }
+  .scope-path { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--text-muted); }
+  .scope-note { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.3rem; }
+  .scope-override { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 20px; background: var(--accent-light); color: var(--accent); margin-top: 0.3rem; display: inline-block; }
+
+  /* MCP DIAGRAM */
+  .mcp-diagram {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 1.5rem 0;
+  }
+  .mcp-center { text-align: center; margin-bottom: 1.5rem; }
+  .mcp-claude-box { display: inline-block; background: var(--accent-light); border: 1.5px solid var(--accent); border-radius: 12px; padding: 0.8rem 2rem; font-weight: 700; }
+  .mcp-servers { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.8rem; }
+  .mcp-server { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem 1rem; text-align: center; font-size: 0.8rem; }
+  .mcp-server-icon { font-size: 1.5rem; margin-bottom: 0.4rem; }
+  .mcp-server-name { font-weight: 700; font-size: 0.85rem; }
+  .mcp-server-desc { color: var(--text-muted); font-size: 0.75rem; }
+  .mcp-arrows { text-align: center; font-size: 1.2rem; color: var(--text-muted); margin: 0.8rem 0; }
+
+  /* COMPARISON TABLE */
+  table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.875rem; }
+  th { background: var(--bg-deep); padding: 0.7rem 1rem; text-align: left; font-weight: 600; border: 1px solid var(--border); }
+  td { padding: 0.7rem 1rem; border: 1px solid var(--border); background: var(--bg); vertical-align: top; line-height: 1.5; }
+  tr:nth-child(even) td { background: var(--bg-card); }
+
+  .bottom-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 1rem; }
+  .bottom-nav a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; padding: 0.6rem 1.2rem; border: 1px solid var(--accent-light); border-radius: 8px; transition: background 0.2s; }
+  .bottom-nav a:hover { background: var(--accent-light); }
+
+  footer { background: var(--bg-card); border-top: 1px solid var(--border); padding: 2.5rem 2rem; margin-top: 2rem; }
+  .footer-inner { max-width: 860px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+  .footer-source h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; }
+  .footer-source a { color: var(--accent); font-size: 0.85rem; text-decoration: none; }
+  .footer-copy { font-size: 0.8rem; color: var(--text-muted); }
+
+  @media (max-width: 880px) {
+    .mcp-servers { grid-template-columns: repeat(2, 1fr); }
+    .scope-row { flex-direction: column; }
+    .scope-priority { width: 100%; text-align: left; padding: 0.5rem 1.2rem; border-right: none; border-bottom: 1px solid var(--border); }
+    .nav-tab { font-size: 0.8rem; padding: 0.5rem 0.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-top">
+    <a class="nav-logo" href="claude-code-index.html">Claude Code 深度解析</a>
+    <a class="nav-source" href="https://github.com/anthropics/claude-code" target="_blank">原文 ↗</a>
+  </div>
+  <div class="nav-tabs">
+    <a href="claude-code-index.html" class="nav-tab">总览</a>
+    <a href="claude-code-part1.html" class="nav-tab">Part 1 · 架构与原理</a>
+    <a href="claude-code-part2.html" class="nav-tab active">Part 2 · 配置与扩展</a>
+    <a href="claude-code-part3.html" class="nav-tab">Part 3 · 优缺点评估</a>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="part-badge">Part 2 · 配置与扩展生态</div>
+  <h1>让 Claude Code 记住你的项目</h1>
+  <p class="lead">
+    每次 Claude Code 会话都从空白上下文开始——但记忆系统、Hooks、MCP 和配置体系
+    让它能积累项目知识、自动执行自定义逻辑、连接外部工具。
+    这一层生态是 Claude Code 能融入真实工程流程的关键。
+  </p>
+
+  <!-- ==============================
+       SECTION 1: MEMORY
+       ============================== -->
+  <h2 id="memory">1. 记忆系统：两种机制，一个目标</h2>
+
+  <p>
+    Claude Code 有两种互补的记忆机制：<strong>CLAUDE.md 文件</strong>（你写的指令）
+    和 <strong>Auto Memory</strong>（Claude 自己写的笔记）。两者都在每次会话开始时加载。
+  </p>
+
+  <table>
+    <tr>
+      <th></th>
+      <th>CLAUDE.md 文件</th>
+      <th>Auto Memory</th>
+    </tr>
+    <tr>
+      <td><strong>谁写</strong></td>
+      <td>开发者手动编写</td>
+      <td>Claude 自动生成</td>
+    </tr>
+    <tr>
+      <td><strong>内容</strong></td>
+      <td>指令、规范、架构约定</td>
+      <td>构建命令、调试经验、代码习惯</td>
+    </tr>
+    <tr>
+      <td><strong>更新时机</strong></td>
+      <td>手动编辑（或让 Claude 添加）</td>
+      <td>Claude 判断值得记录时自动保存</td>
+    </tr>
+    <tr>
+      <td><strong>加载限制</strong></td>
+      <td>完整加载（建议 &lt;200 行）</td>
+      <td>MEMORY.md 前 200 行 / 25KB</td>
+    </tr>
+  </table>
+
+  <h3>CLAUDE.md 文件的层级体系</h3>
+  <p>CLAUDE.md 可以放在多个位置，每层有不同作用域，从宽到窄依次加载：</p>
+
+  <div class="memory-layers">
+    <div class="mem-layer top">
+      <div class="mem-layer-num">🏢</div>
+      <div class="mem-layer-content">
+        <div class="mem-layer-title">管理员级 CLAUDE.md</div>
+        <div class="mem-layer-path">/Library/Application Support/ClaudeCode/CLAUDE.md</div>
+        <div class="mem-layer-desc">企业 IT 部署，所有用户都读，不能被覆盖</div>
+      </div>
+      <span class="mem-layer-badge badge-managed">企业</span>
+    </div>
+    <div class="mem-layer">
+      <div class="mem-layer-num">1</div>
+      <div class="mem-layer-content">
+        <div class="mem-layer-title">用户级 CLAUDE.md</div>
+        <div class="mem-layer-path">~/.claude/CLAUDE.md</div>
+        <div class="mem-layer-desc">个人偏好，适用于你的所有项目</div>
+      </div>
+      <span class="mem-layer-badge badge-local">仅你</span>
+    </div>
+    <div class="mem-layer">
+      <div class="mem-layer-num">2</div>
+      <div class="mem-layer-content">
+        <div class="mem-layer-title">项目级 CLAUDE.md</div>
+        <div class="mem-layer-path">./CLAUDE.md 或 ./.claude/CLAUDE.md</div>
+        <div class="mem-layer-desc">团队共享规范，提交到 git，所有人都读</div>
+      </div>
+      <span class="mem-layer-badge badge-shared">团队共享</span>
+    </div>
+    <div class="mem-layer ghost">
+      <div class="mem-layer-num">3</div>
+      <div class="mem-layer-content">
+        <div class="mem-layer-title">本地个人偏好</div>
+        <div class="mem-layer-path">./CLAUDE.local.md</div>
+        <div class="mem-layer-desc">项目内的个人偏好（.gitignore 掉），不提交</div>
+      </div>
+      <span class="mem-layer-badge badge-local">仅你</span>
+    </div>
+    <div class="mem-layer ghost">
+      <div class="mem-layer-num">4</div>
+      <div class="mem-layer-content">
+        <div class="mem-layer-title">子目录 CLAUDE.md（按需加载）</div>
+        <div class="mem-layer-path">./src/api/CLAUDE.md 等</div>
+        <div class="mem-layer-desc">只有 Claude 读取那个目录的文件时才加载，节省 token</div>
+      </div>
+      <span class="mem-layer-badge badge-shared">懒加载</span>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>「CLAUDE.md 是软提示，不是硬约束」——这是最容易误解的地方。</strong>
+    <br>CLAUDE.md 的内容以用户消息形式注入上下文，Claude 会「尽量遵循」，
+    但它不是不可违反的规则。如果你想要真正的硬约束（比如「绝对不能执行 git push」），
+    要用 Hooks 或 allow/deny 权限规则，不要只依赖 CLAUDE.md 里的文字说明。
+  </div>
+
+  <h3>写好 CLAUDE.md 的关键原则</h3>
+  <p>CLAUDE.md 越长，token 消耗越多，而且太长会降低遵循率。官方建议 <strong>200 行以内</strong>。有效内容包括：</p>
+
+  <details>
+    <summary>构建和测试命令</summary>
+    <div class="detail-body">
+      <p>把常用命令直接写进去，Claude 就不需要每次自己猜：</p>
+      <pre># 构建命令
+- 开发：`npm run dev`
+- 生产构建：`npm run build`
+- 测试：`npm test`（或 `pytest -x` 等）
+- Lint：`npm run lint`
+
+# 重要提示
+- 运行测试前确保 .env.test 存在
+- Docker 服务需先 `docker-compose up -d`</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>架构约定与禁忌</summary>
+    <div class="detail-body">
+      <p>把「一个新成员入职第一天需要知道的事」写进去：</p>
+      <pre># 架构约定
+- 所有 API 处理器在 src/api/handlers/
+- 数据库模型在 src/models/，不要在别处定义 schema
+- 共享类型在 src/types/，禁止在组件里 inline 定义类型
+
+# 禁止事项
+- 不要直接写 SQL，用 Prisma ORM
+- 不要在前端直接调 DB，通过 API 层
+- 不要修改 generated/ 目录（自动生成）</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>Path-scoped 规则（分目录加载）</summary>
+    <div class="detail-body">
+      <p>对于大型项目，可以在 <code>.claude/rules/</code> 目录下放不同主题的规则文件，
+      并用 frontmatter 限制只对特定文件生效：</p>
+      <pre>---
+paths:
+  - "src/api/**/*.ts"
+---
+
+# API 开发规范
+- 所有端点必须包含输入验证
+- 使用标准错误响应格式 { error: string, code: string }
+- 不要在 handler 里直接访问 DB，通过 service 层</pre>
+      <p>这样「API 规范」只有当 Claude 读取 <code>src/api/</code> 下的文件时才进入上下文，
+      不会在其他工作中消耗 token。</p>
+    </div>
+  </details>
+
+  <h3>Auto Memory 的工作原理</h3>
+  <p>
+    Auto Memory 的存储目录是 <code>~/.claude/projects/&lt;repo&gt;/memory/</code>。
+    同一个 git 仓库的所有 worktree 共享一个 memory 目录。
+    <code>MEMORY.md</code> 是索引文件，每次会话开始加载前 200 行；
+    详细笔记放在独立的 topic 文件里（如 <code>debugging.md</code>、<code>api-conventions.md</code>），
+    按需读取。
+  </p>
+
+  <pre>~/.claude/projects/myproject/memory/
+├── MEMORY.md           ← 索引，每次会话加载前 200 行
+├── debugging.md        ← 调试经验
+├── api-conventions.md  ← API 设计约定
+└── build-commands.md   ← 构建命令</pre>
+
+  <div class="insight">
+    <strong>Auto Memory ≠ 总结你做了什么。</strong>
+    Claude 不是每次会话都写笔记——它只在判断「这个信息在未来会话里有用」时才保存。
+    什么值得记？「这个项目的测试需要先启动 Docker」「这个函数有隐藏的副作用」——
+    这类不从代码里容易推断的项目特有知识。
+  </div>
+
+  <!-- ==============================
+       SECTION 2: HOOKS
+       ============================== -->
+  <h2 id="hooks">2. Hooks 钩子：在 Claude 行动前后插入自定义逻辑</h2>
+
+  <p>
+    Hooks 让你在 Claude Code 生命周期的关键点运行自定义代码。
+    不同于 CLAUDE.md 的「软提示」，Hooks 是真正的程序执行——无论 Claude 怎么决策，Hook 都会运行。
+  </p>
+
+  <div class="hooks-timeline">
+    <p class="hooks-title">Hook 触发事件全景</p>
+    <div class="hook-phase">
+      <div class="hook-phase-name">会话级事件</div>
+      <div class="hook-events">
+        <span class="hook-event session">SessionStart</span>
+        <span class="hook-event session">SessionEnd</span>
+        <span class="hook-event session">SubagentStart</span>
+        <span class="hook-event session">SubagentStop</span>
+        <span class="hook-event session">Setup</span>
+      </div>
+    </div>
+    <div class="hook-phase">
+      <div class="hook-phase-name">每轮对话事件</div>
+      <div class="hook-events">
+        <span class="hook-event turn">UserPromptSubmit</span>
+        <span class="hook-event turn">Stop</span>
+        <span class="hook-event turn">StopFailure</span>
+      </div>
+    </div>
+    <div class="hook-phase">
+      <div class="hook-phase-name">工具调用事件（每次工具调用都触发）</div>
+      <div class="hook-events">
+        <span class="hook-event tool">PreToolUse</span>
+        <span class="hook-event tool">PostToolUse</span>
+        <span class="hook-event tool">PostToolUseFailure</span>
+        <span class="hook-event tool">PostToolBatch</span>
+      </div>
+    </div>
+    <div class="hook-phase">
+      <div class="hook-phase-name">权限事件</div>
+      <div class="hook-events">
+        <span class="hook-event perm">PermissionRequest</span>
+        <span class="hook-event perm">PermissionDenied</span>
+      </div>
+    </div>
+    <div class="hook-phase">
+      <div class="hook-phase-name">其他事件</div>
+      <div class="hook-events">
+        <span class="hook-event turn">FileChanged</span>
+        <span class="hook-event turn">CwdChanged</span>
+        <span class="hook-event turn">ConfigChange</span>
+        <span class="hook-event turn">InstructionsLoaded</span>
+        <span class="hook-event turn">PreCompact</span>
+        <span class="hook-event turn">PostCompact</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>四种 Hook 类型</h3>
+
+  <details>
+    <summary>command — 执行 shell 脚本（最常用）</summary>
+    <div class="detail-body">
+      <p>收到 JSON 输入（工具调用详情），可以通过返回 JSON 或 exit code 来影响行为：</p>
+      <pre>{
+  "type": "command",
+  "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/validate.sh"
+}</pre>
+      <p>Hook 脚本通过 exit code 传达结果：</p>
+      <ul style="margin-left: 1.5rem; margin-top: 0.5rem; font-size: 0.88rem;">
+        <li>exit 0 → 正常，继续；stdout JSON 会被解析为决策</li>
+        <li>exit 2 → <strong>阻断</strong>：把 stderr 内容传给 Claude，停止当前操作</li>
+        <li>其他 → 非阻断错误，显示警告但继续</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>http — 调用外部 HTTP 服务</summary>
+    <div class="detail-body">
+      <pre>{
+  "type": "http",
+  "url": "http://localhost:8080/hooks/pre-tool",
+  "timeout": 30,
+  "headers": {
+    "Authorization": "Bearer $MY_TOKEN"
+  },
+  "allowedEnvVars": ["MY_TOKEN"]
+}</pre>
+      <p>适合把 Hook 逻辑部署为微服务，或调用安全扫描平台的 API。
+      响应体与 command hook 相同格式。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>mcp_tool — 调用 MCP 服务器上的工具</summary>
+    <div class="detail-body">
+      <pre>{
+  "type": "mcp_tool",
+  "server": "security-scanner",
+  "tool": "scan_file",
+  "input": { "file_path": "${tool_input.file_path}" }
+}</pre>
+      <p>把 Hook 逻辑委托给 MCP 工具，适合共享安全规则或外部审计服务。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>agent — 启动子智能体验证（最强大）</summary>
+    <div class="detail-body">
+      <p>让另一个 Claude 实例来判断当前操作是否合规，返回 yes/no：</p>
+      <pre>{
+  "type": "agent",
+  "prompt": "这个 Bash 命令安全吗？{{tool_input.command}}。
+             如果包含危险操作（删除生产数据、越权访问）返回 deny。"
+}</pre>
+      <p>这是最灵活的方式——可以用自然语言描述复杂的安全策略，
+      由另一个 AI 来执行判断。代价是延迟较高（需要一次 API 调用）。</p>
+    </div>
+  </details>
+
+  <h3>典型用法</h3>
+
+  <details>
+    <summary>每次编辑文件后自动格式化</summary>
+    <div class="detail-body">
+      <pre>// settings.json
+{
+  "hooks": {
+    "PostToolUse": [{
+      "matcher": "Edit|Write",
+      "hooks": [{
+        "type": "command",
+        "command": "prettier --write ${tool_input.file_path}",
+        "async": true  // 不阻塞 Claude
+      }]
+    }]
+  }
+}</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>session 开始时注入环境状态</summary>
+    <div class="detail-body">
+      <pre>#!/bin/bash
+# .claude/hooks/session-start.sh
+# 把当前分支、CI 状态等注入到会话上下文
+
+BRANCH=$(git branch --show-current)
+CI_STATUS=$(cat .ci-status 2>/dev/null || echo "unknown")
+
+jq -n --arg branch "$BRANCH" --arg ci "$CI_STATUS" '{
+  hookSpecificOutput: {
+    hookEventName: "SessionStart",
+    additionalContext: ("当前分支: " + $branch + "\nCI 状态: " + $ci)
+  }
+}'</pre>
+      <p>这样 Claude 每次启动都知道当前的开发状态，不需要每次手动说明。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>git push 前运行完整测试套件</summary>
+    <div class="detail-body">
+      <pre>{
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "Bash",
+      "hooks": [{
+        "type": "command",
+        "if": "Bash(git push *)",
+        "command": "npm test && npm run lint || exit 2"
+      }]
+    }]
+  }
+}</pre>
+      <p>如果测试失败，exit 2 会把错误信息传给 Claude，Claude 会先修复再推送。</p>
+    </div>
+  </details>
+
+  <!-- ==============================
+       SECTION 3: SETTINGS
+       ============================== -->
+  <h2 id="settings">3. 四层配置体系</h2>
+
+  <p>
+    Claude Code 的配置有明确的优先级层级，高层配置覆盖低层。
+    这个设计让个人偏好、项目规范、企业策略可以共存而不冲突。
+  </p>
+
+  <div class="scope-diagram">
+    <div class="scope-row">
+      <div class="scope-priority">最高</div>
+      <div class="scope-info">
+        <div class="scope-name">托管设置（Managed）</div>
+        <div class="scope-path">macOS: /Library/Application Support/ClaudeCode/managed-settings.json</div>
+        <div class="scope-note">企业 IT 部署，不能被用户覆盖；支持 MDM / 注册表 / 文件部署</div>
+        <div class="scope-override">不可覆盖</div>
+      </div>
+    </div>
+    <div class="scope-row">
+      <div class="scope-priority">2</div>
+      <div class="scope-info">
+        <div class="scope-name">本地设置（Local）</div>
+        <div class="scope-path">.claude/settings.local.json</div>
+        <div class="scope-note">当前项目的个人覆盖，不提交 git（.gitignore）</div>
+      </div>
+    </div>
+    <div class="scope-row">
+      <div class="scope-priority">3</div>
+      <div class="scope-info">
+        <div class="scope-name">项目设置（Project）</div>
+        <div class="scope-path">.claude/settings.json</div>
+        <div class="scope-note">团队共享，提交 git；定义团队范围内的权限和工具限制</div>
+      </div>
+    </div>
+    <div class="scope-row">
+      <div class="scope-priority">4</div>
+      <div class="scope-info">
+        <div class="scope-name">用户设置（User）</div>
+        <div class="scope-path">~/.claude/settings.json</div>
+        <div class="scope-note">适用所有项目的个人默认值</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>重要配置项速览</h3>
+
+  <details>
+    <summary>模型与性能</summary>
+    <div class="detail-body">
+      <pre>{
+  "model": "claude-sonnet-4-6",
+  "effortLevel": "high",          // low / medium / high / xhigh
+  "alwaysThinkingEnabled": true,  // 默认开启 Extended Thinking
+  "showThinkingSummaries": true   // 在界面显示思考过程摘要
+}</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>自动记忆与 CLAUDE.md 控制</summary>
+    <div class="detail-body">
+      <pre>{
+  "autoMemoryEnabled": true,
+  "autoMemoryDirectory": "~/my-memory-dir",  // 自定义存储路径
+  "claudeMdExcludes": [
+    "**/other-team/**"    // 排除不相关的 CLAUDE.md（大型 monorepo）
+  ],
+  "cleanupPeriodDays": 30  // 自动清理旧记忆
+}</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>企业级托管设置（仅 Managed 层有效）</summary>
+    <div class="detail-body">
+      <pre>{
+  "allowedMcpServers": [{"serverName": "github"}],  // 白名单 MCP
+  "deniedMcpServers": [{"serverName": "filesystem"}],  // 黑名单 MCP
+  "forceLoginMethod": "claudeai",  // 强制登录方式
+  "forceLoginOrgUUID": "xxx",      // 强制属于某个组织
+  "allowManagedPermissionsRulesOnly": true,  // 禁止用户自定义权限
+  "claudeMd": "Always run make lint before committing."  // 内联 CLAUDE.md
+}</pre>
+    </div>
+  </details>
+
+  <div class="insight">
+    <strong>设置何时生效？</strong>部分设置（权限、Hooks、环境变量）修改后无需重启就自动生效。
+    其他设置（model、outputStyle 等）需要 <code>/clear</code> 或重启会话。
+    企业部署时，<code>managed-settings.d/*.json</code> 支持多文件合并，
+    方便不同策略文件独立管理（10-security.json、20-mcp.json 等）。
+  </div>
+
+  <!-- ==============================
+       SECTION 4: MCP
+       ============================== -->
+  <h2 id="mcp">4. MCP：连接外部世界的标准协议</h2>
+
+  <p>
+    MCP（Model Context Protocol）是 Anthropic 主导的开放标准，
+    让 AI 工具以统一方式连接外部数据源和服务。
+    Claude Code 可以连接任何 MCP 服务器，把外部工具变成 Claude 可以调用的工具。
+  </p>
+
+  <div class="mcp-diagram">
+    <div class="mcp-center">
+      <div class="mcp-claude-box">Claude Code</div>
+    </div>
+    <div class="mcp-arrows">↕　↕　↕　↕　↕　↕</div>
+    <div class="mcp-servers">
+      <div class="mcp-server">
+        <div class="mcp-server-icon">🐙</div>
+        <div class="mcp-server-name">GitHub</div>
+        <div class="mcp-server-desc">PR 审查、Issue 管理</div>
+      </div>
+      <div class="mcp-server">
+        <div class="mcp-server-icon">🗄️</div>
+        <div class="mcp-server-name">PostgreSQL</div>
+        <div class="mcp-server-desc">直接查询数据库</div>
+      </div>
+      <div class="mcp-server">
+        <div class="mcp-server-icon">🐛</div>
+        <div class="mcp-server-name">Sentry</div>
+        <div class="mcp-server-desc">读取生产错误</div>
+      </div>
+      <div class="mcp-server">
+        <div class="mcp-server-icon">📋</div>
+        <div class="mcp-server-name">Jira / Linear</div>
+        <div class="mcp-server-desc">读取/更新工单</div>
+      </div>
+      <div class="mcp-server">
+        <div class="mcp-server-icon">🎨</div>
+        <div class="mcp-server-name">Figma</div>
+        <div class="mcp-server-desc">读取设计文件</div>
+      </div>
+      <div class="mcp-server">
+        <div class="mcp-server-icon">🔧</div>
+        <div class="mcp-server-name">自定义工具</div>
+        <div class="mcp-server-desc">任何内部系统</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>MCP 传输协议</h3>
+  <p>MCP 服务器支持四种连接方式：</p>
+
+  <details>
+    <summary>HTTP（推荐）— 远程服务器</summary>
+    <div class="detail-body">
+      <pre># 添加一个 HTTP MCP 服务器
+claude mcp add --transport http sentry https://mcp.sentry.dev/mcp
+
+# 带 Bearer Token 认证
+claude mcp add --transport http github https://api.githubcopilot.com/mcp/ \
+  --header "Authorization: Bearer YOUR_PAT"</pre>
+      <p>HTTP 服务器支持 OAuth 2.0 自动认证——Claude Code 检测到 401/403 时会引导你完成登录流程，
+      token 存入系统钥匙串并自动刷新。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>stdio — 本地进程</summary>
+    <div class="detail-body">
+      <pre># 本地 PostgreSQL 服务器
+claude mcp add --transport stdio db -- npx -y @bytebase/dbhub \
+  --dsn "postgresql://user:pass@localhost/mydb"
+
+# 本地文件系统工具
+claude mcp add --transport stdio fs -- npx -y @modelcontextprotocol/server-filesystem /path</pre>
+      <p>stdio 服务器作为本地子进程运行，Claude Code 通过 stdin/stdout 通信。
+      <code>CLAUDE_PROJECT_DIR</code> 环境变量会注入到子进程，服务器可以知道当前项目路径。</p>
+    </div>
+  </details>
+
+  <h3>MCP Tool Search：大量工具时的性能优化</h3>
+  <p>
+    连接了很多 MCP 服务器后，所有工具的定义可能占用大量上下文 token。
+    Tool Search 机制默认开启：工具定义按需加载，Claude 用一个搜索工具来发现可用工具。
+  </p>
+
+  <div class="insight">
+    <strong>实际影响：</strong>没有 Tool Search 时，10 个 MCP 服务器各有 20 个工具，
+    200 个工具定义可能占 3-5 万 token——相当于大量代码。
+    Tool Search 让这个开销降到几乎可以忽略，代价是需要一次工具搜索调用。
+  </div>
+
+  <h3>MCP 作用域</h3>
+  <p>
+    MCP 服务器可以配置在三个作用域，控制谁能使用它：
+  </p>
+  <table>
+    <tr>
+      <th>作用域</th>
+      <th>存储位置</th>
+      <th>谁能用</th>
+      <th>提交 git？</th>
+    </tr>
+    <tr>
+      <td>local（默认）</td>
+      <td>~/.claude.json</td>
+      <td>你，当前项目</td>
+      <td>否</td>
+    </tr>
+    <tr>
+      <td>project</td>
+      <td>.mcp.json（项目根）</td>
+      <td>所有团队成员</td>
+      <td>是</td>
+    </tr>
+    <tr>
+      <td>user</td>
+      <td>~/.claude.json</td>
+      <td>你，所有项目</td>
+      <td>否</td>
+    </tr>
+  </table>
+
+  <!-- ==============================
+       SECTION 5: AGENT SDK
+       ============================== -->
+  <h2 id="sdk">5. Agent SDK：把 Claude Code 嵌入你的系统</h2>
+
+  <p>
+    Agent SDK（Python / TypeScript）让你在自己的应用程序里直接驱动 Claude Code 的代理循环。
+    不需要通过命令行，而是通过代码控制 Claude 如何工作。
+  </p>
+
+  <h3>和其他 Claude API 的核心区别</h3>
+  <table>
+    <tr>
+      <th>方式</th>
+      <th>你负责什么</th>
+      <th>Claude 负责什么</th>
+    </tr>
+    <tr>
+      <td>Anthropic Client SDK</td>
+      <td>工具定义、工具执行循环、结果解析</td>
+      <td>生成文本和工具调用决策</td>
+    </tr>
+    <tr>
+      <td><strong>Claude Agent SDK</strong></td>
+      <td>配置权限和工具集、处理输出</td>
+      <td>自主规划并执行完整任务（包括工具调用循环）</td>
+    </tr>
+  </table>
+
+  <h3>典型场景：CI/CD 中自动修复测试</h3>
+  <pre>import asyncio
+from claude_agent_sdk import query, ClaudeAgentOptions
+
+async def fix_failing_tests():
+    async for message in query(
+        prompt="运行测试套件，找出所有失败的测试并修复",
+        options=ClaudeAgentOptions(
+            allowed_tools=["Bash", "Read", "Edit", "Glob"],
+            permission_mode="acceptEdits",  # 自动接受文件修改
+        ),
+    ):
+        if hasattr(message, "result"):
+            print(f"完成：{message.result}")
+
+asyncio.run(fix_failing_tests())</pre>
+
+  <h3>会话复用（Session Resume）</h3>
+  <p>
+    Claude Agent SDK 支持保存会话 ID，下次继续同一个上下文——
+    不需要重新读所有文件，Claude 直接在已有的认知基础上继续工作。
+  </p>
+
+  <pre>from claude_agent_sdk import query, SystemMessage
+
+session_id = None
+# 第一次：分析代码库
+async for msg in query(prompt="分析认证模块的设计"):
+    if isinstance(msg, SystemMessage) and msg.subtype == "init":
+        session_id = msg.data["session_id"]
+
+# 第二次：在同一上下文继续
+async for msg in query(
+    prompt="现在找出所有调用它的地方",  # 「它」= 认证模块
+    options=ClaudeAgentOptions(resume=session_id)
+):
+    ...</pre>
+
+  <div class="bottom-nav">
+    <a href="claude-code-part1.html">← Part 1：架构与工作原理</a>
+    <a href="claude-code-part3.html">Part 3：优缺点与设计哲学 →</a>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-source">
+      <h4>原始资料</h4>
+      <a href="https://github.com/anthropics/claude-code" target="_blank">anthropics/claude-code · GitHub ↗</a><br>
+      <a href="https://code.claude.com/docs/en/memory" target="_blank">CLAUDE.md 文档 ↗</a>
+      <a href="https://code.claude.com/docs/en/hooks" target="_blank">Hooks 文档 ↗</a>
+    </div>
+    <div class="footer-copy">Part 2 / 3 · 内容截止 2026-06</div>
+  </div>
+</footer>
+
+</body>
+</html>

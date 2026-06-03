@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fish-Speech · 基于大语言模型的多语言高性能 TTS 系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg-2:#f4ead7;
+    --bg-3:#e8dcc7;
+    --line:#d9caa9;
+    --ink:#2d241b;
+    --ink-soft:#5a4c3c;
+    --ink-mute:#8a7a64;
+    --accent:#b6612f;
+    --accent-soft:#e5b894;
+    --nav-h:54px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(182,97,47,.3)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  code{background:var(--bg-2);padding:1px 6px;border-radius:4px;font-size:.88em;color:var(--ink-soft)}
+
+  /* ── Top Nav（硬编码，与 fish-audio-s2 完全一致） ── */
+  nav.series-nav{
+    position:fixed;top:0;left:0;right:0;
+    height:54px;
+    background:#ede5d2;
+    border-bottom:1px solid #cfc4a8;
+    display:flex;align-items:center;
+    padding:0 24px;gap:16px;
+    z-index:100;
+  }
+  .nav-brand{
+    font-size:.72rem;font-weight:700;color:#3d2f22;
+    letter-spacing:.12em;text-transform:uppercase;
+    white-space:nowrap;flex-shrink:0;
+  }
+  .nav-divider{width:1px;height:18px;background:#cfc4a8;flex-shrink:0}
+  .nav-links{display:flex;align-items:stretch;height:54px;gap:0}
+  nav.series-nav .nav-links a{
+    display:inline-flex;align-items:center;
+    padding:0 18px;
+    font-size:.88rem;font-weight:500;
+    color:#7a6a58;
+    border-bottom:none;
+    text-decoration:none;
+    position:relative;
+    transition:color .15s;
+  }
+  nav.series-nav .nav-links a::after{
+    content:'';
+    position:absolute;bottom:0;left:12px;right:12px;height:2px;
+    background:#a85530;
+    transform:scaleX(0);
+    transform-origin:center;
+    transition:transform .2s ease;
+  }
+  nav.series-nav .nav-links a:hover{color:#3d2f22}
+  nav.series-nav .nav-links a:hover::after{transform:scaleX(1)}
+  nav.series-nav .nav-links a.active{color:#a85530;font-weight:600}
+  nav.series-nav .nav-links a.active::after{transform:scaleX(1)}
+  .nav-right{margin-left:auto;flex-shrink:0}
+  .nav-right a{
+    display:inline-block;
+    font-size:.82rem;font-weight:500;color:#7a6a58;
+    text-decoration:none;padding:5px 13px;
+    border:1px solid #cfc4a8;border-radius:6px;
+    background:#f5eedf;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .nav-right a:hover{background:#e3d9c4;color:#3d2f22;border-color:#b8a88e}
+
+  /* ── Layout ── */
+  .wrap{max-width:880px;margin:0 auto;padding:calc(var(--nav-h) + 40px) 28px 80px}
+  header.page-header{padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:36px}
+  .series-badge{display:inline-block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--accent);background:rgba(182,97,47,.1);border:1px solid rgba(182,97,47,.25);border-radius:20px;padding:3px 12px;margin-bottom:14px}
+  h1{font-size:1.9rem;line-height:1.28;margin:.1em 0 .4em;letter-spacing:-.01em}
+  .lede{font-size:1.06rem;color:var(--ink-soft);margin:.4em 0 1.2em;line-height:1.7}
+  .meta{font-size:.86rem;color:var(--ink-mute);margin-bottom:.6em}
+  .meta span+span:before{content:"·";margin:0 .55em;color:var(--line)}
+
+  h2{font-size:1.3rem;line-height:1.35;margin:2.8em 0 .8em;letter-spacing:-.005em;padding-top:.6em;border-top:2px solid var(--line)}
+  h2 .num{color:var(--ink-mute);font-weight:500;margin-right:.55em;font-family:"JetBrains Mono",monospace;font-size:.82em}
+  h3{font-size:1.05rem;margin:1.8em 0 .5em;color:var(--ink)}
+  p{margin:.85em 0;color:var(--ink)}
+
+  /* ── TL;DR ── */
+  .tldr{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin:1.4em 0 2.2em}
+  .tldr .label{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:.55em}
+  .tldr p{margin:.4em 0;font-size:1rem}
+  .tldr ul{margin:.5em 0 0;padding-left:1.25em}
+  .tldr li{margin:.3em 0;font-size:.97rem}
+
+  /* ── Figures ── */
+  figure{margin:1.8em 0;padding:0}
+  figure img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+  figcaption{font-size:.84rem;color:var(--ink-mute);text-align:center;margin-top:.75em;line-height:1.55;padding:0 10px}
+  figcaption b{color:var(--ink-soft)}
+
+  /* ── Callout ── */
+  .callout{border-left:3px solid var(--accent);background:var(--bg-2);padding:.95em 1.15em;margin:1.5em 0;border-radius:0 7px 7px 0}
+  .callout .tag{font-size:.73rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;display:block;margin-bottom:.35em}
+  .callout p{margin:.3em 0;font-size:.96rem;color:var(--ink-soft)}
+
+  /* ── Schema / Pipeline ── */
+  .schema{margin:1.4em 0;background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:20px 18px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:.84rem;color:var(--ink-soft);line-height:2;overflow-x:auto;white-space:nowrap}
+  .schema .blk{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:5px;padding:4px 13px;margin:0 2px}
+  .schema .blk.acc{border-color:var(--accent);color:var(--accent);font-weight:600}
+  .schema .blk.dim{background:var(--bg-3);color:var(--ink-mute)}
+  .schema .arrow{margin:0 6px;color:var(--ink-mute)}
+
+  /* ── Cards (expandable) ── */
+  details.card{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;margin:.75em 0;overflow:hidden;transition:border-color .2s}
+  details.card[open]{border-color:var(--accent-soft)}
+  details.card>summary{cursor:pointer;list-style:none;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;user-select:none}
+  details.card>summary::-webkit-details-marker{display:none}
+  details.card>summary .ttl{font-weight:600;color:var(--ink);font-size:.99rem}
+  details.card>summary .sub{font-size:.85rem;color:var(--ink-mute);flex:1;margin-left:.9em;font-weight:400}
+  details.card>summary .chev{color:var(--accent);font-size:.82em;transition:transform .2s;flex-shrink:0}
+  details.card[open]>summary .chev{transform:rotate(90deg)}
+  details.card .body{padding:4px 18px 18px;border-top:1px solid var(--line)}
+  details.card .body p{font-size:.94rem;color:var(--ink-soft);margin:.7em 0}
+  details.card .body p:first-child{margin-top:.9em}
+  details.card .body ul{font-size:.94rem;color:var(--ink-soft);padding-left:1.3em}
+  details.card .body li{margin:.35em 0}
+  details.card .body code{font-size:.84rem}
+
+  /* ── Two-col ── */
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:1.4em 0}
+  .twocol .panel{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .twocol .panel h5{margin:0 0 .5em;font-size:.95rem;color:var(--ink)}
+  .twocol .panel .tag{font-size:.71rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute);font-weight:600;margin-bottom:.45em;display:block}
+  .twocol .panel p{margin:.4em 0;font-size:.93rem;color:var(--ink-soft)}
+  .twocol .panel ul{margin:.4em 0;font-size:.92rem;color:var(--ink-soft);padding-left:1.2em}
+  .twocol .panel li{margin:.25em 0}
+  .twocol .panel.good{border-color:var(--accent)}
+  .twocol .panel.bad{border-color:#d9b8a3}
+  @media(max-width:600px){.twocol{grid-template-columns:1fr}}
+
+  /* ── Table ── */
+  .tbl-wrap{overflow-x:auto;margin:1.4em 0}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;background:var(--bg-2);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  thead tr{background:var(--bg-3)}
+  th{text-align:left;padding:10px 14px;font-weight:600;color:var(--ink-soft);font-size:.85rem;letter-spacing:.01em;border-bottom:1px solid var(--line)}
+  td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+  tr:last-child td{border-bottom:none}
+  tr.highlight td{background:rgba(182,97,47,.08);font-weight:600}
+  td .badge{display:inline-block;font-size:.74rem;padding:1px 7px;border-radius:10px;background:rgba(182,97,47,.15);color:var(--accent);font-weight:500;margin-left:6px}
+
+  /* ── Stat pills ── */
+  .stats-row{display:flex;flex-wrap:wrap;gap:12px;margin:1.4em 0}
+  .stat{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:14px 18px;min-width:130px;flex:1}
+  .stat .val{font-size:1.5rem;font-weight:700;color:var(--accent);font-family:"JetBrains Mono",monospace;line-height:1.2}
+  .stat .lbl{font-size:.8rem;color:var(--ink-mute);margin-top:.2em}
+
+  /* ── Responsive ── */
+  @media(max-width:880px){
+    .wrap{padding-left:18px;padding-right:18px}
+    h1{font-size:1.55rem}
+    .nav-brand,.nav-divider{display:none}
+  }
+  @media(max-width:600px){
+    nav.series-nav .nav-links a{padding:0 12px;font-size:.83rem}
+    .stats-row{gap:8px}
+  }
+
+  /* ── Footer ── */
+  footer{border-top:1px solid var(--line);margin-top:3em;padding-top:1.5em;font-size:.86rem;color:var(--ink-mute)}
+  footer a{color:var(--ink-mute)}
+  footer a:hover{color:var(--accent)}
+
+  /* ── DAR diagram boxes ── */
+  .dar-wrap{margin:1.6em 0;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:22px 20px;overflow-x:auto}
+  .dar-row{display:flex;align-items:center;gap:10px;justify-content:center;margin:.6em 0;flex-wrap:wrap}
+  .dar-box{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-family:"JetBrains Mono",monospace;font-size:.82rem;color:var(--ink-soft);text-align:center;min-width:110px}
+  .dar-box.slow{border-color:#b6612f;color:#b6612f;font-weight:600}
+  .dar-box.fast{border-color:#7a8c6a;color:#5a6e4a;font-weight:600;background:#f5f8f0}
+  .dar-box.data{background:var(--bg-3);color:var(--ink-mute)}
+  .dar-arrow{color:var(--ink-mute);font-size:1.1rem;flex-shrink:0}
+  .dar-label{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-mute);font-weight:600;margin-bottom:.4em;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- ── Series navigation ── -->
+<nav class="series-nav">
+  <span class="nav-brand">Fish Audio 论文导览</span>
+  <div class="nav-divider"></div>
+  <div class="nav-links">
+    <a href="fish-speech.html" class="active">Fish-Speech</a>
+    <a href="fish-audio-s2.html">Fish Audio S2</a>
+  </div>
+  <div class="nav-right">
+    <a href="https://arxiv.org/abs/2411.01156" target="_blank" rel="noopener">原文 ↗</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- ── Page header ── -->
+  <header class="page-header">
+    <div class="series-badge">Fish Audio 系列 · Fish-Speech</div>
+    <h1>Fish-Speech：用大语言模型驱动的多语言高性能 TTS</h1>
+    <p class="lede">
+      抛弃 phoneme 转换、直接让 LLM 处理原始文本；用 Dual Autoregressive（串行快慢双自回归）稳定离散 token 生成；
+      训练 72 万小时多语言数据——Fish-Speech 在 WER 和语音自然度上大幅超越竞品。
+    </p>
+    <div class="meta">
+      <span>Fish Audio 团队</span>
+      <span>arXiv 2411.01156</span>
+      <span>2024 年 11 月</span>
+      <span><a href="https://arxiv.org/abs/2411.01156" target="_blank" rel="noopener">论文链接 ↗</a></span>
+    </div>
+  </header>
+
+  <!-- ── TL;DR ── -->
+  <div class="tldr">
+    <div class="label">TL;DR · 30 秒读完</div>
+    <p><strong>Fish-Speech</strong> 是一套端到端 TTS 框架，三个核心贡献：</p>
+    <ul>
+      <li><strong>GFSQ（Grouped Finite Scalar VQ）</strong>：把语音压缩为离散 token，码本利用率接近 100%，远优于 RVQ/RFSQ。</li>
+      <li><strong>DAR（Dual Autoregressive）</strong>：串行慢 AR + 快 AR，分别捕捉全局语义与声学细节，生成更稳定。</li>
+      <li><strong>无需 G2P</strong>：用 LLM 直接建模原始文字，彻底去除语言相关的 phoneme 转换依赖，天然支持多语言和多音字。</li>
+    </ul>
+    <p>结果：WER <strong>6.89%</strong>（竞品 11.92%–22.20%）；MOS <strong>4.05</strong>（竞品最高 3.80）；RTX 4090 实时率 <strong>1:15</strong>。</p>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       第 1 层：问题背景
+  ══════════════════════════════════════════ -->
+  <h2><span class="num">01</span>为什么现有 TTS 系统不够好？</h2>
+
+  <p>
+    近年来 TTS 技术取得了长足进步，但主流系统普遍依赖一条"拐杖"——
+    <strong>Grapheme-to-Phoneme（G2P）转换</strong>：先把文字转成发音符号，再合成语音。
+    这条路看起来合理，却在规模化和多语言场景下暴露出越来越多的问题。
+  </p>
+
+  <div class="twocol">
+    <div class="panel bad">
+      <span class="tag">痛点 1</span>
+      <h5>多音字与上下文依赖</h5>
+      <p>
+        "重要" vs "重量"、"行政" vs "银行"……G2P 系统必须靠语言学规则和词典才能处理多音字，
+        规则一旦缺失就会读错。中文、阿拉伯文等语言尤为突出。
+      </p>
+    </div>
+    <div class="panel bad">
+      <span class="tag">痛点 2</span>
+      <h5>难以跨语言泛化</h5>
+      <p>
+        每种语言的 phoneme 体系各不相同。支持 N 种语言意味着维护 N 套 G2P 规则，
+        系统复杂度随语言数线性增长，混合语言（中英夹杂）更几乎无解。
+      </p>
+    </div>
+    <div class="panel bad">
+      <span class="tag">痛点 3</span>
+      <h5>码本利用率低</h5>
+      <p>
+        残差向量量化（RVQ）等方案存在码字崩塌（codebook collapse）问题——
+        大量码字从不被使用，实际表达能力远低于理论容量，导致生成时序列不稳定。
+      </p>
+    </div>
+    <div class="panel bad">
+      <span class="tag">痛点 4</span>
+      <h5>语义与声学耦合过深</h5>
+      <p>
+        多数 codec 语言模型方案（VALL-E 等）把语义 token 和声学 token 混在一起建模，
+        需要多层残差码本，生成时一旦误差积累，声音质量和说话人相似度都会下降。
+      </p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       第 2 层：现有方案的局限（可展开卡片）
+  ══════════════════════════════════════════ -->
+  <h2><span class="num">02</span>已有方案的局限</h2>
+
+  <details class="card">
+    <summary>
+      <span class="ttl">Phoneme-Based 系统（FastSpeech 2、VITS 等）</span>
+      <span class="sub">依赖语言规则，扩展性差</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="body">
+      <p>FastSpeech 2、VITS 等经典模型以 phoneme 序列作为文本输入。优点是发音准确，缺点是：</p>
+      <ul>
+        <li>每种语言需要独立的 G2P 前处理模块，维护成本高。</li>
+        <li>遇到新词、缩写、外来语时 G2P 往往出错（尤其是技术文档、品牌名）。</li>
+        <li>混合语言（如中英文交替）需要额外的语言检测与切分逻辑，系统复杂度倍增。</li>
+        <li>大规模扩展时语言工程师的工作量成为瓶颈。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <span class="ttl">残差向量量化（RVQ）方案（EnCodec、VALL-E 等）</span>
+      <span class="sub">码本崩塌，多层自回归开销大</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="body">
+      <p>EnCodec 用多层 RVQ 把语音编码为离散 token，VALL-E 在此基础上用 LLM 自回归生成。问题在于：</p>
+      <ul>
+        <li><strong>码本崩塌</strong>：部分码字从不被激活，有效表达空间大幅缩水。</li>
+        <li><strong>多层依赖</strong>：生成时需要逐层自回归（第 1 层后才能生成第 2 层），延迟高。</li>
+        <li><strong>误差积累</strong>：各层预测误差叠加，导致长句生成时音质下降、说话人漂移。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <span class="ttl">Diffusion-Based 系统（Voicebox、E2 TTS、F5-TTS 等）</span>
+      <span class="sub">质量高但推理慢</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="body">
+      <p>基于扩散模型（Flow Matching / Diffusion Transformer）的 TTS 近年取得高质量结果，但：</p>
+      <ul>
+        <li>推理时需要多步去噪迭代，实时率（RTF）远差于自回归方案。</li>
+        <li>对 GPU 算力要求高，边缘部署困难。</li>
+        <li>F5-TTS 实测 MOS 仅 2.90，甚至低于自回归方案，说明扩散不总是万能药。</li>
+      </ul>
+      <p>Fish-Speech 的双 AR 架构在相近质量下，RTX 4090 实时率达 <strong>1:15</strong>，优势明显。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <span class="ttl">语义-声学分离方案（CosyVoice 等）</span>
+      <span class="sub">流程复杂，模块依赖多</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="body">
+      <p>
+        CosyVoice 等方案将 TTS 拆分为"文本 → 语义 token（LLM）→ Mel 频谱（Flow Matching）→ 波形（Vocoder）"三个阶段。
+        每个阶段独立训练，优点是各模块可以单独优化；缺点是：
+      </p>
+      <ul>
+        <li>流程链长，任一环节出错都会影响最终质量。</li>
+        <li>语义 token 提取依赖 ASR 编码器，本质上仍是间接建模。</li>
+        <li>WER 指标（CosyVoice：22.20%）远高于 Fish-Speech 的 6.89%，说明内容一致性更弱。</li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- ══════════════════════════════════════════
+       第 3 层：Fish-Speech 核心方法（重头戏）
+  ══════════════════════════════════════════ -->
+  <h2><span class="num">03</span>Fish-Speech 总体架构</h2>
+
+  <p>
+    Fish-Speech 的整体流程分为两大部分：<strong>自回归语言模型（AR LM）</strong>负责把文本转为离散语音 token 序列；
+    <strong>Firefly-GAN 声码器</strong>负责把 token 序列还原为波形。
+    两者之间共享 GFSQ 编解码器作为桥梁。
+  </p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2411.01156/assets/FS_architecture_2.0.png"
+         alt="Fish-Speech 整体架构图" />
+    <figcaption>
+      <b>图 1：Fish-Speech 整体架构。</b>
+      上方为自回归语言模型部分（文本 → GFSQ token），下方为 Firefly-GAN 声码器部分（GFSQ token → 波形）。
+      两者通过共享的 GFSQ 编解码器衔接，无需额外的 phoneme 中间表示。
+    </figcaption>
+  </figure>
+
+  <div class="schema">
+    <span class="blk dim">原始文本</span>
+    <span class="arrow">→</span>
+    <span class="blk">LLM Tokenizer</span>
+    <span class="arrow">→</span>
+    <span class="blk acc">慢 AR（Slow Transformer）</span>
+    <span class="arrow">→</span>
+    <span class="blk acc">快 AR（Fast Transformer）</span>
+    <span class="arrow">→</span>
+    <span class="blk">GFSQ Token 序列</span>
+    <span class="arrow">→</span>
+    <span class="blk dim">Firefly-GAN → 波形</span>
+  </div>
+
+  <!-- 3a. GFSQ -->
+  <h2><span class="num">03a</span>核心方法一：GFSQ 编解码器</h2>
+
+  <h3>为什么需要新的量化方案？</h3>
+  <p>
+    语音离散化的关键难题是<strong>码本利用率</strong>——如果大量码字从不被使用，模型实际能表达的声音空间就很小。
+    传统 RVQ（Residual Vector Quantization）存在码字崩塌问题，而 Fish-Speech 提出的
+    <strong>GFSQ（Grouped Finite Scalar Vector Quantization）</strong>通过以下设计解决这一问题：
+  </p>
+
+  <div class="twocol">
+    <div class="panel good">
+      <span class="tag">GFSQ 设计</span>
+      <h5>分组有限标量量化</h5>
+      <ul>
+        <li>将特征向量分成 <strong>G 组</strong>，每组独立进行标量量化（Finite Scalar Quantization, FSQ）</li>
+        <li>每维度的量化值只有有限几个离散级别（如 ±1, ±2 等），天然防止码字崩塌</li>
+        <li>各组的索引拼接得到最终离散表示，再通过上采样还原原始时间分辨率</li>
+        <li>通过对输入做<strong>下采样 + 上采样</strong>，降低序列长度，提升 AR 生成效率</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <span class="tag">对比</span>
+      <h5>与 RVQ / RFSQ 的区别</h5>
+      <ul>
+        <li><strong>RVQ</strong>：多层残差叠加，误差积累，AR 需要逐层生成</li>
+        <li><strong>RFSQ</strong>（Random FSQ）：码本利用率比 RVQ 略好，但仍不理想</li>
+        <li><strong>GFSQ</strong>：码本利用率接近 <strong>100%</strong>，一次性生成，无需多轮残差</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <span class="tag">为什么接近 100%？</span>
+    <p>
+      FSQ 用有限离散级别（而非软向量）直接量化，码字空间是均匀格点，不存在"死码字"问题。
+      分组设计进一步让每组的维度数减少，使每个码字都更容易被激活。
+    </p>
+  </div>
+
+  <!-- 3b. Firefly-GAN -->
+  <h2><span class="num">03b</span>核心方法二：Firefly-GAN 声码器</h2>
+
+  <p>
+    GFSQ token 序列由 <strong>Firefly-GAN</strong> 解码为音频波形。
+    Firefly-GAN 是一种改进的 GAN 声码器，用 <strong>ParallelBlock</strong> 替换了传统的 Multi-Receptive Field（MRF）模块，
+    内部结合深度可分离卷积和扩张卷积，在保持音质的同时大幅提升推理速度。
+  </p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2411.01156/assets/FFgenerator2.0.png"
+         alt="Firefly-GAN 生成器架构图" />
+    <figcaption>
+      <b>图 2：Firefly-GAN 生成器架构。</b>
+      GFSQ token 经过上采样卷积层扩展时间分辨率，再经 ParallelBlock 细化声学细节，最终输出波形。
+      ParallelBlock 融合了深度可分离卷积（DWConv）与多尺度扩张卷积，以更少参数覆盖更广的感受野。
+    </figcaption>
+  </figure>
+
+  <!-- 3c. DAR -->
+  <h2><span class="num">03c</span>核心方法三：Dual Autoregressive（DAR）架构</h2>
+
+  <h3>串行快慢双 AR 的设计动机</h3>
+  <p>
+    直接让单个 AR 模型同时预测所有 GFSQ 码字（多组索引）时，
+    不同组之间的依赖关系难以同时建模，生成序列容易出现"语义漂移"或"音色跳变"。
+    Fish-Speech 将这个问题分解为两个串联的自回归模块：
+  </p>
+
+  <div class="dar-wrap">
+    <div class="dar-label">DAR 完整推理流程</div>
+    <div class="dar-row">
+      <div class="dar-box data">输入文本<br><small>（BPE token）</small></div>
+      <span class="dar-arrow">→</span>
+      <div class="dar-box slow">慢 AR<br>Slow Transformer</div>
+      <span class="dar-arrow">→</span>
+      <div class="dar-box data">隐藏状态 <b>h</b><br>+ 语义 token logit <b>z</b></div>
+      <span class="dar-arrow">→</span>
+      <div class="dar-box fast">快 AR<br>Fast Transformer</div>
+      <span class="dar-arrow">→</span>
+      <div class="dar-box data">多组 GFSQ<br>token 索引 <b>y</b></div>
+    </div>
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2411.01156/assets/DualAR2_0.png"
+         alt="Dual-AR 框架图" />
+    <figcaption>
+      <b>图 3：Dual-AR 框架示意图。</b>
+      慢 AR（上半部分）以文本 embedding 为输入，通过因果自注意力捕捉全局语义，输出隐藏状态 h 和粗粒度语义 logit z；
+      快 AR（下半部分）接收拼接后的 [h; codebook embedding]，快速精化各组 GFSQ 索引，输出最终 token 序列。
+    </figcaption>
+  </figure>
+
+  <h3>慢 AR：捕捉全局语义结构</h3>
+  <p>
+    <strong>Slow Transformer</strong> 是一个标准的因果 Transformer，以文本 BPE token 的 embedding 为输入。
+    它的职责是理解长距离语言依赖、语调模式和语句节奏，输出：
+  </p>
+  <ul>
+    <li>隐藏状态 <code>h</code>：携带全局语义上下文的密集向量表示</li>
+    <li>粗粒度语义 logit <code>z</code>：对应第一组 GFSQ 码字的预测（最重要的语义信息）</li>
+  </ul>
+
+  <h3>快 AR：精化声学细节</h3>
+  <p>
+    <strong>Fast Transformer</strong> 接收慢 AR 输出的隐藏状态 <code>h</code> 与当前时间步的
+    codebook embedding 拼接后的向量 <code>[h; e_codebook]</code>，
+    负责预测剩余各组 GFSQ 码字索引。由于慢 AR 已经确定了全局语义框架，
+    快 AR 只需在此基础上补充声学细节（音色、韵律微调等），
+    任务更聚焦，生成更稳定。
+  </p>
+
+  <div class="callout">
+    <span class="tag">与 Diffusion Transformer 相比</span>
+    <p>
+      双 AR 架构的层次分离与扩散模型的迭代去噪在思路上类似，但前者只需一次前向传播即可完成，
+      推理速度更快，实时率更高，更适合低延迟场景（语音助手、实时配音等）。
+    </p>
+  </div>
+
+  <!-- 3d. 无需 Phoneme -->
+  <h2><span class="num">03d</span>核心方法四：彻底去除 Phoneme 转换</h2>
+
+  <h3>直接让 LLM 处理原始文字</h3>
+  <p>
+    Fish-Speech 将文本直接用标准 BPE 分词器切分，送入慢 AR 的 Transformer——
+    就像 GPT 处理文字一样，<strong>完全没有 G2P 模块</strong>。
+    这带来三个直接好处：
+  </p>
+
+  <div class="twocol">
+    <div class="panel good">
+      <span class="tag">好处 1</span>
+      <h5>多音字零配置</h5>
+      <p>
+        "重"在不同上下文里自动学到正确发音，无需人工编写规则。
+        模型通过海量数据自然习得所有语境下的读音模式。
+      </p>
+    </div>
+    <div class="panel good">
+      <span class="tag">好处 2</span>
+      <h5>新语言零成本</h5>
+      <p>
+        增加一种新语言只需加入相应训练数据，不需要为其开发专门的 G2P 词典。
+        BPE 词表天然覆盖多语言字符。
+      </p>
+    </div>
+    <div class="panel good">
+      <span class="tag">好处 3</span>
+      <h5>混合语言自然处理</h5>
+      <p>
+        中英夹杂、夹杂阿拉伯数字、外来词等场景，BPE + LLM 直接处理，
+        不再需要语言检测 + 切分 + 多个 G2P 管道的复杂串联。
+      </p>
+    </div>
+    <div class="panel good">
+      <span class="tag">好处 4</span>
+      <h5>系统简化</h5>
+      <p>
+        去除 G2P 模块后，整个 TTS pipeline 的模块数减少，
+        出错点更少，端到端训练更加简洁直接。
+      </p>
+    </div>
+  </div>
+
+  <!-- 3e. 语音克隆 -->
+  <h2><span class="num">03e</span>核心方法五：语音克隆与上下文学习</h2>
+
+  <p>
+    Fish-Speech 的语音克隆遵循 <em>in-context learning</em>（上下文学习）范式：
+    推理时在输入序列前拼接一段参考语音对应的 GFSQ token，
+    AR 模型就能从这段"样本"中学到目标说话人的音色、语调风格，
+    无需微调模型参数。
+  </p>
+
+  <div class="schema" style="white-space:normal;text-align:left;font-size:.83rem;line-height:2">
+    推理输入序列：<br>
+    <span class="blk dim">参考文本</span>
+    <span class="arrow">+</span>
+    <span class="blk acc">参考语音 GFSQ token</span>
+    <span class="arrow">+</span>
+    <span class="blk dim">目标文本</span>
+    <span class="arrow">→</span>
+    <span class="blk acc">生成的 GFSQ token（目标说话人音色）</span>
+    <span class="arrow">→</span>
+    <span class="blk dim">Firefly-GAN → 克隆语音</span>
+  </div>
+
+  <div class="callout">
+    <span class="tag">实测效果</span>
+    <p>
+      说话人相似度（Resemblyzer）：Fish-Speech <strong>0.914</strong> vs 真实语音 0.921，
+      仅差 0.007；而 CosyVoice 为 0.936（其额外引入了说话人嵌入模块）。
+      Fish-Speech 在不依赖专用说话人模块的情况下，克隆效果依然具有竞争力。
+    </p>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       第 4 层：有意思的细节
+  ══════════════════════════════════════════ -->
+  <h2><span class="num">04</span>有意思的细节</h2>
+
+  <details class="card">
+    <summary>
+      <span class="ttl">训练数据：72 万小时多语言语料</span>
+      <span class="sub">规模与分布策略</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="body">
+      <p>Fish-Speech 使用了 <strong>720,000 小时</strong>的多语言音频数据进行训练，分布如下：</p>
+      <ul>
+        <li>英语：约 30 万小时</li>
+        <li>普通话：约 30 万小时</li>
+        <li>德语、法语、意大利语、日语、韩语、阿拉伯语：各约 2 万小时</li>
+      </ul>
+      <p>数据经过精心平衡，使模型在生成混合语言内容时不会出现语言偏移。相比之下，许多竞品的训练数据规模在 1 万–5 万小时量级。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <span class="ttl">三阶段训练策略</span>
+      <span class="sub">Pre-training → SFT → DPO</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="body">
+      <p>Fish-Speech 的训练分三阶段进行：</p>
+      <ul>
+        <li><strong>预训练（Pre-training）</strong>：在全量 72 万小时数据上训练 AR 模型，学习通用语音-文本对齐。使用 8×H100 80GB，训练约一周。</li>
+        <li><strong>监督微调（SFT）</strong>：用高质量、精标注的数据进一步调优，提升发音准确性和自然度。</li>
+        <li><strong>偏好优化（DPO）</strong>：引入人类偏好反馈，优化主观听感，提高 MOS 分数。</li>
+      </ul>
+      <p>Firefly-GAN 声码器单独训练，使用 8×RTX 4090，同样约一周。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <span class="ttl">实时推理性能</span>
+      <span class="sub">RTX 4060 / 4090 实测</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="body">
+      <p>推理速度（实时率 = 生成音频时长 / 推理耗时）：</p>
+      <ul>
+        <li><strong>RTX 4090</strong>：实时率 <strong>1:15</strong>（生成 15 秒音频只需 1 秒）</li>
+        <li><strong>RTX 4060</strong>：实时率 <strong>1:5</strong>（入门级 GPU 也能实时）</li>
+      </ul>
+      <p>这得益于 DAR 架构的单次前向传播特性——不像扩散模型需要多步迭代，也不像 RVQ 需要逐层串行生成多层 token。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>
+      <span class="ttl">多语言泛化能力</span>
+      <span class="sub">如何处理从未见过的语言</span>
+      <span class="chev">▶</span>
+    </summary>
+    <div class="body">
+      <p>
+        由于 BPE 词表覆盖广泛 Unicode 字符，加上 LLM 本身的跨语言泛化能力，
+        Fish-Speech 在训练时未见过的语言上也能产生合理发音——
+        只要该语言的字符出现在 BPE 词表中，且测试时提供对应语言的参考语音用于 in-context learning。
+      </p>
+      <p>
+        这与传统 G2P 方案形成鲜明对比：G2P 遇到未见语言会直接失败（无词典可查），
+        而 Fish-Speech 可以通过泛化能力"猜测"合理发音。
+      </p>
+    </div>
+  </details>
+
+  <!-- ══════════════════════════════════════════
+       第 5 层：实验结论
+  ══════════════════════════════════════════ -->
+  <h2><span class="num">05</span>实验结论</h2>
+
+  <p>
+    Fish-Speech 在英文语音克隆基准上与 CosyVoice、F5-TTS、Reecho 对比，
+    在内容准确性（WER）和主观质量（MOS）上均排名第一。
+  </p>
+
+  <!-- Key metrics -->
+  <div class="stats-row">
+    <div class="stat">
+      <div class="val">6.89%</div>
+      <div class="lbl">词错误率 WER（越低越好）</div>
+    </div>
+    <div class="stat">
+      <div class="val">4.05</div>
+      <div class="lbl">主观评分 MOS（满分 5.0）</div>
+    </div>
+    <div class="stat">
+      <div class="val">0.914</div>
+      <div class="lbl">说话人相似度（Resemblyzer）</div>
+    </div>
+    <div class="stat">
+      <div class="val">1:15</div>
+      <div class="lbl">实时率（RTX 4090）</div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>系统</th>
+          <th>WER ↓</th>
+          <th>MOS ↑</th>
+          <th>说话人相似度<br>（Resemblyzer）↑</th>
+          <th>说话人相似度<br>（SpeechBrain）↑</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Ground Truth（真实语音）</td>
+          <td>—</td>
+          <td>—</td>
+          <td>0.921</td>
+          <td>0.770</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>Fish-Speech</strong> <span class="badge">本文</span></td>
+          <td><strong>6.89%</strong></td>
+          <td><strong>4.05</strong></td>
+          <td>0.914</td>
+          <td>0.762</td>
+        </tr>
+        <tr>
+          <td>Reecho</td>
+          <td>11.92%</td>
+          <td>3.76</td>
+          <td>0.887</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>F5-TTS</td>
+          <td>13.98%</td>
+          <td>2.90</td>
+          <td>0.905</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>CosyVoice</td>
+          <td>22.20%</td>
+          <td>3.80</td>
+          <td>0.936</td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    值得注意的是，CosyVoice 的说话人相似度（0.936）高于 Fish-Speech（0.914），
+    这是因为 CosyVoice 额外使用了专门的说话人嵌入模块来强化音色保留；
+    但代价是 WER 高达 22.20%，说明内容可理解性更差。
+    Fish-Speech 在不引入专用说话人模块的情况下，在整体权衡上更优。
+  </p>
+
+  <!-- ══════════════════════════════════════════
+       Footer
+  ══════════════════════════════════════════ -->
+  <footer>
+    <p>
+      本文来自 <strong>Fish Audio 团队</strong>，论文标题：
+      <em>Fish-Speech: Leveraging Large Language Models for Advanced Multilingual Text-to-Speech Synthesis</em>。
+      <br>
+      原文：<a href="https://arxiv.org/abs/2411.01156" target="_blank" rel="noopener">https://arxiv.org/abs/2411.01156</a>
+      &nbsp;·&nbsp;
+      全文（ar5iv）：<a href="https://ar5iv.labs.arxiv.org/html/2411.01156" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>
+    </p>
+    <p style="margin-top:.5em">
+      本页面为教学可视化整理，面向中文读者，供学习参考之用。
+    </p>
+  </footer>
+
+</div><!-- /wrap -->
+
+</body>
+</html>

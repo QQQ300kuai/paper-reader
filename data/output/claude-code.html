@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code 深度解析 — 把 AI 嵌入开发工作流</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #fdf8f0;
+    --bg-1: #f7efe0;
+    --bg-2: #ede3cf;
+    --bg-3: #e0d3bb;
+    --text-primary: #2d2419;
+    --text-secondary: #5a4a36;
+    --text-muted: #8a7563;
+    --accent: #a0693a;
+    --accent-light: #c8915a;
+    --accent-bg: #f5ede0;
+    --border: #d8cbb8;
+    --code-bg: #2d2419;
+    --code-text: #f0e8d8;
+    --success: #5a8a5a;
+    --success-bg: #eef5ee;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    background: var(--bg-0);
+    color: var(--text-primary);
+    line-height: 1.7;
+    font-size: 16px;
+  }
+
+  /* Nav */
+  nav {
+    background: var(--bg-1);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 0 2rem;
+  }
+  .nav-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    gap: 1rem;
+  }
+  .nav-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+  .nav-links {
+    display: flex;
+    gap: 1.5rem;
+    list-style: none;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-source {
+    font-size: 0.82rem;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .nav-source:hover { text-decoration: underline; }
+
+  /* Layout */
+  .page { max-width: 900px; margin: 0 auto; padding: 0 2rem 4rem; }
+
+  /* Hero */
+  .hero {
+    padding: 3.5rem 0 2.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: var(--accent-bg);
+    color: var(--accent);
+    border: 1px solid var(--accent-light);
+    border-radius: 4px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-size: 2.4rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 1rem;
+    color: var(--text-primary);
+  }
+  .hero-sub {
+    font-size: 1.15rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    max-width: 680px;
+    margin-bottom: 1.5rem;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .hero-meta a { color: var(--accent); text-decoration: none; }
+  .hero-meta a:hover { text-decoration: underline; }
+
+  /* TL;DR */
+  .tldr {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 1.75rem 2rem;
+    margin-bottom: 3rem;
+  }
+  .tldr-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+  }
+  .tldr h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+  }
+  .tldr ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .tldr li {
+    display: flex;
+    gap: 0.6rem;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+  }
+  .tldr li::before {
+    content: '→';
+    color: var(--accent);
+    font-weight: 600;
+    flex-shrink: 0;
+    margin-top: 0.02em;
+  }
+
+  /* Section */
+  section { margin-bottom: 3.5rem; }
+  section h2 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: var(--text-primary);
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--bg-2);
+  }
+  section h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.75rem;
+    color: var(--text-primary);
+  }
+  section p {
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    line-height: 1.75;
+  }
+
+  /* Code */
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: var(--bg-2);
+    color: var(--text-primary);
+    padding: 0.15em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 1.25rem 1.5rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    margin: 1rem 0;
+  }
+  pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+
+  /* Agent Loop Diagram */
+  .loop-diagram {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+  .loop-diagram-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.5rem;
+    text-align: center;
+  }
+  .loop-flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: nowrap;
+    min-width: 600px;
+  }
+  .loop-node {
+    background: var(--bg-0);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    text-align: center;
+    min-width: 110px;
+    position: relative;
+  }
+  .loop-node.accent {
+    background: var(--accent-bg);
+    border-color: var(--accent-light);
+  }
+  .loop-node .node-icon { font-size: 1.4rem; display: block; margin-bottom: 0.3rem; }
+  .loop-node .node-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: block;
+  }
+  .loop-node .node-sub {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    display: block;
+    margin-top: 0.2rem;
+  }
+  .loop-arrow {
+    font-size: 1.2rem;
+    color: var(--accent);
+    padding: 0 0.4rem;
+    flex-shrink: 0;
+  }
+  .loop-back {
+    text-align: center;
+    margin-top: 1rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .loop-back-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+    color: var(--accent);
+    font-size: 0.82rem;
+  }
+  .loop-back-line {
+    flex: 1;
+    max-width: 200px;
+    height: 1.5px;
+    background: var(--accent-light);
+    position: relative;
+  }
+
+  /* Tools grid */
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin: 1rem 0;
+  }
+  .tool-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+  }
+  .tool-card .tool-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+  .tool-card .tool-desc {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Plugin cards (expandable) */
+  .plugin-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 1.5rem 0;
+  }
+  .plugin-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .plugin-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .plugin-header:hover { background: var(--bg-2); }
+  .plugin-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .plugin-header-text { flex: 1 }
+  .plugin-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.15rem;
+  }
+  .plugin-tagline {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .plugin-toggle {
+    font-size: 1rem;
+    color: var(--text-muted);
+    transition: transform 0.25s;
+    flex-shrink: 0;
+  }
+  .plugin-card.open .plugin-toggle { transform: rotate(180deg); }
+  .plugin-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease;
+  }
+  .plugin-card.open .plugin-body { max-height: 800px; }
+  .plugin-content {
+    padding: 0 1.25rem 1.25rem;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+  }
+  .plugin-content p {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.75rem;
+  }
+  .plugin-phases {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .phase-item {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    font-size: 0.83rem;
+  }
+  .phase-num {
+    background: var(--accent);
+    color: white;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+  .phase-text { color: var(--text-secondary); line-height: 1.5; }
+  .phase-text strong { color: var(--text-primary); }
+
+  /* Hooks lifecycle */
+  .hooks-diagram {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    margin: 1.25rem 0;
+  }
+  .hooks-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-bottom: 0.75rem;
+  }
+  .hook-event {
+    background: var(--accent-bg);
+    border: 1.5px solid var(--accent-light);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    min-width: 150px;
+    flex-shrink: 0;
+  }
+  .hook-event-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    margin-bottom: 0.15rem;
+  }
+  .hook-event-desc {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+  .hook-arrow-mid {
+    display: flex;
+    align-items: center;
+    padding: 0 0.6rem;
+    color: var(--accent);
+    font-size: 1rem;
+  }
+  .hook-actions {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    justify-content: center;
+  }
+  .hook-action {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+  .hook-action-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    background: var(--bg-3);
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+  }
+  .hook-action-badge.exit2 { background: #f5ebe0; color: #a05020; }
+  .hook-action-badge.exit0 { background: var(--success-bg); color: var(--success); }
+
+  /* Metrics */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .metric-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+  .metric-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+  .metric-unit {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .metric-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  /* Multi-agent diagram */
+  .agents-diagram {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    margin: 1.25rem 0;
+  }
+  .agents-center {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+  .agents-main-node {
+    background: var(--accent-bg);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 0.75rem 1.25rem;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .agents-fan {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    position: relative;
+  }
+  .agents-fan::before {
+    content: '▼ 派发';
+    display: block;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+    grid-column: 1/-1;
+  }
+  .sub-agent-node {
+    background: var(--bg-0);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+  .sub-agent-node strong { display: block; color: var(--text-primary); font-size: 0.8rem; margin-bottom: 0.2rem; }
+
+  /* Enterprise table */
+  .settings-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1rem 0;
+    font-size: 0.85rem;
+  }
+  .settings-table th {
+    background: var(--bg-2);
+    padding: 0.6rem 0.9rem;
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    border-bottom: 1.5px solid var(--border);
+  }
+  .settings-table td {
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    vertical-align: top;
+  }
+  .settings-table td:first-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .settings-table tr:last-child td { border-bottom: none; }
+  .check { color: var(--success); font-weight: 700; }
+  .dash { color: var(--border); }
+
+  /* Timeline */
+  .timeline {
+    position: relative;
+    padding-left: 1.5rem;
+    margin: 1.5rem 0;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--bg-3);
+  }
+  .timeline-item {
+    position: relative;
+    padding-bottom: 1.5rem;
+    padding-left: 1.25rem;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -0.6rem;
+    top: 0.4rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg-0);
+  }
+  .timeline-version {
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    margin-bottom: 0.2rem;
+  }
+  .timeline-feature {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.3rem;
+  }
+  .timeline-desc {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Quote block */
+  .quote-block {
+    background: var(--bg-1);
+    border-left: 4px solid var(--accent);
+    padding: 1rem 1.5rem;
+    margin: 1.5rem 0;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    font-style: italic;
+  }
+  .quote-block cite {
+    display: block;
+    margin-top: 0.5rem;
+    font-style: normal;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  /* Compare panel */
+  .compare-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.25rem 0;
+  }
+  .compare-side {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+  }
+  .compare-side.good { border-top: 3px solid var(--success); }
+  .compare-side.bad { border-top: 3px solid #c8705a; }
+  .compare-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
+  }
+  .compare-side.good .compare-label { color: var(--success); }
+  .compare-side.bad .compare-label { color: #c8705a; }
+  .compare-side ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .compare-side li {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    padding-left: 1.1rem;
+    position: relative;
+  }
+  .compare-side li::before {
+    position: absolute;
+    left: 0;
+    font-weight: 600;
+  }
+  .compare-side.good li::before { content: '✓'; color: var(--success); }
+  .compare-side.bad li::before { content: '✗'; color: #c8705a; }
+
+  /* Info box */
+  .info-box {
+    background: var(--accent-bg);
+    border: 1px solid var(--accent-light);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+  }
+  .info-box strong { color: var(--text-primary); }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 0;
+    margin-top: 3rem;
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* Responsive */
+  @media (max-width: 880px) {
+    .hero h1 { font-size: 1.8rem; }
+    .loop-flow { min-width: 500px; }
+    .tools-grid { grid-template-columns: repeat(2, 1fr); }
+    .metrics-row { grid-template-columns: repeat(2, 1fr); }
+    .compare-panel { grid-template-columns: 1fr; }
+    .agents-fan { grid-template-columns: 1fr 1fr; }
+    nav { padding: 0 1rem; }
+    .page { padding: 0 1rem 4rem; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-title">Claude Code 深度解析</span>
+    <ul class="nav-links">
+      <li><a href="#core">核心机制</a></li>
+      <li><a href="#tools">工具体系</a></li>
+      <li><a href="#plugins">Plugin 生态</a></li>
+      <li><a href="#hooks">Hooks</a></li>
+      <li><a href="#multiagent">多 Agent</a></li>
+      <li><a href="#enterprise">企业部署</a></li>
+      <li><a href="#updates">近期更新</a></li>
+    </ul>
+    <a class="nav-source" href="https://github.com/anthropics/claude-code" target="_blank">源码 ↗</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-badge">开源项目解析</div>
+    <h1>Claude Code：把 AI 嵌入开发工作流</h1>
+    <p class="hero-sub">
+      Claude Code 不是一个更聪明的聊天框——它是一个住在你终端里的编程代理，
+      能直接读写文件、执行命令、管理 Git，并通过 Plugin、Hooks、多 Agent 编排完成复杂任务。
+    </p>
+    <div class="hero-meta">
+      <span>版本 2.1.161+</span>
+      <span>Anthropic 官方开源</span>
+      <a href="https://github.com/anthropics/claude-code" target="_blank">github.com/anthropics/claude-code ↗</a>
+      <a href="https://code.claude.com/docs/en/overview" target="_blank">官方文档 ↗</a>
+    </div>
+  </div>
+
+  <!-- TL;DR -->
+  <div class="tldr">
+    <div class="tldr-label">30 秒摘要</div>
+    <h2>Claude Code 解决了什么问题？</h2>
+    <ul>
+      <li>普通 AI 对话是"你问我答"，Claude Code 是"持续循环执行直到任务完成"——核心是 Agent Loop（推理 → 调工具 → 观察结果 → 继续）</li>
+      <li>内置 10+ 种工具（文件读写、Shell 命令、搜索、GitHub 操作），Claude 能自主完成端到端任务</li>
+      <li>三层扩展机制：Plugin（自定义命令/子 Agent）、Hooks（拦截工具调用）、MCP Server（新工具接入）</li>
+      <li>最新大功能：Dynamic Workflows（ultracode 关键词触发数十到数百个并行 Agent）、Auto Mode（自动判断操作风险）、背景 Agent 管理</li>
+      <li>企业版支持权限分级管理、MDM 部署、OpenTelemetry 可观测性</li>
+    </ul>
+  </div>
+
+  <!-- Section 1: 为什么需要 Claude Code -->
+  <section>
+    <h2>从「聊天框」到「工作流代理」：跳跃在哪里</h2>
+
+    <p>
+      用 Claude.ai 网页写代码，你会遇到一个隐形天花板：你需要把文件内容粘贴进去，
+      看完回答再手动改文件，测试结果要再粘回来……AI 的"智能"被夹在两次粘贴之间。
+    </p>
+
+    <p>
+      Claude Code 打掉了这个夹层。它直接拿到你文件系统的读写权限、Shell 的执行权限、
+      Git 的操作权限——Claude 可以自己读文件、改代码、跑测试、看报错、再改代码，
+      直到任务完成。这不是对话，这是<strong>持续执行</strong>。
+    </p>
+
+    <div class="compare-panel">
+      <div class="compare-side bad">
+        <div class="compare-label">普通 AI 对话</div>
+        <ul>
+          <li>手动复制粘贴文件内容</li>
+          <li>AI 看不到实际运行结果</li>
+          <li>每次对话独立，无上下文</li>
+          <li>无法主动操作文件系统</li>
+          <li>每步都需要人来中转</li>
+        </ul>
+      </div>
+      <div class="compare-side good">
+        <div class="compare-label">Claude Code Agent</div>
+        <ul>
+          <li>直接读写项目文件</li>
+          <li>执行命令、看真实输出</li>
+          <li>持续循环直到任务完成</li>
+          <li>调用 Git、GitHub CLI、MCP 工具</li>
+          <li>背景运行，无需人盯着</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>
+      这个跳跃的本质是：Claude 从一个"被问答者"变成了一个"有手有脚的执行者"。
+      它不只知道怎么做，它可以<em>直接去做</em>。
+    </p>
+  </section>
+
+  <!-- Section 2: Agent Loop -->
+  <section id="core">
+    <h2>Agent Loop：核心运行机制</h2>
+
+    <p>
+      理解 Claude Code 的核心，只需要理解一个循环。每次你发出提示词，
+      不是"问一次答一次"，而是一个持续运行的 Agent Loop：
+    </p>
+
+    <div class="loop-diagram">
+      <div class="loop-diagram-title">Claude Code Agent Loop（每个 turn 内部）</div>
+      <div style="overflow-x: auto;">
+        <div class="loop-flow">
+          <div class="loop-node accent">
+            <span class="node-icon">💬</span>
+            <span class="node-label">用户提示</span>
+            <span class="node-sub">+ 系统提示词</span>
+          </div>
+          <div class="loop-arrow">→</div>
+          <div class="loop-node accent">
+            <span class="node-icon">🧠</span>
+            <span class="node-label">Claude 推理</span>
+            <span class="node-sub">决定下一步</span>
+          </div>
+          <div class="loop-arrow">→</div>
+          <div class="loop-node">
+            <span class="node-icon">🔧</span>
+            <span class="node-label">调用工具</span>
+            <span class="node-sub">Read / Bash / Edit…</span>
+          </div>
+          <div class="loop-arrow">→</div>
+          <div class="loop-node">
+            <span class="node-icon">📋</span>
+            <span class="node-label">观察结果</span>
+            <span class="node-sub">工具输出回填</span>
+          </div>
+          <div class="loop-arrow">→</div>
+          <div class="loop-node">
+            <span class="node-icon">✅</span>
+            <span class="node-label">完成判断</span>
+            <span class="node-sub">任务达成？</span>
+          </div>
+        </div>
+      </div>
+      <div class="loop-back">
+        <div class="loop-back-arrow">
+          <span>未完成时</span>
+          <div class="loop-back-line"></div>
+          <span style="color: var(--accent); font-size: 0.9rem;">↩ 返回推理步骤继续循环</span>
+        </div>
+      </div>
+    </div>
+
+    <h3>为什么这个循环让能力边界扩展了</h3>
+
+    <p>
+      关键在于"观察结果"这一步。Claude 不仅发出命令，还会把命令的<strong>真实输出</strong>读回来，
+      作为下一轮推理的输入。这意味着：
+    </p>
+    <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;">
+      <li style="display: flex; gap: 0.6rem; align-items: flex-start; color: var(--text-secondary); font-size: 0.93rem;">
+        <span style="color: var(--accent); font-weight: 600; flex-shrink: 0;">•</span>
+        跑测试失败了？Claude 看到错误信息，自行分析并修复，再跑一遍
+      </li>
+      <li style="display: flex; gap: 0.6rem; align-items: flex-start; color: var(--text-secondary); font-size: 0.93rem;">
+        <span style="color: var(--accent); font-weight: 600; flex-shrink: 0;">•</span>
+        不确定某个函数在哪里？Claude 自己 grep 搜索，找到后再读文件
+      </li>
+      <li style="display: flex; gap: 0.6rem; align-items: flex-start; color: var(--text-secondary); font-size: 0.93rem;">
+        <span style="color: var(--accent); font-weight: 600; flex-shrink: 0;">•</span>
+        改完代码后，编译报错？Claude 看报错、定位问题、继续修
+      </li>
+    </ul>
+
+    <p>
+      这个"推理-执行-观察"的闭环，是 Claude Code 和"让 Claude 告诉我怎么做，然后我去做"的本质区别。
+      人只需要出现在循环的两端：提出任务、验收结果。中间全部自动化。
+    </p>
+
+    <div class="info-box">
+      <strong>为什么你的 token 消耗比预期高？</strong>
+      每次工具调用的结果都会作为"消息"加入上下文窗口。一个复杂任务可能产生几十次工具调用，
+      每次的输出都在积累。这是 agent 模式的必要代价——信息保留得越完整，Claude 犯错越少。
+    </div>
+  </section>
+
+  <!-- Section 3: Tools -->
+  <section id="tools">
+    <h2>工具体系：Claude 的手和脚</h2>
+
+    <p>
+      Claude Code 内置了一套工具，让 Claude 能真正"动手"。每个工具调用都经过
+      Permission 系统过滤——用户可以预先批准、逐次批准、或直接拒绝。
+    </p>
+
+    <div class="tools-grid">
+      <div class="tool-card">
+        <div class="tool-name">Read</div>
+        <div class="tool-desc">读取文件内容，支持偏移量和行数限制，大文件自动截断</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">Edit / Write</div>
+        <div class="tool-desc">精确字符串替换（Edit）或完整文件写入（Write）</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">Bash</div>
+        <div class="tool-desc">执行 Shell 命令，输出实时回填到上下文，支持沙箱模式</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">WebSearch</div>
+        <div class="tool-desc">搜索互联网，用于查文档、查 API、查报错</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">WebFetch</div>
+        <div class="tool-desc">抓取指定 URL 的内容，可解析文档、GitHub 页面等</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">Agent</div>
+        <div class="tool-desc">派发子 Agent，可并行执行，支持 worktree 隔离</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">TaskCreate/Update</div>
+        <div class="tool-desc">创建和追踪进行中的任务，显示进度给用户</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">EnterWorktree</div>
+        <div class="tool-desc">切换到 git worktree，在独立分支上并行工作</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">MCP Tools</div>
+        <div class="tool-desc">通过 MCP 协议接入任意外部服务（数据库、Slack、GitHub…）</div>
+      </div>
+    </div>
+
+    <h3>Permission 系统：谁来决定 Claude 能做什么</h3>
+
+    <p>
+      每个工具调用在执行前都经过 Permission 检查。这不只是"允许/拒绝"二选一，
+      而是一个分层的规则系统：
+    </p>
+
+    <pre><code>{
+  "permissions": {
+    "allow": [
+      "Bash(npm test)",           // 只允许这一个具体命令
+      "Bash(git diff*)",          // 允许所有 git diff 开头的命令
+      "Read(~/.ssh/**)"           // 允许读取特定路径
+    ],
+    "deny": [
+      "Bash(rm -rf*)",            // 永远拒绝
+      "WebFetch(https://evil.*)"  // 拒绝特定域名
+    ]
+  }
+}</code></pre>
+
+    <p>
+      规则匹配时 hooks 也有机会介入（见 Hooks 一节），可以在命令执行前运行校验脚本。
+      这套设计让安全边界完全可编程，而不只是一个勾选框。
+    </p>
+  </section>
+
+  <!-- Section 4: Plugins -->
+  <section id="plugins">
+    <h2>Plugin 生态：用命令和子 Agent 扩展能力</h2>
+
+    <p>
+      Plugin 是 Claude Code 最重要的扩展机制。每个 Plugin 可以贡献三类东西：
+      <strong>斜杠命令</strong>（<code>/my-command</code>）、
+      <strong>专用 Agent 定义</strong>（特定角色的子 Agent），以及
+      <strong>Hooks</strong>（见下一节）。
+    </p>
+
+    <p>
+      Plugin 的结构就是一个目录：
+    </p>
+
+    <pre><code>my-plugin/
+├── .claude-plugin/plugin.json   # 插件元数据
+├── commands/
+│   └── my-command.md            # 定义 /my-command 的行为
+├── agents/
+│   └── my-agent.md              # 定义子 Agent 的系统提示
+├── skills/
+│   └── my-skill.md              # 自动注入的技能
+└── hooks/
+    └── pre-tool-use.sh          # 工具调用前的钩子</code></pre>
+
+    <p>
+      官方仓库包含了 13 个示范 Plugin，覆盖了从代码审查到安全监控的各类场景。
+      展开下方卡片查看每个 Plugin 的核心设计思路：
+    </p>
+
+    <div class="plugin-list">
+
+      <div class="plugin-card" id="plugin-feature-dev">
+        <div class="plugin-header" onclick="togglePlugin('plugin-feature-dev')">
+          <div class="plugin-icon">🚀</div>
+          <div class="plugin-header-text">
+            <div class="plugin-name">feature-dev — 7 阶段功能开发工作流</div>
+            <div class="plugin-tagline">/feature-dev &lt;描述&gt; → 引导你走完探索→问题→设计→实现→审查的完整流程</div>
+          </div>
+          <div class="plugin-toggle">▼</div>
+        </div>
+        <div class="plugin-body">
+          <div class="plugin-content">
+            <p>
+              这个 Plugin 的核心洞察是：写代码只是功能开发的一小部分。
+              在此之前要理解现有代码库、澄清需求、设计架构；在此之后要做代码审查。
+              Plugin 把这套流程固化成了 7 个强制阶段，每个阶段完成才进下一个。
+            </p>
+            <div class="plugin-phases">
+              <div class="phase-item">
+                <div class="phase-num">1</div>
+                <div class="phase-text"><strong>Discovery</strong> — 澄清需求，Claude 问你：解决什么问题？有什么约束？</div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">2</div>
+                <div class="phase-text"><strong>代码库探索</strong> — 并行启动 2-3 个 code-explorer 子 Agent，分别探索相关架构、相似功能</div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">3</div>
+                <div class="phase-text"><strong>澄清问题</strong> — 汇总探索结果后，列出所有歧义，<em>等待你回答后才继续</em></div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">4</div>
+                <div class="phase-text"><strong>架构设计</strong> — 启动 2-3 个 code-architect 子 Agent，设计「最小改动/简洁架构/实用平衡」三种方案，你选一个</div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">5</div>
+                <div class="phase-text"><strong>实现</strong> — 严格按你选择的方案编写，读取第 2 阶段确认的关键文件</div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">6</div>
+                <div class="phase-text"><strong>质量审查</strong> — 3 个并行 code-reviewer 子 Agent 分别检查：简洁性、Bug、规范</div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">7</div>
+                <div class="phase-text"><strong>总结</strong> — 记录改了什么、做了哪些决策、建议的后续步骤</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plugin-card" id="plugin-code-review">
+        <div class="plugin-header" onclick="togglePlugin('plugin-code-review')">
+          <div class="plugin-icon">🔍</div>
+          <div class="plugin-header-text">
+            <div class="plugin-name">code-review — 基于置信度分数的 PR 自动审查</div>
+            <div class="plugin-tagline">/code-review [--comment] → 4 个并行 Agent 独立审查，置信度 ≥80 才上报</div>
+          </div>
+          <div class="plugin-toggle">▼</div>
+        </div>
+        <div class="plugin-body">
+          <div class="plugin-content">
+            <p>
+              这个 Plugin 最关键的设计决策是<strong>置信度过滤</strong>：
+              每个发现都打 0-100 的置信度分，只有 ≥80 才报告。
+              这不是在减少工作量——是在对抗 AI 代码审查中最大的痛点：误报太多让人麻木。
+            </p>
+            <p>4 个并行 Agent 各有专职：</p>
+            <div class="plugin-phases">
+              <div class="phase-item">
+                <div class="phase-num">1</div>
+                <div class="phase-text"><strong>CLAUDE.md 合规 × 2</strong> — 两个独立 Agent 检查项目规范，双重确认减少误报</div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">2</div>
+                <div class="phase-text"><strong>Bug 检测</strong> — 专注于本次改动引入的 Bug，不报 pre-existing 问题</div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">3</div>
+                <div class="phase-text"><strong>历史上下文分析</strong> — 通过 git blame 理解这段代码的来龙去脉，发现上下文相关问题</div>
+              </div>
+            </div>
+            <p style="margin-top: 0.75rem;">
+              输出格式直接链接到具体代码行：
+              <code>https://github.com/owner/repo/blob/&lt;sha&gt;/path.ts#L67-L72</code>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="plugin-card" id="plugin-security">
+        <div class="plugin-header" onclick="togglePlugin('plugin-security')">
+          <div class="plugin-icon">🛡️</div>
+          <div class="plugin-header-text">
+            <div class="plugin-name">security-guidance — 三层安全防护</div>
+            <div class="plugin-tagline">正则预警 → LLM diff 审查 → 提交前跨文件溯源分析</div>
+          </div>
+          <div class="plugin-toggle">▼</div>
+        </div>
+        <div class="plugin-body">
+          <div class="plugin-content">
+            <p>
+              这个 Plugin 的巧妙之处是三层防护的分工：快速规则层（0 延迟）、LLM 层（每次 turn 结束时）、
+              深度溯源层（提交前）。每层成本递增，覆盖范围也递增。
+            </p>
+            <div class="plugin-phases">
+              <div class="phase-item">
+                <div class="phase-num">1</div>
+                <div class="phase-text"><strong>Pattern 预警层</strong> — 正则匹配 25+ 个已知危险模式（<code>yaml.load</code>、<code>pickle.load</code>、<code>innerHTML</code>、硬编码 secret…），Edit/Write 时即时警告</div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">2</div>
+                <div class="phase-text"><strong>LLM diff 审查层</strong> — 每个 turn 结束后，将 diff 发给 Opus 4.7，高严重度问题反馈回 Claude 让它在你看到结果前自行修复</div>
+              </div>
+              <div class="phase-item">
+                <div class="phase-num">3</div>
+                <div class="phase-text"><strong>Agentic 提交审查层</strong> — git commit 时启动 SDK Agent，用 Read/Grep/Glob 跨文件追踪数据流，捕捉 IDOR、认证绕过、跨文件 SSRF 等模式匹配发现不了的漏洞</div>
+              </div>
+            </div>
+            <p style="margin-top: 0.75rem;">
+              支持项目级自定义规则（<code>.claude/claude-security-guidance.md</code>），
+              比如「从 customers 表查询必须走 db.replica」这种业务特定规则。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="plugin-card" id="plugin-ralph">
+        <div class="plugin-header" onclick="togglePlugin('plugin-ralph')">
+          <div class="plugin-icon">🔄</div>
+          <div class="plugin-header-text">
+            <div class="plugin-name">ralph-wiggum — 自引用迭代循环（Ralph 技法）</div>
+            <div class="plugin-tagline">Stop Hook 拦截退出 → 把同一个 prompt 持续喂给 Claude → 直到任务完成</div>
+          </div>
+          <div class="plugin-toggle">▼</div>
+        </div>
+        <div class="plugin-body">
+          <div class="plugin-content">
+            <p>
+              这是最「暴力」也最有效的 Plugin 之一。它实现了 Geoffrey Huntley 的「Ralph 技法」：
+              <em>既然 AI 第一遍不一定做对，就让它反复做，每次看着自己上次的结果继续改，直到完成。</em>
+            </p>
+            <p>
+              核心机制是一个 <strong>Stop Hook</strong>——Claude 试图结束会话时，
+              Hook 拦截这个信号，重新把原始 prompt 喂给它。Claude 看到上一轮写的文件和 git 历史，
+              在此基础上继续改进。循环没有额外 bash 脚本，完全在 Claude Code 内部完成。
+            </p>
+            <p>
+              实际效果：一个 Y Combinator 黑客马拉松测试中，一晚上完成了 6 个 repo；
+              某 $50k 合同用 $297 API 费用完成。
+              前提是任务有清晰的完成标准（测试全绿、输出特定字符串），且设置了 max-iterations 防止死循环。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="plugin-card" id="plugin-hookify">
+        <div class="plugin-header" onclick="togglePlugin('plugin-hookify')">
+          <div class="plugin-icon">⚡</div>
+          <div class="plugin-header-text">
+            <div class="plugin-name">hookify — 用自然语言创建 Hook 规则</div>
+            <div class="plugin-tagline">/hookify 别让我用 console.log → 自动生成 Hook 配置，立即生效</div>
+          </div>
+          <div class="plugin-toggle">▼</div>
+        </div>
+        <div class="plugin-body">
+          <div class="plugin-content">
+            <p>
+              Hooks 功能强大但配置复杂。这个 Plugin 的思路是：
+              用 Claude 本身来帮用户生成 Hook 配置。
+              你描述你不想要的行为，它生成 Markdown 格式的规则文件，
+              不需要重启 Claude Code 就生效。
+            </p>
+            <pre><code># 用法
+/hookify 不要在 TypeScript 文件里用 console.log
+# → 生成 .claude/hookify.no-console-log.local.md
+# → 立即激活，下次 Claude 写 console.log 时收到警告</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="plugin-card" id="plugin-agent-sdk">
+        <div class="plugin-header" onclick="togglePlugin('plugin-agent-sdk')">
+          <div class="plugin-icon">🏗️</div>
+          <div class="plugin-header-text">
+            <div class="plugin-name">agent-sdk-dev — Agent SDK 项目脚手架</div>
+            <div class="plugin-tagline">/new-sdk-app → 交互式创建 Python/TypeScript Agent SDK 项目并自动验证</div>
+          </div>
+          <div class="plugin-toggle">▼</div>
+        </div>
+        <div class="plugin-body">
+          <div class="plugin-content">
+            <p>
+              为想用 Claude Agent SDK 构建自己产品的开发者设计的 Plugin。
+              通过问答式引导（语言、用途、起点），生成完整项目结构，
+              然后自动调用 <code>agent-sdk-verifier-py</code> 或 <code>agent-sdk-verifier-ts</code>
+              验证是否符合 SDK 最佳实践。
+            </p>
+            <p>
+              Verifier Agent 会检查：SDK 安装版本、环境变量配置、错误处理模式、
+              类型安全性（TypeScript），输出 PASS / PASS WITH WARNINGS / FAIL 报告。
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Section 5: Hooks -->
+  <section id="hooks">
+    <h2>Hooks：精准拦截工具调用</h2>
+
+    <p>
+      如果说 Plugin 是"加功能"，Hooks 就是"改行为"。
+      Hooks 让你在 Claude 的工具调用生命周期里插入自定义 Shell 脚本，
+      可以拦截、校验、修改，甚至取消操作。
+    </p>
+
+    <h3>四个 Hook 事件</h3>
+
+    <div class="hooks-diagram">
+      <div class="hooks-row">
+        <div class="hook-event">
+          <div class="hook-event-name">PreToolUse</div>
+          <div class="hook-event-desc">工具调用前，收到工具名+参数</div>
+        </div>
+        <div class="hook-arrow-mid">→</div>
+        <div class="hook-actions">
+          <div class="hook-action"><span class="hook-action-badge exit0">exit 0</span>允许执行，输出会展示给用户</div>
+          <div class="hook-action"><span class="hook-action-badge exit2">exit 2</span>阻止执行，stderr 反馈给 Claude（Claude 可自行修正）</div>
+          <div class="hook-action"><span class="hook-action-badge">exit 1</span>阻止执行，stderr 只展示给用户，Claude 不知道</div>
+        </div>
+      </div>
+      <div class="hooks-row">
+        <div class="hook-event">
+          <div class="hook-event-name">PostToolUse</div>
+          <div class="hook-event-desc">工具执行后，收到结果</div>
+        </div>
+        <div class="hook-arrow-mid">→</div>
+        <div class="hook-actions">
+          <div class="hook-action">可以修改工具返回值，向 Claude 注入额外上下文</div>
+        </div>
+      </div>
+      <div class="hooks-row" style="margin-bottom: 0.75rem;">
+        <div class="hook-event">
+          <div class="hook-event-name">Stop</div>
+          <div class="hook-event-desc">Claude 准备结束 turn 时</div>
+        </div>
+        <div class="hook-arrow-mid">→</div>
+        <div class="hook-actions">
+          <div class="hook-action">可以阻止退出（ralph-wiggum 正是利用这个），或在结束后做清理</div>
+        </div>
+      </div>
+      <div class="hooks-row" style="margin-bottom: 0;">
+        <div class="hook-event">
+          <div class="hook-event-name">SessionStart</div>
+          <div class="hook-event-desc">会话开始时触发</div>
+        </div>
+        <div class="hook-arrow-mid">→</div>
+        <div class="hook-actions">
+          <div class="hook-action">注入初始上下文、加载技能目录、设置会话标题</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>一个实际例子：把 grep 改成 ripgrep</h3>
+
+    <p>
+      官方 examples 里有一个 <code>bash_command_validator_example.py</code>，
+      展示了 Hook 的标准接口：从 stdin 读 JSON，分析命令，用不同 exit code 控制行为：
+    </p>
+
+    <pre><code>def main():
+    input_data = json.load(sys.stdin)   # 接收工具调用参数
+    command = input_data["tool_input"]["command"]
+
+    if re.search(r"^grep\b(?!.*\|)", command):
+        print("Use 'rg' instead of 'grep'", file=sys.stderr)
+        sys.exit(2)  # exit 2: 阻止执行，告知 Claude 修正
+
+    sys.exit(0)  # exit 0: 正常放行</code></pre>
+
+    <p>
+      <strong>exit 2 是关键</strong>：它不只是拦截命令，还把 stderr 反馈给 Claude，
+      让 Claude 知道为什么被拦、应该怎么改。这个区别让 Hook 可以真正"引导"Claude，
+      而不只是"禁止"它。
+    </p>
+
+    <div class="info-box">
+      <strong>Hook 的 matcher 支持通配符</strong>：
+      <code>"matcher": "Bash(git *)"</code> 只对 git 命令生效；
+      <code>"matcher": "Edit"</code> 只对文件编辑生效。
+      这样可以精细控制哪些操作需要经过哪些检查。
+    </div>
+  </section>
+
+  <!-- Section 6: Multi-agent -->
+  <section id="multiagent">
+    <h2>多 Agent 与背景任务</h2>
+
+    <p>
+      Claude Code 的最大架构突破之一是把"单线程对话"变成了"并行 Agent 编排"。
+      两个入口：手动派发（<code>Agent</code> 工具）和自动编排（Dynamic Workflows）。
+    </p>
+
+    <h3>claude agents：背景 Agent 管理界面</h3>
+
+    <div class="agents-diagram">
+      <div class="agents-center">
+        <div class="agents-main-node">主 Claude Code 会话<br><small style="font-weight: 400; font-size: 0.78rem;">派发任务</small></div>
+      </div>
+      <div class="agents-fan">
+        <div class="sub-agent-node">
+          <strong>背景 Agent A</strong>
+          探索代码库、找相关文件
+        </div>
+        <div class="sub-agent-node">
+          <strong>背景 Agent B</strong>
+          在独立 git worktree 实现功能
+        </div>
+        <div class="sub-agent-node">
+          <strong>背景 Agent C</strong>
+          运行测试、检查结果
+        </div>
+      </div>
+    </div>
+
+    <p>
+      <code>claude agents</code> 是一个独立界面，显示所有正在运行的背景 Agent 状态、等待审批的操作、已完成任务。
+      你可以随时 attach 进去查看 Agent 的实时输出，也可以 detach 继续做别的事。
+    </p>
+
+    <p>
+      每个背景 Agent 可以在独立的 git worktree 里工作（<code>isolation: "worktree"</code>），
+      互不干扰，最后合并结果。这是真正的并行开发——多个 Agent 同时改不同文件，不会出现冲突。
+    </p>
+
+    <h3>Dynamic Workflows（ultracode）：输入一句话，编排百个 Agent</h3>
+
+    <p>
+      在 v2.1.154 引入的 Dynamic Workflows 是这个工具最激进的功能。
+      在提示词里写入 <code>ultracode</code> 关键词（或输入时高亮提示），
+      Claude 会生成一个 JavaScript 工作流脚本，在后台编排数十到数百个子 Agent 并行执行。
+    </p>
+
+    <pre><code>// 工作流脚本的结构（Claude 自动生成）
+export const meta = { name: 'audit-codebase', phases: [...] }
+
+// 并行扫描所有维度
+const results = await pipeline(
+  ['security', 'performance', 'tests', 'docs'],
+  dim => agent(`Audit ${dim} issues`, { schema: ISSUES }),
+  issues => parallel(issues.map(i => () =>    // 每个发现独立验证
+    agent(`Verify: ${i.title}`, { schema: VERDICT })
+  ))
+)
+// 汇总已验证的问题
+return results.flat().filter(r => r.verdict.confirmed)</code></pre>
+
+    <p>
+      用 <code>/workflows</code> 命令可以实时看工作流进度树：
+      每个 Agent 的状态、已花 token 数、每阶段完成情况。
+      这把之前需要复杂工程搭建的"多 Agent 编排"变成了一句提示词的事。
+    </p>
+
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-value">16</div>
+        <div class="metric-label">单个工作流最大并发 Agent 数</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">1000</div>
+        <div class="metric-label">单次工作流最大总 Agent 数</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">1M</div>
+        <div class="metric-unit">tokens</div>
+        <div class="metric-label">Opus 4.8 上下文窗口</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">30</div>
+        <div class="metric-unit">天</div>
+        <div class="metric-label">背景 Agent 任务保留期限</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 7: Enterprise -->
+  <section id="enterprise">
+    <h2>企业级部署：权限、安全、可观测性</h2>
+
+    <p>
+      Claude Code 提供了一套完整的企业部署机制，核心是 Managed Settings——
+      通过 MDM（Jamf、Kandji、Intune、Group Policy）下发的锁定配置，
+      优先级高于用户的本地设置。
+    </p>
+
+    <h3>三种权限控制预设</h3>
+
+    <table class="settings-table">
+      <thead>
+        <tr>
+          <th>配置项</th>
+          <th>settings-lax</th>
+          <th>settings-strict</th>
+          <th>bash-sandbox</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>禁用 --dangerously-skip-permissions</td>
+          <td><span class="check">✓</span></td>
+          <td><span class="check">✓</span></td>
+          <td><span class="dash">—</span></td>
+        </tr>
+        <tr>
+          <td>封锁第三方插件市场</td>
+          <td><span class="check">✓</span></td>
+          <td><span class="check">✓</span></td>
+          <td><span class="dash">—</span></td>
+        </tr>
+        <tr>
+          <td>禁止用户自定义 allow/deny 规则</td>
+          <td><span class="dash">—</span></td>
+          <td><span class="check">✓</span></td>
+          <td><span class="check">✓</span></td>
+        </tr>
+        <tr>
+          <td>禁止用户自定义 Hooks</td>
+          <td><span class="dash">—</span></td>
+          <td><span class="check">✓</span></td>
+          <td><span class="dash">—</span></td>
+        </tr>
+        <tr>
+          <td>Bash 工具必须沙箱运行</td>
+          <td><span class="dash">—</span></td>
+          <td><span class="dash">—</span></td>
+          <td><span class="check">✓</span></td>
+        </tr>
+        <tr>
+          <td>Web 搜索/抓取工具禁用</td>
+          <td><span class="dash">—</span></td>
+          <td><span class="check">✓</span></td>
+          <td><span class="dash">—</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>OpenTelemetry 可观测性</h3>
+
+    <p>
+      Claude Code 内置 OpenTelemetry 支持，可以把以下数据发送到你的 OTEL 后端（Datadog、Grafana、Jaeger 等）：
+    </p>
+    <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem;">
+      <li style="display: flex; gap: 0.6rem; font-size: 0.9rem; color: var(--text-secondary);">
+        <span style="color: var(--accent);">•</span>
+        每个工具调用的 span（工具名、参数、执行时长）
+      </li>
+      <li style="display: flex; gap: 0.6rem; font-size: 0.9rem; color: var(--text-secondary);">
+        <span style="color: var(--accent);">•</span>
+        Token 用量（分 cache_write / cache_read / input / output）
+      </li>
+      <li style="display: flex; gap: 0.6rem; font-size: 0.9rem; color: var(--text-secondary);">
+        <span style="color: var(--accent);">•</span>
+        子 Agent 的 span 正确嵌套在父 Agent span 下（v2.1.145 修复）
+      </li>
+      <li style="display: flex; gap: 0.6rem; font-size: 0.9rem; color: var(--text-secondary);">
+        <span style="color: var(--accent);">•</span>
+        通过 <code>OTEL_RESOURCE_ATTRIBUTES</code> 按团队/仓库分片用量指标（v2.1.161）
+      </li>
+    </ul>
+  </section>
+
+  <!-- Section 8: Updates -->
+  <section id="updates">
+    <h2>近期重要更新：2025 年下半年功能演进</h2>
+
+    <p>
+      从 CHANGELOG 可以看出 Claude Code 的演进方向：更强的自主性、更深的企业集成、
+      以及把"写代码"从单线程变成多 Agent 并行的持续努力。
+    </p>
+
+    <div class="timeline">
+
+      <div class="timeline-item">
+        <div class="timeline-version">v2.1.154</div>
+        <div class="timeline-feature">Opus 4.8 + Dynamic Workflows（ultracode）</div>
+        <div class="timeline-desc">
+          最大里程碑版本。Opus 4.8 默认 high effort；引入 ultracode 关键词触发动态工作流，
+          Claude 自动生成 JS 编排脚本，在后台调度数十-数百个并行 Agent。
+          Fast Mode 成本降至标准费率的 2 倍（速度提升 2.5 倍）。
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-version">v2.1.152</div>
+        <div class="timeline-feature">Auto Mode GA + /code-review 重构</div>
+        <div class="timeline-desc">
+          Auto Mode 不再需要单独授权同意。<code>/code-review --fix</code> 直接把审查发现应用到工作树。
+          <code>MessageDisplay</code> Hook 事件允许 Plugin 拦截并转换 Claude 的输出文本。
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-version">v2.1.157</div>
+        <div class="timeline-feature">Plugin 自动加载 + claude plugin init</div>
+        <div class="timeline-desc">
+          <code>.claude/skills</code> 目录下的 Plugin 无需注册市场，自动加载。
+          <code>claude plugin init &lt;name&gt;</code> 脚手架命令。
+          <code>EnterWorktree</code> 支持在 session 中途切换 worktree。
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-version">v2.1.149</div>
+        <div class="timeline-feature">Pinned 背景 Session + 权限安全加固</div>
+        <div class="timeline-desc">
+          Pinned 背景会话在 Claude Code 更新时原地重启，不被内存压力淘汰。
+          修复 PowerShell 权限绕过漏洞（<code>cd..</code> 等内置函数可绕过沙箱）。
+          <code>acceptEdits</code> 模式对构建工具配置文件（<code>.npmrc</code>、<code>bunfig.toml</code> 等）额外提示。
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-version">v2.1.147</div>
+        <div class="timeline-feature">/simplify → /code-review 重命名 + 自动更新改进</div>
+        <div class="timeline-desc">
+          原 <code>/simplify</code> 重命名为 <code>/code-review</code>，支持 effort level 参数（low/medium/high/max）。
+          自动更新器支持重试和具体错误码报告。
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-version">v2.1.161</div>
+        <div class="timeline-feature">OTEL 资源属性 + 并行工具错误隔离</div>
+        <div class="timeline-desc">
+          <code>OTEL_RESOURCE_ATTRIBUTES</code> 的 key-value 现在附加到指标 datapoint 上，
+          可以按团队、仓库切片用量数据。
+          并行工具调用中，一个 Bash 命令失败不再取消同批次的其他调用。
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Section 9: So What -->
+  <section>
+    <h2>所以呢：这对开发者意味着什么</h2>
+
+    <p>
+      Claude Code 代表的不只是"更好的 AI 助手"，而是一种工作范式的转变。
+      几个值得反复思考的点：
+    </p>
+
+    <div class="tldr" style="margin-bottom: 1.5rem;">
+      <div class="tldr-label">核心判断</div>
+      <ul>
+        <li><strong>门槛不是 AI 能力，是任务的可验证性。</strong> Ralph 技法的前提是「有自动验证标准」（测试通过、输出特定字符串）。任务越可测，Agent 效果越好。</li>
+        <li><strong>Plugin 让团队实践固化成工具。</strong> feature-dev Plugin 把「先探索再设计再实现」变成了一个命令。好的工程实践不再依赖靠人记、人传，可以封装成 Plugin 分发。</li>
+        <li><strong>Hooks 是可编程的安全边界。</strong> exit 2 的设计——阻止但同时告知 Claude 原因——让防护不只是「禁止」，而是「引导」。适合团队把代码规范、安全要求变成 AI 可感知的约束。</li>
+        <li><strong>多 Agent 的真实障碍是任务分解，不是 API 调用。</strong> ultracode 帮你生成编排脚本，但你仍然需要能把「做这个大任务」拆成「若干可并行的子任务」。这是人的判断，AI 帮你执行。</li>
+      </ul>
+    </div>
+
+    <div class="quote-block">
+      「Ralph is a Bash loop. A simple <code>while true</code> that repeatedly feeds an AI agent a prompt file, allowing it to iteratively improve its work until completion.」
+      <cite>— Geoffrey Huntley，ralph-wiggum Plugin 引用的技法来源</cite>
+    </div>
+
+    <p>
+      最终，Claude Code 的价值不是"它能帮你写代码"——
+      而是它把 AI 变成了你开发流程里的一个<em>可信赖的执行层</em>，
+      有手有脚、可测量、可约束、可扩展。
+    </p>
+  </section>
+
+</div>
+
+<footer>
+  <p>源项目：<a href="https://github.com/anthropics/claude-code" target="_blank">github.com/anthropics/claude-code</a> · Anthropic 官方开源</p>
+  <p style="margin-top: 0.4rem;">官方文档：<a href="https://code.claude.com/docs/en/overview" target="_blank">code.claude.com/docs</a> · Discord: <a href="https://anthropic.com/discord" target="_blank">anthropic.com/discord</a></p>
+  <p style="margin-top: 0.75rem; color: var(--border);">本页面基于官方仓库文档生成，解析截至版本 2.1.161</p>
+</footer>
+
+<script>
+function togglePlugin(id) {
+  var card = document.getElementById(id);
+  card.classList.toggle('open');
+}
+</script>
+
+</body>
+</html>

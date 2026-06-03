@@ -1,0 +1,1720 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CosyVoice 1 深度解析 · 基于监督语义 Token 的多语言零样本 TTS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #e8dcc7;
+  --line: #d9caa9;
+  --ink: #2c1810;
+  --ink-soft: #5a4c3c;
+  --ink-mute: #8a7a64;
+  --accent: #b6612f;
+  --accent-soft: #e5b894;
+  --accent-dim: rgba(182,97,47,0.12);
+  --nav-h: 54px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.78;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(182,97,47,.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+code {
+  background: var(--bg-2);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: .87em;
+  color: var(--ink-soft);
+}
+
+/* ── Top Nav ── */
+nav.series-nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--nav-h);
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  z-index: 100;
+}
+nav.series-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 28px;
+  height: var(--nav-h);
+  font-size: .92rem;
+  font-weight: 500;
+  letter-spacing: .01em;
+  color: var(--ink-soft);
+  border-bottom: none;
+  border-right: 1px solid var(--line);
+  transition: background .15s, color .15s;
+}
+nav.series-nav a:first-child { border-left: 1px solid var(--line); }
+nav.series-nav a:hover { background: var(--bg-2); color: var(--ink); }
+nav.series-nav a.active { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ── Layout ── */
+.page-wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: calc(var(--nav-h) + 40px) 28px 80px;
+}
+
+/* ── Hero ── */
+.hero {
+  padding: 40px 0 32px;
+  border-bottom: 2px solid var(--line);
+  margin-bottom: 40px;
+}
+.hero .tag {
+  display: inline-block;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: .8rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 14px;
+  letter-spacing: .04em;
+}
+.hero h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+.hero .subtitle {
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+  margin: 0 0 18px;
+}
+.hero .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  font-size: .88rem;
+  color: var(--ink-mute);
+}
+.hero .meta span { display: flex; align-items: center; gap: 5px; }
+
+/* ── Sections ── */
+h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  margin: 2.8em 0 16px;
+  padding-top: .6em;
+  border-top: 2px solid var(--line);
+  color: var(--ink);
+}
+h3 {
+  font-size: 1.12rem;
+  font-weight: 600;
+  margin: 32px 0 10px;
+  color: var(--ink);
+}
+h4 {
+  font-size: .98rem;
+  font-weight: 600;
+  margin: 24px 0 8px;
+  color: var(--ink-soft);
+}
+p { margin: 0 0 14px; }
+ul, ol { padding-left: 1.4em; margin: 0 0 14px; }
+li { margin-bottom: 5px; }
+
+/* ── TL;DR Card ── */
+.tldr {
+  background: var(--bg-2);
+  border: 1.5px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 22px 26px;
+  margin-bottom: 40px;
+}
+.tldr .tldr-label {
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.tldr p { margin: 0 0 8px; font-size: 1.02rem; }
+.tldr p:last-child { margin: 0; }
+
+/* ── Figure Box ── */
+.fig-box {
+  margin: 28px 0;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.fig-box img {
+  width: 100%;
+  display: block;
+}
+.fig-caption {
+  padding: 10px 16px 12px;
+  font-size: .87rem;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+  line-height: 1.55;
+}
+.fig-caption strong { color: var(--ink); }
+
+/* ── Formula Block ── */
+.formula-block {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 20px;
+  margin: 16px 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: .9rem;
+  color: var(--ink-soft);
+  overflow-x: auto;
+}
+.formula-block .eq-label {
+  float: right;
+  font-size: .8rem;
+  color: var(--ink-mute);
+}
+
+/* ── Info Grid ── */
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 20px 0;
+}
+.info-grid.cols-3 { grid-template-columns: repeat(3,1fr); }
+.info-card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px 18px;
+}
+.info-card .ic-label {
+  font-size: .76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ink-mute);
+  margin-bottom: 6px;
+}
+.info-card .ic-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.2;
+}
+.info-card .ic-desc {
+  font-size: .83rem;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+
+/* ── Metric Cards ── */
+.metric-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 20px 0;
+}
+.metric-card {
+  flex: 1;
+  min-width: 140px;
+  background: var(--bg-2);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+  text-align: center;
+}
+.metric-card .mc-num {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.1;
+}
+.metric-card .mc-label {
+  font-size: .82rem;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+.metric-card .mc-sub {
+  font-size: .76rem;
+  color: var(--ink-mute);
+  margin-top: 2px;
+}
+
+/* ── Comparison Panel ── */
+.compare-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 20px 0;
+}
+.compare-panel .cp-col {
+  padding: 20px 22px;
+}
+.compare-panel .cp-col:first-child {
+  background: var(--bg-3);
+  border-right: 1px solid var(--line);
+}
+.compare-panel .cp-col:last-child {
+  background: var(--bg-2);
+}
+.compare-panel .cp-title {
+  font-size: .82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--ink-mute);
+  margin-bottom: 12px;
+}
+.compare-panel .cp-col:last-child .cp-title {
+  color: var(--accent);
+}
+.compare-panel ul { margin: 0; padding-left: 1.3em; }
+.compare-panel li { font-size: .92rem; margin-bottom: 6px; }
+
+/* ── Data Table ── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: .9rem;
+}
+.data-table th {
+  background: var(--bg-3);
+  font-weight: 600;
+  padding: 9px 14px;
+  text-align: left;
+  border-bottom: 2px solid var(--line);
+  font-size: .84rem;
+  color: var(--ink-soft);
+}
+.data-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--bg-2); }
+.data-table .best { font-weight: 700; color: var(--accent); }
+.data-table .group-header td {
+  background: var(--bg-3);
+  font-size: .8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--ink-mute);
+  padding: 5px 14px;
+}
+
+/* ── Pipeline Diagram ── */
+.pipeline {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 24px 20px;
+  margin: 24px 0;
+  overflow-x: auto;
+}
+.pipe-step {
+  flex: 1;
+  min-width: 100px;
+  text-align: center;
+}
+.pipe-box {
+  background: var(--bg-3);
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 8px;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+.pipe-box.accent {
+  background: var(--accent-dim);
+  border-color: var(--accent-soft);
+  color: var(--accent);
+}
+.pipe-label {
+  font-size: .73rem;
+  color: var(--ink-mute);
+  line-height: 1.3;
+}
+.pipe-arrow {
+  flex: 0 0 24px;
+  text-align: center;
+  font-size: 1.2rem;
+  color: var(--accent-soft);
+  padding: 0 2px;
+}
+
+/* ── Sequence Viz ── */
+.seq-viz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 16px 0;
+  padding: 16px 18px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.seq-token {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: .82rem;
+  font-weight: 500;
+  border: 1.5px solid;
+}
+.seq-token.start-end { background: #e8f4e8; border-color: #7ab87a; color: #2a5a2a; }
+.seq-token.speaker { background: var(--accent-dim); border-color: var(--accent-soft); color: var(--accent); }
+.seq-token.text { background: #e8eef8; border-color: #7a9ab8; color: #1a3a5a; }
+.seq-token.delim { background: var(--bg-3); border-color: var(--line); color: var(--ink-mute); font-weight: 700; }
+.seq-token.speech { background: #f8e8f8; border-color: #b87ab8; color: #5a1a5a; }
+.seq-label {
+  font-size: .78rem;
+  color: var(--ink-mute);
+  text-align: center;
+  margin-top: 6px;
+  width: 100%;
+}
+
+/* ── Expandable Card ── */
+.expand-card {
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  margin: 14px 0;
+  overflow: hidden;
+}
+.expand-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: var(--bg-2);
+  cursor: pointer;
+  user-select: none;
+  transition: background .15s;
+}
+.expand-header:hover { background: var(--bg-3); }
+.expand-header.open { background: var(--bg-3); border-bottom: 1px solid var(--line); }
+.expand-title {
+  font-weight: 600;
+  font-size: .97rem;
+  color: var(--ink);
+}
+.expand-summary {
+  font-size: .85rem;
+  color: var(--ink-mute);
+  margin-top: 2px;
+}
+.expand-chevron {
+  font-size: 1.1rem;
+  color: var(--ink-mute);
+  transition: transform .25s;
+  flex-shrink: 0;
+}
+.expand-header.open .expand-chevron { transform: rotate(180deg); }
+.expand-body {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height .4s ease, opacity .3s ease;
+  padding: 0 18px;
+  background: var(--bg);
+}
+.expand-body.open {
+  max-height: 2000px;
+  opacity: 1;
+  padding: 16px 18px 20px;
+}
+
+/* ── Callout ── */
+.callout {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-dim);
+  border-radius: 0 6px 6px 0;
+  padding: 12px 16px;
+  margin: 16px 0;
+  font-size: .93rem;
+}
+.callout.neutral {
+  border-color: var(--line);
+  background: var(--bg-2);
+}
+
+/* ── Section Divider ── */
+.sec-divider {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 40px 0;
+}
+
+/* ── CFG Diagram ── */
+.cfg-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+.cfg-box {
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.cfg-box-header {
+  background: var(--bg-3);
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: .84rem;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+}
+.cfg-box-body {
+  padding: 12px 14px;
+  background: var(--bg-2);
+  font-size: .88rem;
+}
+
+/* ── Footer ── */
+.footer {
+  margin-top: 80px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: .85rem;
+  color: var(--ink-mute);
+}
+
+/* ── Responsive ── */
+@media (max-width: 880px) {
+  .hero h1 { font-size: 1.5rem; }
+  .info-grid { grid-template-columns: 1fr; }
+  .info-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+  .compare-panel { grid-template-columns: 1fr; }
+  .compare-panel .cp-col:first-child { border-right: none; border-bottom: 1px solid var(--line); }
+  .cfg-grid { grid-template-columns: 1fr; }
+  .pipeline { flex-direction: column; }
+  .pipe-arrow { transform: rotate(90deg); }
+  .metric-row { flex-direction: column; }
+  .metric-card { min-width: 0; }
+  .page-wrap { padding: calc(var(--nav-h) + 40px) 14px 80px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="series-nav">
+  <a href="cosyvoice-1.html" class="active">CosyVoice 1</a>
+  <a href="cosyvoice-2.html">CosyVoice 2</a>
+  <a href="cosyvoice-3.html">CosyVoice 3</a>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="tag">arXiv 2407.05407 · 2024</div>
+    <h1>CosyVoice: 基于监督语义 Token 的可扩展多语言零样本 TTS</h1>
+    <p class="subtitle">CosyVoice: A Scalable Multilingual Zero-shot Text-to-speech Synthesizer based on Supervised Semantic Tokens</p>
+    <div class="meta">
+      <span>&#128197; 2024年7月</span>
+      <span>&#127970; 阿里巴巴达摩院 / 通义实验室</span>
+      <span>&#128279; <a href="https://arxiv.org/abs/2407.05407">arxiv.org/abs/2407.05407</a></span>
+    </div>
+  </header>
+
+  <!-- TL;DR -->
+  <div class="tldr">
+    <div class="tldr-label">30 秒速读</div>
+    <p>CosyVoice 提出了一种新的语音 token 方案——<strong>监督语义 Token（S³）</strong>，通过在 ASR 模型（Whisper/SenseVoice）内部插入 Vector Quantization 层，让离散 token 携带来自文本的监督信号，从根本上消除了 HuBERT、EnCodec 等无监督 token 存在的语义鸿沟问题。</p>
+    <p>架构上，S³ token 由 LLM（自回归）负责从文本生成，再由 OT-CFM（Optimal-Transport Conditional Flow Matching）将 token 解码为 mel 频谱，最后 HiFi-GAN 合成波形。零样本语音克隆只需 3 秒参考音频，支持 5 种语言和跨语言克隆。</p>
+    <p>核心洞察：<em>语音 token 的质量瓶颈不在于模型架构，而在于 token 本身是否携带文本语义信息。</em>监督语义 token 让 TTS 系统的内容一致性（WER）相比无监督方案提升超过 47%（从 7.41% 降至 3.93%）。</p>
+    <p>最终在 LibriTTS 上以 <strong>3.17% WER、69.49 SS</strong> 达到接近人类参考（3.01% / 69.67）的水平。</p>
+  </div>
+
+  <!-- Pipeline Figure -->
+  <div class="fig-box">
+    <img src="https://ar5iv.labs.arxiv.org/html/2407.05407/assets/x1.png" alt="CosyVoice 系统架构总览图，展示 S³ tokenizer、LLM 序列构造和 Flow Matching 解码流程" />
+    <div class="fig-caption">
+      <strong>Figure 1 — CosyVoice 系统总览。</strong>
+      左侧：S³ tokenizer 将语音经 Encoder₁ → VQ 层 → Encoder₂ → ASR decoder 的路径提取监督语义 token（训练时才有 ASR decoder，推理时仅用 VQ 之前的部分）。
+      中间：LLM 接受文本 BPE token、说话人 embedding、语音 token 的拼接序列，自回归预测语音 token。
+      右侧：OT-CFM 条件于说话人 embedding、语音 token 和掩码 mel 频谱，生成目标 mel 频谱，由 HiFi-GAN 合成波形。
+    </div>
+  </div>
+
+  <!-- Complete Pipeline Visual -->
+  <h3>整体推理流程</h3>
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-box">输入文本</div>
+      <div class="pipe-label">BPE Tokenize</div>
+    </div>
+    <div class="pipe-arrow">&#8594;</div>
+    <div class="pipe-step">
+      <div class="pipe-box accent">Text Encoder</div>
+      <div class="pipe-label">6 层 Transformer</div>
+    </div>
+    <div class="pipe-arrow">&#8594;</div>
+    <div class="pipe-step">
+      <div class="pipe-box accent">LLM 自回归</div>
+      <div class="pipe-label">12-14 层 / S³ token</div>
+    </div>
+    <div class="pipe-arrow">&#8594;</div>
+    <div class="pipe-step">
+      <div class="pipe-box accent">OT-CFM</div>
+      <div class="pipe-label">Flow Matching 解码</div>
+    </div>
+    <div class="pipe-arrow">&#8594;</div>
+    <div class="pipe-step">
+      <div class="pipe-box">HiFi-GAN</div>
+      <div class="pipe-label">Mel → 波形</div>
+    </div>
+    <div class="pipe-arrow">&#8594;</div>
+    <div class="pipe-step">
+      <div class="pipe-box">语音输出</div>
+      <div class="pipe-label">24kHz 波形</div>
+    </div>
+  </div>
+  <div class="callout neutral" style="margin-top:-4px">
+    说话人 embedding（x-vector）同时作为 LLM 的条件输入和 OT-CFM 的条件，实现 3 秒参考音频即可克隆任意声音。
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>1. 背景与动机</h2>
+
+  <h3>1.1 当时 TTS 领域的主流方案</h3>
+  <p>2023-2024年，随着大语言模型（LLM）的成功，TTS 领域掀起了一股"将语音离散化后用语言模型建模"的浪潮。代表系统包括：</p>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="ic-label">VALL-E（微软）</div>
+      <div class="ic-desc">使用 EnCodec 的 residual vector quantization（RVQ）产生多层声学 token，第一层用自回归 LM 建模，其余层用 non-AR 方式并行生成。在 LibriLight 60k 小时英文数据上训练，首次实现 3 秒克隆。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">SPEAR-TTS（Google）</div>
+      <div class="ic-desc">将语音分为"semantic tokens"（HuBERT）和"acoustic tokens"（SoundStream），两阶段建模。先由 T5 将文本转为语义 token，再由第二阶段 LM 转为声学 token。支持跨语言。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">SoundStorm（Google）</div>
+      <div class="ic-desc">基于 SoundStream token，用非自回归的 masked generation（BERT 风格）并行生成所有层 token，速度快、质量高，但本质上是声学层面的建模。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">UniAudio（清华）</div>
+      <div class="ic-desc">统一多种音频生成任务，包括 TTS、SE、SR 等，用单一 LLM 建模所有音频任务，token 来自 EnCodec。WER 8.74%，speaker sim 47.56。</div>
+    </div>
+  </div>
+
+  <h3>1.2 无监督 Token 的根本问题：语义鸿沟</h3>
+
+  <div class="compare-panel">
+    <div class="cp-col">
+      <div class="cp-title">无监督 Token（HuBERT / EnCodec）</div>
+      <ul>
+        <li><strong>训练目标</strong>：重建音频波形，或用对比/聚类学习。完全不知道"文本"是什么。</li>
+        <li><strong>代表内容</strong>：音高、音色、环境噪声、发音方式……和文字内容混杂在一起。</li>
+        <li><strong>语义鸿沟</strong>：同一个词在不同语速、音调下对应完全不同的 token 序列；LM 难以建立稳定的文字→token 映射。</li>
+        <li><strong>结果</strong>：WER 高（HuBERT 方案：7.41%），生成时容易"插入错误词"（INS+DEL=254-342）。</li>
+      </ul>
+    </div>
+    <div class="cp-col">
+      <div class="cp-title">监督语义 Token S³（本文）</div>
+      <ul>
+        <li><strong>训练目标</strong>：ASR——把声音转成文字。Token 必须抓住"这段音频说的是什么字"。</li>
+        <li><strong>代表内容</strong>：纯语义（文字内容）信息，说话人风格/音色/语速被解耦到后续模块。</li>
+        <li><strong>无语义鸿沟</strong>：相同文字在不同说话人下，对应的 S³ token 序列高度一致，LM 很容易学习文字→token 的映射。</li>
+        <li><strong>结果</strong>：WER 降至 3.93%，大规模数据后达 3.17%，接近真实录音（3.01%）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>直觉理解：</strong>如果用 EnCodec token，"Hello"这个词在快速说和慢速说时可能对应完全不同的 token 序列——就好像同一个汉字在不同字体下形状不同，模型无法识别它们是"同一个东西"。而 S³ token 是 ASR 模型内部的表示，天然地把不同语速/音调下的同一个词映射到相近的 token，LM 就能像处理文字一样处理这些 token。
+  </div>
+
+  <h3>1.3 为什么 Supervised Signal 有效</h3>
+  <p>关键机制在于：VQ 层被<strong>插入</strong>到 ASR 模型（Whisper）的 Encoder 中间，而不是独立训练。ASR 的损失函数（CTC 或 attention-decoder 的交叉熵）要求 VQ 之前的表示必须保留足够的文字信息，否则 ASR 任务本身就无法完成。这相当于把文本的监督信号"倒流"给 VQ 层，迫使码本（codebook）条目与语义单元对齐。</p>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>2. 核心方法：监督语义 Token（S³）</h2>
+
+  <h3>2.1 架构：VQ 插入 ASR Encoder</h3>
+  <p>S³ tokenizer 的架构分为三个部分：</p>
+
+  <div class="info-grid cols-3">
+    <div class="info-card">
+      <div class="ic-label">Encoder₁</div>
+      <div class="ic-desc">Whisper / SenseVoice 的前 6 层（共约 12-24 层）。接受 80 维 mel 频谱，输出连续表示 h_l。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">VQ 层</div>
+      <div class="ic-desc">插入在第 6 层之后。码本大小 4,096，最近邻量化，EMA 更新。输出离散 token index μ_l。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">Encoder₂ + ASR Decoder</div>
+      <div class="ic-desc">剩余的 encoder 层继续处理量化后的表示，ASR decoder 预测文字——仅在训练时使用。推理时丢弃。</div>
+    </div>
+  </div>
+
+  <h3>2.2 VQ 量化的数学细节</h3>
+  <p>给定第 6 层 Encoder 输出的帧级表示 <code>h_l</code>，VQ 的操作为：</p>
+
+  <div class="formula-block">
+    <span class="eq-label">（量化）</span>
+    μ_l = argmin_n  ||h_l − c_n||₂  ,  n ∈ {1, …, 4096}
+  </div>
+  <div class="formula-block">
+    <span class="eq-label">（EMA 更新）</span>
+    c_μl ← α · c_μl + (1 − α) · h_l
+  </div>
+
+  <p>其中 <code>c_n</code> 是码本中第 n 个向量，<code>α</code> 是 EMA 衰减系数（通常取 0.99）。码本通过 Exponential Moving Average（EMA）更新，而非梯度下降，稳定性更好，不会出现"码本坍塌"（codebook collapse）。</p>
+
+  <div class="expand-card" id="card-vq-detail">
+    <div class="expand-header" onclick="toggleCard('card-vq-detail')">
+      <div>
+        <div class="expand-title">VQ 训练细节：commitment loss 与梯度直通</div>
+        <div class="expand-summary">VQ 的梯度是如何传递的？为什么不会阻断 ASR 训练？</div>
+      </div>
+      <span class="expand-chevron">&#9660;</span>
+    </div>
+    <div class="expand-body">
+      <p>VQ 操作本身不可导（argmin 无梯度），通过<strong>直通估计器（Straight-Through Estimator）</strong>解决：前向传播使用量化值，反向传播将梯度直接从量化后 bypass 到量化前。</p>
+      <p>训练损失 = ASR 交叉熵 + commitment loss：</p>
+      <div class="formula-block">L = L_ASR + β · ||h_l − sg(c_μl)||²</div>
+      <p>其中 <code>sg(·)</code> 是 stop-gradient 操作，<code>β</code> 通常为 0.25。ASR loss 保证 h_l 的语义内容，commitment loss 保证 h_l 与量化向量对齐。</p>
+      <p><strong>为什么选第 6 层？</strong>太早的层（1-3 层）还没有建立足够的语义表示；太晚的层（后半段）已包含太多任务特定信息，量化误差会严重影响 ASR。第 6 层是语义信息密度和可量化性的平衡点，作者通过实验验证了这一选择（VQ 插入后 ASR WER 仅上升约 0.3 个百分点：从 2.89% 到 3.18%）。</p>
+    </div>
+  </div>
+
+  <div class="expand-card" id="card-vs-other-tokens">
+    <div class="expand-header" onclick="toggleCard('card-vs-other-tokens')">
+      <div>
+        <div class="expand-title">S³ vs MFCC vs Mel vs EnCodec：本质区别对比</div>
+        <div class="expand-summary">不同表示形式在信息内容上有何根本差异？</div>
+      </div>
+      <span class="expand-chevron">&#9660;</span>
+    </div>
+    <div class="expand-body">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>表示类型</th>
+            <th>维度/大小</th>
+            <th>主要信息</th>
+            <th>是否离散</th>
+            <th>语义监督</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>MFCC</td>
+            <td>13-40 维连续</td>
+            <td>短时频谱包络，感知特征</td>
+            <td>否</td>
+            <td>无</td>
+          </tr>
+          <tr>
+            <td>Mel Spectrogram</td>
+            <td>80 维连续</td>
+            <td>完整频谱信息，含音色/音高</td>
+            <td>否</td>
+            <td>无</td>
+          </tr>
+          <tr>
+            <td>HuBERT token</td>
+            <td>离散，500 类</td>
+            <td>对比/聚类学习到的声学模式</td>
+            <td>是</td>
+            <td>无（自监督）</td>
+          </tr>
+          <tr>
+            <td>EnCodec RVQ token</td>
+            <td>离散，8 层 × 1024</td>
+            <td>重建波形的压缩编码，含音色</td>
+            <td>是</td>
+            <td>无（波形重建）</td>
+          </tr>
+          <tr>
+            <td class="best">S³（本文）</td>
+            <td class="best">离散，4096 类</td>
+            <td class="best">ASR 监督下的语义表示</td>
+            <td class="best">是</td>
+            <td class="best">有（ASR 文本）</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>关键区别：S³ 通过 ASR 任务的监督，迫使 token 必须与文字内容对齐，而音色、语速等副语言信息被"挤出"到说话人 embedding 中。这种解耦使得 LLM 可以像处理文字一样处理 S³ token，大幅降低生成错误。</p>
+    </div>
+  </div>
+
+  <h3>2.3 多语言 Tokenizer</h3>
+  <p>小规模实验使用 <strong>ESPNet Conformer</strong>（仅英文，LibriTTS 训练）作为 tokenizer backbone；大规模多语言实验使用 <strong>SenseVoice-Large</strong>（阿里达摩院的多语言 ASR 模型，支持中文、英文、粤语、日文、韩文等），VQ 同样插入在第 6 encoder 层之后。</p>
+
+  <div class="callout neutral">
+    <strong>多语言 token 质量验证（Common Voice）：</strong>
+    S³ 在中文上 CER 12.06%（vs Whisper-L 12.82%），英文 WER 15.38%（vs Whisper-L 13.55%）。
+    中文有轻微提升（4.14% 相对改善），英文略有退化——代价极小，说明 VQ 基本保留了 ASR 所需的语义信息。
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>3. LLM：文本到语音 Token 的自回归生成</h2>
+
+  <h3>3.1 LLM 架构参数</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>组件</th>
+        <th>Tiny 模型</th>
+        <th>Normal 模型</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Text Encoder 层数</td>
+        <td>6</td>
+        <td>6</td>
+      </tr>
+      <tr>
+        <td>Text Encoder 注意力维度</td>
+        <td>512</td>
+        <td>1,024</td>
+      </tr>
+      <tr>
+        <td>Text Encoder 注意力头数</td>
+        <td>8</td>
+        <td>16</td>
+      </tr>
+      <tr>
+        <td>LM 层数</td>
+        <td>12</td>
+        <td>14</td>
+      </tr>
+      <tr>
+        <td>LM 注意力维度</td>
+        <td>512</td>
+        <td>1,024</td>
+      </tr>
+      <tr>
+        <td>LM 前馈网络维度</td>
+        <td>2,048</td>
+        <td>4,096</td>
+      </tr>
+      <tr>
+        <td>训练 GPU</td>
+        <td>4×V100（LibriTTS）</td>
+        <td>64×V100（多语言）</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>3.2 输入序列构造</h3>
+  <p>LLM 的输入序列按照如下格式拼接（teacher-forcing 训练，自回归推理）：</p>
+
+  <div class="seq-viz">
+    <div class="seq-token start-end">&lt;S&gt;</div>
+    <div class="seq-token speaker">v (x-vector)</div>
+    <div class="seq-token text">ȳ₁ ȳ₂ … ȳₘ</div>
+    <div class="seq-token delim">&lt;T&gt;</div>
+    <div class="seq-token speech">μ₁ μ₂ … μₙ</div>
+    <div class="seq-token start-end">&lt;E&gt;</div>
+    <div class="seq-label">S/E=开始/结束特殊 token &nbsp;·&nbsp; v=说话人 x-vector embedding &nbsp;·&nbsp; ȳ=BPE 文本 token &nbsp;·&nbsp; T=文本-语音分隔符 &nbsp;·&nbsp; μ=S³ 语音 token</div>
+  </div>
+
+  <p>各部分含义：</p>
+  <ul>
+    <li><strong><code>&lt;S&gt;</code> / <code>&lt;E&gt;</code></strong>：序列起止标记。</li>
+    <li><strong><code>v</code>（x-vector）</strong>：从参考音频提取的固定维度说话人 embedding，通过线性投影层映射到 LM 的 embedding 空间。告诉模型"生成谁的声音"。</li>
+    <li><strong><code>ȳᵤ</code>（BPE text tokens）</strong>：用 BPE 分词后的文本 token，经过独立的 6 层 Transformer Text Encoder 处理后输入 LM。</li>
+    <li><strong><code>&lt;T&gt;</code></strong>：文本-语音分隔符，告诉模型"接下来预测语音 token"。</li>
+    <li><strong><code>μₗ</code>（S³ tokens）</strong>：目标语音的监督语义 token 序列，这是 LM 的预测目标。</li>
+  </ul>
+
+  <h3>3.3 训练目标</h3>
+  <p>只对语音 token 部分计算交叉熵损失（文本部分不计算）：</p>
+  <div class="formula-block">
+    L_LM = − Σ_l  log P(μ_l | &lt;S&gt;, v, {ȳᵤ}, &lt;T&gt;, μ₁, …, μ_{l-1}; θ)
+  </div>
+  <p>这是标准的 teacher-forcing 自回归训练。条件包括：说话人身份（v）、完整文本（{ȳᵤ}）和历史语音 token（μ₁…μₗ₋₁）。模型参数 θ 同时包含 Text Encoder 和 LM。</p>
+
+  <h3>3.4 推理策略</h3>
+  <div class="expand-card" id="card-inference">
+    <div class="expand-header" onclick="toggleCard('card-inference')">
+      <div>
+        <div class="expand-title">Inference 时的 Sampling 策略与 ASR Re-ranking</div>
+        <div class="expand-summary">如何在推理时进一步提升 WER？</div>
+      </div>
+      <span class="expand-chevron">&#9660;</span>
+    </div>
+    <div class="expand-body">
+      <p>推理时使用标准的 top-k / top-p sampling 策略生成 S³ token 序列。</p>
+      <p>由于 S³ token 与文字强对齐，论文还提出了 <strong>ASR Re-ranking</strong> 方法：</p>
+      <ol>
+        <li>对同一输入文本生成多个候选 token 序列（N-best）。</li>
+        <li>将每个候选合成为波形后，用 ASR 模型转录。</li>
+        <li>选择 ASR 识别结果与输入文本编辑距离最小的候选。</li>
+      </ol>
+      <p>效果显著：英文 WER 从 2.89% 进一步降至 <strong>1.51%</strong>，中文 CER 从 3.82% 降至 <strong>1.84%</strong>，而 speaker similarity 保持不变。</p>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>4. OT-CFM：从 Token 到 Mel 频谱</h2>
+
+  <h3>4.1 Flow Matching 基本原理</h3>
+  <p>Conditional Flow Matching（CFM）是一种连续归一化流框架，学习从简单先验分布 p₀（标准高斯）到数据分布 q（mel 频谱）的映射路径。与 Diffusion Model 相比，不需要马尔可夫链，可以用 ODE solver 进行更少步数的高质量采样。</p>
+
+  <p>基本思路：定义一个时间依赖的速度场 v_t(X; θ)，通过积分该速度场将噪声变换为目标分布：</p>
+  <div class="formula-block">
+    dX = v_t(X | condition; θ) dt   ,   X(0) ~ N(0, I)
+  </div>
+
+  <h3>4.2 Optimal Transport 路径</h3>
+  <p>普通 CFM 的流路径由数据对 (X₀, X₁) 的随机配对决定，路径交叉多、学习困难。<strong>Optimal Transport CFM（OT-CFM）</strong>找最优配对，让路径尽量直（最小运输代价）：</p>
+  <div class="formula-block">
+    <span class="eq-label">（OT 流路径）</span>
+    φ_t^OT(X₀, X₁) = (1 − (1 − σ)t) · X₀ + t · X₁
+  </div>
+  <div class="formula-block">
+    <span class="eq-label">（目标速度场）</span>
+    ω_t(X | X₁) = (X₁ − (1 − σ)X₀) / (1 − (1 − σ)t)
+  </div>
+
+  <p>这里 <code>σ</code> 是最小方差参数（取极小值如 10⁻⁴），<code>X₀ ~ N(0,I)</code> 是噪声，<code>X₁</code> 是真实 mel 频谱。路径是直线，模型只需学习直线速度场，比 Diffusion 的弯曲路径容易得多。</p>
+
+  <h3>4.3 训练损失函数</h3>
+  <div class="formula-block">
+    L_OT-CFM = E_{t, p₀(X₀), q(X₁)}  ||ω_t(φ_t^OT(X₀,X₁)|X₁) − ν_t(φ_t^OT(X₀,X₁); θ)||²
+  </div>
+  <p>即：让神经网络预测的速度场 ν_t 与 OT 路径的真实速度场 ω_t 之间的 L2 距离最小。</p>
+
+  <h3>4.4 三路条件信号</h3>
+  <p>CosyVoice 的 OT-CFM 同时条件于三种信号：</p>
+  <div class="info-grid cols-3">
+    <div class="info-card">
+      <div class="ic-label">说话人 Embedding</div>
+      <div class="ic-desc">x-vector，告诉模型生成谁的声音（音色、说话方式）。通过 FiLM 条件化注入。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">S³ 语音 Token</div>
+      <div class="ic-desc">LLM 生成的语义 token，确定"说什么内容"及节奏/语调的大致走向。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">掩码 Mel 频谱</div>
+      <div class="ic-desc">参考音频的 mel（前缀），用于 in-context 克隆。非克隆场景全部掩码（全零）。</div>
+    </div>
+  </div>
+
+  <h3>4.5 Classifier-Free Guidance（CFG）</h3>
+
+  <div class="cfg-grid">
+    <div class="cfg-box">
+      <div class="cfg-box-header">训练阶段：条件随机 Dropout</div>
+      <div class="cfg-box-body">
+        <p>以概率 <strong>p = 0.2</strong> 将所有条件信号（说话人 embedding、S³ token、掩码 mel）替换为零向量，让模型同时学习"有条件生成"和"无条件生成"。</p>
+        <p>这样一来，同一个网络既可以做有条件生成，也可以做无条件生成，不需要训练两个模型。</p>
+      </div>
+    </div>
+    <div class="cfg-box">
+      <div class="cfg-box-header">推理阶段：Guidance 插值</div>
+      <div class="cfg-box-body">
+        <p>推理时同时计算有条件速度场和无条件速度场，然后按 guidance scale β 加权：</p>
+        <div class="formula-block" style="margin:8px 0;font-size:.82rem">
+          ν̃_t = ν_t(X | ∅) + β · (ν_t(X | c) − ν_t(X | ∅))
+        </div>
+        <p>β = <strong>0.7</strong>（论文选定值）。β &gt; 1 加强条件，β &lt; 1 使生成更"自由"，β = 1 为普通条件生成。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>4.6 Cosine 调度器</h3>
+  <p>训练时使用余弦调度对时间步 t 进行变换：</p>
+  <div class="formula-block">t' := 1 − cos(½ · t · π)</div>
+  <p>这样在 t 接近 0（噪声端）时，步长更密集，帮助模型更好地学习从噪声"起步"阶段的映射；而在 t 接近 1（数据端）时步长稀疏。</p>
+
+  <div class="expand-card" id="card-cfm-vs-diff">
+    <div class="expand-header" onclick="toggleCard('card-cfm-vs-diff')">
+      <div>
+        <div class="expand-title">OT-CFM vs Diffusion Model：速度与质量对比</div>
+        <div class="expand-summary">为什么作者选择 Flow Matching 而非已有的 Diffusion TTS？</div>
+      </div>
+      <span class="expand-chevron">&#9660;</span>
+    </div>
+    <div class="expand-body">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>特性</th>
+            <th>Diffusion（DDPM/DDIM）</th>
+            <th>OT-CFM（本文）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>流路径</td>
+            <td>弯曲（马尔可夫随机游走）</td>
+            <td>直线（最优传输）</td>
+          </tr>
+          <tr>
+            <td>所需步数</td>
+            <td>通常 50-1000 步</td>
+            <td>可以 10-20 步达到同等质量</td>
+          </tr>
+          <tr>
+            <td>训练目标</td>
+            <td>预测噪声 ε 或分数 ∇log p</td>
+            <td>直接预测速度场 v_t</td>
+          </tr>
+          <tr>
+            <td>条件化</td>
+            <td>Classifier Guidance 或 CFG</td>
+            <td>CFG（同样适用）</td>
+          </tr>
+          <tr>
+            <td>速度</td>
+            <td>慢（步数多）</td>
+            <td>快（路径短，步数少）</td>
+          </tr>
+          <tr>
+            <td>多样性</td>
+            <td>高</td>
+            <td>高（有随机噪声 X₀）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>5. 零样本语音克隆</h2>
+
+  <h3>5.1 3 秒语音克隆的实现机制</h3>
+  <p>零样本克隆的核心在于两路并行的说话人信息注入：</p>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="ic-label">路径 1：X-vector（全局）</div>
+      <div class="ic-desc">从 3 秒参考音频提取 192 维 x-vector（TDNN 说话人验证模型）。编码说话人的整体特征：音色、嗓音质感。同时注入 LLM 和 OT-CFM。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">路径 2：掩码 Mel（局部）</div>
+      <div class="ic-desc">参考音频的 mel 频谱作为 OT-CFM 的额外条件（前缀 prompt）。捕捉说话人的细节：口音、语调曲线、环境声。仅注入 OT-CFM。</div>
+    </div>
+  </div>
+
+  <p>双路设计的优势：x-vector 提供稳定的全局说话人特征，掩码 mel 提供细节的局部特征，两者互补，使得即使参考音频只有 3 秒，也能高质量克隆。</p>
+
+  <h3>5.2 同语言 In-context Cloning（序列拼接）</h3>
+
+  <div class="fig-box">
+    <img src="https://ar5iv.labs.arxiv.org/html/2407.05407/assets/x2.png" alt="同语言和跨语言零样本克隆的序列构造示意图" />
+    <div class="fig-caption">
+      <strong>Figure 2 — 序列构造。</strong>
+      上图（同语言）：将参考音频的文本和 S³ token 拼接在目标文本之前，形成"上下文"。模型通过 in-context learning 自然地延续说话风格。
+      下图（跨语言）：只保留参考音频的 S³ token（不含文本），或完全省略，避免语言迁移，但通过 x-vector 和掩码 mel 保留说话人音色。
+    </div>
+  </div>
+
+  <p><strong>同语言</strong>序列构造（将参考音频作为 prompt）：</p>
+  <div class="seq-viz">
+    <div class="seq-token start-end">&lt;S&gt;</div>
+    <div class="seq-token speaker">v</div>
+    <div class="seq-token text">prompt text tokens</div>
+    <div class="seq-token delim">&lt;T&gt;</div>
+    <div class="seq-token speech">prompt S³ tokens</div>
+    <div class="seq-token text">target text tokens</div>
+    <div class="seq-token delim">&lt;T&gt;</div>
+    <div class="seq-token speech">target S³ tokens →</div>
+    <div class="seq-token start-end">&lt;E&gt;</div>
+    <div class="seq-label">LM 自回归生成 target S³ tokens，同时"看到"参考音频的发音风格作为 context</div>
+  </div>
+
+  <h3>5.3 跨语言克隆的解耦机制</h3>
+  <p>跨语言克隆（如：参考音频为中文，生成英文）面临的挑战是：如果直接用上述同语言方案，参考音频的 S³ token 会携带中文的韵律模式，导致英文输出带有不自然的中文语调。</p>
+  <p>解决方案：<strong>省略参考音频的文本 token（仅保留 x-vector 和掩码 mel）</strong>。LM 只通过 x-vector 知道"说谁的声音"，而不知道参考语言的韵律，输出的英文韵律自然保持英文模式。音色由 x-vector 和掩码 mel 传递。</p>
+
+  <div class="callout">
+    <strong>设计洞察：</strong>S³ token 同时携带语义和韵律信息。跨语言克隆时，通过切断 S³ 的 context prompt，仅保留说话人的音色特征（x-vector + 掩码 mel），实现了语言内容与说话人身份的解耦。这是 S³ 比声学 token 更容易解耦的原因——声学 token 的语言信息和音色混合更深，难以分离。
+  </div>
+
+  <h3>5.4 CosyVoice-Instruct：自然语言风格控制</h3>
+  <p>在基础 CosyVoice 之上，论文提出了指令精调版本，支持用自然语言描述生成风格：</p>
+
+  <div class="expand-card" id="card-instruct">
+    <div class="expand-header" onclick="toggleCard('card-instruct')">
+      <div>
+        <div class="expand-title">Instruct 模式：三种控制维度与训练数据</div>
+        <div class="expand-summary">如何用"用愉快的语气说"这样的指令控制输出？</div>
+      </div>
+      <span class="expand-chevron">&#9660;</span>
+    </div>
+    <div class="expand-body">
+      <p>Instruct 模式通过在输入序列中加入<strong>自然语言描述</strong>（instruction）来控制生成：</p>
+      <div class="seq-viz" style="font-size:.8rem">
+        <div class="seq-token start-end">&lt;S&gt;</div>
+        <div class="seq-token speaker">v</div>
+        <div class="seq-token text">[Instruction: "用愉快的语气..."]</div>
+        <div class="seq-token text">target text</div>
+        <div class="seq-token delim">&lt;T&gt;</div>
+        <div class="seq-token speech">S³ tokens →</div>
+        <div class="seq-token start-end">&lt;E&gt;</div>
+      </div>
+      <p><strong>三类控制维度及训练数据：</strong></p>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>控制类型</th>
+            <th>示例指令</th>
+            <th>训练数据量</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>说话人身份</td>
+            <td>"用一个年轻女性的声音说"、"模仿X说话风格"</td>
+            <td>101 小时</td>
+          </tr>
+          <tr>
+            <td>说话风格</td>
+            <td>"用开心的语气"、"悲伤地说"、"生气地说"</td>
+            <td>407 小时</td>
+          </tr>
+          <tr>
+            <td>细粒度副语言</td>
+            <td>"在这里加一声笑"、"强调这个词"、"加上呼吸声"</td>
+            <td>48 小时</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>训练策略：先在大规模数据上预训练基础 CosyVoice，然后用上述 556 小时指令数据做 SFT（Supervised Fine-Tuning）。</p>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>6. Vocoder：HiFi-GAN</h2>
+  <p>CosyVoice 的最后一步使用 <strong>HiFi-GAN</strong> 将 mel 频谱转换为波形。HiFi-GAN 是一种基于生成对抗网络（GAN）的 vocoder，特点是生成速度极快（CPU 上也能实时），且音质优于早期的 WaveNet/WaveGlow。</p>
+
+  <div class="info-grid cols-3">
+    <div class="info-card">
+      <div class="ic-label">输入</div>
+      <div class="ic-desc">OT-CFM 生成的 80 维 mel 频谱（帧率约 12.5ms/帧）</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">输出</div>
+      <div class="ic-desc">24kHz（或 22.05kHz）PCM 波形，上采样因子约 256x</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">架构</div>
+      <div class="ic-desc">多尺度残差块 + 多感受野融合（MRF），配合多尺度/多时段判别器（MPD+MSD）</div>
+    </div>
+  </div>
+
+  <p>CosyVoice 的 HiFi-GAN 针对多语言数据做了混合训练，能处理中文、英文等不同语言的 mel 频谱，无需语言特定的 vocoder。</p>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>7. 训练数据</h2>
+
+  <h3>7.1 数据规模</h3>
+  <div class="metric-row">
+    <div class="metric-card">
+      <div class="mc-num">171,800</div>
+      <div class="mc-label">总数据量（小时）</div>
+      <div class="mc-sub">大规模多语言数据集</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-num">5</div>
+      <div class="mc-label">覆盖语言</div>
+      <div class="mc-sub">中 / 英 / 粤语 / 日 / 韩</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-num">585</div>
+      <div class="mc-label">LibriTTS（小时）</div>
+      <div class="mc-sub">2,456 英文说话人</div>
+    </div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>语言</th>
+        <th>数据量（小时）</th>
+        <th>比例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>中文（普通话）</td>
+        <td class="best">130,000</td>
+        <td>75.7%</td>
+      </tr>
+      <tr>
+        <td>英文</td>
+        <td>30,000</td>
+        <td>17.5%</td>
+      </tr>
+      <tr>
+        <td>粤语</td>
+        <td>5,000</td>
+        <td>2.9%</td>
+      </tr>
+      <tr>
+        <td>日文</td>
+        <td>4,600</td>
+        <td>2.7%</td>
+      </tr>
+      <tr>
+        <td>韩文</td>
+        <td>2,200</td>
+        <td>1.3%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>7.2 数据处理流程</h3>
+  <p>原始数据经过以下流水线处理：</p>
+  <ol>
+    <li><strong>语音活动检测（VAD）</strong>：去除静音，切分句子级片段。</li>
+    <li><strong>信噪比（SNR）估计与过滤</strong>：剔除 SNR 过低的片段（具体阈值为内部工具）。</li>
+    <li><strong>说话人分组与分离（Diarization）</strong>：处理多说话人场景，确保每段数据只含一个说话人。</li>
+    <li><strong>伪标签生成（ASR 转录）</strong>：用 SenseVoice 模型对所有数据进行 ASR 转录，得到文本标签。</li>
+    <li><strong>强制对齐精修</strong>：用强制对齐工具将 ASR 输出与音频精确对齐，确保 token 时序准确。</li>
+  </ol>
+
+  <div class="callout neutral">
+    <strong>指令精调数据（CosyVoice-instruct）：</strong>额外 556 小时带情感/风格/副语言标注的数据，来源涵盖有声书、对话录音、情感语音数据集，每条数据配有自然语言描述的风格标注。
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>8. 实验结果</h2>
+
+  <h3>8.1 评测指标定义</h3>
+  <div class="info-grid cols-3">
+    <div class="info-card">
+      <div class="ic-label">WER / CER</div>
+      <div class="ic-desc">Word/Character Error Rate。用 ASR 模型转录合成音频，与原始文本对比的词/字错误率。衡量内容一致性，越低越好。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">SS（Speaker Similarity）</div>
+      <div class="ic-desc">用说话人验证模型（如 WeSpeaker）提取 embedding，计算合成音频与参考音频的余弦相似度。越高越好（0-100 分）。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">MOS</div>
+      <div class="ic-desc">Mean Opinion Score。人工主观评分，1-5 分。衡量自然度和整体质量。由人类评价员在受控实验中评分。</div>
+    </div>
+  </div>
+
+  <h3>8.2 与 SOTA 基线对比（LibriTTS test-clean）</h3>
+  <p>这是论文最核心的比较实验，评估零样本 TTS 的内容一致性和说话人相似度：</p>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>模型</th>
+        <th>WER (%)</th>
+        <th>INS+DEL（错误数）</th>
+        <th>Speaker Sim.</th>
+        <th>说明</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="group-header"><td colspan="5">参考上界</td></tr>
+      <tr>
+        <td>真实录音（Original）</td>
+        <td class="best">3.01</td>
+        <td>66</td>
+        <td class="best">69.67</td>
+        <td>人类录音基准</td>
+      </tr>
+      <tr class="group-header"><td colspan="5">竞争基线（无监督 token）</td></tr>
+      <tr>
+        <td>VALL-E</td>
+        <td>18.70</td>
+        <td>342</td>
+        <td>53.19</td>
+        <td>EnCodec RVQ token</td>
+      </tr>
+      <tr>
+        <td>UniAudio</td>
+        <td>8.74</td>
+        <td>254</td>
+        <td>47.56</td>
+        <td>EnCodec token</td>
+      </tr>
+      <tr>
+        <td>SPEAR-TTS</td>
+        <td>6.14</td>
+        <td>133</td>
+        <td>51.71</td>
+        <td>HuBERT + SoundStream</td>
+      </tr>
+      <tr class="group-header"><td colspan="5">CosyVoice（监督语义 token）</td></tr>
+      <tr>
+        <td>CosyVoice-Exp3（S³ token）</td>
+        <td>3.93</td>
+        <td>108</td>
+        <td>67.85</td>
+        <td>LibriTTS 规模</td>
+      </tr>
+      <tr>
+        <td class="best">CosyVoice-Large-scale</td>
+        <td class="best">3.17</td>
+        <td class="best">96</td>
+        <td class="best">69.49</td>
+        <td>171k 小时多语言</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="metric-row">
+    <div class="metric-card">
+      <div class="mc-num">-83%</div>
+      <div class="mc-label">vs VALL-E WER 下降幅度</div>
+      <div class="mc-sub">18.70% → 3.17%</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-num">+30.3%</div>
+      <div class="mc-label">vs VALL-E Speaker Sim 提升</div>
+      <div class="mc-sub">53.19 → 69.49</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-num">≈ 人类</div>
+      <div class="mc-label">Large-scale 接近参考</div>
+      <div class="mc-sub">3.17% vs 3.01%（真实录音）</div>
+    </div>
+  </div>
+
+  <h3>8.3 中英文生成质量（含 ASR Re-ranking）</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>语言/模型</th>
+        <th>WER/CER (%)</th>
+        <th>Speaker Sim.</th>
+        <th>Benchmark</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="group-header"><td colspan="4">英文（LibriTTS test-clean）</td></tr>
+      <tr>
+        <td>真实录音</td>
+        <td>2.66</td>
+        <td>69.67</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>ChatTTS</td>
+        <td>8.32</td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>CosyVoice（随机采样）</td>
+        <td>2.89 ± 0.18</td>
+        <td>74.30 ± 0.15</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td class="best">CosyVoice + ASR Re-ranking</td>
+        <td class="best">1.51</td>
+        <td class="best">74.30</td>
+        <td>—</td>
+      </tr>
+      <tr class="group-header"><td colspan="4">中文（AISHELL-3）</td></tr>
+      <tr>
+        <td>真实录音</td>
+        <td>2.52</td>
+        <td>74.15</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>ChatTTS</td>
+        <td>3.87</td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>CosyVoice（随机采样）</td>
+        <td>3.82 ± 0.24</td>
+        <td>81.58 ± 0.16</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td class="best">CosyVoice + ASR Re-ranking</td>
+        <td class="best">1.84</td>
+        <td class="best">81.58</td>
+        <td>—</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout neutral">
+    <strong>注意：</strong>CosyVoice 的 Speaker Similarity 比真实录音更高（英文 74.30 vs 69.67），说明模型生成的声音在 embedding 空间与参考更接近——可能因为合成音频的噪声更少、音质更均匀，使得说话人验证模型更易识别。
+  </div>
+
+  <h3>8.4 消融实验：监督 vs 无监督 Token（核心结论）</h3>
+  <p>这是整篇论文最关键的消融，量化了 S³ token 相比 HuBERT（自监督）token 的具体收益：</p>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>实验配置</th>
+        <th>Token 类型</th>
+        <th>WER (%)</th>
+        <th>Speaker Sim.</th>
+        <th>INS+DEL</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>真实录音参考</td>
+        <td>—</td>
+        <td class="best">3.01</td>
+        <td class="best">69.67</td>
+        <td>66</td>
+      </tr>
+      <tr>
+        <td>Exp1：VALL-E 复现</td>
+        <td>EnCodec RVQ</td>
+        <td>18.70</td>
+        <td>53.19</td>
+        <td>342</td>
+      </tr>
+      <tr>
+        <td>Exp2：HuBERT token + CosyVoice arch</td>
+        <td>HuBERT（无监督）</td>
+        <td>7.41</td>
+        <td>67.85</td>
+        <td>189</td>
+      </tr>
+      <tr>
+        <td>Exp3：S³ token（本文，单语言）</td>
+        <td>S³（监督）</td>
+        <td>5.05</td>
+        <td>67.85</td>
+        <td>131</td>
+      </tr>
+      <tr>
+        <td>Exp4：S³ + BPE Text Encoder</td>
+        <td>S³（监督）</td>
+        <td>3.93</td>
+        <td>67.85</td>
+        <td>108</td>
+      </tr>
+      <tr>
+        <td class="best">Large-scale（171k 小时）</td>
+        <td class="best">S³（监督，多语言）</td>
+        <td class="best">3.17</td>
+        <td class="best">69.49</td>
+        <td class="best">96</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>消融结论：</strong>
+    仅将 token 从 HuBERT（无监督）换为 S³（监督），在相同架构下 WER 从 7.41% 降至 5.05%——<strong>相对降低 31.8%</strong>，说话人相似度维持不变（说明改变的是内容一致性，不是说话人克隆能力）。
+    进一步加入 BPE Text Encoder，WER 继续降至 3.93%（相对 HuBERT 降低 47%）。
+    大规模数据扩展后，Speaker Similarity 从 67.85 升至 69.49，接近人类参考的 69.67。
+  </div>
+
+  <h3>8.5 情感控制准确率（Instruct 模式）</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>情感类别</th>
+        <th>CosyVoice-base</th>
+        <th>CosyVoice-instruct</th>
+        <th>相对提升</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Happy（快乐）</td>
+        <td>1.00 ± 0.00</td>
+        <td class="best">1.00 ± 0.00</td>
+        <td>持平</td>
+      </tr>
+      <tr>
+        <td>Sad（悲伤）</td>
+        <td>0.45 ± 0.05</td>
+        <td class="best">0.98 ± 0.02</td>
+        <td class="best">+118%</td>
+      </tr>
+      <tr>
+        <td>Angry（愤怒）</td>
+        <td>0.59 ± 0.03</td>
+        <td class="best">0.83 ± 0.04</td>
+        <td>+41%</td>
+      </tr>
+      <tr>
+        <td>Surprised（惊讶）</td>
+        <td>0.26 ± 0.02</td>
+        <td class="best">0.64 ± 0.03</td>
+        <td>+146%</td>
+      </tr>
+      <tr>
+        <td>Fearful（恐惧）</td>
+        <td>0.88 ± 0.01</td>
+        <td>0.87 ± 0.03</td>
+        <td>持平</td>
+      </tr>
+      <tr>
+        <td>Disgusted（厌恶）</td>
+        <td>0.46 ± 0.06</td>
+        <td class="best">0.93 ± 0.02</td>
+        <td>+102%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>分数为情感分类器的准确率（0-1），越高表示合成音频越符合目标情感。Instruct 微调对"悲伤"、"惊讶"、"厌恶"等难控制情感提升最为显著。</p>
+
+  <h3>8.6 合成数据增强 ASR 的能力</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>训练数据配置</th>
+        <th>test_clean WER (%)</th>
+        <th>test_other WER (%)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>仅 LibriSpeech 真实数据</td>
+        <td>2.79</td>
+        <td>5.97</td>
+      </tr>
+      <tr>
+        <td>+ CosyVoice 合成（LS 文本）</td>
+        <td>3.00 (↑+0.21)</td>
+        <td>6.59 (↑)</td>
+      </tr>
+      <tr>
+        <td class="best">+ CosyVoice 合成（MLS 文本）</td>
+        <td class="best">2.04 (↓−0.75)</td>
+        <td class="best">4.53 (↓−1.44)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>用 CosyVoice 合成 <em>多样化文本</em>（MLS 数据集的文本）的语音数据来增广 ASR 训练集，使 ASR WER 在 test_clean 上降低 26.9%、test_other 上降低 24.1%。说明 CosyVoice 生成的语音足够真实，可用于数据增广。</p>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>9. S³ Tokenizer 质量评估</h2>
+
+  <h3>9.1 VQ 插入对 ASR 性能的影响</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>模型</th>
+        <th>dev_clean WER (%)</th>
+        <th>test_clean WER (%)</th>
+        <th>test_other WER (%)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Conformer（无 VQ）</td>
+        <td>2.62</td>
+        <td>2.89</td>
+        <td>6.57</td>
+      </tr>
+      <tr>
+        <td>Conformer-VQ（S³ tokenizer）</td>
+        <td>3.13</td>
+        <td>3.18</td>
+        <td>7.56</td>
+      </tr>
+      <tr>
+        <td>代价</td>
+        <td>+0.51</td>
+        <td>+0.29</td>
+        <td>+0.99</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>VQ 插入仅导致 ASR WER 轻微上升（约 10-15% 相对退化），说明量化过程保留了绝大多数语义信息，同时成功地将语音压缩为离散 token。</p>
+
+  <h3>9.2 多语言 Token 质量（Common Voice）</h3>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>语言</th>
+        <th>S³ CER/WER (%)</th>
+        <th>Whisper-Large CER/WER (%)</th>
+        <th>对比</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>中文（zh-CN）</td>
+        <td class="best">12.06</td>
+        <td>12.82</td>
+        <td>S³ 好 4.14%（相对）</td>
+      </tr>
+      <tr>
+        <td>英文（en）</td>
+        <td>15.38</td>
+        <td class="best">13.55</td>
+        <td>S³ 略差（+13.5%）</td>
+      </tr>
+    </tbody>
+  </table>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>10. 局限性与未来工作</h2>
+
+  <div class="expand-card" id="card-limits">
+    <div class="expand-header" onclick="toggleCard('card-limits')">
+      <div>
+        <div class="expand-title">当前版本的主要局限性</div>
+        <div class="expand-summary">哪些方向尚未完全解决？</div>
+      </div>
+      <span class="expand-chevron">&#9660;</span>
+    </div>
+    <div class="expand-body">
+      <ul>
+        <li><strong>延迟（Latency）</strong>：LLM 自回归生成 S³ token 是顺序的，首包延迟较高。流式 TTS 需要额外的工程优化（如 chunk-wise 生成）。</li>
+        <li><strong>极少资源语言</strong>：对于训练数据极少的语言（&lt;100 小时），S³ tokenizer 的 ASR 精度下降明显，导致 token 质量变差。</li>
+        <li><strong>极端情感/风格</strong>：部分细粒度副语言特征（如特定方言腔调、复杂情感混合）控制效果有限，Instruct 数据量偏少（556 小时）。</li>
+        <li><strong>声音克隆安全性</strong>：零样本克隆能力存在被滥用的风险，论文仅简单提及但未给出具体的防滥用机制。</li>
+        <li><strong>码本利用率</strong>：4,096 的码本在实际训练中可能存在部分码字使用率极低（死码字）的问题，需要 EMA 复活机制。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="expand-card" id="card-future">
+    <div class="expand-header" onclick="toggleCard('card-future')">
+      <div>
+        <div class="expand-title">后续工作方向（CosyVoice 2 的铺垫）</div>
+        <div class="expand-summary">论文暗示了哪些改进空间？</div>
+      </div>
+      <span class="expand-chevron">&#9660;</span>
+    </div>
+    <div class="expand-body">
+      <ul>
+        <li><strong>更大规模的预训练</strong>：实验证明数据量从 585 小时扩展到 171k 小时带来了显著提升，进一步扩展有望继续提升质量。</li>
+        <li><strong>更强的 LLM backbone</strong>：当前 14 层 1024 维的 LM 相对较小，使用更大的预训练 LLM（如 Qwen、LLaMA）有望进一步提升内容一致性和韵律自然度。</li>
+        <li><strong>流式/实时推理</strong>：优化 OT-CFM 的步数（当前约 10-20 步），以及 LLM 的 speculative decoding，实现低延迟实时 TTS。</li>
+        <li><strong>多模态扩展</strong>：将 S³ 框架扩展到语音-语音对话（Spoken Dialogue），与 LLM 的语音理解能力结合。</li>
+        <li><strong>自适应 tokenizer</strong>：动态调整 VQ 插入位置（不固定第 6 层），或多层 VQ 融合，以适应不同语言的特性。</li>
+      </ul>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <h2>总结：技术贡献层次梳理</h2>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="ic-label">核心创新（第一性）</div>
+      <div class="ic-desc">监督语义 Token（S³）——将 ASR 监督信号注入 VQ，从根本上解决语义鸿沟，是整篇论文最核心的贡献。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">架构创新（工程性）</div>
+      <div class="ic-desc">LLM + OT-CFM 的两阶段解耦架构，语义内容（LLM）与声学细节（CFM）分离，各司其职，比端到端扩散更稳定。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">系统创新（实用性）</div>
+      <div class="ic-desc">双路说话人信息注入（x-vector + 掩码 mel），以及 In-context 学习序列构造，使得 3 秒克隆成为可能且跨语言可用。</div>
+    </div>
+    <div class="info-card">
+      <div class="ic-label">扩展创新（功能性）</div>
+      <div class="ic-desc">Instruct 模式通过自然语言控制风格，ASR Re-ranking 作为无训练的后处理提升 WER，合成数据增广 ASR 验证了生成质量。</div>
+    </div>
+  </div>
+
+  <div class="tldr" style="margin-top:32px">
+    <div class="tldr-label">一句话总结</div>
+    <p>CosyVoice 的本质贡献是：<strong>用 ASR 的监督信号"教会" VQ 码本对齐语义单元</strong>，从而让 LLM 能像处理文字一样处理语音 token，使零样本多语言 TTS 的内容一致性从"远不如人类"跨越到"接近人类水平"。</p>
+  </div>
+
+  <hr class="sec-divider" />
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>本页为 CosyVoice 论文（arXiv:2407.05407）的中文技术解析。原始论文由阿里巴巴达摩院 / 通义实验室发布，所有技术内容版权归原作者所有。</p>
+    <p>系列导航：<a href="cosyvoice-1.html">CosyVoice 1</a> · <a href="cosyvoice-2.html">CosyVoice 2</a> · <a href="cosyvoice-3.html">CosyVoice 3</a></p>
+  </footer>
+
+</div><!-- /page-wrap -->
+
+<script>
+function toggleCard(id) {
+  var card = document.getElementById(id);
+  if (!card) return;
+  var header = card.querySelector('.expand-header');
+  var body = card.querySelector('.expand-body');
+  var isOpen = body.classList.contains('open');
+  if (isOpen) {
+    body.classList.remove('open');
+    header.classList.remove('open');
+  } else {
+    body.classList.add('open');
+    header.classList.add('open');
+  }
+}
+</script>
+
+</body>
+</html>

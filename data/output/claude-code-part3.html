@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code · Part 3：优缺点与设计哲学</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-card: #f4ead7;
+    --bg-deep: #ede0c8;
+    --border: #ddd0b8;
+    --text: #2d2418;
+    --text-muted: #7a6a50;
+    --accent: #b5621b;
+    --accent-light: #f0dcc4;
+    --code-bg: #2c1e0f;
+    --code-text: #f0e0c8;
+    --pro-bg: #e8f5e9;
+    --pro-border: #a5d6a7;
+    --pro-text: #1b5e20;
+    --con-bg: #fce4ec;
+    --con-border: #f48fb1;
+    --con-text: #880e4f;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', 'Noto Sans SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; font-size: 16px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(251,246,234,0.97); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.75rem 2rem 0;
+  }
+  .nav-logo { font-weight: 700; font-size: 0.95rem; color: var(--text); text-decoration: none; }
+  .nav-source {
+    font-size: 0.78rem; color: var(--accent); text-decoration: none;
+    font-weight: 500; border: 1px solid var(--accent-light);
+    padding: 0.2rem 0.7rem; border-radius: 20px; transition: background 0.15s;
+  }
+  .nav-source:hover { background: var(--accent-light); }
+  .nav-tabs {
+    display: flex; padding: 0 1.5rem;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    padding: 0.55rem 1rem;
+    color: var(--text-muted); text-decoration: none;
+    font-size: 0.875rem; font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { color: var(--accent); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+  .page { max-width: 860px; margin: 0 auto; padding: 3.5rem 2rem; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; line-height: 1.2; margin-bottom: 1rem; }
+  h2 { font-size: 1.5rem; font-weight: 700; margin-top: 3.5rem; margin-bottom: 0.6rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+  h2:first-of-type { border-top: none; padding-top: 0; }
+  h3 { font-size: 1.1rem; font-weight: 600; margin-top: 2rem; margin-bottom: 0.6rem; }
+  p { margin-bottom: 1rem; }
+  .lead { font-size: 1.1rem; color: var(--text-muted); line-height: 1.8; margin-bottom: 2.5rem; }
+  .part-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); background: var(--accent-light); padding: 0.25rem 0.8rem; border-radius: 20px; margin-bottom: 1.2rem; }
+
+  .insight { background: var(--bg-deep); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; padding: 1.2rem 1.5rem; margin: 1.5rem 0; font-size: 0.92rem; }
+  .insight strong { color: var(--accent); }
+
+  code { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; background: var(--bg-deep); padding: 0.1em 0.4em; border-radius: 4px; color: var(--accent); }
+
+  /* PRO / CON CARDS */
+  .procon-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .pro-card {
+    background: var(--pro-bg);
+    border: 1px solid var(--pro-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .con-card {
+    background: var(--con-bg);
+    border: 1px solid var(--con-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .procon-header {
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .pro-card .procon-header { color: var(--pro-text); }
+  .con-card .procon-header { color: var(--con-text); }
+  .procon-item {
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+  .procon-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+  .procon-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.3rem; }
+  .pro-card .procon-title { color: var(--pro-text); }
+  .con-card .procon-title { color: var(--con-text); }
+  .procon-desc { font-size: 0.82rem; line-height: 1.6; color: var(--text); }
+
+  /* COMPARISON TABLE */
+  table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.875rem; }
+  th { background: var(--bg-deep); padding: 0.7rem 1rem; text-align: left; font-weight: 600; border: 1px solid var(--border); }
+  td { padding: 0.7rem 1rem; border: 1px solid var(--border); background: var(--bg); vertical-align: top; line-height: 1.5; }
+  tr:nth-child(even) td { background: var(--bg-card); }
+
+  /* SCENARIO CARDS */
+  .scenario-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
+  .scenario-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; }
+  .scenario-card.good { border-top: 3px solid #4caf50; }
+  .scenario-card.bad { border-top: 3px solid #e57373; }
+  .scenario-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.8rem; }
+  .scenario-card.good .scenario-label { color: #2d6a4f; }
+  .scenario-card.bad .scenario-label { color: #c62828; }
+  .scenario-item { font-size: 0.85rem; margin-bottom: 0.5rem; display: flex; gap: 0.5rem; align-items: flex-start; }
+  .scenario-item::before { content: ''; display: inline-block; min-width: 16px; margin-top: 0.2rem; }
+  .scenario-card.good .scenario-item::before { content: '✓'; color: #2d6a4f; font-weight: 700; }
+  .scenario-card.bad .scenario-item::before { content: '✗'; color: #c62828; font-weight: 700; }
+
+  /* PHILOSOPHY */
+  .philosophy-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
+  .philosophy-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; }
+  .philosophy-icon { font-size: 1.8rem; margin-bottom: 0.6rem; }
+  .philosophy-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.4rem; }
+  .philosophy-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+
+  /* RISK MATRIX */
+  .risk-table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.85rem; }
+  .risk-table th { background: var(--bg-deep); padding: 0.6rem 1rem; text-align: left; font-weight: 600; border: 1px solid var(--border); }
+  .risk-table td { padding: 0.6rem 1rem; border: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+  .risk-high { background: #fce4ec; color: #880e4f; font-weight: 600; }
+  .risk-med { background: #fff8e1; color: #7a5c00; font-weight: 600; }
+  .risk-low { background: #e8f5e9; color: #1b5e20; font-weight: 600; }
+
+  .quote-block { border-left: 3px solid var(--accent); padding: 1rem 1.5rem; margin: 1.5rem 0; background: var(--bg-card); border-radius: 0 8px 8px 0; }
+  .quote-block p { font-style: italic; color: var(--text-muted); font-size: 0.95rem; margin: 0; }
+
+  .verdict-box {
+    background: var(--accent-light);
+    border: 1.5px solid var(--accent);
+    border-radius: 12px;
+    padding: 2rem;
+    margin: 2rem 0;
+  }
+  .verdict-box h3 { color: var(--accent); margin-top: 0; font-size: 1rem; margin-bottom: 1rem; }
+  .verdict-box p { margin-bottom: 0.7rem; font-size: 0.92rem; }
+  .verdict-box p:last-child { margin-bottom: 0; }
+
+  .bottom-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 1rem; }
+  .bottom-nav a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; padding: 0.6rem 1.2rem; border: 1px solid var(--accent-light); border-radius: 8px; transition: background 0.2s; }
+  .bottom-nav a:hover { background: var(--accent-light); }
+
+  footer { background: var(--bg-card); border-top: 1px solid var(--border); padding: 2.5rem 2rem; margin-top: 2rem; }
+  .footer-inner { max-width: 860px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+  .footer-source h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; }
+  .footer-source a { color: var(--accent); font-size: 0.85rem; text-decoration: none; }
+  .footer-copy { font-size: 0.8rem; color: var(--text-muted); }
+
+  @media (max-width: 880px) {
+    .procon-grid { grid-template-columns: 1fr; }
+    .scenario-grid { grid-template-columns: 1fr; }
+    .philosophy-grid { grid-template-columns: 1fr 1fr; }
+    .nav-tab { font-size: 0.8rem; padding: 0.5rem 0.7rem; }
+  }
+  @media (max-width: 540px) {
+    .philosophy-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-top">
+    <a class="nav-logo" href="claude-code-index.html">Claude Code 深度解析</a>
+    <a class="nav-source" href="https://github.com/anthropics/claude-code" target="_blank">原文 ↗</a>
+  </div>
+  <div class="nav-tabs">
+    <a href="claude-code-index.html" class="nav-tab">总览</a>
+    <a href="claude-code-part1.html" class="nav-tab">Part 1 · 架构与原理</a>
+    <a href="claude-code-part2.html" class="nav-tab">Part 2 · 配置与扩展</a>
+    <a href="claude-code-part3.html" class="nav-tab active">Part 3 · 优缺点评估</a>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="part-badge">Part 3 · 优缺点与设计哲学</div>
+  <h1>诚实的全景评估</h1>
+  <p class="lead">
+    不是「Claude Code 很厉害」的软文，而是一次真实的审视：
+    它的优势从哪里来？局限是内在的还是工程上的？
+    和其他工具比，它的本质差异是什么？什么时候用，什么时候不用？
+  </p>
+
+  <!-- ==============================
+       SECTION 1: PROS
+       ============================== -->
+  <h2 id="pros">1. 真正的优势</h2>
+
+  <div class="procon-grid">
+    <div class="pro-card">
+      <div class="procon-header">✅ 优势</div>
+
+      <div class="procon-item">
+        <div class="procon-title">端到端任务完成能力</div>
+        <div class="procon-desc">
+          从「读代码理解上下文」到「写代码」到「跑测试」到「修复失败」到「提交 commit」——
+          整个流程不需要人工驱动每一步。这不是「更好的代码补全」，而是「工作自动化」。
+        </div>
+      </div>
+
+      <div class="procon-item">
+        <div class="procon-title">跨文件理解能力</div>
+        <div class="procon-desc">
+          Claude 可以在修改前读取整个代码库的相关文件，理解接口约定、依赖关系、类型定义。
+          传统 IDE 补全只看「光标附近的代码」，而 Claude 可以搜索整个仓库。
+        </div>
+      </div>
+
+      <div class="procon-item">
+        <div class="procon-title">可定制的「记忆」</div>
+        <div class="procon-desc">
+          CLAUDE.md + Auto Memory 让 Claude 在每次会话开始时就「了解」这个项目。
+          新加入团队的 AI 不用每次重新解释架构约定。
+        </div>
+      </div>
+
+      <div class="procon-item">
+        <div class="procon-title">可扩展的工具生态</div>
+        <div class="procon-desc">
+          MCP 协议让 Claude 可以连接任何外部工具——数据库、监控、项目管理、设计工具。
+          Claude Code 不是孤岛，而是可以嵌入完整开发工作流的枢纽。
+        </div>
+      </div>
+
+      <div class="procon-item">
+        <div class="procon-title">Unix 哲学：可组合</div>
+        <div class="procon-desc">
+          <code>tail -200 app.log | claude -p "检查异常"</code><br>
+          可以通过管道、脚本、CI/CD 驱动，不是只能在 GUI 里点点点的工具。
+        </div>
+      </div>
+    </div>
+
+    <div class="con-card">
+      <div class="procon-header">⚠️ 内在局限</div>
+
+      <div class="procon-item">
+        <div class="procon-title">延迟和成本</div>
+        <div class="procon-desc">
+          每次工具调用都有 API 往返延迟。一次修复 10 个文件的任务可能触发 50+ 次工具调用，
+          总耗时 2-5 分钟，成本在非 Pro 计划下可能较高。
+          复杂任务不适合「等 5 秒出结果」的场景。
+        </div>
+      </div>
+
+      <div class="procon-item">
+        <div class="procon-title">不确定性（Non-determinism）</div>
+        <div class="procon-desc">
+          同一个任务跑两次可能得到不同的结果。Claude 的判断不是确定性程序，
+          可能在某些边界情况下做出错误决策。长任务链中的错误会传播放大。
+        </div>
+      </div>
+
+      <div class="procon-item">
+        <div class="procon-title">上下文窗口的天花板</div>
+        <div class="procon-desc">
+          超长会话后上下文被压缩，早期的细节信息会丢失。
+          处理大型单体仓库或超长任务时，需要手动管理会话边界。
+        </div>
+      </div>
+
+      <div class="procon-item">
+        <div class="procon-title">CLAUDE.md 是软约束</div>
+        <div class="procon-desc">
+          CLAUDE.md 的指令不是硬规则——Claude 可能在某些情况下「忘记」遵守，
+          尤其是上下文很长或指令有歧义时。不能替代测试、代码审查、CI 检查。
+        </div>
+      </div>
+
+      <div class="procon-item">
+        <div class="procon-title">安全面（Attack Surface）扩大</div>
+        <div class="procon-desc">
+          给 AI 系统 shell 访问权限天然扩大了攻击面。
+          Prompt Injection（通过恶意文件内容操控 Claude）是真实威胁，需要沙箱和权限限制缓解。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>局限中的局限：</strong>上面列的「局限」大多不是 Claude Code 特有的——
+    而是「LLM 作为执行引擎」这一范式的固有特征。
+    任何在这个范式上构建的工具（Devin、Cursor Agent、Aider）都面临同样问题。
+    Claude Code 的权限体系和沙箱是目前工业级实现中做得比较完善的。
+  </div>
+
+  <!-- ==============================
+       SECTION 2: HIDDEN ISSUES
+       ============================== -->
+  <h2 id="cons">2. 容易被忽视的深层问题</h2>
+
+  <h3>问题一：「幻觉」在代码中的传播</h3>
+  <p>
+    LLM 幻觉在聊天中是无害的（说错话可以更正），但在代码执行中会传播。
+    Claude 可能「确信」某个 API 的用法，写出看起来合理但实际错误的调用；
+    或者「认为」测试通过了，但实际上是测试写错了没捕捉到 bug。
+  </p>
+  <div class="insight">
+    <strong>缓解方法：</strong>给 Claude 配置「运行测试并检查结果」的能力，而不只是「写测试」。
+    代理循环的优势在于可以「自我验证」——但前提是测试本身写得有意义。
+  </div>
+
+  <h3>问题二：「理解」的假象</h3>
+  <p>
+    Claude 读了 CLAUDE.md 不等于它「理解」了你的架构意图。
+    它的理解是统计性的——在大多数情况下表现良好，但在边界情况下可能以看似合理的方式违背规范。
+    「Claude 懂了我们的规范」是一个过于乐观的假设。
+  </p>
+
+  <h3>问题三：长任务的失控风险</h3>
+  <p>
+    在高自主模式下，一次任务可能触发几十次文件修改和 shell 命令。
+    如果在第 30 步出现错误理解，前面 29 步的工作可能需要全部回滚。
+    Claude Code 没有内置的「事务性」——你需要用 git 来提供安全网。
+  </p>
+
+  <div class="insight">
+    <strong>实践建议：</strong>在 auto 模式下跑长任务前，确保当前工作已提交（干净的 git 状态）。
+    这样即使 Claude 搞砸了，<code>git checkout .</code> 可以一键还原。
+  </div>
+
+  <h3>问题四：上下文管理的认知负担</h3>
+  <p>
+    管理 Claude Code 的上下文（何时压缩、哪些信息放 CLAUDE.md、Auto Memory 保存了什么）
+    本身需要一定的认知投入。对于偶尔使用的用户，这个学习曲线不低。
+  </p>
+
+  <!-- ==============================
+       SECTION 3: COMPARISON
+       ============================== -->
+  <h2 id="compare">3. 和主流竞品的本质差异</h2>
+
+  <table>
+    <tr>
+      <th>工具</th>
+      <th>核心优势</th>
+      <th>核心局限</th>
+      <th>Claude Code 的差异</th>
+    </tr>
+    <tr>
+      <td><strong>GitHub Copilot</strong></td>
+      <td>低延迟、深度 IDE 集成、上下文感知补全</td>
+      <td>只能建议，不能执行；无跨文件编排</td>
+      <td>CC 可以执行完整工作流，但延迟更高</td>
+    </tr>
+    <tr>
+      <td><strong>Cursor</strong></td>
+      <td>专为 AI 编程设计的 IDE；多文件编辑体验优秀</td>
+      <td>需要你手动跑代码；不能直接操控 shell</td>
+      <td>CC 可以运行代码验证结果；但 Cursor 的编辑 UX 更友好</td>
+    </tr>
+    <tr>
+      <td><strong>Aider</strong></td>
+      <td>开源、可自托管、支持多模型；简洁</td>
+      <td>生态较小；企业级功能（Hooks、MCP、沙箱）有限</td>
+      <td>CC 生态更完整；Aider 更透明（可审计）</td>
+    </tr>
+    <tr>
+      <td><strong>Devin</strong></td>
+      <td>完整的自主 agent；有浏览器和更丰富的工具</td>
+      <td>更贵；控制权更少；上手成本高</td>
+      <td>CC 的权限控制更细粒度；价格对个人开发者更友好</td>
+    </tr>
+    <tr>
+      <td><strong>Claude Code</strong></td>
+      <td>全功能 CLI Agent；最完整的扩展生态；Anthropic 原生支持</td>
+      <td>需要信任 Claude 执行 shell；学习曲线较陡</td>
+      <td>—</td>
+    </tr>
+  </table>
+
+  <div class="insight">
+    <strong>最重要的区别不是功能列表，而是范式：</strong>
+    Copilot/Cursor 是「增强编辑器」——人主导，AI 辅助。
+    Claude Code 是「自主代理」——AI 主导，人监督。
+    前者失败代价低（删掉建议就好），后者失败代价高（需要 git 还原）。
+    两者适合不同工作流，不是简单的替代关系。
+  </div>
+
+  <!-- ==============================
+       SECTION 4: SECURITY
+       ============================== -->
+  <h2 id="security">4. 安全分析：给 AI 开 shell 的风险</h2>
+
+  <p>
+    Claude Code 的安全模型面临一个根本性挑战：
+    <strong>为了有用，它需要能「做事」；为了安全，它需要被限制「做什么」。</strong>
+    这是一个持续的张力，没有完美解法。
+  </p>
+
+  <h3>主要风险面</h3>
+  <table class="risk-table">
+    <tr>
+      <th>风险</th>
+      <th>级别</th>
+      <th>描述</th>
+      <th>缓解措施</th>
+    </tr>
+    <tr>
+      <td><strong>Prompt Injection</strong></td>
+      <td class="risk-high">高</td>
+      <td>攻击者在代码注释、issue 内容、网页里嵌入恶意指令，诱导 Claude 执行不当操作</td>
+      <td>沙箱隔离；PreToolUse Hooks 验证命令；限制 Bash 权限；使用 Plan 模式</td>
+    </tr>
+    <tr>
+      <td><strong>意外删除/修改</strong></td>
+      <td class="risk-high">高</td>
+      <td>Claude 误解指令，删除错误文件或修改错误配置</td>
+      <td>干净的 git 状态作为保底；deny 规则阻止 rm -rf；acceptEdits 模式保留确认</td>
+    </tr>
+    <tr>
+      <td><strong>秘钥泄露</strong></td>
+      <td class="risk-med">中</td>
+      <td>Claude 读取 .env 文件并可能将内容暴露在 commit 或输出中</td>
+      <td>deny 规则阻止读取 .env；沙箱限制读取路径</td>
+    </tr>
+    <tr>
+      <td><strong>供应链攻击</strong></td>
+      <td class="risk-med">中</td>
+      <td>恶意 MCP 服务器通过 Prompt Injection 操控 Claude</td>
+      <td>审查 MCP 服务器来源；企业可用 allowedMcpServers 白名单</td>
+    </tr>
+    <tr>
+      <td><strong>未授权推送</strong></td>
+      <td class="risk-low">低</td>
+      <td>Claude 在未明确授权时推送代码到远程</td>
+      <td>ask 规则要求 git push 前确认；Plan 模式先展示方案</td>
+    </tr>
+  </table>
+
+  <div class="insight">
+    <strong>最重要的安全底线：</strong>不要在 <code>bypassPermissions</code> 模式下处理生产系统。
+    这个模式设计用于完全隔离的沙箱——如果你没有沙箱，不要用它。
+    <br><br>
+    一个实用的安全默认：<strong>用 <code>acceptEdits</code> 模式</strong>（文件修改自动通过，
+    但 Bash 命令仍需确认）——这是「高效 + 受控」的最佳平衡点，适合大多数日常开发。
+  </div>
+
+  <h3>企业部署的安全增强</h3>
+  <p>通过 Managed Settings 可以强制应用安全策略，普通用户无法覆盖：</p>
+  <ul style="margin-left: 1.5rem; font-size: 0.9rem; line-height: 2;">
+    <li>强制沙箱（<code>sandbox.enabled: true</code>）</li>
+    <li>MCP 服务器白名单（<code>allowedMcpServers</code>）</li>
+    <li>强制组织身份登录（<code>forceLoginOrgUUID</code>）</li>
+    <li>禁止用户自定义权限规则（<code>allowManagedPermissionsRulesOnly</code>）</li>
+    <li>禁止用户自定义 Hooks（<code>allowManagedHooksOnly</code>）</li>
+  </ul>
+
+  <!-- ==============================
+       SECTION 5: WHEN TO USE
+       ============================== -->
+  <h2 id="when">5. 什么时候用，什么时候不用</h2>
+
+  <div class="scenario-grid">
+    <div class="scenario-card good">
+      <div class="scenario-label">✅ 最适合的场景</div>
+      <div class="scenario-item">跨多个文件的重构（比「全局替换」更智能）</div>
+      <div class="scenario-item">给旧代码写测试覆盖</div>
+      <div class="scenario-item">根据错误日志追踪和修复 bug</div>
+      <div class="scenario-item">从 Jira 工单到实现的端到端开发</div>
+      <div class="scenario-item">依赖升级（升版本、修改用法、跑测试）</div>
+      <div class="scenario-item">代码审查（读 PR diff、找问题）</div>
+      <div class="scenario-item">CI 中自动处理定期任务（文档更新、lint 修复）</div>
+      <div class="scenario-item">理解一个陌生代码库的结构</div>
+    </div>
+    <div class="scenario-card bad">
+      <div class="scenario-label">⚠️ 谨慎使用的场景</div>
+      <div class="scenario-item">直接对生产数据库操作（延迟高风险大）</div>
+      <div class="scenario-item">需要精确一致性的财务/安全关键代码</div>
+      <div class="scenario-item">极短暂的交互（问个问题然后继续）——用普通聊天更快</div>
+      <div class="scenario-item">你不确定「对不对」的任务（Claude 很自信但可能是错的）</div>
+      <div class="scenario-item">需要精确时序控制的任务（每步操作有严格依赖）</div>
+      <div class="scenario-item">完全没有测试覆盖的项目（无法验证修改是否正确）</div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>实用判断框架：</strong>
+    「这个任务，如果我给一个靠谱但不了解这个项目的新同事，他能做好吗？」
+    如果答案是「能，只要给他足够的文档和工具」——那 Claude Code 也可以做好。
+    如果答案是「不能，因为需要深度直觉或高风险判断」——那就需要更多监督或换个工具。
+  </div>
+
+  <!-- ==============================
+       SECTION 6: PHILOSOPHY
+       ============================== -->
+  <h2 id="philosophy">6. 设计哲学：Anthropic 做了哪些取舍？</h2>
+
+  <div class="philosophy-grid">
+    <div class="philosophy-card">
+      <div class="philosophy-icon">🔧</div>
+      <div class="philosophy-title">Unix 哲学优先</div>
+      <div class="philosophy-desc">CLI 优先，可管道、可脚本、可 CI 集成。不执着于 GUI，强调可组合性。这让 Claude Code 比「仅限 GUI」的工具更灵活，但学习曲线更陡。</div>
+    </div>
+    <div class="philosophy-card">
+      <div class="philosophy-icon">🎛️</div>
+      <div class="philosophy-title">层级化控制</div>
+      <div class="philosophy-desc">从企业托管设置到项目设置到个人设置，4层覆盖。安全性和灵活性在不同层次有不同权重，满足个人开发者和企业的不同需求。</div>
+    </div>
+    <div class="philosophy-card">
+      <div class="philosophy-icon">🔓</div>
+      <div class="philosophy-title">开放扩展</div>
+      <div class="philosophy-desc">MCP、Hooks、Agent SDK 都是开放标准或开放接口。Anthropic 没有把 Claude Code 做成封闭生态，而是把扩展能力交给社区。</div>
+    </div>
+    <div class="philosophy-card">
+      <div class="philosophy-icon">🧠</div>
+      <div class="philosophy-title">软约束为主</div>
+      <div class="philosophy-desc">CLAUDE.md 是建议，不是规则。Anthropic 选择「信任 Claude 的判断」作为默认，而不是「规则引擎驱动」。这提高了灵活性，但降低了可预测性。</div>
+    </div>
+    <div class="philosophy-card">
+      <div class="philosophy-icon">🤝</div>
+      <div class="philosophy-title">人在回路</div>
+      <div class="philosophy-desc">权限模式默认是「问用户」，而不是「全自动」。Anthropic 的设计哲学是：AI 辅助，不是 AI 取代。高自主模式需要用户主动启用。</div>
+    </div>
+    <div class="philosophy-card">
+      <div class="philosophy-icon">📐</div>
+      <div class="philosophy-title">渐进式信任</div>
+      <div class="philosophy-desc">用户可以逐步增加 Claude 的自主度：先用 default 模式确认每步，熟悉后换 acceptEdits，最终在受信任环境用 auto 模式。</div>
+    </div>
+  </div>
+
+  <h3>Anthropic 选择了什么，放弃了什么？</h3>
+
+  <table>
+    <tr>
+      <th>选择了</th>
+      <th>放弃了</th>
+      <th>为什么</th>
+    </tr>
+    <tr>
+      <td>CLI 优先</td>
+      <td>开箱即用的 GUI 体验</td>
+      <td>可组合性 > 易用性（开发者受众）</td>
+    </tr>
+    <tr>
+      <td>软约束（CLAUDE.md）</td>
+      <td>完全可预测的行为</td>
+      <td>灵活性 > 确定性（真实代码库太复杂）</td>
+    </tr>
+    <tr>
+      <td>多层权限系统</td>
+      <td>简单的开/关控制</td>
+      <td>企业适用性 > 简单性</td>
+    </tr>
+    <tr>
+      <td>开放 MCP 标准</td>
+      <td>封闭生态（更强的品牌控制）</td>
+      <td>生态效应 > 护城河</td>
+    </tr>
+    <tr>
+      <td>本地运行（Agent SDK）</td>
+      <td>纯云端（更易货币化）</td>
+      <td>数据安全 + 低延迟 > 运维便利</td>
+    </tr>
+  </table>
+
+  <!-- VERDICT -->
+  <div class="verdict-box">
+    <h3>综合评估</h3>
+    <p>
+      Claude Code 在「给 LLM 配 shell 权限」这条路上走得最完整：
+      完善的权限模型、丰富的扩展生态、跨平台的工作流支持、企业级的策略管理。
+      这让它不只是玩具，而是可以认真集成到工程流程里的工具。
+    </p>
+    <p>
+      它的局限主要来自「LLM 作为执行引擎」这个范式本身——非确定性、高延迟、上下文限制。
+      这些不是 Claude Code 的 bug，而是当前 LLM 技术的天花板。
+      随着模型能力提升和上下文窗口扩大，这些限制会逐步缓解。
+    </p>
+    <p>
+      <strong>最适合的用户：</strong>已经有扎实工程实践（测试、代码审查、git 规范）、
+      愿意投入时间配置 CLAUDE.md 和 Hooks、需要自动化重复性但复杂开发任务的团队或个人。
+    </p>
+    <p>
+      <strong>不适合的情况：</strong>把它当作「不需要理解代码就能写出可靠软件」的魔法——
+      Claude Code 放大了有能力的工程师，不能取代工程判断力。
+    </p>
+  </div>
+
+  <div class="quote-block">
+    <p>「最大的误用不是让 Claude 做了错误的事，而是不去验证 Claude 做的是否正确。
+    代理循环给了 Claude 运行测试的能力——如果你让它写完代码就提交，你放弃了这个优势。」</p>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="claude-code-part2.html">← Part 2：配置与扩展生态</a>
+    <a href="claude-code-index.html">返回总览 →</a>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-source">
+      <h4>原始资料</h4>
+      <a href="https://github.com/anthropics/claude-code" target="_blank">anthropics/claude-code · GitHub ↗</a><br>
+      <a href="https://code.claude.com/docs/en/overview" target="_blank">官方文档 code.claude.com ↗</a>
+    </div>
+    <div class="footer-copy">Part 3 / 3 · 内容截止 2026-06</div>
+  </div>
+</footer>
+
+</body>
+</html>

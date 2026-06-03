@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QwenPaw 深度解析 — 你的本地 AI 个人助理工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg:      #fbf6ea;
+    --bg2:     #f4ead7;
+    --bg3:     #e8dcc7;
+    --bg4:     #ddd0b8;
+    --text:    #2d2416;
+    --text2:   #5c4a2a;
+    --text3:   #8a7050;
+    --accent:  #8b5e2a;
+    --accent2: #b07a3c;
+    --border:  #d4c4a0;
+    --mono:    'JetBrains Mono', monospace;
+    --sans:    'Inter', 'Noto Sans SC', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; gap: 2rem;
+    height: 52px;
+    font-size: 0.85rem;
+  }
+  .nav-brand { font-weight: 700; color: var(--accent); font-size: 1rem; white-space: nowrap; }
+  .nav-links { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+  .nav-links a { color: var(--text2); text-decoration: none; transition: color .2s; }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-source { margin-left: auto; white-space: nowrap; }
+  .nav-source a {
+    color: var(--accent); text-decoration: none; font-weight: 500;
+    border: 1px solid var(--accent2); border-radius: 6px;
+    padding: 4px 12px; font-size: 0.8rem; transition: background .2s;
+  }
+  .nav-source a:hover { background: var(--bg3); }
+
+  /* ── Layout ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 1.5rem; }
+  section { padding: 4rem 0; border-bottom: 1px solid var(--border); }
+  section:last-child { border-bottom: none; }
+  h1 { font-size: 2.4rem; font-weight: 700; line-height: 1.2; }
+  h2 { font-size: 1.6rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text); }
+  h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: .7rem; color: var(--text); }
+  p  { margin-bottom: 1rem; color: var(--text2); }
+  strong { color: var(--text); font-weight: 600; }
+
+  /* ── Hero ── */
+  #hero { padding: 5rem 0 4rem; border-bottom: 1px solid var(--border); }
+  .hero-tag {
+    display: inline-block; font-size: .75rem; font-weight: 600;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 4px; padding: 3px 10px;
+    color: var(--text3); letter-spacing: .04em; margin-bottom: 1.25rem;
+  }
+  .hero-subtitle {
+    font-size: 1.15rem; color: var(--text2);
+    max-width: 620px; margin: 1.25rem 0 2rem;
+  }
+  .hero-tagline {
+    font-size: 0.95rem; color: var(--text3); font-style: italic;
+    border-left: 3px solid var(--accent2); padding-left: 1rem;
+    margin: 1.5rem 0 2rem;
+  }
+
+  /* ── TL;DR cards ── */
+  .tldr-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1rem; margin-top: 2rem;
+  }
+  .tldr-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.25rem 1rem;
+  }
+  .tldr-icon { font-size: 1.5rem; margin-bottom: .5rem; }
+  .tldr-card h3 { font-size: 1rem; margin-bottom: .4rem; }
+  .tldr-card p  { font-size: 0.88rem; margin: 0; line-height: 1.6; }
+
+  /* ── Architecture diagram ── */
+  .arch-diagram {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 2rem;
+    margin: 2rem 0;
+    overflow-x: auto;
+  }
+  .arch-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .5rem 0; }
+  .arch-box {
+    background: var(--bg); border: 1.5px solid var(--border);
+    border-radius: 8px; padding: .5rem 1rem;
+    font-size: 0.85rem; font-weight: 500; white-space: nowrap;
+    text-align: center;
+  }
+  .arch-box.core { background: var(--bg3); border-color: var(--accent2); font-weight: 600; }
+  .arch-box.highlight { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .arch-arrow { color: var(--text3); font-size: 1.2rem; flex-shrink: 0; }
+  .arch-section-label {
+    font-size: 0.75rem; font-weight: 600; color: var(--text3);
+    letter-spacing: .06em; margin: 1.25rem 0 .5rem;
+    text-transform: uppercase;
+  }
+  .arch-row-wrap { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+  /* ── Flow diagram: message lifecycle ── */
+  .flow-diagram {
+    display: flex; flex-direction: column; gap: 0;
+    margin: 2rem 0;
+  }
+  .flow-step {
+    display: flex; align-items: flex-start; gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 0;
+    position: relative;
+  }
+  .flow-step:first-child { border-radius: 10px 10px 0 0; }
+  .flow-step:last-child  { border-radius: 0 0 10px 10px; }
+  .flow-step + .flow-step { border-top: none; }
+  .flow-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--bg3); border: 1.5px solid var(--border);
+    font-size: 0.8rem; font-weight: 700; color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .flow-content h3 { font-size: .95rem; margin-bottom: .25rem; }
+  .flow-content p  { font-size: .88rem; margin: 0; }
+
+  /* ── Section label ── */
+  .section-label {
+    display: inline-block; font-size: .72rem; font-weight: 700;
+    color: var(--accent2); letter-spacing: .08em; text-transform: uppercase;
+    margin-bottom: .6rem;
+  }
+
+  /* ── Expandable cards ── */
+  .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 1.5rem; }
+  .expand-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .expand-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .9rem 1.1rem; cursor: pointer;
+    user-select: none;
+    transition: background .2s;
+  }
+  .expand-header:hover { background: var(--bg3); }
+  .expand-title { display: flex; align-items: center; gap: .6rem; font-weight: 600; font-size: .95rem; }
+  .expand-icon { font-size: 1.1rem; }
+  .expand-arrow { color: var(--text3); font-size: .9rem; transition: transform .25s; }
+  .expand-card.open .expand-arrow { transform: rotate(180deg); }
+  .expand-body {
+    max-height: 0; overflow: hidden;
+    transition: max-height .3s ease, opacity .25s;
+    opacity: 0;
+  }
+  .expand-card.open .expand-body { max-height: 600px; opacity: 1; }
+  .expand-inner { padding: 0 1.1rem 1.1rem; font-size: .9rem; color: var(--text2); }
+  .expand-inner p { margin-bottom: .7rem; }
+  .expand-inner p:last-child { margin-bottom: 0; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+  .tag {
+    display: inline-block; font-size: .75rem; font-weight: 500;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 4px; padding: 2px 8px; color: var(--text2);
+  }
+
+  /* ── Skill 架构说明 ── */
+  .skill-flow {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem 1.75rem; margin: 1.5rem 0;
+  }
+  .skill-flow h3 { margin-bottom: .75rem; font-size: 1rem; }
+  .skill-flow-row {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
+    margin: .5rem 0;
+  }
+  .skill-box {
+    padding: .35rem .8rem; border-radius: 6px; font-size: .82rem; font-weight: 500;
+    border: 1px solid var(--border); background: var(--bg);
+  }
+  .skill-box.pool { border-color: var(--accent2); background: var(--bg3); }
+  .skill-box.ws   { border-color: var(--accent); color: var(--accent); background: var(--bg); }
+  .skill-arrow { color: var(--text3); }
+
+  /* ── Memory 示意 ── */
+  .memory-diagram {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0;
+  }
+  .mem-box {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.1rem;
+  }
+  .mem-box h4 { font-size: .9rem; font-weight: 600; margin-bottom: .5rem; color: var(--accent); }
+  .mem-box p  { font-size: .85rem; margin: 0; line-height: 1.6; }
+  .mem-box ul { font-size: .85rem; padding-left: 1.2rem; margin: 0; }
+  .mem-box li { margin-bottom: .2rem; }
+
+  /* ── Security layers ── */
+  .security-stack { display: flex; flex-direction: column; gap: 0; margin: 1.5rem 0; }
+  .sec-layer {
+    padding: .9rem 1.25rem;
+    background: var(--bg2); border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .sec-layer:first-child { border-radius: 10px 10px 0 0; }
+  .sec-layer:last-child  { border-radius: 0 0 10px 10px; }
+  .sec-layer + .sec-layer { border-top: none; }
+  .sec-icon { font-size: 1.3rem; flex-shrink: 0; }
+  .sec-layer h3 { font-size: .95rem; margin: 0 0 .2rem; }
+  .sec-layer p  { font-size: .85rem; margin: 0; }
+
+  /* ── Channel grid ── */
+  .channel-grid {
+    display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.5rem 0;
+  }
+  .channel-chip {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 20px; padding: .3rem .9rem;
+    font-size: .85rem; font-weight: 500;
+  }
+  .channel-chip.new { border-color: var(--accent2); color: var(--accent); }
+
+  /* ── Deployment options ── */
+  .deploy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }
+  .deploy-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.1rem;
+  }
+  .deploy-card h3 { font-size: .95rem; margin-bottom: .4rem; }
+  .deploy-card p  { font-size: .83rem; margin: 0; line-height: 1.55; }
+
+  /* ── Code block ── */
+  .code-block {
+    background: #1e1a14; border-radius: 8px; padding: 1rem 1.25rem;
+    font-family: var(--mono); font-size: .83rem; color: #d4c4a0;
+    overflow-x: auto; margin: 1rem 0;
+  }
+  .code-block .cmd  { color: #f0c070; }
+  .code-block .cmt  { color: #706050; }
+
+  /* ── Metric cards ── */
+  .metric-row { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.5rem 0; }
+  .metric-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.4rem;
+    min-width: 130px;
+  }
+  .metric-num { font-size: 2rem; font-weight: 700; color: var(--accent); line-height: 1; }
+  .metric-unit{ font-size: .85rem; font-weight: 500; color: var(--accent2); }
+  .metric-label{ font-size: .8rem; color: var(--text3); margin-top: .2rem; }
+
+  /* ── Comparison table ── */
+  .compare-table {
+    width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: .88rem;
+  }
+  .compare-table th {
+    background: var(--bg3); padding: .6rem 1rem;
+    text-align: left; font-weight: 600; border: 1px solid var(--border);
+  }
+  .compare-table td {
+    padding: .55rem 1rem; border: 1px solid var(--border);
+    color: var(--text2); background: var(--bg2);
+  }
+  .compare-table tr:nth-child(even) td { background: var(--bg); }
+
+  /* ── Quote block ── */
+  .quote-block {
+    border-left: 3px solid var(--accent2);
+    background: var(--bg2); border-radius: 0 8px 8px 0;
+    padding: 1rem 1.25rem; margin: 1.5rem 0;
+    font-style: italic; color: var(--text2); font-size: .95rem;
+  }
+
+  /* ── Roadmap ── */
+  .roadmap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 1.5rem; }
+  .road-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.1rem;
+  }
+  .road-card h3 { font-size: .9rem; margin-bottom: .5rem; }
+  .road-item {
+    display: flex; align-items: flex-start; gap: .5rem;
+    font-size: .83rem; color: var(--text2); margin-bottom: .3rem;
+  }
+  .road-status {
+    font-size: .7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .status-doing { background: #e8f0d8; color: #4a6a20; border: 1px solid #bfd4a0; }
+  .status-plan  { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+  .status-call  { background: #f5e8d0; color: #8b5e2a; border: 1px solid var(--border); }
+
+  /* ── Footer ── */
+  footer {
+    background: var(--bg2); border-top: 1px solid var(--border);
+    padding: 2.5rem 0; text-align: center; font-size: .85rem; color: var(--text3);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* ── Responsive ── */
+  @media (max-width: 880px) {
+    h1 { font-size: 1.8rem; }
+    .tldr-grid  { grid-template-columns: 1fr; }
+    .card-grid  { grid-template-columns: 1fr; }
+    .deploy-grid{ grid-template-columns: 1fr; }
+    .roadmap-grid{ grid-template-columns: 1fr; }
+    .memory-diagram { grid-template-columns: 1fr; }
+    nav { flex-wrap: wrap; height: auto; padding: .75rem 1rem; gap: 1rem; }
+    .nav-links { gap: 1rem; }
+    .nav-source { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <span class="nav-brand">🐾 QwenPaw 解析</span>
+  <div class="nav-links">
+    <a href="#why">为什么</a>
+    <a href="#arch">架构</a>
+    <a href="#skills">Skills</a>
+    <a href="#memory">记忆</a>
+    <a href="#security">安全</a>
+    <a href="#channels">频道</a>
+    <a href="#roadmap">路线图</a>
+  </div>
+  <div class="nav-source">
+    <a href="https://github.com/agentscope-ai/QwenPaw" target="_blank">GitHub 原文 ↗</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-tag">开源项目深度解析 · 2026-06</div>
+    <h1>QwenPaw<br>你的本地 AI 个人助理工作台</h1>
+    <p class="hero-tagline">「懂你所需，伴你左右」—— Qwen Personal Agent Workstation</p>
+    <p class="hero-subtitle">
+      QwenPaw 是一个开源的 AI 个人助理框架。它的核心主张只有一句话：<strong>AI 助理应该跑在你自己的机器上，数据完全由你掌控</strong>，而且可以同时出现在你所有的通讯软件里。
+    </p>
+
+    <div class="tldr-grid">
+      <div class="tldr-card">
+        <div class="tldr-icon">🏠</div>
+        <h3>数据主权</h3>
+        <p>记忆、配置、对话全部存本地。用云端 API 时内容只发给你选的模型商，没有中间人。</p>
+      </div>
+      <div class="tldr-card">
+        <div class="tldr-icon">🔌</div>
+        <h3>Skills 驱动能力</h3>
+        <p>Agent 能做什么完全由 Skills 决定。内置定时任务、PDF/Office、新闻摘要等；自定义 Skill 自动加载。</p>
+      </div>
+      <div class="tldr-card">
+        <div class="tldr-icon">📱</div>
+        <h3>全渠道接入</h3>
+        <p>一个 Agent，同时出现在钉钉、飞书、微信、Discord、Telegram 等 20+ 平台，哪里说话哪里回。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 为什么需要它 -->
+<section id="why">
+  <div class="container">
+    <div class="section-label">问题定义</div>
+    <h2>为什么需要 QwenPaw？</h2>
+
+    <p>市面上的 AI 助理大多是<strong>托管在别人服务器上的 SaaS 产品</strong>——你的聊天记录、个人偏好、私人文件，都存在第三方的数据库里，你既不能自定义它能做什么，也无法让它同时出现在多个你日常使用的 App 里。</p>
+
+    <p>QwenPaw 要解决的核心问题是：<strong>如何让一个 AI 助理真正「属于」你？</strong></p>
+
+    <div class="arch-diagram">
+      <div class="arch-section-label">现有方案的痛点 vs QwenPaw 的做法</div>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>托管 SaaS AI 助理</th>
+            <th>QwenPaw 的做法</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>数据存储</strong></td>
+            <td>在服务商服务器</td>
+            <td>在你的机器/你选的服务器</td>
+          </tr>
+          <tr>
+            <td><strong>能力扩展</strong></td>
+            <td>等服务商更新</td>
+            <td>写 Skill 文件、自动加载</td>
+          </tr>
+          <tr>
+            <td><strong>多平台接入</strong></td>
+            <td>通常只有自家 App</td>
+            <td>同时接入 20+ 通讯平台</td>
+          </tr>
+          <tr>
+            <td><strong>模型选择</strong></td>
+            <td>固定模型</td>
+            <td>云端/本地模型自由切换</td>
+          </tr>
+          <tr>
+            <td><strong>定时主动任务</strong></td>
+            <td>少见或收费</td>
+            <td>内置 Cron + 心跳机制</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>所以 QwenPaw 的本质不是「又一个 AI 聊天工具」，而是一套<strong>在你本地运行的 AI 助理基础设施</strong>：你部署它，你配置它，它就成为只属于你的那只「爪子」。</p>
+  </div>
+</section>
+
+<!-- 整体架构 -->
+<section id="arch">
+  <div class="container">
+    <div class="section-label">整体架构</div>
+    <h2>系统是怎么工作的？</h2>
+
+    <p>先看一个消息如何从你的钉钉发出、经过 QwenPaw、再回到你手里：</p>
+
+    <div class="flow-diagram">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-content">
+          <h3>你发消息（来自任意频道）</h3>
+          <p>钉钉、飞书、Telegram、Console 网页，任何一个都行。Channel 层把各平台的消息格式统一成内部标准格式，放入 <code>unified_queue_manager</code>。</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-content">
+          <h3>Router 分发给对应 Agent</h3>
+          <p>消息带有 Agent ID 标识。<code>multi_agent_manager</code> 找到对应 Agent 的 Runner，把消息投递过去。多个 Agent 之间互相隔离。</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-content">
+          <h3>Agent 组装系统提示词</h3>
+          <p>AgentScope Runtime 驱动的 ReAct Agent 动态拼接：工作区的 Markdown 人格文件（AGENTS.md / SOUL.md / PROFILE.md）+ 当前时间 + 工具列表 + 已启用 Skills 描述。</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div class="flow-content">
+          <h3>模型推理（本地或云端）</h3>
+          <p><code>routing_chat_model</code> 负责选择模型——通义千问、OpenAI、Gemini、Ollama、llama.cpp……支持端云智能切换（路线图中）。安全层在这一步拦截危险参数。</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">5</div>
+        <div class="flow-content">
+          <h3>调用工具 / Skills（ReAct 循环）</h3>
+          <p>如果模型决定用工具，Tool Guard 先审查参数（拦截危险命令），文件防护检查路径权限，然后执行：Shell 命令、浏览器控制、文件读写、Skill 函数……结果返回模型继续推理。</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">6</div>
+        <div class="flow-content">
+          <h3>回复推送到原频道</h3>
+          <p>响应内容经 Channel Renderer 转成各平台格式（钉钉卡片、Markdown、流式文字……），推回给你。必要时写入记忆文件，供未来对话检索。</p>
+        </div>
+      </div>
+    </div>
+
+    <p>这个循环的关键是步骤 3：<strong>系统提示词每次都是动态生成的</strong>，确保 Agent 总是知道「现在是什么时间、我有哪些工具、我有哪些 Skill、我需要遵守哪些规则」。这让 Agent 的能力和人格可以在运行时热更新，无需重启。</p>
+
+    <div class="arch-diagram">
+      <div class="arch-section-label">主要模块一览</div>
+      <div class="arch-row">
+        <div class="arch-box">CLI<br><small>qwenpaw init / app</small></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box core">FastAPI 后端 (_app.py)</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box">React 控制台<br><small>port 8088</small></div>
+      </div>
+      <div class="arch-section-label">频道层</div>
+      <div class="arch-row-wrap">
+        <div class="arch-box">钉钉</div>
+        <div class="arch-box">飞书</div>
+        <div class="arch-box">微信/企微</div>
+        <div class="arch-box">Discord</div>
+        <div class="arch-box">Telegram</div>
+        <div class="arch-box">QQ</div>
+        <div class="arch-box">iMessage</div>
+        <div class="arch-box">元宝 🆕</div>
+        <div class="arch-box">+ 更多…</div>
+      </div>
+      <div class="arch-section-label">Agent 核心</div>
+      <div class="arch-row">
+        <div class="arch-box">multi_agent_manager</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box core">ReAct Agent (AgentScope)</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box">routing_chat_model</div>
+      </div>
+      <div class="arch-section-label">能力层</div>
+      <div class="arch-row-wrap">
+        <div class="arch-box highlight">Skills</div>
+        <div class="arch-box">内置工具 (Shell/File/Browser…)</div>
+        <div class="arch-box">MCP 工具</div>
+        <div class="arch-box">本地模型 (llama.cpp/Ollama)</div>
+      </div>
+      <div class="arch-section-label">安全层</div>
+      <div class="arch-row-wrap">
+        <div class="arch-box">Tool Guard</div>
+        <div class="arch-box">File Access Guard</div>
+        <div class="arch-box">Skill Scanner</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Skills 系统 -->
+<section id="skills">
+  <div class="container">
+    <div class="section-label">核心机制详解</div>
+    <h2>Skills 系统：Agent 能做什么由你决定</h2>
+
+    <p>这是 QwenPaw 最重要的设计决策，也最容易被忽略：<strong>Agent 的能力不是硬编码的，而是由 Skills 决定的</strong>。Skill 就是一段 Python 代码，告诉 Agent「遇到这类任务时，调用这个函数」。</p>
+
+    <div class="quote-block">
+      「Skills determine what QwenPaw can do.」—— 能力是插件，不是功能列表。
+    </div>
+
+    <p>为什么这样设计？因为「一个 AI 助理能做什么」是高度个人化的——你想让它每天早上摘要小红书热帖，你的同事想让它监控 Jira 状态，而你的公司 IT 想让它整理员工工单。不可能用一套固定工具满足所有人。Skill 让每个人都可以定义自己的 Agent 能力集，<strong>同时不需要动 QwenPaw 的核心代码</strong>。</p>
+
+    <div class="skill-flow">
+      <h3>Skill 的生命周期</h3>
+      <div class="skill-flow-row">
+        <div class="skill-box pool">Skill Pool（共享仓库）</div>
+        <div class="skill-arrow">→ 安装/启用 →</div>
+        <div class="skill-box ws">Workspace Skills（Agent 本地副本）</div>
+        <div class="skill-arrow">→ 自动加载到系统提示词</div>
+      </div>
+      <p style="font-size:.85rem;color:var(--text3);margin-top:.75rem;margin-bottom:0;">
+        Skill Pool 是全局共享的，任何 Agent 都可以从里面安装 Skill；安装后变成该 Agent 工作区的 Workspace Skill，只归这个 Agent 使用。这样多 Agent 之间的能力集可以完全不同。
+      </p>
+    </div>
+
+    <h3 style="margin-top:2rem;">Skill 是什么结构？</h3>
+    <p>一个 Skill 本质上是一个包含以下文件的目录：</p>
+
+    <div class="code-block">
+<span class="cmt"># 典型 Skill 目录结构</span>
+my_skill/
+  SKILL.md        <span class="cmt"># 描述文件：name, description, triggers（加载进系统提示词）</span>
+  main.py         <span class="cmt"># 实现：函数 + 工具定义（LangChain-style 或 AgentScope tool）</span>
+  requirements.txt<span class="cmt"># 可选依赖</span>
+    </div>
+
+    <p>Agent 启动时，QwenPaw 读取所有已启用 Skill 的 <code>SKILL.md</code>，把 Skill 的名称和描述追加到系统提示词末尾。Agent 决定调用某个 Skill 时，实际上是在调用 <code>main.py</code> 里注册的函数。</p>
+
+    <h3 style="margin-top:1.5rem;">内置 Skills 覆盖哪些场景？</h3>
+
+    <div class="card-grid">
+      <div class="expand-card" onclick="toggleCard(this)">
+        <div class="expand-header">
+          <div class="expand-title"><span class="expand-icon">📅</span> 定时任务 / 心跳</div>
+          <span class="expand-arrow">▼</span>
+        </div>
+        <div class="expand-body">
+          <div class="expand-inner">
+            <p>通过 Cron 表达式配置定时任务，支持两种模式：</p>
+            <p><strong>定时发送消息</strong>：早上 9 点发「今日任务」到钉钉群。</p>
+            <p><strong>心跳（Heartbeat）</strong>：按固定间隔触发 Agent 运行一组问题，把答案推送到你最后活跃的频道。例如「每 2 小时问 Agent：今天有什么待处理？」</p>
+            <div class="tag-list">
+              <span class="tag">APScheduler</span>
+              <span class="tag">Console 日历视图</span>
+              <span class="tag">CLI qwenpaw cron</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="expand-card" onclick="toggleCard(this)">
+        <div class="expand-header">
+          <div class="expand-title"><span class="expand-icon">📄</span> 文档处理</div>
+          <span class="expand-arrow">▼</span>
+        </div>
+        <div class="expand-body">
+          <div class="expand-inner">
+            <p>内置对 PDF、Word、Excel、PowerPoint 的阅读与摘要能力。不是调用外部 OCR 服务，而是本地解析后喂给模型。</p>
+            <p>你可以在聊天里直接上传文件，或者让 Agent 读取工作区某个目录下的文件，然后问它「帮我总结一下这份合同的关键条款」。</p>
+            <div class="tag-list">
+              <span class="tag">PDF</span>
+              <span class="tag">Word/Excel/PPT</span>
+              <span class="tag">本地文件读写</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="expand-card" onclick="toggleCard(this)">
+        <div class="expand-header">
+          <div class="expand-title"><span class="expand-icon">📰</span> 信息摘要</div>
+          <span class="expand-arrow">▼</span>
+        </div>
+        <div class="expand-body">
+          <div class="expand-inner">
+            <p>订阅小红书、知乎、Reddit 热帖，B 站/YouTube 新视频等内容源，结合定时任务，让 Agent 每天早上推送一份你关心的信息摘要。</p>
+            <p>这类 Skill 的本质是：定时抓取 → 让模型做摘要/筛选 → 推送到你的频道。你可以自己写类似的 Skill 订阅任意数据源。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="expand-card" onclick="toggleCard(this)">
+        <div class="expand-header">
+          <div class="expand-title"><span class="expand-icon">🤝</span> 多 Agent 协作</div>
+          <span class="expand-arrow">▼</span>
+        </div>
+        <div class="expand-body">
+          <div class="expand-inner">
+            <p>每个 Agent 有独立的工作区、记忆、Skills 集合。通过「协作 Skill」，Agent A 可以把任务委托给 Agent B 执行，结果返回给 A 继续处理。</p>
+            <p>v1.1.10 新增 <code>spawn_subagent</code> 工具：当前 Agent 可以临时派生一个子 Agent 完成专项任务，任务结束后子 Agent 销毁。</p>
+            <div class="tag-list">
+              <span class="tag">v1.1.10 🆕 spawn_subagent</span>
+              <span class="tag">ACP 协议</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="expand-card" onclick="toggleCard(this)">
+        <div class="expand-header">
+          <div class="expand-title"><span class="expand-icon">💻</span> Coding 模式</div>
+          <span class="expand-arrow">▼</span>
+        </div>
+        <div class="expand-body">
+          <div class="expand-inner">
+            <p>v1.1.9 新增三面板 Web IDE：文件树 + 编辑器 + Agent 对话，Agent 可以直接读写你的本地项目目录。</p>
+            <p>v1.1.10 新增「打开目录」标签，可引用本地项目而无需复制文件。内置 Python LSP（代码补全/跳转），以及基于 ast-grep 的跨语言 AST 搜索工具。</p>
+            <div class="tag-list">
+              <span class="tag">LSP 支持</span>
+              <span class="tag">ast-grep</span>
+              <span class="tag">Tauri 桌面应用</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="expand-card" onclick="toggleCard(this)">
+        <div class="expand-header">
+          <div class="expand-title"><span class="expand-icon">🖼️</span> 图像生成插件</div>
+          <span class="expand-arrow">▼</span>
+        </div>
+        <div class="expand-body">
+          <div class="expand-inner">
+            <p>官方插件仓库提供了 <code>qwen-image</code>、<code>gpt-image2</code>、<code>wan27</code> 三个图像生成插件，分别对接阿里云文生图、GPT-4o Image 和 Wan2.7 视频生成模型。</p>
+            <p>插件（Plugin）与 Skill 的区别：Skill 是纯 Python，Plugin 是更大型的能力包，可能包含前端组件（如 QwenPaw Pet 桌面宠物、CloudPaw 云端扩展）。</p>
+            <div class="tag-list">
+              <span class="tag">qwen-image</span>
+              <span class="tag">gpt-image2</span>
+              <span class="tag">wan27 视频</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 记忆系统 -->
+<section id="memory">
+  <div class="container">
+    <div class="section-label">Agent 的认知底座</div>
+    <h2>记忆与人格：Agent 怎么认识你</h2>
+
+    <p>QwenPaw 的记忆系统有一个非显然的设计：<strong>长期记忆不是默认加载到系统提示词里的</strong>。初看反直觉，但背后的理由很扎实：历史记忆一旦无限增长，每次对话都会消耗大量 context 窗口。所以 QwenPaw 的做法是——Agent 按需用 <code>memory_search</code> 工具去查，而不是默认全部塞进来。</p>
+
+    <h3 style="margin-top:1.5rem;">人格文件（Persona Files）</h3>
+    <p>这些文件<strong>是</strong>默认加载进系统提示词的，它们定义 Agent 的「灵魂」：</p>
+
+    <div class="memory-diagram">
+      <div class="mem-box">
+        <h4>AGENTS.md — 操作手册</h4>
+        <ul>
+          <li>如何使用记忆文件</li>
+          <li>安全与隐私准则</li>
+          <li>工具与 Skills 使用规则</li>
+          <li>心跳相关规则</li>
+        </ul>
+      </div>
+      <div class="mem-box">
+        <h4>SOUL.md — 灵魂</h4>
+        <ul>
+          <li>核心交互原则</li>
+          <li>边界与禁区</li>
+          <li>语气风格（正式/随和/专业）</li>
+          <li>持续性引导（如何维护记忆文件）</li>
+        </ul>
+      </div>
+      <div class="mem-box">
+        <h4>PROFILE.md — 身份档案</h4>
+        <ul>
+          <li>Agent 的名字、性格设定</li>
+          <li>用户姓名、称呼偏好</li>
+          <li>用户背景与习惯</li>
+        </ul>
+      </div>
+      <div class="mem-box">
+        <h4>MEMORY.md — 长期记忆（按需查）</h4>
+        <p>存放提炼后的重要信息：关键决策、经验教训、用户偏好。Agent 通过 <code>memory_search</code> 或 <code>read_file</code> 主动检索，而非默认注入。</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:2rem;">记忆进化与主动交互</h3>
+    <p>这是 QwenPaw 的差异化能力之一，也是最「反传统聊天机器人」的地方：</p>
+
+    <div class="card-grid">
+      <div class="expand-card" onclick="toggleCard(this)">
+        <div class="expand-header">
+          <div class="expand-title"><span class="expand-icon">🧠</span> 记忆进化（Memory-Evolving）</div>
+          <span class="expand-arrow">▼</span>
+        </div>
+        <div class="expand-body">
+          <div class="expand-inner">
+            <p>Agent 在对话中会主动识别值得记住的信息，写入 MEMORY.md 或每日记忆文件（<code>memory/YYYY-MM-DD.md</code>）。这不是简单地把对话存 log，而是让 Agent 自己决定「这件事重要，我要记下来」。</p>
+            <p>背后的机制来自 <strong>ReMe</strong>（QwenPaw 团队开源的记忆管理库），负责记忆的写入、检索、更新和遗忘。</p>
+          </div>
+        </div>
+      </div>
+      <div class="expand-card" onclick="toggleCard(this)">
+        <div class="expand-header">
+          <div class="expand-title"><span class="expand-icon">🔔</span> 主动交互（Proactive）</div>
+          <span class="expand-arrow">▼</span>
+        </div>
+        <div class="expand-body">
+          <div class="expand-inner">
+            <p>Agent 不只是被动回复。通过心跳机制，它可以在没有用户消息的情况下主动触发，完成任务、推送信息、提醒你某件事。</p>
+            <p>例：你昨晚告诉 Agent「帮我跟进一下明天的会议准备」，它会在今天早上心跳时主动检查、准备，并推送到你的钉钉。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-diagram" style="margin-top:1.5rem;">
+      <div class="arch-section-label">初始化流程：Agent 怎么「认识」你</div>
+      <div class="flow-diagram" style="margin:0;">
+        <div class="flow-step" style="border-radius:8px 8px 0 0;">
+          <div class="flow-num">①</div>
+          <div class="flow-content">
+            <h3>qwenpaw init —— 创建 BOOTSTRAP.md</h3>
+            <p>引导对话开始，BOOTSTRAP.md 告诉 Agent 「问用户名字、偏好、风格」。</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">②</div>
+          <div class="flow-content">
+            <h3>Agent 与你对话，了解你</h3>
+            <p>确认名字、性格设定、禁忌话题、语言偏好……</p>
+          </div>
+        </div>
+        <div class="flow-step" style="border-radius:0 0 8px 8px;">
+          <div class="flow-num">③</div>
+          <div class="flow-content">
+            <h3>写入 PROFILE.md / SOUL.md，删除 BOOTSTRAP.md</h3>
+            <p>完成后 BOOTSTRAP.md 消失，后续对话就以你定制的人格运行。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 安全 -->
+<section id="security">
+  <div class="container">
+    <div class="section-label">安全架构</div>
+    <h2>三层安全防护：为什么让 Agent 执行本地命令是可控的</h2>
+
+    <p>QwenPaw 的 Agent 可以执行 Shell 命令、访问本地文件、控制浏览器……这听起来很危险。<strong>所以 QwenPaw 在工具调用链上做了三道过滤</strong>，而不是只靠模型自己「判断」。</p>
+
+    <div class="security-stack">
+      <div class="sec-layer">
+        <div class="sec-icon">🛡️</div>
+        <div>
+          <h3>第一层：Tool Guard（工具防护）</h3>
+          <p>在 Shell 命令执行前，用规则引擎检查参数。拦截 <code>rm -rf /</code>、fork 炸弹、反向 shell 等危险模式。规则存放在 <code>security/tool_guard/rules/</code>，可自定义。</p>
+        </div>
+      </div>
+      <div class="sec-layer">
+        <div class="sec-icon">📁</div>
+        <div>
+          <h3>第二层：File Access Guard（文件访问守卫）</h3>
+          <p>限制 Agent 能读写哪些路径。默认禁止访问 <code>~/.ssh</code>、密钥文件、系统目录等敏感位置。即使模型生成了读取 <code>~/.ssh/id_rsa</code> 的代码，也会在这里被拦截。</p>
+        </div>
+      </div>
+      <div class="sec-layer">
+        <div class="sec-icon">🔍</div>
+        <div>
+          <h3>第三层：Skill Scanner（技能安全扫描）</h3>
+          <p>安装第三方 Skill 时，自动静态分析代码，检测提示词注入、命令注入、硬编码密钥、数据外泄等风险。不放任何未经审查的代码进入 Agent 的能力集。</p>
+        </div>
+      </div>
+    </div>
+
+    <p style="margin-top:1.25rem;">这三层的设计逻辑是：<strong>不信任模型输出</strong>。即便模型被攻击者注入了恶意指令，执行层的规则检查依然会兜底。这是纵深防御（Defense in Depth）的工程体现。</p>
+
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-num">3</div>
+        <div class="metric-label">独立安全层</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num">0</div>
+        <div class="metric-label">数据上传第三方</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num">可选</div>
+        <div class="metric-label">Web 登录认证</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 频道 -->
+<section id="channels">
+  <div class="container">
+    <div class="section-label">多端接入</div>
+    <h2>频道系统：一个 Agent，出现在你所有的 App 里</h2>
+
+    <p>Channel 层的设计目标是：<strong>消息来自哪里，回复就去哪里</strong>，Agent 本身不需要知道对方在用哪个 App。Channel 做格式转换，Agent 只看语义。</p>
+
+    <div class="channel-grid">
+      <span class="channel-chip">📎 钉钉</span>
+      <span class="channel-chip">🪶 飞书</span>
+      <span class="channel-chip">💬 企业微信</span>
+      <span class="channel-chip">✉️ 微信（iMessage bridge）</span>
+      <span class="channel-chip">🎮 Discord</span>
+      <span class="channel-chip">✈️ Telegram</span>
+      <span class="channel-chip">🐧 QQ（OneBot）</span>
+      <span class="channel-chip">💻 Matrix</span>
+      <span class="channel-chip">🔊 语音通话（SIP/Twilio）</span>
+      <span class="channel-chip">📡 MQTT IoT</span>
+      <span class="channel-chip">💬 Mattermost</span>
+      <span class="channel-chip">🌐 Console（内置 Web）</span>
+      <span class="channel-chip new">🆕 腾讯元宝</span>
+    </div>
+
+    <p>频道之所以能这么快扩展（从 2026 年 4 月改名以来，已新增多个），是因为 Channel 是一个实现了 <code>base.py</code> 里基类接口的插件——任何人都可以贡献一个新频道而不影响其他部分。</p>
+
+    <h3 style="margin-top:1.5rem;">流式卡片渲染（钉钉/飞书/Telegram）</h3>
+    <p>v1.1.8 起，支持流式输出：Agent 边生成内容，边把卡片推送更新到频道。用户不需要等 Agent 「想完」才能看到回复，体验接近实时流式对话。</p>
+  </div>
+</section>
+
+<!-- 部署方式 -->
+<section id="deploy">
+  <div class="container">
+    <div class="section-label">快速上手</div>
+    <h2>6 种部署方式：从三行命令到一键云端</h2>
+
+    <div class="deploy-grid">
+      <div class="deploy-card">
+        <h3>① pip 安装（推荐）</h3>
+        <div class="code-block" style="font-size:.75rem;">
+<span class="cmd">pip install qwenpaw</span>
+<span class="cmd">qwenpaw init --defaults</span>
+<span class="cmd">qwenpaw app</span>
+        </div>
+        <p>适合熟悉 Python 的开发者，三行命令跑起来。</p>
+      </div>
+      <div class="deploy-card">
+        <h3>② 脚本安装（免配置 Python）</h3>
+        <div class="code-block" style="font-size:.75rem;">
+<span class="cmd">curl -fsSL https://</span>
+<span class="cmd">qwenpaw.agentscope.io</span>
+<span class="cmd">/install.sh | bash</span>
+        </div>
+        <p>自动下载 uv、建虚环境、装依赖，不用自己管 Python。</p>
+      </div>
+      <div class="deploy-card">
+        <h3>③ Docker</h3>
+        <div class="code-block" style="font-size:.75rem;">
+<span class="cmd">docker pull</span>
+<span class="cmd">agentscope/qwenpaw</span>
+<span class="cmt"># 挂 volume 保存数据</span>
+        </div>
+        <p>生产部署首选，配置/记忆/Skill 全部在挂载卷里，容器可随时重建。</p>
+      </div>
+      <div class="deploy-card">
+        <h3>④ 阿里云 ECS 一键部署</h3>
+        <p>通过阿里云计算巢一键创建 ECS 实例，适合国内用户云端托管，3 分钟内完成。</p>
+      </div>
+      <div class="deploy-card">
+        <h3>⑤ 魔搭创空间（无本地安装）</h3>
+        <p>Fork ModelScope Studio，在云端跑 QwenPaw，无需本地任何配置。注意设为非公开。</p>
+      </div>
+      <div class="deploy-card">
+        <h3>⑥ 桌面应用（Beta）</h3>
+        <p>提供 Windows EXE / macOS ZIP 安装包，双击运行，自动打开浏览器界面。首次启动需等 10-60 秒初始化。</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:2rem;">本地模型：完全离线运行</h3>
+    <p>不想把内容发给任何云服务？QwenPaw 支持三种本地模型后端，完全不需要 API Key：</p>
+
+    <div class="code-block">
+<span class="cmt"># 推荐：在 Console 界面点击「Download Llama.cpp」，一键下载</span>
+<span class="cmt"># 或者：已有 Ollama 的话，直接在 Console → 设置 → 模型 里配置地址</span>
+<span class="cmt"># Docker 里访问宿主机 Ollama：用 host.docker.internal:11434</span>
+    </div>
+  </div>
+</section>
+
+<!-- 路线图 -->
+<section id="roadmap">
+  <div class="container">
+    <div class="section-label">接下来</div>
+    <h2>路线图：正在做什么，计划做什么</h2>
+
+    <p>从路线图可以读出 QwenPaw 的战略重心：<strong>短期</strong>把部署体验和主动性打磨到位，<strong>中期</strong>让 Coding 能力和多 Agent 协作变得实用，<strong>长期</strong>构建完整的 Agent 操作系统。</p>
+
+    <div class="roadmap-grid">
+      <div class="road-card">
+        <h3>🚀 客户端体验 & 模型</h3>
+        <div class="road-item"><span class="road-status status-doing">进行中</span> 安装/更新/打包优化</div>
+        <div class="road-item"><span class="road-status status-doing">进行中</span> 端云模型智能切换</div>
+        <div class="road-item"><span class="road-status status-plan">计划中</span> OAuth 认证</div>
+        <div class="road-item"><span class="road-status status-plan">计划中</span> Response API</div>
+      </div>
+      <div class="road-card">
+        <h3>🔔 主动性 & 工作区</h3>
+        <div class="road-item"><span class="road-status status-doing">进行中</span> 定时任务与心跳升级</div>
+        <div class="road-item"><span class="road-status status-doing">进行中</span> 主动式简报、定制推送</div>
+        <div class="road-item"><span class="road-status status-doing">进行中</span> Sandbox 文件权限管控</div>
+        <div class="road-item"><span class="road-status status-plan">计划中</span> 洞察系统（挖掘需求）</div>
+      </div>
+      <div class="road-card">
+        <h3>💻 Coding 能力</h3>
+        <div class="road-item"><span class="road-status status-plan">计划中</span> LSP / 专用 Prompt</div>
+        <div class="road-item"><span class="road-status status-plan">计划中</span> 工作区版本控制</div>
+        <div class="road-item"><span class="road-status status-plan">计划中</span> 工具自进化</div>
+        <div class="road-item"><span class="road-status status-plan">计划中</span> 兼容 Claude Code 等 Agent</div>
+      </div>
+      <div class="road-card">
+        <h3>🤝 多 Agent & 上下文</h3>
+        <div class="road-item"><span class="road-status status-plan">计划中</span> 群聊</div>
+        <div class="road-item"><span class="road-status status-plan">计划中</span> Subagent（正式版）</div>
+        <div class="road-item"><span class="road-status status-doing">进行中</span> 上下文智能压缩</div>
+        <div class="road-item"><span class="road-status status-call">征集贡献</span> 更多频道/模型/Skills</div>
+      </div>
+    </div>
+
+    <div class="quote-block" style="margin-top:2rem;">
+      「工具自进化」和「兼容 Claude Code 等既有 Agent」——这两条路线图项意味着 QwenPaw 的长期目标不只是一个助理，而是一个可以接管和扩展其他 AI Agent 的<strong>工作台（Workstation）</strong>。
+    </div>
+  </div>
+</section>
+
+<!-- 总结 -->
+<section id="summary">
+  <div class="container">
+    <div class="section-label">深读总结</div>
+    <h2>读完这个项目，你应该能转述的核心推理</h2>
+
+    <p>QwenPaw 的核心论点是：<strong>AI 助理的能力边界不应该由产品方决定，而应该由用户自己定义；数据主权不是可选项，而是基础设施设计的前提条件。</strong></p>
+
+    <p>这个论点直接决定了三个架构选择：</p>
+
+    <div class="security-stack">
+      <div class="sec-layer">
+        <div class="sec-icon">①</div>
+        <div>
+          <h3>Skills 驱动，而非功能列表</h3>
+          <p>硬编码的功能列表注定落后于用户需求，所以能力必须是可插拔的代码而非固定选项。</p>
+        </div>
+      </div>
+      <div class="sec-layer">
+        <div class="sec-icon">②</div>
+        <div>
+          <h3>本地部署，无中间人</h3>
+          <p>数据主权要求存储在用户控制的基础设施里。云 LLM API 只是推理服务，不是数据托管。</p>
+        </div>
+      </div>
+      <div class="sec-layer">
+        <div class="sec-icon">③</div>
+        <div>
+          <h3>Channel 抽象，而非单一入口</h3>
+          <p>用户已经在多个 App 里生活，助理应该出现在用户在的地方，而不是要求用户切换到一个新 App。</p>
+        </div>
+      </div>
+    </div>
+
+    <p style="margin-top:1.5rem;">目前这个项目最有趣的地方：它是<strong>阿里巴巴 AgentScope 团队</strong>做的，原名 CoPaw，2026 年 4 月改名 QwenPaw，接入 Qwen 开源生态。这意味着它既是一个独立的开源工具，也是 Qwen 生态系统「AI 助理接入层」的官方答案。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>
+      原文：<a href="https://github.com/agentscope-ai/QwenPaw" target="_blank">QwenPaw · agentscope-ai/QwenPaw · GitHub</a>
+      &nbsp;|&nbsp;
+      官方文档：<a href="https://qwenpaw.agentscope.io/" target="_blank">qwenpaw.agentscope.io ↗</a>
+    </p>
+    <p style="margin-top:.5rem;">由 AgentScope 团队构建 · Apache 2.0 开源 · 解析日期 2026-06-03</p>
+  </div>
+</footer>
+
+<script>
+  function toggleCard(card) {
+    card.classList.toggle('open');
+  }
+</script>
+</body>
+</html>
