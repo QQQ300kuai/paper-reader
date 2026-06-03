@@ -49,7 +49,11 @@ _DATABASE_URL = os.environ.get("DATABASE_URL", "")
 def db() -> psycopg.Connection:
     if not _DATABASE_URL:
         raise RuntimeError("DATABASE_URL environment variable is not set")
-    return psycopg.connect(_DATABASE_URL, row_factory=dict_row)
+    try:
+        return psycopg.connect(_DATABASE_URL, row_factory=dict_row)
+    except psycopg.OperationalError as e:
+        log.error("database connection failed: %s", e)
+        raise
 
 
 def ensure_database():
@@ -66,7 +70,12 @@ def ensure_database():
     if not dbname:
         return
     admin_url = conninfo.make_conninfo(**{**params, "dbname": "postgres"})
-    with psycopg.connect(admin_url, autocommit=True) as conn:
+    try:
+        admin_conn = psycopg.connect(admin_url, autocommit=True)
+    except psycopg.OperationalError as e:
+        log.error("database connection failed (admin/postgres): %s", e)
+        raise
+    with admin_conn as conn:
         exists = conn.execute(
             "SELECT 1 FROM pg_database WHERE datname = %s", (dbname,)
         ).fetchone()
