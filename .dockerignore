@@ -1,4 +1,5 @@
-data/
+data/*
+!data/output
 .git/
 __pycache__/
 *.pyc
