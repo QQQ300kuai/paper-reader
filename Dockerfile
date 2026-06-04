@@ -7,6 +7,7 @@ ENV PYTHONUNBUFFERED=1
 RUN pip install --no-cache-dir "psycopg[binary]>=3.0"
 
 COPY serve.py ./
+COPY db/ ./db/
 COPY data/ ./data/
 
 EXPOSE 8765

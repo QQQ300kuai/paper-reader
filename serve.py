@@ -52,6 +52,7 @@ log = logging.getLogger("paper-reader")
 
 DATA_ROOT = Path(__file__).parent / "data"
 ROOT = DATA_ROOT  # served as document root
+MIGRATIONS_DIR = Path(__file__).parent / "db"
 READ_CATEGORY = "paper"  # only this category tracks read status
 
 _DATABASE_URL = os.environ.get("DATABASE_URL", "")
@@ -99,14 +100,33 @@ def ensure_database():
 
 
 def init_db():
+    """Run ordered, idempotent SQL migrations from db/*.sql.
+
+    Each file is applied once and tracked in schema_migrations. The SQL is also
+    written idempotently (IF NOT EXISTS), so a re-run is harmless either way.
+    """
     ensure_database()
     with db() as conn:
         conn.execute(
-            "CREATE TABLE IF NOT EXISTS read_status ("
-            "key TEXT PRIMARY KEY, "
-            "read INTEGER NOT NULL DEFAULT 0, "
-            "updated_at TEXT NOT NULL)"
+            "CREATE TABLE IF NOT EXISTS schema_migrations ("
+            "version TEXT PRIMARY KEY, "
+            "applied_at TEXT NOT NULL)"
         )
+        applied = {
+            r["version"]
+            for r in conn.execute("SELECT version FROM schema_migrations").fetchall()
+        }
+        files = sorted(MIGRATIONS_DIR.glob("*.sql"))
+        for f in files:
+            if f.name in applied:
+                continue
+            conn.execute(f.read_text(encoding="utf-8"))
+            conn.execute(
+                "INSERT INTO schema_migrations (version, applied_at) VALUES (%s, %s) "
+                "ON CONFLICT (version) DO NOTHING",
+                (f.name, datetime.now(TZ_CN).isoformat(timespec="seconds")),
+            )
+            log.info("applied migration %s", f.name)
 
 
 def get_read_keys() -> set:
@@ -123,6 +143,32 @@ def set_read(key: str, read: bool):
             "ON CONFLICT(key) DO UPDATE SET read=EXCLUDED.read, updated_at=EXCLUDED.updated_at",
             (key, 1 if read else 0, now),
         )
+
+
+def get_or_create_added(keys_mtimes: dict) -> dict:
+    """Return {key: added_at} for the given files, registering unseen ones.
+
+    First sighting backfills added_at from the file mtime so existing files keep
+    a sensible initial order; the value is then fixed regardless of later edits.
+    """
+    now = datetime.now(TZ_CN).isoformat(timespec="seconds")
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT key, added_at FROM read_status WHERE added_at IS NOT NULL"
+        ).fetchall()
+        added = {r["key"]: r["added_at"] for r in rows}
+        for key, mtime in keys_mtimes.items():
+            if key in added:
+                continue
+            backfill = datetime.fromtimestamp(mtime, TZ_CN).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO read_status (key, read, updated_at, added_at) "
+                "VALUES (%s, 0, %s, %s) "
+                "ON CONFLICT(key) DO UPDATE SET added_at=COALESCE(read_status.added_at, EXCLUDED.added_at)",
+                (key, now, backfill),
+            )
+            added[key] = backfill
+    return added
 
 LOGO_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" '
@@ -215,6 +261,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         entries.sort(key=lambda e: e[2], reverse=True)
         read_keys = get_read_keys()
+        # Register first sightings, then sort/display by the fixed added_at.
+        added = get_or_create_added({e[1]: e[2] for e in entries})
+
+        def added_ts(href: str, mtime: float) -> float:
+            iso = added.get(href)
+            if not iso:
+                return mtime
+            return datetime.fromisoformat(iso).timestamp()
+
+        entries.sort(key=lambda e: added_ts(e[1], e[2]), reverse=True)
 
         def esc(s: str) -> str:
             return html_lib.escape(s, quote=True)
@@ -222,13 +278,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         def render_item(name, href, mtime, title, cat):
             is_read = href in read_keys
             show_rd = cat == READ_CATEGORY
+            ts = added_ts(href, mtime)  # added time: stable sort/display key
             rd_html = (
                 f'<input type="checkbox" class="rd" data-key="{esc(href)}"'
                 f'{" checked" if is_read else ""} title="标记已读">'
                 if show_rd else ""
             )
             return (
-                f'<li data-name="{esc((name + " " + title).lower())}" data-mtime="{mtime:.0f}"'
+                f'<li data-name="{esc((name + " " + title).lower())}" data-mtime="{ts:.0f}"'
                 f' data-cat="{esc(cat)}"'
                 f' data-read="{1 if is_read else 0}"'
                 f'{" class=\"read\"" if is_read else ""}>'
@@ -236,7 +293,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 f'<a href="{href}">{esc(name)}</a>'
                 f'{("<span class=\"title\">" + esc(title) + "</span>") if title else ""}'
                 f'</div>'
-                f'<time>{datetime.fromtimestamp(mtime, TZ_CN).strftime("%Y-%m-%d %H:%M")}</time>'
+                f'<time>{datetime.fromtimestamp(ts, TZ_CN).strftime("%Y-%m-%d %H:%M")}</time>'
                 f'{rd_html}'
                 f'</li>'
             )
