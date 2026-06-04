@@ -9,4 +9,7 @@ __pycache__/
 # runtime-generated read-state database
 data/read_state.db
 
+# source PDFs: kept locally, not tracked (HTML is served instead)
+data/pdf/
+
 .env
