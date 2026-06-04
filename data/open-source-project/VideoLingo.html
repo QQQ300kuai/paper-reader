@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VideoLingo 代码导读 · 一条 12 步的视频翻译配音流水线</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg-card:#fffdf7; --bg-sunken:#f4ead7; --bg-deep:#e8dcc7;
+  --ink:#3a342b; --ink-soft:#6b6253; --ink-faint:#988b76;
+  --line:#e0d3ba; --line-soft:#ece1cb;
+  --accent:#c0703a; --accent-soft:#e8c9ad; --accent-bg:#f7ecdf;
+  --ok:#5a7a52; --warn:#b08545;
+  --r:12px; --r-sm:8px;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --sans:'Inter','Noto Sans SC',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.75;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+code,pre,.mono{font-family:var(--mono)}
+
+/* ---- header ---- */
+header.top{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:14px}
+h1.title{font-size:38px;line-height:1.2;font-weight:700;letter-spacing:-.01em;margin-bottom:18px}
+.lede{font-size:18px;color:var(--ink-soft);max-width:680px}
+.meta-bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:5px 12px;border-radius:99px;background:var(--bg-sunken);border:1px solid var(--line);color:var(--ink-soft)}
+.chip a{color:var(--accent);text-decoration:none;font-weight:600}
+.chip a:hover{text-decoration:underline}
+.chip .mono{font-size:12px}
+
+/* ---- sections ---- */
+section{padding:52px 0;border-bottom:1px solid var(--line-soft)}
+.sec-num{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.08em;margin-bottom:10px}
+h2{font-size:27px;font-weight:700;letter-spacing:-.01em;margin-bottom:14px}
+h3{font-size:19px;font-weight:600;margin:30px 0 12px}
+h4{font-size:15px;font-weight:600;color:var(--ink-soft);margin:18px 0 8px;letter-spacing:.02em}
+p{margin-bottom:14px}
+.muted{color:var(--ink-soft)}
+.lead-p{font-size:17px}
+strong{font-weight:600;color:var(--ink)}
+a.ilink{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+a.ilink:hover{border-color:var(--accent)}
+.kbd{font-family:var(--mono);font-size:.86em;background:var(--bg-sunken);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--accent)}
+
+/* ---- callouts ---- */
+.note{background:var(--accent-bg);border:1px solid var(--accent-soft);border-radius:var(--r-sm);padding:14px 18px;margin:18px 0;font-size:15px;color:var(--ink-soft)}
+.note strong{color:var(--accent)}
+.note.infer{background:#f4f0e4;border-color:var(--line);}
+.note.infer strong{color:var(--warn)}
+
+/* ---- pipeline strip ---- */
+.pipe{display:flex;flex-direction:column;gap:0;margin:28px 0}
+.pipe-phase{margin-bottom:18px}
+.pipe-phase-label{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.pipe-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.step{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;cursor:pointer;transition:.18s;position:relative}
+.step:hover{border-color:var(--accent-soft);background:var(--accent-bg)}
+.step.active{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent)}
+.step .sid{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.step .snm{font-size:13px;font-weight:500;margin-top:2px;line-height:1.35}
+.step .sfn{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);margin-top:3px;word-break:break-all}
+
+/* ---- detail panel ---- */
+.detail{margin-top:16px;background:var(--bg-sunken);border:1px solid var(--line);border-radius:var(--r);padding:0;overflow:hidden;max-height:0;opacity:0;transition:max-height .35s ease,opacity .3s}
+.detail.open{max-height:900px;opacity:1;padding:20px 22px}
+.detail h4{margin-top:0}
+.io-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.io-box{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 14px}
+.io-box .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin-bottom:4px}
+.io-box .val{font-family:var(--mono);font-size:12.5px;color:var(--ink);word-break:break-all}
+
+/* ---- arch diagram ---- */
+.arch{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin:24px 0}
+.layer{border-radius:var(--r-sm);padding:14px 18px;margin-bottom:10px;border:1px solid}
+.layer:last-child{margin-bottom:0}
+.layer .lname{font-weight:600;font-size:14px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.layer .litems{display:flex;flex-wrap:wrap;gap:7px}
+.layer .it{font-family:var(--mono);font-size:12px;background:var(--bg-card);border:1px solid var(--line);border-radius:5px;padding:3px 9px;color:var(--ink-soft)}
+.L-ui{background:#f7ecdf;border-color:var(--accent-soft)}
+.L-orch{background:#f1ead9;border-color:#dcc9a4}
+.L-core{background:#eee4cf;border-color:#d6c3a0}
+.L-backend{background:#e9ddc6;border-color:#cdb992}
+.L-infra{background:#e3d6bc;border-color:#c4ad84}
+.arch-arrow{text-align:center;color:var(--ink-faint);font-size:18px;margin:2px 0}
+
+/* ---- tables ---- */
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;background:var(--bg-sunken)}
+td .mono{font-size:12.5px;color:var(--accent)}
+tr:last-child td{border-bottom:none}
+
+/* ---- code ---- */
+pre{background:#faf4e6 !important;border:1px solid var(--line);border-radius:var(--r-sm);padding:14px 16px;overflow-x:auto;margin:14px 0;font-size:13px;line-height:1.6}
+pre code{background:none !important;padding:0 !important;font-size:13px}
+.code-cap{font-size:12px;color:var(--ink-faint);font-family:var(--mono);margin:14px 0 -8px;padding-left:2px}
+p code,li code,td code{background:var(--bg-sunken);border:1px solid var(--line-soft);border-radius:4px;padding:1px 5px;font-size:.86em;color:var(--accent)}
+
+/* ---- module cards ---- */
+.mcard{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r);margin:12px 0;overflow:hidden}
+.mcard-head{padding:15px 20px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:.15s}
+.mcard-head:hover{background:var(--accent-bg)}
+.mcard-head .mtag{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-soft);border-radius:5px;padding:2px 8px;white-space:nowrap}
+.mcard-head .mdesc{font-size:14px;color:var(--ink-soft);flex:1}
+.mcard-head .mchev{color:var(--ink-faint);transition:transform .3s;font-size:13px}
+.mcard.open .mchev{transform:rotate(90deg)}
+.mcard-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s}
+.mcard.open .mcard-body{max-height:1200px;opacity:1}
+.mcard-body-inner{padding:0 20px 18px;border-top:1px solid var(--line-soft)}
+.mcard-body-inner h4:first-child{margin-top:16px}
+ul.tight{margin:8px 0 8px 4px;list-style:none}
+ul.tight li{padding:4px 0 4px 18px;position:relative;font-size:14px;color:var(--ink-soft)}
+ul.tight li:before{content:"›";position:absolute;left:2px;color:var(--accent);font-weight:600}
+ul.tight li .mono{color:var(--accent);font-size:12.5px}
+
+/* ---- flow / call chain ---- */
+.flow{margin:22px 0}
+.flow-step{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-left:2px solid var(--line);padding-left:20px;margin-left:8px;position:relative}
+.flow-step:before{content:"";position:absolute;left:-6px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--accent-soft);border:2px solid var(--bg)}
+.flow-step .fn{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.flow-step .ft{font-size:14px;color:var(--ink-soft);margin-top:2px}
+
+/* ---- footer ---- */
+footer{padding:44px 0 70px;color:var(--ink-faint);font-size:14px}
+footer .frow{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:14px}
+footer a{color:var(--accent);text-decoration:none}
+footer a:hover{text-decoration:underline}
+footer .small{font-size:12.5px;line-height:1.7}
+
+@media (max-width:880px){
+  .wrap{padding:0 18px}
+  h1.title{font-size:30px}
+  .io-grid{grid-template-columns:1fr}
+  .pipe-row{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  section{padding:40px 0}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">代码导读 · Code Walkthrough</div>
+    <h1 class="title">VideoLingo:一条 12 步的<br>视频翻译与配音流水线</h1>
+    <p class="lede">把一个 YouTube 链接,变成带 Netflix 级单行字幕、还能用克隆音色配音的本地化视频。这页带你从入口 <code>st.py</code> 一路追到最终成片,看清数据怎么在 12 个步骤之间流动。</p>
+    <div class="meta-bar">
+      <span class="chip">📦 仓库 <a href="https://github.com/Huanshere/VideoLingo" target="_blank">Huanshere/VideoLingo</a></span>
+      <span class="chip">🐍 Python · Streamlit</span>
+      <span class="chip">⚖️ Apache-2.0</span>
+      <span class="chip">📌 分析版本 <span class="mono">dfbdc00</span></span>
+    </div>
+    <p class="muted" style="font-size:13px;margin-top:14px">本页基于上述 commit 的源码静态分析重建,架构图与调用链均对照真实代码。标注「推断」处为不确定内容。</p>
+  </div>
+</header>
+
+<!-- ========== 1. 一句话定位 ========== -->
+<section id="what">
+  <div class="wrap">
+    <div class="sec-num">01 — 它是什么</div>
+    <h2>一句话:输入视频,输出会"说人话"的本地化视频</h2>
+    <p class="lead-p">VideoLingo 是一个<strong>一站式视频翻译/本地化/配音工具</strong>。给它一个 YouTube 链接或本地视频,它会自动完成:语音识别 → 智能断句 → 多步翻译 → 字幕对齐 → 配音合成,最终产出一个烧录了双语字幕、或替换成目标语言配音的视频文件。</p>
+    <p>它要解决的真正痛点不是"翻译"本身——而是<strong>机器翻译的字幕又长又生硬、断句乱、配音对不上口型</strong>。VideoLingo 的设计几乎都在围绕这几件事:用 NLP+LLM 把长句切成符合字幕规范的短句、用"信达雅"三步法提升译文质感、用时长估算反推字幕要不要再压缩,让配音能塞进原视频的时间轴。</p>
+
+    <h3>架构风格:线性数据流水线(Pipeline)</h3>
+    <p>理解这个项目只需抓住一个核心隐喻:<strong>它是一条流水线</strong>。<code>core/</code> 目录下从 <code>_1_ytdlp.py</code> 到 <code>_12_dub_to_vid.py</code>,文件名前缀的数字<strong>就是执行顺序</strong>。每一步读取上一步落地的文件,做一点处理,再把结果写成新文件给下一步。没有复杂的对象图、没有事件总线,数据的"血管"就是 <code>output/</code> 目录里的一堆 <code>.xlsx</code> / <code>.txt</code> / <code>.srt</code> / 音视频文件。</p>
+    <div class="note">
+      <strong>读这套代码最自然的顺序</strong>:就按文件名的数字从 1 读到 12。不要试图先理解所有模块再看流程——这里没有"全局状态机",只有"一步接一步"。看懂第 N 步的输入文件和输出文件,就看懂了第 N 步。
+    </div>
+  </div>
+</section>
+
+<!-- ========== 2. 架构鸟瞰 ========== -->
+<section id="arch">
+  <div class="wrap">
+    <div class="sec-num">02 — 全局地图</div>
+    <h2>五层结构:从 UI 按钮到 ffmpeg 命令</h2>
+    <p>虽然主线是一条流水线,但代码在纵向上能分成五层。上层负责"什么时候跑、跑哪一步",下层负责"具体怎么识别、怎么翻译、怎么合成"。<strong>依赖方向自上而下</strong>:UI 依赖编排,编排依赖核心步骤,核心步骤依赖后端与基础设施,反过来不成立。</p>
+
+    <div class="arch">
+      <div class="layer L-ui">
+        <div class="lname">🖥️ 展示层 — 用户在浏览器上点的按钮</div>
+        <div class="litems">
+          <span class="it">st.py</span><span class="it">st_utils/sidebar_setting.py</span><span class="it">download_video_section.py</span>
+        </div>
+      </div>
+      <div class="arch-arrow">↓ 调用</div>
+      <div class="layer L-orch">
+        <div class="lname">⚙️ 编排层 — 把步骤串成可暂停/续跑的任务</div>
+        <div class="litems">
+          <span class="it">st_utils/task_runner.py · TaskRunner</span><span class="it">core/__init__.py(汇总导出 12 步)</span>
+        </div>
+      </div>
+      <div class="arch-arrow">↓ 依次调用 12 个步骤函数</div>
+      <div class="layer L-core">
+        <div class="lname">🔩 核心步骤层 — 流水线的 12 节车厢</div>
+        <div class="litems">
+          <span class="it">_1_ytdlp</span><span class="it">_2_asr</span><span class="it">_3_split</span><span class="it">_4_translate</span><span class="it">_5_split_sub</span><span class="it">_6_gen_sub</span><span class="it">_7_sub_into_vid</span><span class="it">_8~_12_dubbing</span>
+        </div>
+      </div>
+      <div class="arch-arrow">↓ 调用可替换的后端实现</div>
+      <div class="layer L-backend">
+        <div class="lname">🔌 后端适配层 — 可插拔的 ASR / TTS / LLM 供应商</div>
+        <div class="litems">
+          <span class="it">asr_backend/(whisperX / 302 / elevenlabs)</span><span class="it">tts_backend/(azure/openai/edge/sovits…)</span>
+        </div>
+      </div>
+      <div class="arch-arrow">↓ 共用</div>
+      <div class="layer L-infra">
+        <div class="lname">🧱 基础设施层 — 谁都要用的公共能力</div>
+        <div class="litems">
+          <span class="it">utils/ask_gpt.py(带缓存的 LLM 调用)</span><span class="it">utils/config_utils.py(config.yaml 读写)</span><span class="it">utils/models.py(文件路径常量)</span><span class="it">utils/decorator.py</span><span class="it">spacy_utils/</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="note infer">
+      <strong>看图要点</strong>:箭头是"依赖/调用"方向。核心步骤层的 12 个文件之间<strong>不互相 import 成网状</strong>,而是由编排层按顺序逐个调用;它们的"通信"几乎全靠读写 <code>output/</code> 下的文件,而不是函数传参。这是流水线架构的典型特征,也是它能"断点续跑"的根基。
+    </div>
+  </div>
+</section>
+
+<!-- ========== 3. 入口与编排 ========== -->
+<section id="entry">
+  <div class="wrap">
+    <div class="sec-num">03 — 程序从哪开始跑</div>
+    <h2>入口:Streamlit 页面上的两个按钮</h2>
+    <p>程序的起点是 <code>st.py</code> 的 <code>main()</code>。它渲染出三个区块:下载视频、<strong>b. 翻译生成字幕</strong>、<strong>c. 配音</strong>。用户点按钮,才会真正触发流水线。关键在于:这两个阶段各自把若干步骤打包成一个 <code>steps</code> 列表,交给 <code>TaskRunner</code> 在后台线程里跑。</p>
+
+    <div class="code-cap">st.py — 文本阶段把 5 组步骤定义成 (标签, 可调用) 列表</div>
+    <pre><code class="language-python">def _get_text_steps():
+    steps = [
+        (t("WhisperX word-level transcription"), _2_asr.transcribe),
+        (t("Sentence segmentation using NLP and LLM"),
+            lambda: (_3_1_split_nlp.split_by_spacy(),
+                     _3_2_split_meaning.split_sentences_by_meaning())),
+        (t("Summarization and multi-step translation"),
+            lambda: (_4_1_summarize.get_summary(),
+                     _4_2_translate.translate_all())),
+        (t("Cutting and aligning long subtitles"),
+            lambda: (_5_split_sub.split_for_sub_main(),
+                     _6_gen_sub.align_timestamp_main())),
+        (t("Merging subtitles into the video"),
+            _7_sub_into_vid.merge_subtitles_to_video),
+    ]
+    return steps</code></pre>
+    <p>这段代码就是整条流水线的"目录"——它把第 2~7 步映射成 UI 上看得见的 5 个进度节点。配音阶段 <code>_get_audio_steps()</code> 同理串起第 8~12 步。</p>
+
+    <h3>TaskRunner:让流水线能暂停、续跑、停止</h3>
+    <p>核心步骤本身是纯函数(无参、读文件写文件)。要在 Streamlit 这种"每次交互都重跑脚本"的环境里跑长任务,就需要 <code>TaskRunner</code> 把它们丢进一个 <code>daemon</code> 后台线程,并用两个 <code>threading.Event</code> 控制暂停与停止。</p>
+    <div class="flow">
+      <div class="flow-step"><div><span class="fn">start(steps)</span><div class="ft">新建后台线程跑 <code>_run()</code>,把状态置为 running</div></div></div>
+      <div class="flow-step"><div><span class="fn">_run() 循环</span><div class="ft">每跑一步前先 <code>_stop_event</code> 检查是否要停、再 <code>_pause_event.wait()</code> 卡住等待恢复,然后才执行 <code>func()</code></div></div></div>
+      <div class="flow-step"><div><span class="fn">pause / resume / stop</span><div class="ft">UI 线程只是 set/clear 这两个 Event,后台线程在"步骤之间"的检查点响应——所以暂停粒度是<strong>整步</strong>,不会打断正在跑的某一步</div></div></div>
+    </div>
+    <div class="note">
+      <strong>为什么这样设计?</strong> Streamlit 的 <code>@st.fragment(run_every=1)</code> 让进度面板每秒自动刷新一次,去读 <code>TaskRunner</code> 的 <code>state</code> / <code>progress</code> 字段。任务跑在独立线程,UI 重绘不会打断它。这是 Streamlit 跑长任务的经典模式。
+    </div>
+  </div>
+</section>
+
+<!-- ========== 4. 12步流水线交互 ========== -->
+<section id="pipeline">
+  <div class="wrap">
+    <div class="sec-num">04 — 流水线全貌(可点击)</div>
+    <h2>12 个步骤,点开看每一步吃什么、吐什么</h2>
+    <p>下面是完整的 12 步。<strong>点任意一格</strong>,看它的输入文件、输出文件和职责。注意观察:几乎每一步的"输出"都正好是下一步的"输入"——这就是流水线的数据契约。所有路径常量都集中定义在 <code>core/utils/models.py</code> 里。</p>
+
+    <div class="pipe">
+      <div class="pipe-phase">
+        <div class="pipe-phase-label">🅐 准备:拿到视频和原始文字</div>
+        <div class="pipe-row">
+          <div class="step" data-step="1"><div class="sid">STEP 1</div><div class="snm">下载视频</div><div class="sfn">_1_ytdlp.py</div></div>
+          <div class="step" data-step="2"><div class="sid">STEP 2</div><div class="snm">语音识别 ASR</div><div class="sfn">_2_asr.py</div></div>
+        </div>
+      </div>
+      <div class="pipe-phase">
+        <div class="pipe-phase-label">🅑 文本:断句 → 翻译 → 字幕</div>
+        <div class="pipe-row">
+          <div class="step" data-step="31"><div class="sid">STEP 3.1</div><div class="snm">NLP 断句</div><div class="sfn">_3_1_split_nlp.py</div></div>
+          <div class="step" data-step="32"><div class="sid">STEP 3.2</div><div class="snm">语义断句(LLM)</div><div class="sfn">_3_2_split_meaning.py</div></div>
+          <div class="step" data-step="41"><div class="sid">STEP 4.1</div><div class="snm">摘要+术语表</div><div class="sfn">_4_1_summarize.py</div></div>
+          <div class="step" data-step="42"><div class="sid">STEP 4.2</div><div class="snm">信达雅翻译</div><div class="sfn">_4_2_translate.py</div></div>
+          <div class="step" data-step="5"><div class="sid">STEP 5</div><div class="snm">字幕切分对齐</div><div class="sfn">_5_split_sub.py</div></div>
+          <div class="step" data-step="6"><div class="sid">STEP 6</div><div class="snm">生成时间轴字幕</div><div class="sfn">_6_gen_sub.py</div></div>
+          <div class="step" data-step="7"><div class="sid">STEP 7</div><div class="snm">烧录字幕进视频</div><div class="sfn">_7_sub_into_vid.py</div></div>
+        </div>
+      </div>
+      <div class="pipe-phase">
+        <div class="pipe-phase-label">🅒 配音:估时长 → 合成 → 对齐 → 混音</div>
+        <div class="pipe-row">
+          <div class="step" data-step="81"><div class="sid">STEP 8.1</div><div class="snm">生成配音任务</div><div class="sfn">_8_1_audio_task.py</div></div>
+          <div class="step" data-step="82"><div class="sid">STEP 8.2</div><div class="snm">切配音块</div><div class="sfn">_8_2_dub_chunks.py</div></div>
+          <div class="step" data-step="9"><div class="sid">STEP 9</div><div class="snm">提取参考音色</div><div class="sfn">_9_refer_audio.py</div></div>
+          <div class="step" data-step="10"><div class="sid">STEP 10</div><div class="snm">逐句合成+变速</div><div class="sfn">_10_gen_audio.py</div></div>
+          <div class="step" data-step="11"><div class="sid">STEP 11</div><div class="snm">拼接全程音轨</div><div class="sfn">_11_merge_audio.py</div></div>
+          <div class="step" data-step="12"><div class="sid">STEP 12</div><div class="snm">混音回视频</div><div class="sfn">_12_dub_to_vid.py</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail" id="stepDetail"></div>
+  </div>
+</section>
+
+<!-- ========== 5. 核心机制 ========== -->
+<section id="mechanism">
+  <div class="wrap">
+    <div class="sec-num">05 — 三个让它"活起来"的核心机制</div>
+    <h2>看懂这三处,就看懂了 VideoLingo 的精髓</h2>
+
+    <h3>① 文件即数据契约 + <code>@check_file_exists</code> 断点续跑</h3>
+    <p>流水线最怕跑到第 8 步崩了,前 7 步要重来。VideoLingo 的解法朴素而有效:<strong>每一步把产物写成确定路径的文件,开跑前先看这个文件在不在,在就跳过</strong>。这就是 <code>core/utils/decorator.py</code> 里的 <code>check_file_exists</code>。</p>
+    <div class="code-cap">decorator.py — 装饰器:目标文件已存在就跳过整步</div>
+    <pre><code class="language-python">def check_file_exists(file_path):
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            if os.path.exists(file_path):
+                rprint(f"⚠️ File &lt;{file_path}&gt; already exists, skip &lt;{func.__name__}&gt; step.")
+                return
+            return func(*args, **kwargs)
+        return wrapper
+    return decorator</code></pre>
+    <p>于是每个步骤函数头顶都挂着它,比如 <code>@check_file_exists(_2_CLEANED_CHUNKS)</code>。配合 <code>models.py</code> 里集中定义的路径常量,整条流水线就有了天然的幂等性:重跑脚本时,已完成的步骤自动跳过,从断点继续。<strong>这也是为什么步骤之间用文件而非内存传递数据</strong>——文件落地才能跨进程、跨重启续跑。</p>
+
+    <h3>② 翻译三步法:信(faithfulness)→ 达雅(expressiveness)</h3>
+    <p>这是 VideoLingo 译文质量的关键,代码在 <code>core/translate_lines.py</code>。它不是一次性让 LLM 翻译,而是<strong>分两轮</strong>(对应严复"信达雅"):第一轮"忠实直译",第二轮拿着直译结果"意译润色"。是否启用第二轮由 <code>config.yaml</code> 的 <code>reflect_translate</code> 控制。</p>
+    <div class="flow">
+      <div class="flow-step"><div><span class="fn">Step 1 · faithfulness</span><div class="ft"><code>get_prompt_faithfulness()</code> 要求 LLM 逐行直译,产出 <code>{"1":{"origin","direct"}, …}</code></div></div></div>
+      <div class="flow-step"><div><span class="fn">Step 2 · expressiveness</span><div class="ft"><code>get_prompt_expressiveness()</code> 把直译结果喂回去,要求结合上下文意译,产出 <code>{"…":{"free"}}</code>。<code>reflect_translate=false</code> 时跳过本轮,直接用直译</div></div></div>
+      <div class="flow-step"><div><span class="fn">行数校验 + 重试</span><div class="ft"><code>retry_translation()</code> 强制校验"译文行数 == 原文行数",不一致就最多重试 3 次。这保证了后续按行对齐时间轴不会错位</div></div></div>
+    </div>
+    <div class="note">
+      <strong>三步法不止"翻得好"</strong>:它还顺手解决了字幕的硬约束——译文必须和原文<strong>逐行一一对应</strong>,否则第 6 步没法把每句字幕贴回正确的时间戳。校验行数 + 重试就是为这个对齐铺路。翻译时还会带上<strong>前一块的后 3 行、后一块的前 2 行</strong>作为上下文(<code>get_previous_content</code> / <code>get_after_content</code>),避免分块翻译丢失连贯性。</p>
+    </div>
+
+    <h3>③ 配音对齐:用"时长估算"反向压缩字幕</h3>
+    <p>配音最难的地方:目标语言读一句话的时长,未必塞得进原视频里那句话的时间窗。VideoLingo 在第 8.1 步用 <code>check_len_then_trim()</code> 先<strong>估算</strong>译文朗读时长,超了就让 LLM 把字幕<strong>改短</strong>(而不是事后粗暴变速)。</p>
+    <div class="code-cap">_8_1_audio_task.py — 估时长,超窗就请 LLM 精简文本</div>
+    <pre><code class="language-python">estimated_duration = estimate_duration(text, ESTIMATOR) / speed_factor['max']
+if estimated_duration &gt; duration:
+    prompt = get_subtitle_trim_prompt(text, duration)   # 让 LLM 在保意的前提下压缩
+    response = ask_gpt(prompt, resp_type='json', log_title='sub_trim', ...)
+    shortened_text = response['result']</code></pre>
+    <p>到第 10 步真正合成后,还会用 ffmpeg 的 <code>atempo</code> 滤镜做<strong>细粒度变速</strong>兜底,把每段配音精确压进时间轴。"先改短文本、再轻微变速"两手配合,才有自然的配音节奏。</p>
+  </div>
+</section>
+
+<!-- ========== 6. 关键数据结构 ========== -->
+<section id="data">
+  <div class="wrap">
+    <div class="sec-num">06 — 数据长什么样</div>
+    <h2>沿途的中间产物:output/ 目录里的文件</h2>
+    <p>既然数据靠文件流动,看懂这些文件就看懂了数据流。下面是几个最关键的中间产物(常量名见 <code>models.py</code>):</p>
+    <table>
+      <thead><tr><th>常量 / 文件</th><th>由谁产出</th><th>装什么</th></tr></thead>
+      <tbody>
+        <tr><td><span class="mono">_2_CLEANED_CHUNKS</span><br>cleaned_chunks.xlsx</td><td>STEP 2 ASR</td><td>词级转写结果:每个词 + start/end 时间戳。后面对齐时间轴的"真相源"</td></tr>
+        <tr><td><span class="mono">_3_2_SPLIT_BY_MEANING</span><br>split_by_meaning.txt</td><td>STEP 3.2</td><td>按语义切好的短句,一行一句</td></tr>
+        <tr><td><span class="mono">_4_1_TERMINOLOGY</span><br>terminology.json</td><td>STEP 4.1</td><td>术语表 <code>{terms:[{src,tgt,note}]}</code>,翻译时按句注入,保证译名统一</td></tr>
+        <tr><td><span class="mono">_4_2_TRANSLATION</span><br>translation_results.xlsx</td><td>STEP 4.2</td><td>两列 <code>Source</code> / <code>Translation</code>,逐行对应</td></tr>
+        <tr><td><span class="mono">_5_SPLIT_SUB</span> / <span class="mono">_5_REMERGED</span></td><td>STEP 5</td><td>切到符合字幕长度的版本(显示用)& 重新合并版本(配音用,避免错行)</td></tr>
+        <tr><td><span class="mono">_8_1_AUDIO_TASK</span><br>tts_tasks.xlsx</td><td>STEP 8</td><td>配音任务表:每行含 number、起止时间、待合成文本、所属字幕行</td></tr>
+      </tbody>
+    </table>
+    <div class="note infer">
+      <strong>一个值得注意的设计</strong>:第 5 步同时产出两份文件——<code>_5_SPLIT_SUB</code>(为了字幕好看,长句继续切短)和 <code>_5_REMERGED</code>(为了配音,把切短的再合回整句)。字幕显示和配音对时间轴是两套不同的诉求,这里用"两份产物"优雅地分开,避免互相干扰。
+    </div>
+  </div>
+</section>
+
+<!-- ========== 7. 可插拔后端 ========== -->
+<section id="backends">
+  <div class="wrap">
+    <div class="sec-num">07 — 逐模块深入</div>
+    <h2>可插拔的后端:ASR / TTS / LLM 都能换</h2>
+    <p>核心步骤层不关心"用哪家服务"。<code>_2_asr.py</code> 根据 <code>config.yaml</code> 的 <code>whisper.runtime</code> 动态 import 不同 ASR 实现;<code>tts_main.py</code> 根据 <code>tts_method</code> 分发到不同 TTS。这种"配置驱动 + 统一入口"是项目可扩展性的来源。点开看每个后端目录:</p>
+
+    <div class="mcard">
+      <div class="mcard-head"><span class="mtag">asr_backend/</span><span class="mdesc">语音识别:把音频转成带时间戳的词序列</span><span class="mchev">▶</span></div>
+      <div class="mcard-body"><div class="mcard-body-inner">
+        <h4>对外入口</h4>
+        <p class="muted"><code>_2_asr.py</code> 里按 <code>runtime</code> 选择:<code>local</code> → <code>whisperX_local</code>,<code>cloud</code> → <code>whisperX_302</code>,<code>elevenlabs</code> → <code>elevenlabs_asr</code>。三者都暴露同名的 <code>transcribe_audio(...)</code>,返回 <code>{'segments':[...]}</code>。</p>
+        <h4>关键文件</h4>
+        <ul class="tight">
+          <li><span class="mono">audio_preprocess.py</span> — 视频转音频、切片、<code>process_transcription</code> 把结果整理成 DataFrame 落地</li>
+          <li><span class="mono">demucs_vl.py</span> — 用 Demucs 做<strong>人声/背景分离</strong>,配音时背景音乐要单独留着</li>
+          <li><span class="mono">whisperX_local / _302 / elevenlabs</span> — 三套可替换的识别后端</li>
+        </ul>
+        <p class="muted">所有后端的产物最终汇成 <code>cleaned_chunks.xlsx</code>(词级时间戳),这是后续所有时间对齐的依据。</p>
+      </div></div>
+    </div>
+
+    <div class="mcard">
+      <div class="mcard-head"><span class="mtag">tts_backend/</span><span class="mdesc">语音合成:把译文文本变成配音音频</span><span class="mchev">▶</span></div>
+      <div class="mcard-body"><div class="mcard-body-inner">
+        <h4>统一入口</h4>
+        <p class="muted"><code>tts_main.py</code> 的 <code>tts_main(text, save_as, number, task_df)</code> 是唯一入口,内部按 <code>tts_method</code> 分发给具体实现。空文本/单字符会直接生成 0.1s 静音,合成失败还会请 LLM 纠正文本后重试。</p>
+        <h4>可选后端(8 种)</h4>
+        <ul class="tight">
+          <li><span class="mono">azure_tts / openai_tts / edge_tts</span> — 云端商用/免费 TTS</li>
+          <li><span class="mono">gpt_sovits_tts / sf_cosyvoice2 / fish_tts / _302_f5tts</span> — 支持<strong>音色克隆</strong>的本地/云端模型,配合 STEP 9 提取的参考音色用</li>
+          <li><span class="mono">custom_tts.py</span> — 留给用户接入自己服务的扩展点</li>
+          <li><span class="mono">estimate_duration.py</span> — 朗读时长估算器,STEP 8.1 压缩字幕靠它</li>
+        </ul>
+      </div></div>
+    </div>
+
+    <div class="mcard">
+      <div class="mcard-head"><span class="mtag">utils/ask_gpt.py</span><span class="mdesc">所有 LLM 调用的唯一通道:带磁盘缓存 + 校验 + 重试</span><span class="mchev">▶</span></div>
+      <div class="mcard-body"><div class="mcard-body-inner">
+        <h4>为什么所有 LLM 调用都走它</h4>
+        <ul class="tight">
+          <li><strong>缓存</strong>:按 <code>(prompt, resp_type)</code> 在 <code>output/gpt_log/&lt;log_title&gt;.json</code> 命中即返回,省钱 + 让断点续跑时不重复请求</li>
+          <li><strong>校验</strong>:传入 <code>valid_def</code> 回调,LLM 返回的 JSON 不合格(缺字段、缺 <code>[br]</code> 标记等)就抛错触发重试</li>
+          <li><strong>重试</strong>:<code>@except_handler(retry=5)</code> 指数退避,断句/翻译重试时还会给 prompt 补空格扰动以躲开缓存</li>
+          <li><strong>JSON 修复</strong>:用 <code>json_repair</code> 容忍 LLM 输出的不规范 JSON</li>
+        </ul>
+        <p class="muted">这是基础设施层最被高频复用的组件——断句、翻译、对齐、压缩字幕、纠错全都调它。</p>
+      </div></div>
+    </div>
+
+    <div class="mcard">
+      <div class="mcard-head"><span class="mtag">spacy_utils/</span><span class="mdesc">STEP 3.1 的 NLP 断句:四级级联切分</span><span class="mchev">▶</span></div>
+      <div class="mcard-body"><div class="mcard-body-inner">
+        <p class="muted"><code>_3_1_split_nlp.py</code> 的 <code>split_by_spacy()</code> 按固定顺序跑四个切分器,层层把长句切短,再交给 STEP 3.2 用 LLM 做语义级精切:</p>
+        <ul class="tight">
+          <li><span class="mono">split_by_mark</span> — 先按标点(句号问号等)切</li>
+          <li><span class="mono">split_by_comma_main</span> — 再按逗号切</li>
+          <li><span class="mono">split_sentences_main</span> — 按连接词(and/but…)切</li>
+          <li><span class="mono">split_long_by_root_main</span> — 仍过长的,按句法依存树的根切</li>
+        </ul>
+        <p class="muted">spaCy 模型按语言映射(<code>spacy_model_map</code>),<code>init_nlp()</code> 负责加载。</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 8. 扩展点 ========== -->
+<section id="extend">
+  <div class="wrap">
+    <div class="sec-num">08 — 二次开发指引</div>
+    <h2>想加点东西,该动哪几个文件</h2>
+    <table>
+      <thead><tr><th>我想…</th><th>改这里</th></tr></thead>
+      <tbody>
+        <tr><td>接入一个<strong>新的 TTS 服务</strong></td><td>在 <code>tts_backend/</code> 加一个 <code>xxx_tts(text, save_as)</code>,然后在 <code>tts_main.py</code> 的分发分支里加一个 <code>elif TTS_METHOD == 'xxx'</code>;最简单是直接改 <code>custom_tts.py</code></td></tr>
+        <tr><td>换一个 <strong>LLM 供应商</strong></td><td>不用改代码,改 <code>config.yaml</code> 的 <code>api.base_url / model / key</code> 即可(走 OpenAI 兼容协议)</td></tr>
+        <tr><td>加一个<strong>新的流水线步骤</strong></td><td>① 在 <code>core/</code> 新建 <code>_N_xxx.py</code>,函数挂 <code>@check_file_exists(产物路径)</code>;② 在 <code>models.py</code> 注册产物路径常量;③ 在 <code>st.py</code> 的 <code>_get_text_steps()</code> / <code>_get_audio_steps()</code> 把它插进 steps 列表;④ 在 <code>core/__init__.py</code> 导出</td></tr>
+        <tr><td>调<strong>字幕长度/配音语速</strong></td><td><code>config.yaml</code> 的 <code>subtitle.max_length</code>、<code>speed_factor</code>、<code>min_subtitle_duration</code> 等</td></tr>
+        <tr><td>改<strong>翻译/断句的 prompt</strong></td><td>全部集中在 <code>core/prompts.py</code>,8 个 <code>get_*_prompt()</code> 函数</td></tr>
+        <tr><td>支持<strong>新语言断句</strong></td><td><code>config.yaml</code> 的 <code>spacy_model_map</code> + <code>language_split_with/without_space</code></td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>新增步骤的黄金法则</strong>:严格遵守"读上一步的文件、写自己的文件、挂 <code>@check_file_exists</code>"三件套,你的步骤就自动获得了断点续跑能力,也不会破坏现有流水线。这就是这套朴素架构最大的好处——<strong>扩展成本极低</strong>。
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="frow">
+      <span>📦 <a href="https://github.com/Huanshere/VideoLingo" target="_blank">github.com/Huanshere/VideoLingo</a></span>
+      <span>语言:Python</span>
+      <span>许可证:Apache-2.0</span>
+      <span>试用:<a href="https://videolingo.io" target="_blank">videolingo.io</a></span>
+    </div>
+    <p class="small">本页为基于源码的教学性架构导读,分析版本 commit <span class="mono">dfbdc00</span>(2026-03-24)。所有调用链、依赖方向、文件路径均对照该版本真实代码核对;标注"推断/待确认"处为不确定内容。代码标识符保留英文原文,star 数等动态信息未在本地仓库内,故未标注。</p>
+  </div>
+</footer>
+
+<script>
+// 每步的详情数据：输入/输出/职责。文本里的 < > 已避免，统一用纯文本由 JS 转义后插入。
+var STEPS = {
+  "1":  {t:"STEP 1 · 下载视频", fn:"core/_1_ytdlp.py", in:"一个视频 URL（或本地已有视频）", out:"output/ 下的视频文件", desc:"用 yt-dlp 下载并清洗文件名（去非法字符）。download_video_ytdlp() 按分辨率选格式，find_video_files() 校验 output 下有且仅有一个视频，否则报错。"},
+  "2":  {t:"STEP 2 · 语音识别 ASR", fn:"core/_2_asr.py", in:"output 下的视频", out:"_2_CLEANED_CHUNKS = output/log/cleaned_chunks.xlsx", desc:"视频转音频 → 可选 Demucs 人声分离 → 切片 → 按 whisper.runtime 选 local/cloud/elevenlabs 后端逐片转写 → 合并成词级时间戳表。这张表是后续所有时间对齐的真相源。"},
+  "31": {t:"STEP 3.1 · NLP 断句", fn:"core/_3_1_split_nlp.py", in:"（基于 ASR 文本）", out:"_3_1_SPLIT_BY_NLP = output/log/split_by_nlp.txt", desc:"split_by_spacy() 用 spaCy 跑四级级联切分：按标点 → 按逗号 → 按连接词 → 按依存树根，把长句初步切短。"},
+  "32": {t:"STEP 3.2 · 语义断句（LLM）", fn:"core/_3_2_split_meaning.py", in:"split_by_nlp.txt", out:"_3_2_SPLIT_BY_MEANING = output/log/split_by_meaning.txt", desc:"对仍超长的句子，调 LLM（get_split_prompt）插入 [br] 标记，再用 SequenceMatcher 把标记位置映射回原句切分点。多线程并行，最多重试 3 轮直到都达标。"},
+  "41": {t:"STEP 4.1 · 摘要 + 术语表", fn:"core/_4_1_summarize.py", in:"split_by_meaning.txt + custom_terms.xlsx", out:"_4_1_TERMINOLOGY = output/log/terminology.json", desc:"把全文拼成长文本（截前 summary_length 字），连同用户自定义术语，让 LLM 生成主题摘要 + 术语表（src/tgt/note）。翻译时按句注入相关术语，保证译名统一。"},
+  "42": {t:"STEP 4.2 · 信达雅翻译", fn:"core/_4_2_translate.py → translate_lines.py", in:"split_by_meaning.txt + terminology.json", out:"_4_2_TRANSLATION = output/log/translation_results.xlsx", desc:"按字符数分块，每块带前后文 + 术语 + 摘要做翻译。translate_lines 走两步：faithfulness 直译 → expressiveness 意译（reflect_translate 控制）。强制校验译文行数==原文行数，为对齐时间轴铺路。"},
+  "5":  {t:"STEP 5 · 字幕切分对齐", fn:"core/_5_split_sub.py", in:"translation_results.xlsx", out:"_5_SPLIT_SUB（显示用）+ _5_REMERGED（配音用）", desc:"按加权字数 calc_len（中日 1.75、韩 1.5…）判断字幕是否超长，超长的调 LLM 切分并用 get_align_prompt 对齐双语。最多切 3 轮。产出两份：切短版给字幕显示、合并版给配音对齐。"},
+  "6":  {t:"STEP 6 · 生成时间轴字幕", fn:"core/_6_gen_sub.py", in:"cleaned_chunks.xlsx + _5_SPLIT_SUB / _5_REMERGED", out:"output/*.srt（src/trans/双语）+ audio/*.srt", desc:"get_sentence_timestamps 把每句字幕的去标点文本在词级串里精确匹配，定位首尾词的时间戳。生成 4 种 srt 组合；为配音单独生成一套 srt。"},
+  "7":  {t:"STEP 7 · 烧录字幕进视频", fn:"core/_7_sub_into_vid.py", in:"src.srt / trans.srt + 原视频", out:"output/output_sub.mp4", desc:"merge_subtitles_to_video() 用 ffmpeg 的 subtitles 滤镜把双语字幕烧进画面（force_style 控制样式）。burn_subtitles=false 时只生成占位黑视频。可选 GPU 编码。文本阶段到此结束。"},
+  "81": {t:"STEP 8.1 · 生成配音任务", fn:"core/_8_1_audio_task.py", in:"audio/*.srt（配音用字幕）", out:"_8_1_AUDIO_TASK = output/audio/tts_tasks.xlsx", desc:"解析 srt 生成配音任务。核心是 check_len_then_trim()：估算译文朗读时长，超过该句时间窗就调 LLM（get_subtitle_trim_prompt）把文本改短，让配音塞得进去。"},
+  "82": {t:"STEP 8.2 · 切配音块", fn:"core/_8_2_dub_chunks.py", in:"tts_tasks.xlsx + 配音 srt", out:"更新后的 tts_tasks.xlsx（含 lines/src_lines）", desc:"把 ASR 词级文本与字幕行做精确匹配（清洗后逐字符比对），为每个配音任务关联它对应的原文/译文行，方便后续逐句合成与拼接。"},
+  "9":  {t:"STEP 9 · 提取参考音色", fn:"core/_9_refer_audio.py", in:"vocal.mp3（Demucs 分离的人声）+ tts_tasks.xlsx", out:"output/audio/refers/{number}.wav", desc:"按每个任务的起止时间，从分离出的人声音轨里裁出对应片段，作为音色克隆类 TTS 的参考音频。已存在则跳过。"},
+  "10": {t:"STEP 10 · 逐句合成 + 变速", fn:"core/_10_gen_audio.py", in:"tts_tasks.xlsx + refers/*.wav", out:"output/audio/segs/{number}_{i}.wav", desc:"调 tts_main 逐句合成配音；adjust_audio_speed 用 ffmpeg atempo 做细粒度变速，把每段精确压进时间轴。短音频超时长会截断兜底。多线程合成。"},
+  "11": {t:"STEP 11 · 拼接全程音轨", fn:"core/_11_merge_audio.py", in:"segs/*.wav + tts_tasks 的时间信息", out:"output/dub.mp3 + output/dub.srt", desc:"按 new_sub_times 把各段配音插到正确时间点，段间补静音，拼成完整配音音轨。统一转 16k 单声道再合并。"},
+  "12": {t:"STEP 12 · 混音回视频", fn:"core/_12_dub_to_vid.py", in:"dub.mp3 + background.mp3 + 视频", out:"output/output_dub.mp4", desc:"merge_video_audio() 用 ffmpeg 把配音人声与 Demucs 分离出的背景音乐混合，再合回视频画面，产出最终配音成片。可选 GPU 编码。整条流水线到此完成。"}
+};
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+var detailEl = document.getElementById('stepDetail');
+var activeStep = null;
+
+function renderStep(id){
+  var d = STEPS[id];
+  if(!d) return '';
+  return '<h4>'+esc(d.t)+'</h4>'
+    + '<p class="muted" style="font-family:var(--mono);font-size:12.5px">'+esc(d.fn)+'</p>'
+    + '<div class="io-grid">'
+    +   '<div class="io-box"><div class="lbl">输入 · 读什么</div><div class="val">'+esc(d.in)+'</div></div>'
+    +   '<div class="io-box"><div class="lbl">输出 · 写什么</div><div class="val">'+esc(d.out)+'</div></div>'
+    + '</div>'
+    + '<p style="margin-bottom:0">'+esc(d.desc)+'</p>';
+}
+
+document.querySelectorAll('.step').forEach(function(el){
+  el.addEventListener('click', function(){
+    var id = el.getAttribute('data-step');
+    if(activeStep === id){
+      // 再点一次收起
+      detailEl.classList.remove('open');
+      el.classList.remove('active');
+      activeStep = null;
+      return;
+    }
+    document.querySelectorAll('.step.active').forEach(function(s){s.classList.remove('active');});
+    el.classList.add('active');
+    detailEl.innerHTML = renderStep(id);
+    detailEl.classList.add('open');
+    activeStep = id;
+  });
+});
+
+// 模块卡片展开/折叠
+document.querySelectorAll('.mcard-head').forEach(function(head){
+  head.addEventListener('click', function(){
+    head.parentElement.classList.toggle('open');
+  });
+});
+
+// 代码高亮
+if(window.hljs){ hljs.highlightAll(); }
+</script>
+
+</body>
+</html>
