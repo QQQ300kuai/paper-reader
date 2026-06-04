@@ -53,7 +53,9 @@ log = logging.getLogger("paper-reader")
 DATA_ROOT = Path(__file__).parent / "data"
 ROOT = DATA_ROOT  # served as document root
 MIGRATIONS_DIR = Path(__file__).parent / "db"
-READ_CATEGORY = "paper"  # only this category tracks read status
+# Categories in this whitelist track read status; others have no read feature.
+# Order matters: the first one present becomes the default tab.
+READ_CATEGORIES = ["paper"]
 
 _DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
@@ -277,7 +279,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         def render_item(name, href, mtime, title, cat):
             is_read = href in read_keys
-            show_rd = cat == READ_CATEGORY
+            show_rd = cat in READ_CATEGORIES
             ts = added_ts(href, mtime)  # added time: stable sort/display key
             rd_html = (
                 f'<input type="checkbox" class="rd" data-key="{esc(href)}"'
@@ -300,7 +302,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         items = "\n".join(render_item(*e) for e in entries)
 
-        default_cat = READ_CATEGORY if READ_CATEGORY in categories else ""
+        default_cat = next((c for c in READ_CATEGORIES if c in categories), "")
         tab_btns = (
             f'<button class="tab{" active" if not default_cat else ""}" data-cat="">全部</button>'
             + "".join(
