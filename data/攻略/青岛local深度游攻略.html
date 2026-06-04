@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>青岛 · local深度游 4天（机场落地版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --tile:#BC5138; --tile-d:#8E3A28;
+  --tree:#3C6E47; --tree-d:#2C5235;
+  --sea:#2A6F8E;  --beer:#E2A33B; --foam:#F7E9C8;
+  --paper:#F6F0E4; --paper-2:#EFE6D3;
+  --ink:#2B2622; --ink-2:#5C544B; --line:#D9CDB6; --white:#FFFDF8;
+  --shadow:0 8px 24px rgba(60,45,30,.10); --shadow-s:0 3px 10px rgba(60,45,30,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Noto Sans SC",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.75;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:880px;margin:0 auto;padding:0 22px;}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.25;}
+
+nav.top{position:sticky;top:0;z-index:50;background:rgba(246,240,228,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);}
+nav.top .wrap{display:flex;align-items:center;gap:18px;height:54px;overflow-x:auto;}
+nav.top .brand{font-family:"Noto Serif SC",serif;font-weight:900;color:var(--tile);white-space:nowrap;font-size:16px;}
+nav.top a{color:var(--ink-2);text-decoration:none;font-size:13.5px;white-space:nowrap;font-weight:500;}
+nav.top a:hover{color:var(--tile);}
+
+/* hero with real photo */
+.hero{position:relative;min-height:430px;display:flex;align-items:flex-end;overflow:hidden;background:#7d8e96;}
+.hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%;}
+.hero .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,25,30,.18) 0%,rgba(20,25,30,.05) 35%,rgba(43,38,34,.78) 100%);}
+.hero .ht{position:relative;z-index:2;padding:60px 22px 38px;max-width:880px;margin:0 auto;width:100%;color:#fff;}
+.hero .kicker{display:inline-block;background:var(--tile);color:#fff;font-size:12.5px;letter-spacing:3px;padding:5px 14px;border-radius:30px;margin-bottom:14px;font-weight:700;}
+.hero h1{font-size:clamp(30px,6vw,50px);font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.45);}
+.hero h1 em{font-style:normal;color:#FFC76B;}
+.hero p{margin-top:10px;font-size:clamp(14px,2.4vw,17px);opacity:.95;text-shadow:0 1px 8px rgba(0,0,0,.5);}
+.hero .credit{position:absolute;right:10px;bottom:6px;z-index:2;font-size:10.5px;color:rgba(255,255,255,.55);}
+
+section{padding:52px 0;}
+.sec-tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:1px;color:var(--tree);margin-bottom:8px;}
+.sec-tag .dot{width:8px;height:8px;border-radius:50%;background:var(--beer);}
+h2.sec{font-size:clamp(23px,4.5vw,32px);font-weight:900;margin-bottom:6px;}
+h2.sec span{color:var(--tile);}
+.lead{color:var(--ink-2);font-size:15.5px;max-width:700px;}
+
+.tldr{background:var(--white);border:1px solid var(--line);border-left:6px solid var(--tile);border-radius:14px;padding:20px 24px;box-shadow:var(--shadow-s);}
+.tldr h3{font-size:17px;margin-bottom:8px;color:var(--tile-d);}
+.tldr p{color:var(--ink-2);font-size:14.5px;}
+.tldr p+p{margin-top:7px;}
+
+/* day cards */
+.day{background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-s);overflow:hidden;margin-bottom:26px;}
+.day-head{display:flex;align-items:center;gap:16px;padding:17px 22px;color:#fff;}
+.d1{background:linear-gradient(120deg,var(--tile),var(--tile-d));}
+.d2{background:linear-gradient(120deg,var(--tree),var(--tree-d));}
+.d3{background:linear-gradient(120deg,var(--sea),#1d4f66);}
+.d4{background:linear-gradient(120deg,var(--beer),#b87d1f);}
+.day-head .num{font-family:"Noto Serif SC",serif;font-weight:900;font-size:30px;line-height:1;}
+.day-head .t b{display:block;font-family:"Noto Serif SC",serif;font-size:19px;font-weight:900;}
+.day-head .t span{font-size:13px;opacity:.92;}
+.day-body{padding:6px 22px 18px;}
+.stop{display:flex;gap:14px;padding:13px 0;border-bottom:1px dashed var(--line);}
+.stop:last-child{border-bottom:none;}
+.stop .time{flex:0 0 56px;font-weight:700;color:var(--tile);font-size:13.5px;padding-top:2px;}
+.stop .c{flex:1;}
+.stop .c h4{font-size:15.5px;font-family:"Noto Sans SC",sans-serif;font-weight:700;margin-bottom:3px;}
+.stop .c h4 .pin{color:var(--tree);font-weight:500;font-size:12.5px;margin-left:6px;}
+.stop .c p{font-size:13.8px;color:var(--ink-2);}
+.local-tip{margin-top:7px;font-size:12.8px;background:var(--foam);border-radius:8px;padding:7px 11px;color:#7a5a1a;}
+.local-tip b{color:var(--tile-d);}
+
+/* photo strips */
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 22px 20px;}
+.photos.two{grid-template-columns:repeat(2,1fr);}
+.ph{border-radius:12px;overflow:hidden;background:var(--paper-2);box-shadow:var(--shadow-s);}
+.ph img{width:100%;height:150px;object-fit:cover;display:block;transition:transform .25s;}
+.ph:hover img{transform:scale(1.04);}
+.ph figcaption{font-size:12px;color:var(--ink-2);padding:7px 10px;line-height:1.45;}
+.ph figcaption b{color:var(--ink);font-weight:700;}
+
+/* beer */
+.beer-box{background:linear-gradient(135deg,#FBF1D4,#F3E3B8);border:1px solid #E6CF92;border-radius:18px;padding:24px;box-shadow:var(--shadow-s);}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px;}
+.step{text-align:center;}
+.step .n{width:36px;height:36px;border-radius:50%;background:var(--tile);color:#fff;font-weight:900;font-family:"Noto Serif SC",serif;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;}
+.step h4{font-size:14.5px;margin-bottom:3px;}
+.step p{font-size:12.6px;color:var(--ink-2);}
+
+/* lingo & avoid */
+.lingo{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px;}
+.word{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:12px 15px;box-shadow:var(--shadow-s);}
+.word b{color:var(--tile);font-size:15.5px;font-family:"Noto Serif SC",serif;}
+.word i{font-style:normal;color:var(--sea);font-size:12px;margin-left:6px;}
+.word p{font-size:13px;color:var(--ink-2);margin-top:2px;}
+.avoid-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px;}
+.avoid{background:var(--white);border:1px solid var(--line);border-radius:13px;padding:14px 17px;box-shadow:var(--shadow-s);}
+.avoid .bad{color:var(--tile-d);font-weight:700;font-size:14.5px;}
+.avoid .good{color:var(--tree-d);font-size:13.6px;margin-top:5px;}
+.avoid .good b{color:var(--tree);}
+
+.info{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:6px 22px;box-shadow:var(--shadow-s);}
+.info .row{display:flex;gap:16px;padding:13px 0;border-bottom:1px dashed var(--line);}
+.info .row:last-child{border-bottom:none;}
+.info .k{flex:0 0 92px;font-weight:700;color:var(--tree-d);font-size:14px;}
+.info .v{font-size:14px;color:var(--ink-2);}
+
+footer{background:var(--ink);color:#D9CFC0;padding:30px 0;text-align:center;font-size:12.5px;}
+footer b{color:var(--beer);}
+footer .cr{margin-top:8px;font-size:11.5px;opacity:.7;}
+
+@media(max-width:680px){
+  .photos{grid-template-columns:1fr 1fr;}
+  .lingo,.avoid-grid{grid-template-columns:1fr;}
+  .steps{grid-template-columns:repeat(2,1fr);}
+  .ph img{height:120px;}
+}
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <span class="brand">青岛 · local 4天</span>
+    <a href="#tldr">定调</a>
+    <a href="#d1">D1 落地+老城</a>
+    <a href="#d2">D2 里院市井</a>
+    <a href="#d3">D3 八大关+海</a>
+    <a href="#d4">D4 海鲜散啤</a>
+    <a href="#beer">打啤酒</a>
+    <a href="#lingo">黑话</a>
+    <a href="#avoid">避坑</a>
+    <a href="#info">实用</a>
+  </div>
+</nav>
+
+<!-- ====== HERO：信号山实拍红瓦绿树 ====== -->
+<header class="hero">
+  <img class="bg" src="https://commons.wikimedia.org/wiki/Special:FilePath/红瓦绿树、碧海蓝天-青岛_-_panoramio.jpg?width=1600" alt="信号山俯瞰青岛老城红瓦绿树与海湾">
+  <div class="veil"></div>
+  <div class="ht">
+    <span class="kicker">机场落地 · 4天 · 不打卡，过日子</span>
+    <h1>青岛，<em>红瓦绿树</em>里<br>过四天本地日子</h1>
+    <p>避开栈桥人海 —— 老城里院、菜市场海鲜、塑料袋散啤、本地人的海</p>
+  </div>
+  <span class="credit">图：信号山俯瞰 © Wikimedia Commons</span>
+</header>
+
+<!-- ====== TL;DR ====== -->
+<section id="tldr">
+  <div class="wrap">
+    <div class="sec-tag"><span class="dot"></span>一句话定调</div>
+    <h2 class="sec">把青岛当成<span>要过日子的城</span>，别当景点</h2>
+    <p class="lead" style="margin:8px 0 20px">大多数人三天打卡栈桥、五四广场就走。青岛真正的味道在老城里院、台东和团岛的菜市场、街边散啤摊。这份 4 天行程从胶东机场落地开始，按片区串好，少折腾、多发呆。</p>
+    <div class="tldr">
+      <h3>核心心法</h3>
+      <p>① 住<b>老城（大学路/中山路一带，市南区西部）</b>——出门即生活，老城本身就是景点。</p>
+      <p>② 吃饭跟着<b>巷口排队的本地人</b>走，认准"家常菜/小海鲜/啤酒屋"手写招牌。</p>
+      <p>③ 一上午只逛一片街区，剩下时间喝散啤、看海。青岛是用来"待"的，不是用来"赶"的。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ====== DAY 1 ====== -->
+<section id="d1" style="padding-top:10px">
+  <div class="wrap">
+    <div class="day">
+      <div class="day-head d1">
+        <div class="num">01</div>
+        <div class="t"><b>落地 → 老城文艺片（大学路 · 鱼山路 · 信号山）</b><span>进城安顿 / 红瓦绿树 / 登高看全城</span></div>
+      </div>
+      <div class="day-body">
+        <div class="stop"><div class="time">落地</div><div class="c">
+          <h4>胶东国际机场 → 老城<span class="pin">🛬 约1–1.5小时</span></h4>
+          <p>机场在胶州，离老城较远。<b>地铁8号线</b>进城后换乘（去老城换3号线到青岛站/人民会堂一带），全程约1.5小时；赶时间打车约1小时。放下行李，轻装出门。</p>
+          <div class="local-tip"><b>住宿：</b>首选大学路/黄县路一带的老房民宿，或青岛站附近（近地铁、近海、近老城）。</div>
+        </div></div>
+        <div class="stop"><div class="time">下午</div><div class="c">
+          <h4>大学路 × 鱼山路 → 黄县路<span class="pin">📍 步行片区</span></h4>
+          <p>网红红墙拍一张就好，精华在往里走：鱼山路的老洋房和爬墙虎、黄县路的旧书店咖啡馆（老舍故居/骆驼祥子博物馆就在这条街）。坡上坡下慢慢晃。</p>
+        </div></div>
+        <div class="stop"><div class="time">傍晚</div><div class="c">
+          <h4>信号山公园 · 登顶看日落<span class="pin">🌇 全城最值俯瞰</span></h4>
+          <p>慢走20分钟到顶，旋转观景台360°看红瓦绿树和海湾。下午4–5点光线最暖，红屋顶出片。下山顺路看一眼江苏路<b>基督教堂</b>钟楼。</p>
+        </div></div>
+        <div class="stop"><div class="time">晚餐</div><div class="c">
+          <h4>巷子里的家常小馆<span class="pin">🍜</span></h4>
+          <p>认准"鲅鱼水饺 / 排骨米饭 / 辣炒蛤蜊"。排骨米饭是青岛人的国民晚餐，今晚先垫个底，散啤明天正式开喝。</p>
+        </div></div>
+      </div>
+      <div class="photos">
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/从信号山望青岛20241013.jpg?width=700" alt="信号山俯瞰青岛老城"><figcaption><b>信号山俯瞰</b> · 红瓦绿树一直铺到海</figcaption></figure>
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/青岛大学路小鱼山一带俯瞰_2005-11-07.jpg?width=700" alt="大学路小鱼山一带"><figcaption><b>大学路·小鱼山一带</b> · 文艺片区主场</figcaption></figure>
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/20240730_Qingdao_Christ_Church_01.jpg?width=700" alt="江苏路基督教堂"><figcaption><b>江苏路基督教堂</b> · 下山顺路看钟楼</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== DAY 2 ====== -->
+<section id="d2" style="padding-top:0">
+  <div class="wrap">
+    <div class="day">
+      <div class="day-head d2">
+        <div class="num">02</div>
+        <div class="t"><b>里院市井日（大鲍岛 · 中山路 · 台东夜市）</b><span>百年里院 / 老字号 / 烟火夜市</span></div>
+      </div>
+      <div class="day-body">
+        <div class="stop"><div class="time">上午</div><div class="c">
+          <h4>广兴里 · 大鲍岛里院街区<span class="pin">📍 市北区</span></h4>
+          <p>"里院"是青岛独有民居——四合院和西式公寓的混血，一圈楼围个天井。广兴里是百年里院代表，周边海泊路、易州路、博山路还有居民仍在住的"活里院"，更真实，安静看别打扰。</p>
+        </div></div>
+        <div class="stop"><div class="time">中午</div><div class="c">
+          <h4>中山路 + 劈柴院"外圈"小馆<span class="pin">🥟</span></h4>
+          <p>中山路看老字号和德式老楼，重点钻两侧小马路（四方路、潍县路）。劈柴院进去看个热闹就行，吃饭去外围巷子的本地水饺铺、锅贴店，便宜管饱。</p>
+        </div></div>
+        <div class="stop"><div class="time">下午</div><div class="c">
+          <h4>圣弥厄尔大教堂（天主教堂）<span class="pin">⛪</span></h4>
+          <p>双塔哥特式老城地标，广场上晒太阳的本地老人和拍婚纱的新人同框，很青岛。</p>
+        </div></div>
+        <div class="stop"><div class="time">晚上</div><div class="c">
+          <h4>台东步行街 + 夜市<span class="pin">🌃 烟火爆表</span></h4>
+          <p>这才是青岛人逛的夜市：烧烤、海鲜小吃、水果摊挤满整条街。配一袋散啤（先小试，第4天有完整教程），吃到扶墙。</p>
+          <div class="local-tip"><b>提示：</b>台东在市北，地铁2号线台东站直达，回老城方便。</div>
+        </div></div>
+      </div>
+      <div class="photos">
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/青岛大鲍岛——广兴里.jpg?width=700" alt="广兴里"><figcaption><b>广兴里</b> · 百年里院的门脸</figcaption></figure>
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/青岛广兴里院落内景.jpg?width=700" alt="广兴里内院"><figcaption><b>里院天井</b> · 围楼里的市井日常</figcaption></figure>
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/青岛圣弥额尔主教座堂.jpg?width=700" alt="圣弥厄尔大教堂"><figcaption><b>天主教堂</b> · 老城天际线的双塔</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== DAY 3 ====== -->
+<section id="d3" style="padding-top:0">
+  <div class="wrap">
+    <div class="day">
+      <div class="day-head d3">
+        <div class="num">03</div>
+        <div class="t"><b>非栈桥的海（八大关 · 二浴三浴 · 小麦岛日落）</b><span>万国建筑 / 礁石海岸 / 本地人的海边</span></div>
+      </div>
+      <div class="day-body">
+        <div class="stop"><div class="time">上午</div><div class="c">
+          <h4>八大关 · 慢走穿行<span class="pin">📍 市南区</span></h4>
+          <p>十条以关隘命名的小路，两侧是各国风格老别墅（"万国建筑博览"）。春天碧桃、秋天银杏。机位：花石楼、公主楼外观，居庸关路法桐隧道。</p>
+        </div></div>
+        <div class="stop"><div class="time">中午</div><div class="c">
+          <h4>第二海水浴场<span class="pin">🏖️ 八大关旁</span></h4>
+          <p>比一浴安静、景好，沙滩上直接望花石楼，礁石多适合发呆。本地人遛弯、拍婚纱的地方。午餐去太平角/香港西路一带找家常海鲜馆。</p>
+        </div></div>
+        <div class="stop"><div class="time">下午</div><div class="c">
+          <h4>太平角 → 第三海水浴场 沿海木栈道<span class="pin">🌊</span></h4>
+          <p>礁石海岸线，游客少、风景野。退潮时本地人会在礁石缝里捡海货——想体验赶海，先查好当天潮汐表，退潮前后1–2小时最合适（防滑鞋必备）。</p>
+        </div></div>
+        <div class="stop"><div class="time">傍晚</div><div class="c">
+          <h4>小麦岛公园 · 日落<span class="pin">🌅 本地年轻人聚点</span></h4>
+          <p>草坡+海+天际线，青岛年轻人野餐看日落的地方。带罐啤酒坐下就赢了。</p>
+        </div></div>
+      </div>
+      <div class="photos">
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/八大关小礼堂.jpg?width=700" alt="八大关老别墅"><figcaption><b>八大关</b> · 红瓦别墅与林荫路</figcaption></figure>
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/第二浴场海滩上眺望花石楼（路人）_-_panoramio.jpg?width=700" alt="二浴望花石楼"><figcaption><b>二浴望花石楼</b> · 这角度只有沙滩上有</figcaption></figure>
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/青岛第二海水浴场.jpg?width=700" alt="第二海水浴场"><figcaption><b>第二海水浴场</b> · 本地人的海</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== DAY 4 ====== -->
+<section id="d4" style="padding-top:0">
+  <div class="wrap">
+    <div class="day">
+      <div class="day-head d4">
+        <div class="num">04</div>
+        <div class="t"><b>海鲜散啤终极日 → 返程</b><span>菜市场买货 / 啤酒屋加工 / 看航班收尾</span></div>
+      </div>
+      <div class="day-body">
+        <div class="stop"><div class="time">上午</div><div class="c">
+          <h4>团岛农贸市场 / 营口路市场<span class="pin">📍 海鲜大本营</span></h4>
+          <p>青岛人买海鲜的地方：蛤蜊（gá la）、扇贝、皮皮虾、海螺、鲅鱼、海肠，活蹦乱跳价格实在。先逛一圈看行情再下手，盯着公平秤；不会挑就说"家常吃"，摊主会给你配。</p>
+        </div></div>
+        <div class="stop"><div class="time">中午</div><div class="c">
+          <h4>啤酒屋"加工"你买的海鲜<span class="pin">🍽️ 灵魂玩法</span></h4>
+          <p>把刚买的海鲜拎进市场边的"啤酒屋/海鲜加工店"，按只数收加工费（蒸/煮/辣炒），现做现吃，配现打散啤。这是青岛最 local 的一餐，没有之一。</p>
+        </div></div>
+        <div class="stop"><div class="time">下午</div><div class="c">
+          <h4>机动：按航班时间二选一<span class="pin">⚖️</span></h4>
+          <p><b>晚航班：</b>去登州路看青岛啤酒博物馆（百年厂区，了解工业史），或回海边台阶拎袋散啤发呆收尾。<br><b>时间充裕再加半天：</b>往崂山方向，仰口海滩+王哥庄渔村，吃船上刚卸的海货、买崂山茶和大馒头。</p>
+        </div></div>
+        <div class="stop"><div class="time">返程</div><div class="c">
+          <h4>回胶东机场<span class="pin">🛫 预留3小时</span></h4>
+          <p>地铁约1.5小时、打车约1小时，按航班时间倒推，别卡点。安检前把没喝完的散啤干了。</p>
+        </div></div>
+      </div>
+      <div class="photos">
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/East_gate_of_Tsingtao_Brewery_No._1_Factory_(20250919134404).jpg?width=700" alt="青岛啤酒一厂"><figcaption><b>青啤一厂（登州路）</b> · 散啤的源头</figcaption></figure>
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/渔村日出_-_panoramio.jpg?width=700" alt="崂山渔村日出"><figcaption><b>崂山脚下渔村</b> · 加时彩蛋的样子</figcaption></figure>
+        <figure class="ph"><img loading="lazy" src="https://commons.wikimedia.org/wiki/Special:FilePath/仰口海滩-1_-_panoramio.jpg?width=700" alt="仰口海滩"><figcaption><b>仰口海滩</b> · 山海之间，游客极少</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 打啤酒 ====== -->
+<section id="beer" style="background:var(--paper-2)">
+  <div class="wrap">
+    <div class="sec-tag"><span class="dot"></span>灵魂技能</div>
+    <h2 class="sec">手把手：<span>塑料袋打散啤</span></h2>
+    <p class="lead" style="margin:8px 0 4px">青岛街头最有辨识度的一幕，学会就是半个本地人。</p>
+    <div class="beer-box">
+      <div class="steps">
+        <div class="step"><div class="n">1</div><h4>找散啤摊</h4><p>认招牌"散啤/原浆/1号2号"，居民区比啤酒街便宜一半。</p></div>
+        <div class="step"><div class="n">2</div><h4>说要几斤</h4><p>论斤打，大桶现接，先来一斤试口。</p></div>
+        <div class="step"><div class="n">3</div><h4>装塑料袋</h4><p>白塑料袋一兜扎紧口，插根吸管。</p></div>
+        <div class="step"><div class="n">4</div><h4>拎着边走边喝</h4><p>配海鲜烧烤，找段海岸坐下，齐活。</p></div>
+      </div>
+    </div>
+    <div class="tldr" style="margin-top:16px;border-left-color:var(--beer)">
+      <h3 style="color:#9a6a14">散啤小知识</h3>
+      <p><b>1号 vs 2号：</b>1号淡爽、2号麦香足；原浆未过滤最浓最"鲜"，基本只能当天喝。</p>
+      <p><b>为什么塑料袋：</b>过去图方便不用押瓶，慢慢成了城市符号。塑料袋最有灵魂。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 黑话 ====== -->
+<section id="lingo">
+  <div class="wrap">
+    <div class="sec-tag"><span class="dot"></span>本地黑话</div>
+    <h2 class="sec">听懂这几个词，<span>瞬间不像游客</span></h2>
+    <div class="lingo">
+      <div class="word"><b>哈啤酒</b><i>hā pí jiǔ</i><p>"喝啤酒"。青岛话"喝"说"哈"。</p></div>
+      <div class="word"><b>蛤蜊</b><i>gá la</i><p>花蛤，本地念"gá la"。辣炒蛤蜊是下酒头牌。</p></div>
+      <div class="word"><b>散啤 / 原浆</b><i>sǎn pí</i><p>散装鲜啤，对应瓶装"瓶啤"。原浆=未过滤最新鲜。</p></div>
+      <div class="word"><b>里院</b><i>lǐ yuàn</i><p>青岛特有围合式民居，老城市井生活的容器。</p></div>
+      <div class="word"><b>赶海</b><i>gǎn hǎi</i><p>退潮去礁石滩捡海货，看天看潮的活。</p></div>
+      <div class="word"><b>鲅鱼水饺</b><i>bà yú</i><p>马鲛鱼馅，鲜掉眉毛。青岛代表面食。</p></div>
+      <div class="word"><b>排骨米饭</b><i>pái gǔ</i><p>砂锅炖排骨配米饭，青岛人的国民快餐。</p></div>
+      <div class="word"><b>海菜凉粉</b><i>hǎi cài</i><p>石花菜熬的凉粉，蒜醋一拌，夏天解腻神物。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 避坑 ====== -->
+<section id="avoid" style="background:var(--paper-2)">
+  <div class="wrap">
+    <div class="sec-tag"><span class="dot"></span>避坑</div>
+    <h2 class="sec">少踩这些<span>游客陷阱</span></h2>
+    <div class="avoid-grid">
+      <div class="avoid"><div class="bad">✕ 景区大排档现点海鲜</div><div class="good"><b>✓ 改：</b>菜市场买好拿去啤酒屋加工，价透明不挨宰。</div></div>
+      <div class="avoid"><div class="bad">✕ 只在栈桥扎堆</div><div class="good"><b>✓ 改：</b>二浴、三浴、太平角、小麦岛，更好看更安静。</div></div>
+      <div class="avoid"><div class="bad">✕ 劈柴院里吃正餐</div><div class="good"><b>✓ 改：</b>看个热闹就走，吃饭去周边巷子的水饺小馆。</div></div>
+      <div class="avoid"><div class="bad">✕ 不查潮汐就去赶海</div><div class="good"><b>✓ 改：</b>围着低潮时刻安排，涨潮前撤，注意安全。</div></div>
+      <div class="avoid"><div class="bad">✕ 住远郊新区图便宜</div><div class="good"><b>✓ 改：</b>住老城（大学路/青岛站一带），出门即生活。</div></div>
+      <div class="avoid"><div class="bad">✕ 啤酒街当唯一散啤体验</div><div class="good"><b>✓ 改：</b>居民区小摊更便宜地道，啤酒街看氛围即可。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 实用 ====== -->
+<section id="info">
+  <div class="wrap">
+    <div class="sec-tag"><span class="dot"></span>实用信息</div>
+    <h2 class="sec">出发前<span>对一遍</span></h2>
+    <div class="info">
+      <div class="row"><div class="k">机场进城</div><div class="v">胶东国际机场（TAO）→ 地铁8号线进城换乘，到老城约1.5小时；打车约1小时。返程预留3小时。</div></div>
+      <div class="row"><div class="k">最佳季节</div><div class="v">5–10月最舒服；7–8月最旺（人多房贵），8月有国际啤酒节；春秋人少景好。</div></div>
+      <div class="row"><div class="k">住哪儿</div><div class="v">大学路/黄县路（文艺安静）或青岛站/中山路附近（交通方便）。避开城阳、黄岛远郊。</div></div>
+      <div class="row"><div class="k">市内交通</div><div class="v">老城步行+地铁（3号线串青岛站—老城，2号线去台东）；崂山/渔村方向打车或包车半天。</div></div>
+      <div class="row"><div class="k">老城爬坡</div><div class="v">青岛是山城+海城，老城全是坡和台阶，穿好走的鞋，别拖箱子爬坡。</div></div>
+      <div class="row"><div class="k">吃的清单</div><div class="v">辣炒蛤蜊、鲅鱼水饺、排骨米饭、海菜凉粉、烤鱿鱼、海肠捞饭、崂山大馒头，全部配散啤。</div></div>
+      <div class="row"><div class="k">花费感受</div><div class="v">菜市场海鲜+啤酒屋加工性价比极高；散啤几块钱一斤，是真正的平价快乐。</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p style="font-family:'Noto Serif SC',serif;font-size:17px;color:#fff;margin-bottom:5px;">红瓦绿树，碧海蓝天 · <b>哈一口散啤再走</b></p>
+    <p>青岛 local 深度游 · 4天机场落地版 · 价格与营业时间会变动，出行前请再确认。</p>
+    <p class="cr">页内照片来自 Wikimedia Commons（CC BY-SA / 公有领域），需联网加载。</p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve HTML papers from data/output via http://localhost:PORT/"""
+"""Serve HTML files from data/* via http://localhost:PORT/ with category filtering."""
 import argparse
 import html as html_lib
 import http.server
@@ -12,6 +12,15 @@ import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import quote
+
+# Load .env from project root if present
+_env_file = Path(__file__).parent / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text().splitlines():
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip())
 
 import psycopg
 from psycopg import conninfo, sql
@@ -41,7 +50,9 @@ logging.basicConfig(
 )
 log = logging.getLogger("paper-reader")
 
-ROOT = Path(__file__).parent / "data" / "output"
+DATA_ROOT = Path(__file__).parent / "data"
+ROOT = DATA_ROOT  # served as document root
+READ_CATEGORY = "paper"  # only this category tracks read status
 
 _DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
@@ -133,9 +144,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._send_index()
         if self.path == "/favicon.svg":
             return self._send_favicon()
-        # auto-serve index.html for /<paper>/
+        # auto-serve index.html for directories
         rel = self.path.lstrip("/").split("?", 1)[0]
-        target = ROOT / rel
+        target = DATA_ROOT / rel
         if target.is_dir():
             idx = target / "index.html"
             if idx.exists():
@@ -178,37 +189,71 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _send_index(self):
-        entries = []
-        for p in ROOT.iterdir():
-            if p.is_dir() and (p / "index.html").exists():
-                idx = p / "index.html"
-                st = idx.stat()
-                ctime = getattr(st, "st_birthtime", st.st_mtime)
-                entries.append((p.name, f"/{quote(p.name)}/", ctime, extract_title(idx)))
-            elif p.is_file() and p.suffix.lower() in (".html", ".htm"):
-                st = p.stat()
-                ctime = getattr(st, "st_birthtime", st.st_mtime)
-                entries.append((p.stem, f"/{quote(p.name)}", ctime, extract_title(p)))
+        # Collect entries from each category subdirectory
+        entries = []  # (name, href, mtime, title, category)
+        categories = []
+        for cat_dir in sorted(DATA_ROOT.iterdir()):
+            if not cat_dir.is_dir():
+                continue
+            cat = cat_dir.name
+            cat_entries = []
+            for p in cat_dir.iterdir():
+                if p.is_dir() and (p / "index.html").exists():
+                    idx = p / "index.html"
+                    st = idx.stat()
+                    mtime = getattr(st, "st_birthtime", st.st_mtime)
+                    href = f"/{quote(cat)}/{quote(p.name)}/"
+                    cat_entries.append((p.name, href, mtime, extract_title(idx), cat))
+                elif p.is_file() and p.suffix.lower() in (".html", ".htm"):
+                    st = p.stat()
+                    mtime = getattr(st, "st_birthtime", st.st_mtime)
+                    href = f"/{quote(cat)}/{quote(p.name)}"
+                    cat_entries.append((p.stem, href, mtime, extract_title(p), cat))
+            if cat_entries:
+                categories.append(cat)
+                entries.extend(cat_entries)
+
         entries.sort(key=lambda e: e[2], reverse=True)
         read_keys = get_read_keys()
 
         def esc(s: str) -> str:
             return html_lib.escape(s, quote=True)
 
-        items = "\n".join(
-            f'<li data-name="{esc((name + " " + title).lower())}" data-mtime="{mtime:.0f}"'
-            f' data-read="{1 if href in read_keys else 0}"'
-            f'{" class=\"read\"" if href in read_keys else ""}>'
-            f'<div class="meta">'
-            f'<a href="{href}">{esc(name)}</a>'
-            f'{("<span class=\"title\">" + esc(title) + "</span>") if title else ""}'
-            f'</div>'
-            f'<time>{datetime.fromtimestamp(mtime, TZ_CN).strftime("%Y-%m-%d %H:%M")}</time>'
-            f'<input type="checkbox" class="rd" data-key="{esc(href)}"'
-            f'{" checked" if href in read_keys else ""} title="标记已读">'
-            f'</li>'
-            for name, href, mtime, title in entries
+        def render_item(name, href, mtime, title, cat):
+            is_read = href in read_keys
+            show_rd = cat == READ_CATEGORY
+            rd_html = (
+                f'<input type="checkbox" class="rd" data-key="{esc(href)}"'
+                f'{" checked" if is_read else ""} title="标记已读">'
+                if show_rd else ""
+            )
+            return (
+                f'<li data-name="{esc((name + " " + title).lower())}" data-mtime="{mtime:.0f}"'
+                f' data-cat="{esc(cat)}"'
+                f' data-read="{1 if is_read else 0}"'
+                f'{" class=\"read\"" if is_read else ""}>'
+                f'<div class="meta">'
+                f'<a href="{href}">{esc(name)}</a>'
+                f'{("<span class=\"title\">" + esc(title) + "</span>") if title else ""}'
+                f'</div>'
+                f'<time>{datetime.fromtimestamp(mtime, TZ_CN).strftime("%Y-%m-%d %H:%M")}</time>'
+                f'{rd_html}'
+                f'</li>'
+            )
+
+        items = "\n".join(render_item(*e) for e in entries)
+
+        default_cat = READ_CATEGORY if READ_CATEGORY in categories else ""
+        tab_btns = (
+            f'<button class="tab{" active" if not default_cat else ""}" data-cat="">全部</button>'
+            + "".join(
+                f'<button class="tab{" active" if c == default_cat else ""}" data-cat="{esc(c)}">{esc(c)}</button>'
+                for c in categories
+            )
         )
+
+        placeholder = "搜索..." if len(categories) > 1 else "搜索论文..."
+
         html = f"""<!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><title>Paper Reader</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -218,6 +263,10 @@ h1{{font-size:22px;border-bottom:1px solid #eee;padding-bottom:12px;display:flex
 h1 .brand{{display:inline-flex;align-items:center;gap:10px}}
 h1 .brand svg{{flex:none}}
 #count{{font-size:13px;color:#888;font-weight:normal}}
+.tabs{{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}}
+.tab{{padding:5px 14px;font-size:14px;border:1px solid #ddd;border-radius:20px;background:#fff;color:#555;cursor:pointer;outline:none;transition:all .15s}}
+.tab:hover{{border-color:#0366d6;color:#0366d6}}
+.tab.active{{background:#0366d6;color:#fff;border-color:#0366d6}}
 .toolbar{{display:flex;gap:8px;margin-bottom:8px}}
 #q{{flex:1;padding:10px 14px;font-size:15px;border:1px solid #ddd;border-radius:6px;box-sizing:border-box;outline:none}}
 #q:focus{{border-color:#0366d6}}
@@ -244,8 +293,9 @@ a:hover{{text-decoration:underline}}
 </style></head>
 <body>
 <h1><span class="brand">{LOGO_SVG}Paper Reader</span><span id="count">{len(entries)} 篇</span></h1>
+<div class="tabs" id="tabs">{tab_btns}</div>
 <div class="toolbar">
-  <input id="q" type="search" placeholder="搜索论文..." autofocus>
+  <input id="q" type="search" placeholder="{placeholder}" autofocus>
   <select id="sort">
     <option value="time-desc">最新优先</option>
     <option value="time-asc">最早优先</option>
@@ -261,18 +311,26 @@ a:hover{{text-decoration:underline}}
   </select>
 </div>
 <ul id="list">{items}</ul>
-<div id="empty">没有匹配的论文</div>
+<div id="empty">没有匹配的内容</div>
 <div class="pager" id="pager"></div>
 <script>
 const q=document.getElementById('q'),sort=document.getElementById('sort'),
       size=document.getElementById('size'),pager=document.getElementById('pager'),
       list=document.getElementById('list'),empty=document.getElementById('empty'),
-      count=document.getElementById('count'),
+      count=document.getElementById('count'),tabs=document.getElementById('tabs'),
       items=[...list.querySelectorAll('li')];
-let page=1;
+let page=1,activeCat='{default_cat}';
+tabs.addEventListener('click',e=>{{
+  const btn=e.target.closest('.tab');
+  if(!btn)return;
+  tabs.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  activeCat=btn.dataset.cat;
+  page=1;apply();
+}});
 function renderPager(total,per){{
   pager.innerHTML='';
-  if(!per||total<=per){{return;}}
+  if(!per||total<=per)return;
   const pages=Math.ceil(total/per);
   const mk=(label,p,opts={{}})=>{{
     const b=document.createElement('button');
@@ -296,7 +354,10 @@ function renderPager(total,per){{
 }}
 function apply(){{
   const kw=q.value.trim().toLowerCase();
-  const filtered=items.filter(li=>!kw||li.dataset.name.includes(kw));
+  const filtered=items.filter(li=>
+    (!activeCat||li.dataset.cat===activeCat)&&
+    (!kw||li.dataset.name.includes(kw))
+  );
   const [k,d]=sort.value.split('-'),asc=d==='asc';
   filtered.sort((a,b)=>{{
     const va=k==='time'?+a.dataset.mtime:a.dataset.name;
@@ -312,7 +373,7 @@ function apply(){{
   const start=per?(page-1)*per:0,end=per?start+per:total;
   const visible=filtered.slice(start,end);
   for(const li of visible){{li.classList.remove('hide');list.appendChild(li);}}
-  count.textContent=total+' 篇';
+  count.textContent=total+(activeCat?'':' 篇');
   empty.style.display=total?'none':'block';
   renderPager(total,per);
 }}
@@ -351,8 +412,8 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     args = ap.parse_args()
 
-    if not ROOT.exists():
-        raise SystemExit(f"missing {ROOT}")
+    if not DATA_ROOT.exists():
+        raise SystemExit(f"missing {DATA_ROOT}")
 
     init_db()
     socketserver.TCPServer.allow_reuse_address = True
