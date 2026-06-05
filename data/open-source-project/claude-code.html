@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code 源码导读 · agent 主循环</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg2:#f4ead7;
+  --bg3:#e8dcc7;
+  --line:#ddccae;
+  --line2:#cdb897;
+  --ink:#3a342b;
+  --ink2:#6a6253;
+  --ink3:#8c8470;
+  --accent:#b5642e;
+  --accent-soft:#e7c9a8;
+  --code-bg:#f3ecdb;
+  --code-ink:#4a4336;
+  --kw:#9a5b2c;
+  --str:#6a7a3a;
+  --com:#a99b7e;
+  --fn:#7a5a8e;
+  --num:#a05a4a;
+  --layer1:#efe4cf;
+  --layer2:#e7d9bd;
+  --layer3:#ddccab;
+  --layer4:#d2bf98;
+  --ok:#5f7a3a;
+  --warn:#b5642e;
+  --shadow:0 1px 2px rgba(120,100,60,.08),0 4px 14px rgba(120,100,60,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Inter","Noto Sans SC",system-ui,sans-serif;
+  font-size:16px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:980px;margin:0 auto;padding:0 24px}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+/* header */
+header.hero{
+  padding:64px 0 40px;
+  border-bottom:1px solid var(--line);
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;letter-spacing:.04em;color:var(--accent);
+  font-weight:600;margin-bottom:18px;
+  background:var(--accent-soft);padding:5px 12px;border-radius:20px;
+}
+h1{
+  font-size:40px;line-height:1.18;margin:0 0 18px;font-weight:700;
+  letter-spacing:-.01em;
+}
+h1 .sub{color:var(--ink2);font-weight:500;font-size:24px;display:block;margin-top:6px}
+.lede{font-size:18px;color:var(--ink2);max-width:760px;margin:0 0 26px}
+.lede b{color:var(--ink);font-weight:600}
+.meta-row{display:flex;flex-wrap:wrap;gap:10px;font-size:13px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--bg2);border:1px solid var(--line);
+  padding:6px 12px;border-radius:8px;color:var(--ink2);
+}
+.chip b{color:var(--ink);font-weight:600}
+.chip a{color:var(--accent);text-decoration:none}
+.chip a:hover{text-decoration:underline}
+
+/* nav */
+nav.toc{
+  position:sticky;top:0;z-index:40;
+  background:rgba(251,246,234,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  padding:10px 0;margin-bottom:8px;
+}
+nav.toc .wrap{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}
+nav.toc a{
+  color:var(--ink2);text-decoration:none;padding:5px 11px;border-radius:7px;
+  white-space:nowrap;transition:background .15s,color .15s;
+}
+nav.toc a:hover{background:var(--bg3);color:var(--ink)}
+
+/* sections */
+section{padding:46px 0;border-bottom:1px solid var(--line)}
+.sec-num{font-size:13px;color:var(--accent);font-weight:600;letter-spacing:.05em;margin-bottom:8px}
+h2{font-size:28px;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+h2 .en{color:var(--ink3);font-weight:500;font-size:18px;margin-left:8px}
+.sec-intro{color:var(--ink2);font-size:16.5px;max-width:780px;margin:6px 0 28px}
+h3{font-size:19px;margin:34px 0 12px;font-weight:600}
+h4{font-size:15px;margin:22px 0 8px;font-weight:600;color:var(--ink)}
+p{margin:0 0 14px}
+.muted{color:var(--ink2)}
+strong{font-weight:600}
+.tag-infer{
+  display:inline-block;font-size:11px;font-weight:600;color:var(--warn);
+  background:#f2e0cf;border:1px solid var(--accent-soft);
+  padding:1px 7px;border-radius:5px;margin-left:6px;vertical-align:middle;
+}
+.ref{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--accent);
+  background:var(--code-bg);padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
+
+/* callout */
+.note{
+  background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:8px;padding:14px 18px;margin:18px 0;font-size:15px;color:var(--ink2);
+}
+.note b{color:var(--ink)}
+
+/* code */
+pre{
+  background:var(--code-bg);border:1px solid var(--line);border-radius:10px;
+  padding:16px 18px;overflow-x:auto;margin:14px 0;font-size:13.5px;line-height:1.7;
+  box-shadow:var(--shadow);
+}
+pre code{color:var(--code-ink);white-space:pre}
+.cap{font-size:12.5px;color:var(--ink3);margin:-6px 0 16px;padding-left:2px}
+.cap .ref{font-size:11.5px}
+.kw{color:var(--kw);font-weight:500}
+.str{color:var(--str)}
+.com{color:var(--com);font-style:italic}
+.fn{color:var(--fn)}
+.num{color:var(--num)}
+.cm{color:var(--ink);font-weight:600;background:#f0e2c8;padding:0 3px;border-radius:3px}
+
+/* architecture layers */
+.arch{display:flex;flex-direction:column;gap:10px;margin:24px 0}
+.layer{
+  border-radius:10px;padding:14px 18px;border:1px solid var(--line2);
+  box-shadow:var(--shadow);
+}
+.layer .lh{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.layer .lt{font-weight:700;font-size:15px}
+.layer .ld{font-size:13px;color:var(--ink2)}
+.layer .mods{display:flex;flex-wrap:wrap;gap:7px}
+.mod{
+  font-family:"JetBrains Mono",monospace;font-size:12px;
+  background:rgba(255,255,255,.5);border:1px solid var(--line);
+  padding:3px 9px;border-radius:6px;color:var(--ink);
+}
+.layer.l1{background:var(--layer1)}
+.layer.l2{background:var(--layer2)}
+.layer.l3{background:var(--layer3)}
+.layer.l4{background:var(--layer4)}
+.arrow-down{text-align:center;color:var(--ink3);font-size:13px;margin:-4px 0}
+.arrow-down b{color:var(--accent)}
+
+/* step loop */
+.loop{display:grid;grid-template-columns:230px 1fr;gap:0;margin:24px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.steps{background:var(--bg2);border-right:1px solid var(--line);padding:8px}
+.step{
+  padding:11px 13px;border-radius:8px;cursor:pointer;margin-bottom:4px;
+  border:1px solid transparent;transition:all .18s;font-size:14px;
+}
+.step:hover{background:var(--bg3)}
+.step.active{background:#fff;border-color:var(--line2);box-shadow:var(--shadow)}
+.step .sn{
+  display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;
+  background:var(--bg3);color:var(--ink2);border-radius:50%;font-size:12px;font-weight:600;margin-right:9px;
+  font-family:"JetBrains Mono",monospace;transition:all .18s;
+}
+.step.active .sn{background:var(--accent);color:#fff}
+.step .st{font-weight:500}
+.step.active .st{color:var(--ink)}
+.detail{padding:22px 24px;background:#fff;min-height:280px}
+.detail h4{margin-top:0;color:var(--accent);font-size:14px;letter-spacing:.02em}
+.detail .dtitle{font-size:18px;font-weight:700;margin-bottom:4px}
+.detail p{font-size:14.5px}
+.detail pre{font-size:12.5px;margin:12px 0}
+.detail .ref{font-size:11.5px}
+.loop-ctrl{display:flex;gap:8px;margin-top:14px}
+.loop-ctrl button{
+  font-family:inherit;font-size:13px;border:1px solid var(--line2);background:var(--bg2);
+  color:var(--ink);padding:7px 16px;border-radius:8px;cursor:pointer;transition:all .15s;font-weight:500;
+}
+.loop-ctrl button:hover{background:var(--bg3)}
+.loop-ctrl button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.loop-ctrl button.primary:hover{opacity:.9}
+.loopback{
+  font-size:13px;color:var(--accent);background:#f3e3d2;border:1px dashed var(--accent-soft);
+  border-radius:8px;padding:9px 14px;margin-top:14px;display:none;
+}
+.loopback.show{display:block}
+
+/* permission decision tree */
+.tree{display:flex;flex-direction:column;gap:0;margin:22px 0 4px}
+.gate{
+  display:flex;align-items:stretch;gap:0;border:1px solid var(--line);border-radius:10px;
+  overflow:hidden;cursor:pointer;transition:all .18s;background:var(--bg2);
+}
+.gate:hover{background:var(--bg3)}
+.gate.active{box-shadow:0 0 0 2px var(--accent);background:#fff}
+.gate.passed{opacity:.55}
+.gate .gn{
+  display:flex;align-items:center;justify-content:center;min-width:54px;
+  font-family:"JetBrains Mono",monospace;font-weight:600;font-size:13px;
+  background:var(--bg3);color:var(--ink2);border-right:1px solid var(--line);
+}
+.gate.active .gn{background:var(--accent);color:#fff}
+.gate .gbody{flex:1;padding:11px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.gate .gq{font-size:14.5px;font-weight:500;color:var(--ink)}
+.gate .gq .sub{display:block;font-size:12px;color:var(--ink2);font-weight:400;margin-top:2px}
+.gate .gout{
+  font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;
+  padding:3px 10px;border-radius:6px;white-space:nowrap;
+}
+.gout.deny{background:#f0d9d2;color:#a0432a;border:1px solid #e3bbac}
+.gout.ask{background:#f1e6cf;color:#8a6a23;border:1px solid #e0cfa0}
+.gout.allow{background:#dde7cf;color:#4f6a2c;border:1px solid #c4d4a8}
+.tree .tsep{text-align:center;color:var(--ink3);font-size:12px;padding:3px 0;font-family:"JetBrains Mono",monospace}
+.tree .tband{
+  font-size:11.5px;font-weight:600;letter-spacing:.04em;color:var(--accent);
+  text-transform:uppercase;margin:14px 0 6px;padding-left:2px;
+}
+#permDetail{padding:20px 22px;min-height:120px}
+#permDetail h4{margin-top:0}
+#permDetail.deny{border-left:3px solid #a0432a}
+#permDetail.ask{border-left:3px solid #8a6a23}
+#permDetail.allow{border-left:3px solid #4f6a2c}
+#permDetail .verdict{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:13px;margin-bottom:6px}
+#permDetail .verdict.deny{color:#a0432a}
+#permDetail .verdict.ask{color:#8a6a23}
+#permDetail .verdict.allow{color:#4f6a2c}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px;box-shadow:var(--shadow);border-radius:10px;overflow:hidden}
+.tbl th{background:var(--bg3);text-align:left;padding:11px 14px;font-weight:600;font-size:13px;color:var(--ink);border-bottom:1px solid var(--line2)}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td:first-child{color:var(--ink)}
+.tbl tr:nth-child(even) td{background:rgba(255,255,255,.35)}
+.tbl code{font-size:12.5px;color:var(--kw);background:var(--code-bg);padding:1px 5px;border-radius:4px}
+
+/* expandable cards */
+.card{border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden;background:var(--bg2)}
+.card-head{
+  padding:14px 18px;cursor:pointer;display:flex;align-items:center;gap:12px;
+  user-select:none;transition:background .15s;
+}
+.card-head:hover{background:var(--bg3)}
+.card-head .tw{transition:transform .2s;color:var(--accent);font-size:13px}
+.card.open .card-head .tw{transform:rotate(90deg)}
+.card-head .ct{font-weight:600;font-size:15px}
+.card-head .cd{font-size:13px;color:var(--ink2);font-weight:400}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .3s ease,opacity .3s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:4px 18px 18px}
+.card-body p{font-size:14px}
+
+/* two col */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.col{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.col h4{margin-top:0}
+.col.model{border-left:3px solid var(--fn)}
+.col.ui{border-left:3px solid var(--ok)}
+
+/* dataflow pipe */
+.pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:20px 0}
+.pnode{
+  flex:1;min-width:120px;background:var(--bg2);border:1px solid var(--line2);
+  border-radius:9px;padding:11px 13px;position:relative;text-align:center;
+}
+.pnode .pn{font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:600;color:var(--ink);display:block;margin-bottom:3px}
+.pnode .pd{font-size:11.5px;color:var(--ink2);line-height:1.45}
+.psep{display:flex;align-items:center;color:var(--accent);font-weight:700;padding:0 4px}
+
+/* decision box */
+.dec{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:16px 0}
+.dec ol{margin:8px 0 0;padding-left:22px}
+.dec li{margin-bottom:9px;font-size:14.5px}
+.dec li b{color:var(--ink)}
+.dec li .ref{font-size:11.5px}
+
+/* footer */
+footer{padding:40px 0 60px;color:var(--ink2);font-size:14px}
+footer .fbig{font-weight:600;color:var(--ink);font-size:15px;margin-bottom:10px}
+footer .frow{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:8px}
+footer a{color:var(--accent);text-decoration:none}
+footer a:hover{text-decoration:underline}
+footer .disc{font-size:12.5px;color:var(--ink3);margin-top:16px;border-top:1px solid var(--line);padding-top:14px;line-height:1.6}
+
+@media (max-width:880px){
+  h1{font-size:30px}
+  .loop{grid-template-columns:1fr}
+  .steps{border-right:none;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px}
+  .step{flex:1;min-width:130px;margin-bottom:0}
+  .two{grid-template-columns:1fr}
+  .pipe{flex-direction:column}
+  .psep{justify-content:center;padding:4px 0;transform:rotate(90deg)}
+  nav.toc .wrap{overflow-x:auto;flex-wrap:nowrap}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">🔬 源码导读 · 泄露快照分析</span>
+    <h1>Claude Code 是怎么跑起来的<span class="sub">从一条用户消息,到一个会自己调工具、自己收结果、自己决定何时停下的 agent 循环</span></h1>
+    <p class="lede">Claude Code 是 Anthropic 的命令行编程助手:你在终端里说一句话,它能<b>读文件、改代码、跑命令、搜代码库、派子 agent 并行干活</b>。这套能力的核心不是某个聪明的提示词,而是一个 <b>async generator 写成的 agent 主循环</b>——它把"调用大模型 → 模型要求用工具 → 检查权限 → 执行工具 → 把结果喂回模型 → 再问一次"这件事拧成一个能自我延续的循环。本页带你从入口走到这个循环的心脏,再到工具、权限、子 agent、命令这几套围着它转的子系统。</p>
+    <div class="meta-row">
+      <span class="chip">📦 仓库 <a href="https://github.com/instructkr/claude-code" target="_blank">instructkr/claude-code</a></span>
+      <span class="chip">🔖 commit <b>4b9d30f</b></span>
+      <span class="chip">📅 快照暴露于 <b>2026-03-31</b>(源映射泄露)</span>
+      <span class="chip">⚙️ <b>TypeScript</b> · Bun · React + Ink</span>
+      <span class="chip">📐 ~1,900 文件 · 512K+ 行</span>
+    </div>
+    <div class="note" style="margin-top:22px">
+      <b>关于这份代码的来历。</b>本页分析的是一份<b>公开泄露的 Claude Code 源码快照</b>——2026 年 3 月 31 日,npm 发行包里的 source map 意外指向了未混淆的 TypeScript 源码。它仅用于教育与软件供应链安全研究,原始代码版权归 Anthropic 所有。下文所有结论都对照真实代码行核验过;少数读不透处会显式标注 <span class="tag-infer">推断</span>。
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#arch">① 架构鸟瞰</a>
+    <a href="#boot">② 入口启动</a>
+    <a href="#loop">③ Agent 主循环</a>
+    <a href="#stream">④ 流式拼装</a>
+    <a href="#compact">⑤ 上下文压缩</a>
+    <a href="#tool">⑥ 工具系统</a>
+    <a href="#perm">⑦ 权限闸门</a>
+    <a href="#concur">⑧ 并发执行</a>
+    <a href="#subagent">⑨ 子 agent</a>
+    <a href="#cmd">⑩ Slash 命令</a>
+    <a href="#extend">⑪ 扩展指引</a>
+  </div>
+</nav>
+
+<!-- ===================== 1. 架构 ===================== -->
+<section id="arch">
+  <div class="wrap">
+    <div class="sec-num">SECTION 01</div>
+    <h2>先看全局地图<span class="en">分了哪几层,谁依赖谁</span></h2>
+    <p class="sec-intro">钻进任何细节之前,先建立一张"这套代码长什么样"的全局图。Claude Code 本质是一个<b>分层的终端应用</b>:最上面是 CLI 解析和终端 UI,中间是把对话变成行动的 agent 循环,下面是循环要驱使的两套机构——<b>工具系统</b>(干活的手)和<b>权限系统</b>(放行的闸门),最底层是和外部世界打交道的服务(Anthropic API、MCP、LSP)。依赖方向<b>自上而下</b>:上层调用下层,下层不知道上层是谁。</p>
+
+    <div class="arch">
+      <div class="layer l1">
+        <div class="lh"><span class="lt">入口 &amp; 终端 UI 层</span><span class="ld">解析命令行参数,渲染对话界面,捕获你的输入</span></div>
+        <div class="mods">
+          <span class="mod">entrypoints/cli.tsx</span>
+          <span class="mod">main.tsx</span>
+          <span class="mod">replLauncher.tsx</span>
+          <span class="mod">screens/REPL.tsx</span>
+          <span class="mod">ink/ (React 渲染器)</span>
+          <span class="mod">cli/print.ts (-p 模式)</span>
+        </div>
+      </div>
+      <div class="arrow-down">↓ &nbsp;用户输入一条消息,交给&nbsp; <b>query()</b></div>
+      <div class="layer l2">
+        <div class="lh"><span class="lt">Agent 循环层</span><span class="ld">本页主角:把消息变成"调模型 → 用工具 → 收结果 → 再调模型"的循环</span></div>
+        <div class="mods">
+          <span class="mod">query.ts &nbsp;query() / queryLoop()</span>
+          <span class="mod">QueryEngine.ts &nbsp;会话生命周期</span>
+          <span class="mod">query/stopHooks.ts</span>
+          <span class="mod">query/tokenBudget.ts</span>
+        </div>
+      </div>
+      <div class="arrow-down">↓ 循环要做两件事:① 让模型决定用什么工具 &nbsp; ② 真正执行工具</div>
+      <div class="layer l3">
+        <div class="lh"><span class="lt">工具系统 &nbsp;+&nbsp; 权限系统</span><span class="ld">工具是"能干的事",权限是"准不准干"——每次执行前都过一道闸</span></div>
+        <div class="mods">
+          <span class="mod">Tool.ts (接口定义)</span>
+          <span class="mod">tools.ts (注册表)</span>
+          <span class="mod">tools/BashTool · FileEditTool · AgentTool …</span>
+          <span class="mod">services/tools/StreamingToolExecutor.ts</span>
+          <span class="mod">utils/permissions/permissions.ts</span>
+          <span class="mod">hooks/toolPermission/</span>
+        </div>
+      </div>
+      <div class="arrow-down">↓ 工具最终要和外部世界交互</div>
+      <div class="layer l4">
+        <div class="lh"><span class="lt">服务 &amp; 协议层</span><span class="ld">和 Anthropic API、MCP server、语言服务器、OS 钥匙串等打交道</span></div>
+        <div class="mods">
+          <span class="mod">services/api/ (Anthropic SDK)</span>
+          <span class="mod">services/mcp/ (MCP)</span>
+          <span class="mod">services/lsp/</span>
+          <span class="mod">services/oauth/</span>
+          <span class="mod">coordinator/ (多 agent)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>怎么读这张图。</b>顺着箭头往下,就是一条用户消息的旅程:你在 <span class="mono">REPL</span> 里敲字 → 进入 <span class="mono">query()</span> 循环 → 循环调 Anthropic API 拿到"我要用 Bash" → 工具系统拿 <span class="mono">BashTool</span>,权限系统问"这条命令准跑吗" → 跑完把输出拼回去 → 再调 API。本页接下来就<b>按这条线索一站一站走</b>,第 3 节是循环本身,最值得花时间。
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 2. 入口 ===================== -->
+<section id="boot">
+  <div class="wrap">
+    <div class="sec-num">SECTION 02</div>
+    <h2>程序从哪开始跑<span class="en">入口 → 分流 → 接上循环</span></h2>
+    <p class="sec-intro">在看循环之前,得先知道"控制权怎么走到循环门口"。启动这一段做了三件事:<b>快速分流特殊模式</b>(版本号、daemon、远程控制等不必加载整个程序)、<b>用 Commander.js 解析参数</b>、然后按有没有 <span class="mono">-p</span> 标志<b>分成交互式 REPL 或一次性 print 两条路</b>。</p>
+
+    <h3>第一跳:cli.tsx 的快速路径</h3>
+    <p>真正的进程入口是 <span class="ref">entrypoints/cli.tsx:33</span> 的 <span class="mono">main()</span>。它故意写得很"浅":先拦截几种不需要加载主程序的请求,直接返回,省下加载 808KB <span class="mono">main.tsx</span> 的开销。只有都不匹配时,才动态 <span class="mono">import('../main.js')</span> 把重活交出去。</p>
+    <pre><code><span class="kw">async function</span> <span class="fn">main</span>(): <span class="kw">Promise</span>&lt;<span class="kw">void</span>&gt; {
+  <span class="kw">const</span> args = process.argv.<span class="fn">slice</span>(<span class="num">2</span>)
+  <span class="com">// 快速路径:--version / --daemon-worker / remote-control / daemon …</span>
+  <span class="kw">if</span> (args.length === <span class="num">1</span> &amp;&amp; (args[<span class="num">0</span>] === <span class="str">'--version'</span>)) { ... <span class="kw">return</span> }
+  <span class="com">// 都不是特殊模式 → 才加载主程序(延迟到这里,启动更快)</span>
+  <span class="kw">const</span> { main: cliMain } = <span class="kw">await import</span>(<span class="str">'../main.js'</span>)
+  <span class="kw">await</span> <span class="fn">cliMain</span>()
+}</code></pre>
+    <p class="cap"><span class="ref">entrypoints/cli.tsx:33–302</span> — 入口刻意保持轻量,把重模块的加载推迟到确认需要时</p>
+
+    <h3>启动时的并行预取:不让你干等</h3>
+    <p>在 <span class="ref">main.tsx</span> 的<b>模块顶层</b>(任何其他代码之前),就甩出了几个异步任务。这些读取(macOS/Windows 的 MDM 托管设置、钥匙串里的 OAuth token)本来是同步阻塞的子进程调用,会拖慢启动几十毫秒;提前并行发起,它们就和后面 ~135ms 的模块导入<b>重叠进行</b>,等真正要用时结果已经回来了。</p>
+    <pre><code><span class="com">// main.tsx 顶层 —— 作为副作用先打出去,和后续 import 并行跑</span>
+<span class="fn">startMdmRawRead</span>()        <span class="com">// 读托管设置(macOS plutil / Windows 注册表)</span>
+<span class="fn">startKeychainPrefetch</span>()  <span class="com">// 异步读钥匙串(OAuth + 旧版 API key)</span></code></pre>
+    <p class="cap"><span class="ref">main.tsx:9–20</span>;更多预取(git 状态、MCP 注册表、GrowthBook 特性开关)在 <span class="mono">startDeferredPrefetches()</span> <span class="ref">main.tsx:388–418</span> 里趁你打字时跑</p>
+
+    <h3>关键分流:REPL 还是 print?</h3>
+    <p>解析完参数后有一个岔路口。判据很简单:<b>命令行里有没有 <span class="mono">-p</span> / <span class="mono">--print</span></b>。没有就是交互式终端会话(走 <span class="mono">launchRepl()</span>),有就是一次性输出后退出(走 <span class="mono">cli/print.ts</span>,常用于脚本和 CI)。两条路最终都汇入同一个 <span class="mono">query()</span> 循环,区别在于<b>权限怎么处理</b>:交互模式能弹窗问你,print 模式没法弹窗,所以权限要么靠预设规则放行,要么直接拒。</p>
+    <pre><code><span class="kw">const</span> hasPrintFlag = cliArgs.<span class="fn">includes</span>(<span class="str">'-p'</span>) || cliArgs.<span class="fn">includes</span>(<span class="str">'--print'</span>)
+
+<span class="kw">if</span> (!isInteractiveSession) {
+  <span class="kw">const</span> { runPrint } = <span class="kw">await import</span>(<span class="str">'./cli/print.ts'</span>)   <span class="com">// 路 A:一次性</span>
+  <span class="kw">await</span> <span class="fn">runPrint</span>({ ... })
+} <span class="kw">else</span> {
+  <span class="kw">const</span> { launchRepl } = <span class="kw">await import</span>(<span class="str">'./replLauncher.tsx'</span>)  <span class="com">// 路 B:交互 REPL</span>
+  <span class="kw">await</span> <span class="fn">launchRepl</span>(root, appProps, replProps, renderAndRun)
+}</code></pre>
+    <p class="cap"><span class="ref">main.tsx ~800</span> 处的分流;<span class="ref">cli/print.ts</span> 高达 218KB,因为它要把交互式的全部能力在无 UI 下重新实现一遍</p>
+
+    <div class="note">
+      <b>接上循环的那一刻。</b>REPL 渲染出来后,你输入的每条消息被压进消息队列,REPL 组件的回调最终调用 <span class="mono">query({ messages, tools, canUseTool, ... })</span>——注意这个 <span class="mono">canUseTool</span> 参数,它就是第 5 节要讲的权限检查函数,在这里被注入循环。控制权至此交给主角。
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 3. 主循环 ===================== -->
+<section id="loop">
+  <div class="wrap">
+    <div class="sec-num">SECTION 03 · 核心</div>
+    <h2>Agent 主循环:这套代码的心脏<span class="en">query() → queryLoop()</span></h2>
+    <p class="sec-intro">这是全篇最该读懂的一节。它回答一个问题:<b>大模型本身只会"输出文本",凭什么 Claude Code 能读文件、跑命令?</b> 答案是模型可以在输出里说"我要调用 Bash 工具,参数是 ls",而这个循环负责<b>把这句话当真</b>——真的去执行,把真实输出再喂回给模型,让它接着往下想。一轮不够就再来一轮,直到模型不再要求用工具为止。</p>
+
+    <h3>循环的骨架:一个 async generator + while(true)</h3>
+    <p>对外暴露的是 <span class="mono">query()</span> <span class="ref">query.ts:219</span>,它是个 <b>async generator</b>——能一边跑一边 <span class="mono">yield</span> 出事件(流式文本、工具结果),让 UI 实时显示而不必等全部跑完。它只是个薄包装,真正的循环在它 <span class="mono">yield*</span> 委托的 <span class="mono">queryLoop()</span> <span class="ref">query.ts:241</span> 里,那是一个 <span class="mono">while(true)</span>。</p>
+    <pre><code><span class="kw">export async function*</span> <span class="fn">query</span>(params: QueryParams): <span class="kw">AsyncGenerator</span>&lt;
+  StreamEvent | RequestStartEvent | Message | TombstoneMessage | ToolUseSummaryMessage,
+  Terminal   <span class="com">// ← generator 的返回值:为什么停(completed / max_turns / aborted …)</span>
+&gt; {
+  <span class="kw">const</span> consumedCommandUuids: <span class="kw">string</span>[] = []
+  <span class="kw">const</span> terminal = <span class="kw">yield*</span> <span class="fn">queryLoop</span>(params, consumedCommandUuids)  <span class="com">// ← 真正的循环</span>
+  <span class="kw">return</span> terminal
+}</code></pre>
+    <p class="cap"><span class="ref">query.ts:219–239</span> — 输入是消息历史 + system prompt + 工具列表 + <span class="mono">canUseTool</span> 权限函数;产出是一串可被 UI 消费的事件</p>
+
+    <div class="note">
+      <b>为什么是循环而不是递归?</b> 概念上"调模型→用工具→再调模型"是递归的(每轮是上一轮的延续),但实现上用 <span class="mono">while(true) + continue</span> 的循环 + 一个可变的 <span class="mono">state</span> 对象。原因:递归会随对话轮数累积 JS 调用栈,长会话直接栈溢出;循环则栈深恒定。<span class="ref">query.ts:307</span> 起的 <span class="mono">state</span> 把跨轮要带的东西(消息、上下文、重试计数)集中管理,7 个 <span class="mono">continue</span> 点都更新它再跳回顶部。
+    </div>
+
+    <h3>跟着一轮循环走一遍 <span style="font-weight:400;font-size:14px;color:var(--ink3)">— 点左侧每一步,右侧看它在干什么</span></h3>
+    <p class="muted">下面这台"分步机"展示的是<b>真实的执行顺序</b>。重点不是"哪个函数调哪个",而是<b>每一步把什么变成了什么、为什么需要它</b>。看完你应该能复述:程序先干 X,因为要 Y,所以接着干 Z。</p>
+
+    <div class="loop">
+      <div class="steps" id="steps"></div>
+      <div class="detail" id="detail"></div>
+    </div>
+    <div class="loop-ctrl">
+      <button id="prevBtn">← 上一步</button>
+      <button id="nextBtn" class="primary">下一步 →</button>
+    </div>
+
+    <h3>循环什么时候停?</h3>
+    <p>每轮模型回复后,循环检查一个布尔量 <span class="mono">needsFollowUp</span>——意思是"这轮模型有没有要求用工具"。</p>
+    <div class="two">
+      <div class="col model" style="border-left-color:var(--warn)">
+        <h4>有 tool_use → 继续转</h4>
+        <p class="muted" style="margin:0">执行工具、收集 <span class="mono">tool_result</span>,把 <span class="mono">[助手消息 + 工具结果]</span> 追加进消息列表,<span class="mono">state = next; continue</span> 跳回顶部,带着工具的真实输出再问模型一次。<br><span class="ref">query.ts:1359–1728</span></p>
+      </div>
+      <div class="col ui" style="border-left-color:var(--ok)">
+        <h4>没有 tool_use → 准备收工</h4>
+        <p class="muted" style="margin:0">模型给出了纯文本回答,不需要再动手。先跑 <b>Stop Hooks</b>(用户配置的"停止前再检查一下"钩子,可能注入新消息让循环继续),都通过则 <span class="mono">return { reason: 'completed' }</span> 退出。<br><span class="ref">query.ts:1062–1357</span></p>
+      </div>
+    </div>
+    <p class="muted" style="font-size:14px">此外还有几条"非正常但要优雅处理"的退出/恢复路径:模型输出超长(<span class="mono">max_output_tokens</span>)会重试最多 3 次;上下文撑爆(<span class="mono">prompt_too_long</span>)会触发压缩后重来;超过 <span class="mono">maxTurns</span> 上限则带着提示消息停下。<span class="ref">query.ts:1065–1183</span></p>
+
+    <h3>QueryEngine 和 query 的分工</h3>
+    <p>容易混淆的两个文件。<b><span class="mono">query.ts</span> 是纯粹的循环逻辑</b>,只认 <span class="mono">Message</span> 和 <span class="mono">StreamEvent</span>,不知道"会话""SDK"这些概念,因此好测试(依赖通过 <span class="mono">QueryDeps</span> 注入)。<b><span class="mono">QueryEngine.ts</span> 是它外面包的一层会话管理</b>:它的 <span class="mono">submitMessage()</span> <span class="ref">QueryEngine.ts:209</span> 负责处理用户输入、把对话写入磁盘 transcript、调用 <span class="mono">query()</span>、把循环产出的内部消息翻译成对外的 SDK 消息格式、汇总 token 用量和成本。</p>
+    <pre><code>QueryEngine.<span class="fn">submitMessage</span>()        <span class="com">// 会话层:持久化、用量统计、权限拒绝记录</span>
+   └─&gt; <span class="fn">query</span>()                   <span class="com">// 循环层:消息 ⇄ 工具 ⇄ API,纯逻辑</span>
+          └─&gt; deps.<span class="fn">callModel</span>()    <span class="com">// = queryModelWithStreaming() → Anthropic API</span>
+          └─&gt; StreamingToolExecutor  <span class="com">// 执行工具(见第 6 节)</span>
+          └─&gt; <span class="fn">handleStopHooks</span>()   <span class="com">// 决定能不能停</span></code></pre>
+    <p class="cap">调用链自上而下,上层管"会话",下层管"一轮一轮的循环"</p>
+  </div>
+</section>
+
+<!-- ===================== 4. 流式拼装 ===================== -->
+<section id="stream">
+  <div class="wrap">
+    <div class="sec-num">SECTION 04 · 放大镜</div>
+    <h2>流式响应怎么拼回成消息<span class="en">services/api/claude.ts</span></h2>
+    <p class="sec-intro">这是主循环第②③步的放大。上一节说"调 API 拿到事件流,再拼成 AssistantMessage"——这一节看它<b>具体怎么拼</b>。模型的回复不是一次性返回的,而是一连串细碎事件(消息开始、某个块开始、某段文字增量、某个块结束……)。<span class="ref">claude.ts:1940</span> 起的 <span class="mono">for await (const part of stream)</span> 里一个 <span class="mono">switch(part.type)</span> 把这些事件喂给一个<b>不断成长的消息对象</b>,每凑齐一个内容块就吐出来。</p>
+
+    <h3>一次回复的事件序列 <span style="font-weight:400;font-size:14px;color:var(--ink3)">— 点每个事件,看它让消息发生了什么变化</span></h3>
+    <p class="muted">假设模型这次回复包含三个块:先<b>思考</b>(thinking),再<b>说一句话</b>(text),最后<b>要求调一个工具</b>(tool_use)。下面是真实到达顺序——注意 <span class="mono">tool_use</span> 的参数是<b>一段段 JSON 字符串拼起来、最后才解析</b>的。</p>
+
+    <div class="loop">
+      <div class="steps" id="streamSteps"></div>
+      <div class="detail" id="streamDetail"></div>
+    </div>
+    <div class="loop-ctrl">
+      <button id="sPrevBtn">← 上一个事件</button>
+      <button id="sNextBtn" class="primary">下一个事件 →</button>
+    </div>
+
+    <h3>三个值得记住的设计点</h3>
+    <table class="tbl">
+      <tr><th>设计</th><th>怎么做的 · 为什么</th></tr>
+      <tr><td><b>块级粒度 yield</b></td><td>不是等整条回复完成才交出,而是<b>每个 content block 一 <span class="mono">stop</span> 就 yield 一条 AssistantMessage</b>(<span class="ref">claude.ts:2171–2210</span>)。三个块 → 三条消息。这样思考块、文本块能尽早显示,工具块一就绪就能交给执行器。</td></tr>
+      <tr><td><b>JSON 延迟解析</b></td><td>工具参数 <span class="mono">input</span> 在 <span class="mono">input_json_delta</span> 阶段只是<b>字符串拼接</b>(<span class="mono">input += delta.partial_json</span>),直到块结束才用 <span class="mono">safeParseJSON()</span> 解析(<span class="ref">claude.ts:2087, 2677</span>)。解析失败(流截断/格式错)<b>不抛异常,降级为 <span class="mono">{}</span></b> 并记日志,把错误留给后续工具执行去暴露。</td></tr>
+      <tr><td><b>引用保活回写</b></td><td><span class="mono">message_delta</span> 带回最终的 <span class="mono">usage</span> 和 <span class="mono">stop_reason</span>,代码<b>直接改已 yield 消息的属性</b>而非换新对象(<span class="ref">claude.ts:2213</span>)——因为 transcript 写入队列延迟 flush,持有的是旧对象引用,换对象会让回写丢失。</td></tr>
+    </table>
+    <div class="note">
+      <b>没有专门的错误事件。</b> 流里没有 <span class="mono">error</span>/<span class="mono">ping</span> 这类 case;普通错误靠 <span class="mono">throw</span> 往外冒,几种特殊停止原因(内容拒绝 refusal、<span class="mono">max_tokens</span> 截断、上下文溢出)则在 <span class="mono">message_delta</span> 里<b>额外 yield 一条错误消息</b>给上层处理。<span class="mono">message_stop</span> 本身是空实现,纯粹是"流结束了"的信号。
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 5. 上下文压缩 ===================== -->
+<section id="compact">
+  <div class="wrap">
+    <div class="sec-num">SECTION 05 · 放大镜</div>
+    <h2>对话太长了怎么办<span class="en">主循环第①步:上下文瘦身</span></h2>
+    <p class="sec-intro">还记得主循环第①步"准备上下文"吗?这一节放大它。模型的上下文窗口有上限(如 200K token),长会话会撑爆。Claude Code 不是用一招,而是<b>一套从轻到重的纵深防御</b>:循环每轮顶部<b>按固定顺序</b>依次施加,越靠前越便宜、损失越小,越靠后越重。前几招力度不够,最后一招才动用大模型把历史<b>总结</b>掉。</p>
+
+    <h3>五层防御,循环每轮顶部依次施加</h3>
+    <p class="muted">下面按 <span class="ref">query.ts:379→454</span> 的真实调用顺序排列。前四层尽量保住 <b>prompt cache</b>(改动越小越省钱),最后一层 autocompact 是"重建",会让缓存大段失效。</p>
+
+    <div class="arch">
+      <div class="layer l1">
+        <div class="lh"><span class="lt">① applyToolResultBudget</span><span class="ld" style="color:var(--ok)">预防性 · 无 LLM · 保缓存</span></div>
+        <p class="muted" style="margin:4px 0 8px;font-size:14px"><b>做什么:</b>限制单条消息里工具结果的总大小。超预算的大块结果<b>落盘存文件</b>,在消息里换成 <span class="mono">&lt;persisted-output&gt;</span> 指针 + 前 2K 预览。<b>为什么最先:</b>这是唯一"预防性"手段,从源头不让单条消息膨胀,且不发模型请求、不动缓存前缀。<span class="ref">utils/toolResultStorage.ts:924 · query.ts:379</span></p>
+      </div>
+      <div class="arrow-down">↓ 还不够,继续</div>
+      <div class="layer l2">
+        <div class="lh"><span class="lt">② snip</span><span class="ld">直接剪裁 · 无 LLM · 信息损失大</span><span class="tag-infer">feature: HISTORY_SNIP</span></div>
+        <p class="muted" style="margin:4px 0 8px;font-size:14px"><b>做什么:</b>从历史里<b>整段删掉</b>旧的 API 对话轮次,只留一个边界标记——不是总结,就是丢弃。返回 <span class="mono">tokensFreed</span> 供后面 autocompact 调整阈值。<b>取舍:</b>最便宜(无 LLM),但信息损失也最大。<span class="ref">services/compact/snipCompact.js · query.ts:403</span></p>
+      </div>
+      <div class="arrow-down">↓</div>
+      <div class="layer l2">
+        <div class="lh"><span class="lt">③ microcompact</span><span class="ld" style="color:var(--ok)">清工具结果 · 通常保缓存</span></div>
+        <p class="muted" style="margin:4px 0 8px;font-size:14px"><b>"微"在哪:</b>只清空<b>旧的工具结果内容</b>,不动消息结构、不生成摘要。两条路:<b>cached</b> 路径用 API 的 <span class="mono">cache_edits</span> 让服务端删、本地消息不变(缓存前缀完整保留);<b>时间</b>路径在检测到服务端缓存已过期(&gt;1h 未访问)时直接本地清空换成 <span class="mono">[内容已清除]</span> 标记。<b>和 autocompact 的区别:</b>它是持续的轻量瘦身,autocompact 是一次性重建。<span class="ref">services/compact/microCompact.ts:253 · query.ts:414</span></p>
+      </div>
+      <div class="arrow-down">↓</div>
+      <div class="layer l3">
+        <div class="lh"><span class="lt">④ contextCollapse</span><span class="ld">增量折叠成摘要 · 读时投影</span><span class="tag-infer">feature: CONTEXT_COLLAPSE</span></div>
+        <p class="muted" style="margin:4px 0 8px;font-size:14px"><b>做什么:</b>把冗长消息段<b>增量折叠</b>成摘要,且采用"读时投影"——不改原消息数组,在读取时叠加折叠视图,因此缓存稳定。<b>关键:</b>它与 autocompact <b>互斥</b>——一旦启用,<span class="mono">shouldAutoCompact()</span> 直接返回 false,由它在 90%/95% 两档接管,比 autocompact 的固定缓冲更精细。<span class="ref">services/contextCollapse/ · query.ts:441</span></p>
+      </div>
+      <div class="arrow-down">↓ 前面都压不下去了,动用最重的手段</div>
+      <div class="layer l4">
+        <div class="lh"><span class="lt">⑤ autocompact</span><span class="ld" style="color:var(--warn)">发起 LLM 总结 · 重建历史 · 缓存大段失效</span></div>
+        <p class="muted" style="margin:4px 0 8px;font-size:14px"><b>做什么:</b>这就是那个"上下文快满了,自动总结历史"的大压缩。<b>触发:</b>token 数 ≥ <span class="mono">有效窗口 − 13K</span> 缓冲(如 200K 模型约在 167K 触发)。<b>怎么做:</b>发起一次<b>独立的 LLM 调用</b>(用 <span class="mono">getCompactPrompt()</span> 提示"请总结这段对话",约 5–10 秒)→ 得到摘要 → 用 <span class="mono">[compact_boundary 标记 + 摘要消息 + 重注入的最近文件/计划/技能]</span> 替换旧历史。<b>注意:</b>旧消息不是无痕丢弃,留一个 <span class="mono">compact_boundary</span> 标记记录压缩点;连续失败 3 次有熔断停止重试。<span class="ref">services/compact/autoCompact.ts:241 · query.ts:454</span></p>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>一句话抓住设计:纵深防御 + 缓存友好。</b> 五层是<b>叠加</b>执行的(除了 ④ 与 ⑤ 互斥),信息损失和成本都递增:① 无损/纯 IO → ②③ 删内容/不调模型 → ④⑤ 生成摘要/调模型。前几层拼命想保住 prompt cache(改动小=省钱省时),实在不行才让 autocompact 花真金白银调一次模型把历史浓缩成一段摘要。多数情况下,你的长会话靠前几层就扛住了,根本走不到 autocompact。
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 6. 工具系统 ===================== -->
+<section id="tool">
+  <div class="wrap">
+    <div class="sec-num">SECTION 06</div>
+    <h2>工具系统:循环能调动的"手"<span class="en">Tool.ts · tools.ts</span></h2>
+    <p class="sec-intro">上一节循环里反复出现"执行工具"。工具到底是什么?在 Claude Code 里,<b>每个工具都是一个实现了统一接口的自包含模块</b>——它自带输入参数的 schema、自带权限检查、自带执行逻辑、自带"结果怎么展示"。模型看到的是工具的名字和参数描述,循环看到的是一个能 <span class="mono">call()</span> 的对象。</p>
+
+    <h3>一个工具必须长什么样:Tool 接口</h3>
+    <p>所有工具都满足 <span class="ref">Tool.ts:362</span> 的 <span class="mono">Tool&lt;Input, Output&gt;</span> 类型。下面是绕不开的核心成员(字段名与代码完全一致):</p>
+    <table class="tbl">
+      <tr><th>成员</th><th>类型 / 签名</th><th>作用</th></tr>
+      <tr><td><code>name</code></td><td><code>string</code></td><td>工具唯一标识,如 <code>"Bash"</code>。模型按这个名字发起调用</td></tr>
+      <tr><td><code>inputSchema</code></td><td><code>z.ZodType</code></td><td>用 Zod 定义输入参数的类型、描述、校验规则——这份 schema 会转成 JSON Schema 发给模型,告诉它"这个工具收什么参数"</td></tr>
+      <tr><td><code>call()</code></td><td><code>(args, context, canUseTool, parentMsg, onProgress) =&gt; Promise&lt;ToolResult&gt;</code></td><td>真正干活的地方。返回 <code>{ data, newMessages?, contextModifier? }</code></td></tr>
+      <tr><td><code>description()</code></td><td><code>(input, opts) =&gt; Promise&lt;string&gt;</code></td><td>动态生成给模型看的工具说明,可按上下文调整</td></tr>
+      <tr><td><code>checkPermissions()</code></td><td><code>(input, ctx) =&gt; Promise&lt;PermissionResult&gt;</code></td><td>工具自己的权限判断,返回 <code>allow / deny / ask</code>(见第 5 节)</td></tr>
+      <tr><td><code>isConcurrencySafe()</code></td><td><code>(input) =&gt; boolean</code></td><td>能不能和别的工具并发跑。只读工具(Read/Grep)为 true,写工具默认 false(见第 6 节)</td></tr>
+      <tr><td><code>isReadOnly()</code> / <code>isDestructive()</code></td><td><code>(input) =&gt; boolean</code></td><td>是否修改文件系统 / 是否不可逆(删除、覆写、外发)</td></tr>
+      <tr><td><code>mapToolResultToToolResultBlockParam()</code></td><td><code>(output, id) =&gt; ToolResultBlockParam</code></td><td>把执行结果<b>转成发回给模型的 tool_result</b>——这是"给模型看的版本"</td></tr>
+      <tr><td><code>renderToolResultMessage()</code></td><td><code>(output, ...) =&gt; ReactNode</code></td><td>把结果渲染成<b>给用户看的终端 UI</b>——这是"给人看的版本"</td></tr>
+    </table>
+    <p class="muted">注意最后两行:同一份执行结果,<b>分两条路输出</b>。这是工具系统一个重要设计,稍后展开。</p>
+
+    <h3>工具怎么被收集成注册表</h3>
+    <p><span class="ref">tools.ts:193</span> 的 <span class="mono">getAllBaseTools()</span> 是"所有工具的单一真相来源"。它返回一个数组,而且<b>大量用条件展开按环境/特性开关增删工具</b>——内部构建(<span class="mono">USER_TYPE === 'ant'</span>)才有调试工具;某些工具用 Bun 的 <span class="mono">feature()</span> 编译期标志,关掉的会被整段删除(dead code elimination);二进制里内嵌了搜索工具时,<span class="mono">Glob/Grep</span> 这两个独立工具就不加载。这样每个环境只装相关工具,也少占模型的 prompt token。</p>
+    <pre><code><span class="kw">export function</span> <span class="fn">getAllBaseTools</span>(): Tools {
+  <span class="kw">return</span> [
+    AgentTool, BashTool,
+    <span class="com">// 二进制内嵌了 bfs/ugrep 时,独立的 Glob/Grep 就不需要了</span>
+    ...(<span class="fn">hasEmbeddedSearchTools</span>() ? [] : [GlobTool, GrepTool]),
+    FileReadTool, FileEditTool, FileWriteTool, NotebookEditTool,
+    WebFetchTool, WebSearchTool, SkillTool, EnterPlanModeTool,
+    ...(process.env.USER_TYPE === <span class="str">'ant'</span> ? [ConfigTool] : []),  <span class="com">// 仅内部构建</span>
+    ...(<span class="fn">isTodoV2Enabled</span>() ? [TaskCreateTool, TaskGetTool, TaskUpdateTool, TaskListTool] : []),
+    ...(<span class="fn">isAgentSwarmsEnabled</span>() ? [<span class="fn">getTeamCreateTool</span>(), <span class="fn">getTeamDeleteTool</span>()] : []),
+    ...cronTools, ListMcpResourcesTool, ReadMcpResourceTool, ...
+  ]
+}</code></pre>
+    <p class="cap"><span class="ref">tools.ts:193–251</span>(节选)。之后 <span class="mono">getTools()</span> 按 deny 规则过滤,<span class="mono">assembleToolPool()</span> 再把 MCP 工具拼进来并按名字排序(排序是为了 prompt cache 稳定)</p>
+
+    <h3>一次工具调用的数据流</h3>
+    <p>从循环决定执行某个工具,到结果回到模型,中间经过这么几道关:</p>
+    <div class="pipe">
+      <div class="pnode"><span class="pn">validateInput</span><span class="pd">先校验参数格式(非安全)。如 FileEdit 检查"文件读过没"</span></div>
+      <div class="psep">→</div>
+      <div class="pnode"><span class="pn">checkPermissions</span><span class="pd">安全闸门。allow / deny / ask(第 5 节)</span></div>
+      <div class="psep">→</div>
+      <div class="pnode"><span class="pn">call()</span><span class="pd">真正执行,边跑边 onProgress 推进度给 UI</span></div>
+      <div class="psep">→</div>
+      <div class="pnode"><span class="pn">{ data }</span><span class="pd">拿到结构化输出</span></div>
+      <div class="psep">⇒</div>
+      <div class="pnode" style="background:#ece2f0;border-color:#c9b3d6"><span class="pn">分两路输出</span><span class="pd">↓ 见下</span></div>
+    </div>
+    <div class="two">
+      <div class="col model">
+        <h4>🤖 给模型的版本</h4>
+        <p style="margin:0"><span class="mono">mapToolResultToToolResultBlockParam(data)</span> 把结果压成<b>精简文本</b>塞进 <span class="mono">tool_result</span> 块,随下一轮 API 请求发回。超大输出(Bash &gt; 30K 字符)不直接塞进上下文,而是写到磁盘、在结果里放一个 <span class="mono">&lt;persisted-output filepath=…&gt;</span> 指针让模型按需去 Read。</p>
+      </div>
+      <div class="col ui">
+        <h4>👤 给用户的版本</h4>
+        <p style="margin:0"><span class="mono">renderToolResultMessage(data)</span> 返回 React 节点,在终端里<b>完整展示</b>:Bash 的全量带色输出、FileEdit 的 +/- diff 高亮、可折叠展开。不受"给模型"的体积限制约束。</p>
+      </div>
+    </div>
+    <p class="muted" style="font-size:14px"><b>为什么要分两路?</b> 模型的上下文窗口很贵,塞太多原始输出既费 token 又干扰;但人想看完整细节。所以同一份 <span class="mono">data</span>,给模型的尽量精简、给人的尽量丰富。这是贯穿整个工具系统的设计取舍。</p>
+
+    <h3>两个代表工具,看接口怎么落地</h3>
+    <div class="card">
+      <div class="card-head"><span class="tw">▶</span><span class="ct">BashTool</span><span class="cd">— 执行 shell 命令,权限检查最复杂的工具</span></div>
+      <div class="card-body">
+        <p><b>输入 schema</b><span class="ref">BashTool.tsx:227</span>:<span class="mono">command</span> 必填,可选 <span class="mono">timeout / description / run_in_background / dangerouslyDisableSandbox</span>。</p>
+        <p><b>权限检查</b>是全工具里最讲究的(<span class="mono">bashPermissions.ts</span>):① <span class="mono">stripSafeWrappers()</span> 先剥掉安全的前缀包装(如 <span class="mono">NODE_ENV=prod</span>、<span class="mono">timeout</span>),但<b>只剥白名单 env</b>——防止 <span class="mono">DOCKER_HOST=evil docker ps</span> 这种绕过;② 用 <b>tree-sitter 语义解析</b>把管道/复合命令拆成单条子命令逐个判断;③ 对每条子命令匹配 allow/deny/ask 规则,支持 <span class="mono">Bash(npm:*)</span> 这种前缀通配。</p>
+        <p><b>执行</b><span class="ref">BashTool.tsx:646</span>:<span class="mono">runShellCommand()</span> 是个 async generator,<span class="mono">call()</span> 一边消费它一边通过 <span class="mono">onProgress</span> 把增量 stdout、已用时长、字节数推给 UI 实时滚动。超大输出落盘(<span class="ref">BashTool.tsx:735</span>),图片输出会被压缩。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="tw">▶</span><span class="ct">FileEditTool</span><span class="cd">— 字符串替换式改文件,"先读后写"的强约束</span></div>
+      <div class="card-body">
+        <p><b>输入 schema</b>:<span class="mono">file_path / old_string / new_string / replace_all?</span>。</p>
+        <p><b>三道校验</b><span class="ref">FileEditTool.ts:137–361</span>:① <b>必须先 Read 过</b>——若 <span class="mono">readFileState</span> 里没这个文件的缓存,直接拒并提示"先读再改",防止模型盲改;② <b>陈旧检查</b>——若文件在你读过之后又被改动(linter/git/你手动),拒绝,避免覆盖别人的修改;③ <b>唯一性校验</b>——若 <span class="mono">old_string</span> 在文件里出现多次且没开 <span class="mono">replace_all</span>,拒绝并报告"找到 N 处,请明确",逼模型给出能唯一定位的上下文。</p>
+        <p><b>执行</b>是一段刻意<b>无 await 的原子读-改-写</b>(<span class="ref">FileEditTool.ts:387</span>):同步读当前内容 → 找到实际 old_string(会处理弯/直引号差异)→ 生成 patch → 写盘,中间不让出执行权,避免竞态。写完通知 LSP 重新诊断、更新 <span class="mono">readFileState</span> 缓存。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 5. 权限 ===================== -->
+<section id="perm">
+  <div class="wrap">
+    <div class="sec-num">SECTION 07</div>
+    <h2>权限闸门:准不准动手<span class="en">utils/permissions · hooks/toolPermission</span></h2>
+    <p class="sec-intro">一个能自己跑命令、改文件的 agent 必须有刹车。Claude Code 的做法是:<b>每个工具执行前,循环都先调一次 <span class="mono">canUseTool</span>(实际是 <span class="mono">hasPermissionsToUseTool</span>),它返回 allow / deny / ask 三种结论之一</b>。allow 直接放行,deny 直接拒,ask 才弹窗问你。这道闸由统一入口把守,顺序很关键。</p>
+
+    <h3>一次权限决策怎么一步步短路 <span style="font-weight:400;font-size:14px;color:var(--ink3)">— 点每一关,看它判断什么、命中会怎样</span></h3>
+    <p>核心在 <span class="mono">hasPermissionsToUseToolInner()</span> <span class="ref">permissions.ts:1158</span>,像一道道闸顺序往下走,任何一关命中就<b>立即短路返回</b>,不再往后看。外面还套了一层 <span class="mono">hasPermissionsToUseTool()</span> <span class="ref">permissions.ts:473</span>,只在内层结论是 <span class="mono">ask</span> 时再做模式转换。下面这棵判定树的顺序与真实代码逐行核验一致。</p>
+    <div class="tree" id="permTree"></div>
+    <div class="loop-ctrl">
+      <button id="pPrevBtn">← 上一关</button>
+      <button id="pNextBtn" class="primary">下一关 →</button>
+      <button id="pResetBtn">⟲ 从头</button>
+    </div>
+    <div class="detail" id="permDetail" style="border:1px solid var(--line);border-radius:12px;margin-top:14px"></div>
+    <p class="muted" style="font-size:14px;margin-top:16px">三条贯穿始终的原则:<b>① deny 永远赢过 allow</b>(黑名单在最前,谁也救不回);<b>② 安全检查和内容级 ask 是"防绕过"的</b>——它们藏在工具自检的返回里,<b>排在 bypassPermissions 之前</b>,所以连 bypass 模式都不能随便碰 <span class="mono">.git</span>/<span class="mono">.claude</span>;<b>③ 不确定一律降级为问用户</b>(passthrough → ask)。</p>
+
+    <h3>五种权限模式</h3>
+    <p>用户可设的模式定义在 <span class="ref">types/permissions.ts:16</span>(已对照代码核验):</p>
+    <table class="tbl">
+      <tr><th>模式</th><th>行为</th></tr>
+      <tr><td><code>default</code></td><td>标准模式,需要时弹窗问你</td></tr>
+      <tr><td><code>acceptEdits</code></td><td>自动放行文件编辑类操作,其余照常(deny/ask 规则、安全检查仍生效)</td></tr>
+      <tr><td><code>bypassPermissions</code></td><td>跳过几乎所有提示(沙箱专用),但仍受 deny 规则和安全路径检查约束</td></tr>
+      <tr><td><code>plan</code></td><td>计划模式:进入时冻结当前权限状态,退出后恢复——让 agent 先规划不动手</td></tr>
+      <tr><td><code>dontAsk</code></td><td>把所有 <span class="mono">ask</span> 决策直接转成 <span class="mono">deny</span>(<span class="ref">permissions.ts:508</span>),不打扰但偏保守</td></tr>
+    </table>
+    <p class="muted" style="font-size:14px">另有内部模式 <span class="mono">auto</span>(用分类器模型自动审批,受 <span class="mono">TRANSCRIPT_CLASSIFIER</span> 特性开关控制)和 <span class="mono">bubble</span>,不对普通用户暴露。</p>
+
+    <h3>"ask" 之后:弹窗与"永远允许"</h3>
+    <p>当结论是 <span class="mono">ask</span>,交互模式进入 <span class="mono">handleInteractivePermission()</span> <span class="ref">hooks/toolPermission/handlers/interactiveHandler.ts:57</span>。这里有个有意思的设计:它<b>同时竞速等待多个来源的回答</b>(<span class="mono">claim()</span>)——本地终端的你、网页 UI(bridge)、Telegram/iMessage 通道、权限 hook、Bash 分类器,谁先给出决定就用谁的。</p>
+    <p>你若选"允许并记住",会走 <span class="mono">handleUserAllow()</span> <span class="ref">PermissionContext.ts:291</span> → <span class="mono">persistPermissions()</span> 把规则写进设置文件(用户级 <span class="mono">~/.claude/settings.json</span> / 项目级 / 会话级),下次同类操作直接命中第 7 步的 allow 规则,不再问。</p>
+
+    <h3>规则长什么样,在哪匹配</h3>
+    <p>权限规则就是字符串,格式 <span class="mono">ToolName</span> 或 <span class="mono">ToolName(content)</span>:</p>
+    <pre><code>Bash                       <span class="com">// 整个 Bash 工具</span>
+Bash(npm:*)                <span class="com">// npm 命令族,前缀通配 → 匹配 npm run / npm install …</span>
+Bash(python -c "print\(1\)") <span class="com">// 精确命令,括号需转义</span>
+Edit                       <span class="com">// 整个 Edit 工具</span>
+mcp__server1__*            <span class="com">// 某个 MCP server 下的所有工具</span></code></pre>
+    <p class="cap">解析在 <span class="ref">utils/permissions/permissionRuleParser.ts</span>;匹配函数 <span class="mono">toolMatchesRule()</span> / <span class="mono">getRuleByContentsForTool()</span> 在 <span class="ref">permissions.ts:238–349</span>。规则带来源标签(userSettings/projectSettings/cliArg…),决定优先级与持久化位置</p>
+  </div>
+</section>
+
+<!-- ===================== 6. 并发 ===================== -->
+<section id="concur">
+  <div class="wrap">
+    <div class="sec-num">SECTION 08</div>
+    <h2>多个工具调用怎么并发<span class="en">StreamingToolExecutor</span></h2>
+    <p class="sec-intro">模型一轮里可能一次性要求"读 A、读 B、读 C"三个工具。串行跑太慢,但如果是"写 A、写 B"并发跑又会撞车。Claude Code 的规则很直觉:<b>只读操作可以一起并发,写操作必须独占</b>,而且不能让读和写混着同时跑。</p>
+
+    <h3>并发安全的判定</h3>
+    <p>关键在 <span class="mono">StreamingToolExecutor.canExecuteTool()</span> <span class="ref">services/tools/StreamingToolExecutor.ts:129</span>。每个工具用 <span class="mono">isConcurrencySafe(input)</span> 自报家门(Read/Grep 返回 true,Write/Edit 返回 false),执行器据此放行:</p>
+    <pre><code><span class="kw">private</span> <span class="fn">canExecuteTool</span>(isConcurrencySafe: <span class="kw">boolean</span>): <span class="kw">boolean</span> {
+  <span class="kw">const</span> executingTools = <span class="kw">this</span>.tools.<span class="fn">filter</span>(t =&gt; t.status === <span class="str">'executing'</span>)
+  <span class="kw">return</span> (
+    executingTools.length === <span class="num">0</span>                                  <span class="com">// 当前没人在跑 → 可以上</span>
+    || (isConcurrencySafe &amp;&amp; executingTools.<span class="fn">every</span>(t =&gt; t.isConcurrencySafe))  <span class="com">// 或:我安全 且 在跑的全安全</span>
+  )
+}</code></pre>
+    <p class="cap"><span class="ref">StreamingToolExecutor.ts:129–134</span> — 逻辑:① 空闲就放行;② 否则,只有"我是只读 且 正在跑的也全是只读"才允许加入。一旦有写操作在跑,谁都得等</p>
+    <p>遇到一个非并发(写)工具排在队列里,<span class="mono">processQueue()</span> 会 <span class="mono">break</span> 卡住后续,等它独占跑完再继续。<span class="ref">StreamingToolExecutor.ts:140–151</span></p>
+    <div class="note">
+      <b>"流式"在哪。</b> 这个执行器叫 Streaming 是因为它<b>不等模型把所有 tool_use 块输出完</b>:模型边流式生成,执行器边 <span class="mono">addTool()</span> 把已到的工具排进队列开跑,完成一个就 <span class="mono">yield</span> 一个结果。读 A 还在跑,读 B 已经能开始——把等待和执行重叠起来。另有一套非流式实现 <span class="mono">runTools()</span> <span class="ref">toolOrchestration.ts</span> 走分批并发/串行,最大并发数默认 <b>10</b>(可用 <span class="mono">CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY</span> 调)<span class="ref">toolOrchestration.ts:8–10</span>。
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 7. 子 agent ===================== -->
+<section id="subagent">
+  <div class="wrap">
+    <div class="sec-num">SECTION 09</div>
+    <h2>子 agent:循环里再开循环<span class="en">AgentTool · coordinator</span></h2>
+    <p class="sec-intro">最能体现这套架构优雅的地方:<b>派一个子 agent,本质就是递归地再跑一遍同一个 <span class="mono">query()</span> 循环</b>。<span class="mono">AgentTool</span> 是一个普通工具,但它的 <span class="mono">call()</span> 干的事是启动一个全新的、有自己工具集和 system prompt 的子循环,跑完把结果当作一个工具结果交回父 agent。</p>
+
+    <h3>AgentTool 如何 spawn 子循环</h3>
+    <p><span class="mono">AgentTool.call()</span> 解析出 <span class="mono">subagent_type</span> 和 <span class="mono">prompt</span> 后调用 <span class="mono">runAgent()</span> <span class="ref">tools/AgentTool/runAgent.ts:248</span>,后者内部就是我们熟悉的循环:</p>
+    <pre><code><span class="kw">for await</span> (<span class="kw">const</span> message <span class="kw">of</span> <span class="fn">query</span>({       <span class="com">// ← 就是第 3 节那个 query(),递归再跑一遍</span>
+  messages: initialMessages,
+  systemPrompt: agentSystemPrompt,      <span class="com">// 子 agent 有自己的 system prompt</span>
+  canUseTool,                            <span class="com">// 权限函数照样注入</span>
+  toolUseContext: agentToolUseContext,
+  maxTurns: maxTurns ?? agentDefinition.maxTurns,
+})) {
+  <span class="kw">if</span> (<span class="fn">isRecordableMessage</span>(message)) <span class="kw">yield</span> message  <span class="com">// 子 agent 的消息逐条冒泡回父 agent</span>
+}</code></pre>
+    <p class="cap"><span class="ref">runAgent.ts:748–806</span> — 子 agent 的工具集由 <span class="mono">resolveAgentTools()</span> 按其定义过滤(支持 <span class="mono">['*']</span> 全继承);它的产出逐条 yield 回父循环</p>
+
+    <h3>共享什么,隔离什么</h3>
+    <p>这是子 agent 设计的精髓——既要并行干活互不干扰,又要能把成果带回来:</p>
+    <div class="two">
+      <div class="col ui">
+        <h4>🔗 共享</h4>
+        <ul class="muted" style="margin:0;padding-left:18px;font-size:14px">
+          <li>权限规则(若指定 <span class="mono">allowedTools</span> 则收窄到这些)</li>
+          <li>同步子 agent 可回写父的 <span class="mono">AppState</span></li>
+          <li>token 成本统计的回调(成本汇总到一处)</li>
+          <li>可继承父的 MCP client,也能加自己的</li>
+        </ul>
+      </div>
+      <div class="col model">
+        <h4>🧱 隔离</h4>
+        <ul class="muted" style="margin:0;padding-left:18px;font-size:14px">
+          <li>文件状态缓存<b>克隆一份</b>(<span class="mono">cloneFileStateCache</span>),避免并发读冲突</li>
+          <li>对话历史从祖先消息克隆,不改父的 transcript</li>
+          <li>可选独立 git <b>worktree</b>,在隔离工作树里改文件</li>
+          <li>异步子 agent 有<b>独立 AbortController</b>,生死不绑父</li>
+        </ul>
+      </div>
+    </div>
+    <p class="cap">共享/隔离规则见 <span class="ref">runAgent.ts:371–378, 415–434, 696–730</span></p>
+
+    <h3>多 agent 协调:coordinator + SendMessage</h3>
+    <p>当开启 <span class="mono">COORDINATOR_MODE</span>,会出现一个特殊角色:<b>coordinator 本身是个主 agent,但只有三个工具</b>——<span class="mono">Agent</span>(派活)、<span class="mono">SendMessage</span>(给在跑的 worker 发后续指令)、<span class="mono">TaskStop</span>。它<b>不能自己跑 Bash/Read/Edit</b>,只负责调度。<span class="ref">coordinator/coordinatorMode.ts:111</span></p>
+    <p>worker 在后台异步跑,完成时结果不是直接返回,而是包成一段 <span class="mono">&lt;task-notification&gt;</span> XML 作为新的用户消息注入主循环 <span class="ref">coordinatorMode.ts:149–160</span>,让 coordinator"看到"某个任务完成了再决定下一步。<span class="mono">SendMessageTool</span> <span class="ref">SendMessageTool.ts:741</span> 则负责给一个还在跑或已停的 worker 追加消息(停了的会自动恢复),agent 之间靠 <span class="mono">agentNameRegistry</span> 按名字寻址。</p>
+  </div>
+</section>
+
+<!-- ===================== 8. 命令 ===================== -->
+<section id="cmd">
+  <div class="wrap">
+    <div class="sec-num">SECTION 10</div>
+    <h2>Slash 命令:工具的"另一半"<span class="en">commands.ts · processSlashCommand</span></h2>
+    <p class="sec-intro">你输入 <span class="mono">/commit</span>、<span class="mono">/compact</span> 这些是命令,模型调用的 Bash、Edit 是工具。两者很容易混。一句话区分:<b>命令是给人用的入口(你打 <span class="mono">/</span> 触发),工具是给模型用的执行单元(模型在回复里发起)</b>。命令往往最终是"生成一段提示词喂给模型",或直接执行某个本地动作。</p>
+
+    <h3>命令 vs 工具</h3>
+    <table class="tbl">
+      <tr><th>维度</th><th>Slash 命令</th><th>Tool</th></tr>
+      <tr><td>谁触发</td><td>用户打 <code>/xxx</code></td><td>模型在 tool_use 块里发起</td></tr>
+      <tr><td>结果去向</td><td>注入对话流(当作消息),或执行本地动作</td><td><code>tool_result</code> 块返回给模型</td></tr>
+      <tr><td>定位</td><td>高层用户界面</td><td>低层执行引擎</td></tr>
+      <tr><td>代码</td><td><code>commands/</code></td><td><code>tools/</code></td></tr>
+    </table>
+
+    <h3>三种命令类型</h3>
+    <p>命令对象的 <span class="mono">type</span> 字段决定它怎么执行(<span class="ref">commands.ts</span>):</p>
+    <div class="card">
+      <div class="card-head"><span class="tw">▶</span><span class="ct">type: 'prompt'</span><span class="cd">— 最常见:生成提示词喂给模型,如 /commit</span></div>
+      <div class="card-body">
+        <p><span class="mono">/commit</span> <span class="ref">commands/commit.ts:57</span> 的 <span class="mono">getPromptForCommand()</span> 会<b>先预跑几条 git 命令</b>(git status/diff),把输出嵌进一段提示词,再作为用户消息注入,标记 <span class="mono">shouldQuery: true</span>。于是模型看到的是"这是当前 git 状态,请生成 commit"。它还自带 <span class="mono">allowedTools: ['Bash(git add:*)', 'Bash(git commit:*)', ...]</span> 收窄本次权限。</p>
+        <pre><code><span class="kw">async</span> <span class="fn">getPromptForCommand</span>(_args, context) {
+  <span class="kw">const</span> content = <span class="fn">getPromptContent</span>()
+  <span class="kw">const</span> final = <span class="kw">await</span> <span class="fn">executeShellCommandsInPrompt</span>(content, ctx, <span class="str">'/commit'</span>)  <span class="com">// 预跑 git,填结果</span>
+  <span class="kw">return</span> [{ type: <span class="str">'text'</span>, text: final }]   <span class="com">// → 包成用户消息 → 进 query() 循环</span>
+}</code></pre>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="tw">▶</span><span class="ct">type: 'local'</span><span class="cd">— 纯本地动作,不调模型,如 /compact</span></div>
+      <div class="card-body">
+        <p><span class="mono">/compact</span> 这类返回 <span class="mono">{ messages: [], shouldQuery: false }</span>——<b>不发 API 请求</b>,直接执行本地逻辑(压缩上下文、切换视图、改设置)。实现用 <span class="mono">load: () =&gt; import(...)</span> 延迟加载,用到才加载。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="tw">▶</span><span class="ct">type: 'local-jsx'</span><span class="cd">— 弹出交互 UI,如选择对话框</span></div>
+      <div class="card-body">
+        <p>返回一个 React 组件给 UI 渲染(模态框、选择器),<span class="mono">onDone</span> 回调拿到用户选择,可选择是否把结果写入 transcript。</p>
+      </div>
+    </div>
+
+    <h3>路由:从 /xxx 到执行</h3>
+    <p>输入经 <span class="mono">parseSlashCommand()</span> <span class="ref">processSlashCommand.tsx:310</span> 拆出命令名和参数 → <span class="mono">hasCommand()</span> 确认存在 → <span class="mono">getMessagesForSlashCommand()</span> 按 <span class="mono">type</span> 分发。<span class="mono">prompt</span> 型还可带 <span class="mono">context: 'fork'</span> 表示在子 agent 里执行(走 <span class="mono">executeForkedSlashCommand()</span>),跑完把结果作为消息带回。命令注册除内置外,还从 <span class="mono">skills/</span>、插件、工作流、MCP server 动态汇入 <span class="ref">commands.ts:449–559</span>。</p>
+  </div>
+</section>
+
+<!-- ===================== 9. 扩展 ===================== -->
+<section id="extend">
+  <div class="wrap">
+    <div class="sec-num">SECTION 11</div>
+    <h2>想动手改,从哪下手<span class="en">扩展点指引</span></h2>
+    <p class="sec-intro">读懂了主循环和它周围的子系统,二次开发的落点就清楚了。下面是几个常见诉求对应该改的文件。</p>
+    <div class="dec">
+      <ol>
+        <li><b>加一个新工具</b>(比如"调用内部 API"):在 <span class="mono">tools/</span> 下新建模块,实现 <span class="mono">Tool</span> 接口(<span class="mono">name / inputSchema / call / checkPermissions / mapToolResultToToolResultBlockParam …</span>),然后在 <span class="mono">tools.ts</span> 的 <span class="mono">getAllBaseTools()</span> 把它加进数组(可用条件展开按 feature flag 控制)。循环会自动把它发给模型、执行、收结果。</li>
+        <li><b>加一个新 Slash 命令</b>:在 <span class="mono">commands/</span> 下定义 <span class="mono">Command</span> 对象,选 <span class="mono">type</span>(prompt 让模型干 / local 本地干 / local-jsx 弹 UI),在 <span class="mono">commands.ts</span> 的 <span class="mono">COMMANDS()</span> 注册。</li>
+        <li><b>改权限策略</b>:逻辑集中在 <span class="mono">utils/permissions/permissions.ts</span> 的 8 步链;规则格式在 <span class="mono">permissionRuleParser.ts</span>;弹窗交互在 <span class="mono">hooks/toolPermission/</span>。</li>
+        <li><b>定制子 agent 的工具/提示</b>:看 <span class="mono">tools/AgentTool/runAgent.ts</span> 的 <span class="mono">resolveAgentTools()</span> 与 agent 定义。</li>
+        <li><b>改循环的停止条件 / 上下文压缩</b>:<span class="mono">query.ts</span> 的 <span class="mono">queryLoop()</span> 末段(无 tool_use 分支)、<span class="mono">query/stopHooks.ts</span> 与 <span class="mono">services/compact/</span>。</li>
+      </ol>
+    </div>
+    <div class="note">
+      <b>一句话收束。</b> 读懂这套代码,记住一件事就够了:中间那个 <span class="mono">while(true)</span> 循环是发动机,工具是它的手,权限是它的刹车,子 agent 是再开一台同样的发动机,命令是人坐进驾驶舱的方式。其余 1900 个文件,基本都是在为这台发动机供油、记账、装仪表盘。
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fbig">Claude Code 源码导读</div>
+    <div class="frow">
+      <span>📦 <a href="https://github.com/instructkr/claude-code" target="_blank">github.com/instructkr/claude-code</a></span>
+      <span>🔖 commit <b>4b9d30f</b></span>
+      <span>📐 ~1,900 文件 · 512K+ 行 · TypeScript</span>
+      <span>⚙️ Bun · React + Ink · Commander.js · Zod · MCP</span>
+    </div>
+    <div class="frow">
+      <span>本页基于 2026-03-31 公开暴露的源映射快照分析,所有结论对照真实代码行核验。</span>
+    </div>
+    <div class="disc">
+      声明:这是一份用于教育与防御性安全研究的源码导读。分析对象为一份公开泄露的 Claude Code 源码快照(经 npm source map 暴露),原始代码版权归 <b>Anthropic</b> 所有。本页与 Anthropic 无关联,不代表官方立场。标注 <span class="tag-infer">推断</span> 处为不确定结论。
+    </div>
+  </div>
+</footer>
+
+<script>
+// ---- 主循环分步数据(内容放这里,纯数据,不含可执行代码片段) ----
+var STEPS = [
+  {
+    t: "接收用户消息,准备上下文",
+    h: "循环开始 · queryLoop 顶部",
+    ref: "query.ts:307–550",
+    body: "把用户这条消息接到消息历史末尾后,循环先做一轮\"上下文整理\":必要时剪枝旧消息(snip)、微压缩(microcompact)、自动压缩(autocompact)。目的——保证待发给模型的消息列表不超窗、不浪费 token。<b>做了什么:</b>把可能过长的对话历史压成模型吃得下的大小。<b>为什么:</b>上下文窗口有限,不先收拾后面 API 直接报 prompt_too_long。<b>交给下一步:</b>一份干净、可发送的 messages。"
+  },
+  {
+    t: "流式调用 Anthropic API",
+    h: "deps.callModel() → queryModelWithStreaming()",
+    ref: "query.ts:659 · services/api/claude.ts:752",
+    body: "把整理好的 messages、system prompt、<b>工具列表</b>、thinking 配置打包,通过 <span class='mono'>deps.callModel()</span> 发起<b>流式</b>请求。流式的意义:不必等模型把整段话生成完,而是一个 token 一个 token 地回来。<b>做了什么:</b>把对话状态发给模型,换回一个事件流。<b>为什么流式:</b>让终端能边生成边显示,体验上\"打字机\"效果,也能尽早开始执行工具。<b>交给下一步:</b>一串 message_start / content_block_delta / … 流事件。"
+  },
+  {
+    t: "解析回复:文本 / thinking / tool_use",
+    h: "按 content block 累积并 yield",
+    ref: "services/api/claude.ts:1940–2161",
+    body: "流事件被组装成一个个 content block。三种块分别处理:<span class='mono'>text_delta</span> 累积成回答文本、<span class='mono'>thinking_delta</span> 累积成思考过程(带签名)、<span class='mono'>input_json_delta</span> 累积成<b>工具调用的参数</b>。每凑齐一块就 yield 出一条 AssistantMessage 给 UI 显示。<b>做了什么:</b>把零散的流事件还原成结构化的\"模型说了什么、想调什么工具\"。<b>为什么:</b>下游要靠 tool_use 块判断模型是否想动手。<b>交给下一步:</b>若有 tool_use 块,标记 needsFollowUp = true。"
+  },
+  {
+    t: "有 tool_use 吗?",
+    h: "分叉点 · needsFollowUp",
+    ref: "query.ts:829–844",
+    body: "这是循环的关键岔路。把本轮所有 <span class='mono'>tool_use</span> 块收集起来:<b>如果一个都没有</b> → 模型给的是纯文本回答,跳到\"准备收工\";<b>如果有</b> → 模型要求动手,把 needsFollowUp 置 true,进入执行。<b>做了什么:</b>判断模型这轮是\"说完了\"还是\"要干活\"。<b>为什么这是核心:</b>整个 agent 的自主性就来自这一步——模型自己决定要不要、要用哪些工具。<b>交给下一步:</b>工具块清单交给执行器。"
+  },
+  {
+    t: "权限闸门:逐个工具放行/拒绝/问",
+    h: "canUseTool() → hasPermissionsToUseTool",
+    ref: "utils/permissions/permissions.ts:1158",
+    body: "执行任何工具<b>之前</b>,先调权限函数。它按 8 步链得出 allow / deny / ask:allow 直接跑,deny 把拒绝理由作为工具结果回给模型(让它换个做法),ask 则弹窗等你拍板(交互模式)或按规则自动决定(print 模式)。<b>做了什么:</b>给每次\"动手\"装一道刹车。<b>为什么:</b>agent 能跑命令改文件,没有闸门就危险。<b>交给下一步:</b>被放行的工具进入真正执行。"
+  },
+  {
+    t: "执行工具(可并发)",
+    h: "StreamingToolExecutor.call() → tool.call()",
+    ref: "services/tools/StreamingToolExecutor.ts",
+    body: "放行的工具进入执行器。只读工具(Read/Grep)可并发同时跑,写工具(Edit/Write)独占串行——避免互相踩踏。每个工具 <span class='mono'>call()</span> 边跑边通过 onProgress 把进度推给 UI。跑完产出结构化 data。<b>做了什么:</b>真的去读文件 / 跑命令 / 改代码,拿到真实结果。<b>为什么并发控制:</b>读彼此无害可并行加速,写会冲突必须排队。<b>交给下一步:</b>每个工具的 data。"
+  },
+  {
+    t: "结果转成 tool_result",
+    h: "mapToolResultToToolResultBlockParam()",
+    ref: "(各工具内,如 BashTool.tsx:555)",
+    body: "工具的 data 被压成<b>给模型看的精简版</b> tool_result 块(同时另有一条丰富版渲染给用户终端)。超大输出不塞进上下文,而是落盘 + 放一个 &lt;persisted-output&gt; 指针让模型按需 Read。<b>做了什么:</b>把执行结果翻译成模型下一轮能读的格式。<b>为什么分精简/丰富两版:</b>省模型上下文,同时不牺牲人看到的细节。<b>交给下一步:</b>tool_result 拼回消息列表。"
+  },
+  {
+    t: "拼回消息,再问一次 —— 或收工",
+    h: "state = next; continue  /  return completed",
+    ref: "query.ts:1359–1728 · 1062–1357",
+    body: "若本轮有工具:把 <span class='mono'>[助手消息 + 全部 tool_result]</span> 追加进消息列表,更新 state,<b>continue 跳回第①步</b>——带着工具的真实输出再问模型一次,让它基于结果继续。若本轮没有工具:跑 Stop Hooks,通过则 <span class='mono'>return { reason: 'completed' }</span> 退出循环。<b>做了什么:</b>要么开启新一轮,要么结束。<b>为什么循环:</b>一次工具往往不够(读完才知道改哪),让模型反复\"观察→行动\"直到任务完成。"
+  }
+];
+
+(function(){
+  var stepsEl = document.getElementById('steps');
+  var detailEl = document.getElementById('detail');
+  var cur = 0;
+
+  STEPS.forEach(function(s, i){
+    var d = document.createElement('div');
+    d.className = 'step';
+    d.setAttribute('data-i', i);
+    d.innerHTML = '<span class="sn">' + (i+1) + '</span><span class="st">' + s.t + '</span>';
+    d.addEventListener('click', function(){ render(i); });
+    stepsEl.appendChild(d);
+  });
+
+  function render(i){
+    cur = i;
+    var nodes = stepsEl.querySelectorAll('.step');
+    for (var k=0;k<nodes.length;k++){ nodes[k].classList.toggle('active', k===i); }
+    var s = STEPS[i];
+    var loopHint = (i === STEPS.length-1)
+      ? '<div class="loopback show">↩ 若还有工具要用,这里 continue 回到第 ① 步——这正是 agent 能多轮自主行动的来源。</div>'
+      : '';
+    detailEl.innerHTML =
+      '<h4>第 ' + (i+1) + ' 步 · <span class="ref">' + s.ref + '</span></h4>' +
+      '<div class="dtitle">' + s.h + '</div>' +
+      '<p>' + s.body + '</p>' + loopHint;
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', function(){
+    render((cur+1) % STEPS.length);
+  });
+  document.getElementById('prevBtn').addEventListener('click', function(){
+    render((cur-1+STEPS.length) % STEPS.length);
+  });
+
+  render(0);
+
+  // 卡片展开
+  var heads = document.querySelectorAll('.card-head');
+  for (var i=0;i<heads.length;i++){
+    heads[i].addEventListener('click', function(){
+      this.parentElement.classList.toggle('open');
+    });
+  }
+})();
+
+// ---- 流式事件分步机 ----
+var STREAM = [
+  {
+    t: "message_start",
+    h: "message_start · 消息骨架到位",
+    ref: "claude.ts:1980",
+    body: "流的第一个事件。把 <span class='mono'>partialMessage</span> 从空初始化成一个消息骨架(id、model、stop_reason=null、初始 usage),并记下首字节时延(TTFT)。<b>此刻还没有任何内容块</b>,contentBlocks 数组是空的,只是\"模型开始说话了\"的信号。<b>带来什么:</b>一个等着被填充的容器。"
+  },
+  {
+    t: "content_block_start (thinking)",
+    h: "thinking 块开始",
+    ref: "claude.ts:2030",
+    body: "模型先思考。为这个块在 <span class='mono'>contentBlocks[0]</span> 建结构:<span class='mono'>{ type:'thinking', thinking:'', signature:'' }</span>。<b>注意 signature 提前初始化为空</b>——即使后面 signature_delta 始终不来,字段也得在。<b>做了什么:</b>开一个空的思考容器,等增量往里填。"
+  },
+  {
+    t: "thinking_delta × N",
+    h: "思考内容逐段累积",
+    ref: "claude.ts:2148",
+    body: "一连串 delta 到达,每个把一小段思考拼上去:<span class='mono'>contentBlock.thinking += delta.thinking</span>。signature_delta 则是<b>覆盖赋值</b>(不是追加)。<b>关键:</b>这阶段只在内存里攒字符串,还没 yield 任何东西出去。"
+  },
+  {
+    t: "content_block_stop (0)",
+    h: "思考块完成 → yield 第 1 条消息",
+    ref: "claude.ts:2171",
+    body: "块结束了。代码立刻把这个完整的 thinking 块包成一条 <span class='mono'>AssistantMessage</span>(走 normalizeContentFromAPI 规范化),push 进结果并<b>当场 yield 出去</b>。<b>这是块级粒度的体现:</b>不等整条回复完,思考一就绪 UI 就能显示。<b>交给下一步:</b>开始下一个块。"
+  },
+  {
+    t: "content_block_start (text)",
+    h: "text 块开始",
+    ref: "claude.ts:2019",
+    body: "轮到模型\"说话\"。<span class='mono'>contentBlocks[1] = { type:'text', text:'' }</span>。故意初始化成空字符串——SDK 偶尔会在 start 里带初始文本又在 delta 重复,清空避免重复计入。"
+  },
+  {
+    t: "text_delta × N",
+    h: "回答文本逐段累积",
+    ref: "claude.ts:2113",
+    body: "<span class='mono'>contentBlock.text += delta.text</span>,一个 token 一个 token 拼成回答。这就是你在终端看到的\"打字机\"效果的来源。"
+  },
+  {
+    t: "content_block_stop (1)",
+    h: "文本块完成 → yield 第 2 条消息",
+    ref: "claude.ts:2171",
+    body: "文本块冻结,包成第 2 条 AssistantMessage 并 yield。"
+  },
+  {
+    t: "content_block_start (tool_use)",
+    h: "tool_use 块开始 · input 先当字符串",
+    ref: "claude.ts:1997",
+    body: "模型要调工具了。<span class='mono'>contentBlocks[2] = { type:'tool_use', id, name, input:'' }</span>——<b>注意 input 是空字符串,不是对象</b>。因为工具参数(JSON)会分段流式到达,先按字符串拼,最后再解析。"
+  },
+  {
+    t: "input_json_delta × N",
+    h: "工具参数:JSON 字符串逐段拼接",
+    ref: "claude.ts:2087",
+    body: "参数不是一次给全的,而是一段段 partial JSON:<span class='mono'>input += delta.partial_json</span>。比如先到 <span class='mono'>{\"command\":</span>,再到 <span class='mono'>\"ls -</span>,再到 <span class='mono'>la\"}</span>。<b>此刻 input 还是个可能不完整的字符串</b>,故意不急着解析。"
+  },
+  {
+    t: "content_block_stop (2)",
+    h: "工具块完成 → 此刻才 safeParseJSON",
+    ref: "claude.ts:2677",
+    body: "直到块结束,才把拼好的字符串 <span class='mono'>safeParseJSON()</span> 成参数对象,包成第 3 条 AssistantMessage(带 tool_use)yield 出去。<b>解析失败怎么办:</b>不抛异常,降级成 <span class='mono'>{}</span> 并打日志,把\"参数缺失\"的错误留给后面工具执行时自然暴露。<b>交给下一步:</b>这条 tool_use 会被第 3 节的循环捞去做权限检查、执行。"
+  },
+  {
+    t: "message_delta",
+    h: "回填 usage 与 stop_reason",
+    ref: "claude.ts:2213",
+    body: "流快结束,带回最终的 <span class='mono'>usage</span>(output_tokens 等)和 <span class='mono'>stop_reason</span>。代码<b>直接修改已 yield 那几条消息的属性</b>,而不是换新对象——因为 transcript 写队列延迟 flush、持有旧引用,换对象会让回填丢失。若 stop_reason 是 refusal / max_tokens / 上下文溢出,这里还会额外 yield 一条错误消息。"
+  },
+  {
+    t: "message_stop",
+    h: "message_stop · 空实现,纯信号",
+    ref: "claude.ts:2295",
+    body: "<span class='mono'>case 'message_stop': break</span>——什么都不做。它只是\"这条流到此为止\"的信号。至此本轮 API 调用产出了 3 条 AssistantMessage,全部交回第 3 节的主循环,由它判断有没有 tool_use 决定继续转还是收工。"
+  }
+];
+
+(function(){
+  var stepsEl = document.getElementById('streamSteps');
+  var detailEl = document.getElementById('streamDetail');
+  if(!stepsEl) return;
+  var cur = 0;
+  STREAM.forEach(function(s,i){
+    var d=document.createElement('div');
+    d.className='step';
+    d.innerHTML='<span class="sn">'+(i+1)+'</span><span class="st mono" style="font-size:12.5px">'+s.t+'</span>';
+    d.addEventListener('click',function(){render(i);});
+    stepsEl.appendChild(d);
+  });
+  function render(i){
+    cur=i;
+    var nodes=stepsEl.querySelectorAll('.step');
+    for(var k=0;k<nodes.length;k++){nodes[k].classList.toggle('active',k===i);}
+    var s=STREAM[i];
+    detailEl.innerHTML='<h4>事件 '+(i+1)+' / '+STREAM.length+' · <span class="ref">'+s.ref+'</span></h4>'+
+      '<div class="dtitle">'+s.h+'</div><p>'+s.body+'</p>';
+  }
+  document.getElementById('sNextBtn').addEventListener('click',function(){render((cur+1)%STREAM.length);});
+  document.getElementById('sPrevBtn').addEventListener('click',function(){render((cur-1+STREAM.length)%STREAM.length);});
+  render(0);
+})();
+
+// ---- 权限判定树 ----
+var GATES = [
+  { band:"内层 · hasPermissionsToUseToolInner",
+    n:"1a", q:"工具命中「整体 deny 规则」?", sub:"getDenyRuleForTool() — 如 settings 里 deny 了 Bash",
+    out:"deny", verdict:"deny", body:"黑名单最高优先,排在所有判断最前面。命中直接拒,理由 decisionReason:{type:'rule'}。<b>谁也救不回来</b>——后面的 allow 规则、bypass 模式都翻不了案。" },
+  { n:"1b", q:"工具命中「整体 ask 规则」?", sub:"getAskRuleForTool() — 除非 sandbox 可自动放行",
+    out:"ask", verdict:"ask", body:"配了\"这个工具每次都问我\"的规则。命中即 ask(弹窗)。例外:若该操作在 sandbox 里可被安全自动放行,则跳过。" },
+  { n:"1c", q:"工具自己的 checkPermissions() 怎么说?", sub:"tool.checkPermissions() — 工具的专属判断,如 Bash 解析命令语义",
+    out:"→ 看返回", verdict:"ask", body:"调用工具自带的权限逻辑。Bash 会在这里 tree-sitter 解析命令、逐条匹配规则;Edit 会判断路径。它返回 allow / deny / ask / passthrough。<b>下面 1d–1g 全是对这个返回结果的进一步分流</b>——这就是为什么\"内容级 ask\"和\"安全检查\"不是独立步骤,而是藏在工具自检的返回里。" },
+  { n:"1d", q:"工具自检直接返回了 deny?", sub:"如 Bash 判定某子命令危险",
+    out:"deny", verdict:"deny", body:"工具自己说\"不行\",直接拒。" },
+  { n:"1e", q:"工具标记需用户交互、且返回 ask?", sub:"tool.requiresUserInteraction?.()",
+    out:"ask", verdict:"ask", body:"某些工具本质需要人确认,返回 ask 即弹窗。" },
+  { n:"1f", q:"返回里带「内容级 ask 规则」?", sub:"decisionReason.type==='rule' 且 ruleBehavior==='ask',如 Bash(npm publish:*)",
+    out:"ask", verdict:"ask", body:"针对具体参数/子命令的 ask 规则(不是整个工具)。<b>这是防绕过设计:</b>它排在 bypass 之前,所以即便开了 bypassPermissions,被内容规则标 ask 的操作仍要问。" },
+  { n:"1g", q:"碰到安全敏感路径?", sub:"decisionReason.type==='safetyCheck' — .git/ .claude/ .vscode/ 及 shell 配置",
+    out:"ask", verdict:"ask", body:"动到 .git/、.claude/、.vscode/、.bashrc 这类敏感路径,强制 ask。<b>bypass-immune:</b>同样排在 bypass 之前,连 bypassPermissions 模式都绕不过它——这是最后一道安全网。" },
+  { band:"内层 · 放行判断",
+    n:"2a", q:"处于 bypassPermissions 模式?", sub:"或 plan 模式且允许 bypass",
+    out:"allow", verdict:"allow", body:"走到这里说明前面没有任何 deny/ask 命中。若开了 bypass,放行,decisionReason:{type:'mode'}。注意:它<b>救不了</b> 1f/1g——那两关在它前面已经短路了。" },
+  { n:"2b", q:"工具命中「整体 allow 规则」?", sub:"toolAlwaysAllowedRule() — 白名单,如你之前点过\"永远允许\"",
+    out:"allow", verdict:"allow", body:"白名单命中,放行。这正是第 5 节\"永远允许\"持久化下来的规则发挥作用的地方。" },
+  { n:"3", q:"以上都没命中(passthrough)", sub:"兜底:不确定就保守",
+    out:"ask", verdict:"ask", body:"没有任何明确结论时,把 passthrough 转成 ask。<b>默认保守:不确定就问用户。</b>" },
+  { band:"外层 · hasPermissionsToUseTool(仅当内层=ask 时转换)",
+    n:"A", q:"模式是 dontAsk?", sub:"permissions.ts:508",
+    out:"deny", verdict:"deny", body:"\"别问我\"模式:把 ask 直接转成 deny(不打扰但偏保守),decisionReason:{type:'mode',mode:'dontAsk'}。" },
+  { n:"B", q:"模式是 auto?", sub:"AI 分类器自动审批(TRANSCRIPT_CLASSIFIER)",
+    out:"allow/deny", verdict:"ask", body:"先走几条快速路径(acceptEdits 重判、安全工具白名单),都不中再调分类器模型 classifyYoloAction() 判定低/高风险,自动 allow 或 deny,避免打断你。" },
+  { n:"C", q:"异步 agent、不能弹窗?", sub:"shouldAvoidPermissionPrompts",
+    out:"deny", verdict:"deny", body:"后台/异步 agent 没法弹窗问人,先尝试权限 hooks 给结论;hooks 也不给,就 deny(type:'asyncAgent')。" },
+  { n:"—", q:"否则:保持 ask", sub:"进入交互弹窗,见正文「ask 之后」",
+    out:"ask", verdict:"ask", body:"以上转换都不适用,维持 ask,交给交互处理器弹窗等你(或多来源竞速回答)。" }
+];
+
+(function(){
+  var treeEl=document.getElementById('permTree');
+  var detailEl=document.getElementById('permDetail');
+  if(!treeEl) return;
+  var cur=0;
+  GATES.forEach(function(g,i){
+    if(g.band){
+      var b=document.createElement('div');
+      b.className='tband';b.textContent=g.band;
+      treeEl.appendChild(b);
+    } else if(i>0){
+      var sep=document.createElement('div');
+      sep.className='tsep';sep.textContent='↓ 未命中,继续';
+      treeEl.appendChild(sep);
+    }
+    var el=document.createElement('div');
+    el.className='gate';
+    el.innerHTML='<div class="gn">'+g.n+'</div><div class="gbody">'+
+      '<div class="gq">'+g.q+'<span class="sub">'+g.sub+'</span></div>'+
+      '<div class="gout '+g.verdict+'">'+g.out+'</div></div>';
+    el.addEventListener('click',function(){render(i);});
+    treeEl.appendChild(el);
+  });
+  var gateEls=treeEl.querySelectorAll('.gate');
+  function render(i){
+    cur=i;
+    for(var k=0;k<gateEls.length;k++){
+      gateEls[k].classList.toggle('active',k===i);
+      gateEls[k].classList.toggle('passed',k<i);
+    }
+    var g=GATES[i];
+    detailEl.className=g.verdict;
+    var vtext = g.verdict==='deny'?'命中 → 返回 deny(拒绝)':g.verdict==='allow'?'命中 → 返回 allow(放行)':'命中 → 返回 ask(询问/弹窗)';
+    detailEl.innerHTML='<div class="verdict '+g.verdict+'">关卡 '+g.n+' · '+vtext+'</div><p style="margin:0">'+g.body+'</p>';
+  }
+  document.getElementById('pNextBtn').addEventListener('click',function(){
+    var ni=cur+1;while(ni<GATES.length&&GATES[ni].band&&!GATES[ni].q){ni++;}render(ni%GATES.length);
+  });
+  document.getElementById('pPrevBtn').addEventListener('click',function(){render((cur-1+GATES.length)%GATES.length);});
+  document.getElementById('pResetBtn').addEventListener('click',function(){render(0);});
+  render(0);
+})();
+</script>
+</body>
+</html>
