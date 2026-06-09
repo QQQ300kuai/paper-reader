@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大模型赋能具身智能：决策与具身学习综述</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg2:#f4ead7;
+  --bg3:#e8dcc7;
+  --line:#dcceb4;
+  --ink:#3a342b;
+  --ink2:#6b6353;
+  --ink3:#8c8472;
+  --accent:#b5651d;
+  --accent-soft:#f0e2c8;
+  --radius:14px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  font-family:"Inter","Noto Sans SC",system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  line-height:1.85;
+  font-size:17px;
+  -webkit-font-smoothing:antialiased;
+}
+code,pre,.mono{font-family:"JetBrains Mono",monospace;}
+
+/* top nav */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:rgba(251,246,234,0.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-inner{
+  max-width:1080px;margin:0 auto;padding:12px 28px;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--ink);margin-right:auto;}
+.topbar nav{display:flex;gap:16px;flex-wrap:wrap;}
+.topbar nav a{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;}
+.topbar nav a:hover{color:var(--accent);}
+.src-link{
+  color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;
+  border:1px solid var(--accent);padding:5px 12px;border-radius:999px;
+  white-space:nowrap;
+}
+.src-link:hover{background:var(--accent);color:#fff;}
+
+main{max-width:1080px;margin:0 auto;padding:0 28px 80px;}
+
+/* hero */
+.hero{padding:60px 0 28px;border-bottom:1px solid var(--line);}
+.hero .tag{
+  display:inline-block;font-size:13px;font-weight:600;color:var(--accent);
+  background:var(--accent-soft);padding:4px 14px;border-radius:999px;margin-bottom:20px;
+  letter-spacing:.02em;
+}
+.hero h1{font-size:clamp(28px,4.5vw,42px);line-height:1.3;margin:0 0 14px;font-weight:700;letter-spacing:-.01em;}
+.hero .en-title{font-size:16px;color:var(--ink2);font-weight:500;margin-bottom:18px;}
+.hero .meta{font-size:14px;color:var(--ink3);}
+.hero .meta b{color:var(--ink2);font-weight:600;}
+
+/* tldr */
+.tldr{
+  background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);
+  padding:26px 30px;margin:32px 0;
+}
+.tldr h2{margin:0 0 14px;font-size:18px;display:flex;align-items:center;gap:8px;}
+.tldr p{margin:0 0 10px;}
+.tldr p:last-child{margin-bottom:0;}
+.tldr .lead{font-weight:500;}
+
+/* metrics row */
+.metrics{display:flex;gap:16px;flex-wrap:wrap;margin:26px 0;}
+.metric{
+  flex:1;min-width:150px;background:var(--bg2);border:1px solid var(--line);
+  border-radius:var(--radius);padding:20px 22px;
+}
+.metric .num{font-size:30px;font-weight:700;color:var(--accent);line-height:1.1;}
+.metric .lbl{font-size:13.5px;color:var(--ink2);margin-top:6px;}
+
+/* sections */
+section{padding:46px 0 10px;scroll-margin-top:70px;}
+section > h2{
+  font-size:26px;font-weight:700;margin:0 0 8px;letter-spacing:-.01em;
+  display:flex;align-items:baseline;gap:12px;
+}
+section > h2 .idx{font-size:15px;color:var(--accent);font-weight:600;font-family:"JetBrains Mono",monospace;}
+.sec-sub{color:var(--ink2);font-size:15px;margin:0 0 26px;}
+h3{font-size:19px;font-weight:600;margin:34px 0 10px;}
+p{margin:0 0 16px;}
+em{color:var(--accent);font-style:normal;font-weight:600;}
+.en{color:var(--ink2);font-family:"Inter",sans-serif;}
+
+/* figure */
+figure{margin:30px 0;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:18px;}
+figure img{width:100%;height:auto;border-radius:8px;display:block;background:#fff;}
+figcaption{font-size:13.5px;color:var(--ink2);margin-top:12px;line-height:1.7;}
+figcaption b{color:var(--ink);font-weight:600;}
+figcaption .credit{color:var(--ink3);font-size:12px;}
+
+/* callout */
+.callout{
+  border-left:3px solid var(--accent);background:var(--accent-soft);
+  padding:16px 20px;border-radius:0 10px 10px 0;margin:22px 0;font-size:15.5px;
+}
+.callout .k{font-weight:700;color:var(--accent);}
+
+/* mindmap / outline tree */
+.tree{margin:26px 0;}
+.tree-node{margin:8px 0;}
+.tree-head{
+  display:flex;align-items:center;gap:10px;cursor:pointer;
+  background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+  padding:13px 18px;transition:background .2s,border-color .2s;user-select:none;
+}
+.tree-head:hover{background:var(--bg3);}
+.tree-head .arrow{transition:transform .25s;color:var(--accent);font-size:13px;}
+.tree-node.open > .tree-head .arrow{transform:rotate(90deg);}
+.tree-head .t-title{font-weight:600;font-size:16px;}
+.tree-head .t-desc{color:var(--ink2);font-size:13.5px;font-weight:400;margin-left:auto;text-align:right;}
+.tree-body{
+  max-height:0;overflow:hidden;transition:max-height .35s ease,opacity .3s;opacity:0;
+  padding-left:18px;
+}
+.tree-node.open > .tree-body{max-height:1600px;opacity:1;}
+.tree-body-inner{padding:14px 0 6px 16px;border-left:2px solid var(--line);margin-top:6px;}
+.tree-body p{font-size:15px;margin:0 0 10px;}
+.leaf{
+  background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:11px 15px;margin:8px 0;font-size:14.5px;
+}
+.leaf b{color:var(--accent);}
+
+/* expandable cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:24px 0;}
+.card{
+  background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px 22px;cursor:pointer;transition:border-color .2s,background .2s;
+}
+.card:hover{border-color:var(--accent);}
+.card .c-title{font-weight:600;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.card .c-title .plus{color:var(--accent);font-size:18px;transition:transform .25s;flex:none;}
+.card.open .c-title .plus{transform:rotate(45deg);}
+.card .c-one{font-size:14px;color:var(--ink2);margin-top:8px;}
+.card .c-detail{
+  max-height:0;overflow:hidden;transition:max-height .4s ease,opacity .3s,margin .3s;opacity:0;
+  font-size:14.5px;color:var(--ink);
+}
+.card.open .c-detail{max-height:900px;opacity:1;margin-top:14px;}
+.card .c-detail p{margin:0 0 8px;}
+.card .c-detail .ex{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--accent);}
+
+/* compare table */
+.tbl{overflow-x:auto;margin:24px 0;}
+table{border-collapse:collapse;width:100%;font-size:14.5px;}
+th,td{border:1px solid var(--line);padding:12px 16px;text-align:left;vertical-align:top;}
+th{background:var(--bg3);font-weight:600;}
+td:first-child{background:var(--bg2);font-weight:600;width:120px;}
+
+/* two col compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0;}
+.compare .col{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;}
+.compare .col h4{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px;}
+.compare .col ul{margin:0;padding-left:18px;}
+.compare .col li{margin:6px 0;font-size:14.5px;}
+.compare .pro{color:var(--accent);font-weight:600;}
+
+/* formula intro */
+.fmla-note{font-size:14.5px;color:var(--ink2);margin-bottom:4px;}
+
+/* footer */
+footer{
+  border-top:1px solid var(--line);margin-top:60px;padding:34px 0 10px;
+  font-size:14px;color:var(--ink2);
+}
+footer a{color:var(--accent);text-decoration:none;font-weight:600;}
+footer a:hover{text-decoration:underline;}
+footer .row{margin:6px 0;}
+
+@media(max-width:880px){
+  body{font-size:16px;}
+  main{padding:0 18px 60px;}
+  .topbar nav{display:none;}
+  .compare{grid-template-columns:1fr;}
+  .tree-head .t-desc{display:none;}
+  td:first-child{width:auto;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <span class="brand">🤖 大模型 × 具身智能 综述导读</span>
+    <nav>
+      <a href="#problem">问题</a>
+      <a href="#map">分类法</a>
+      <a href="#hier">分层决策</a>
+      <a href="#e2e">端到端</a>
+      <a href="#learn">具身学习</a>
+      <a href="#world">世界模型</a>
+      <a href="#future">开放问题</a>
+    </nav>
+    <a class="src-link" href="https://arxiv.org/abs/2508.10399" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</div>
+
+<main>
+
+  <div class="hero">
+    <span class="tag">综述导读 · Survey</span>
+    <h1>大模型如何赋能具身智能：<br>决策与具身学习全景图</h1>
+    <div class="en-title">Large Model Empowered Embodied AI: A Survey on Decision-Making and Embodied Learning</div>
+    <div class="meta">
+      <b>作者</b>　Wenlong Liang, Rui Zhou, Yang Ma, Bing Zhang, Songlin Li, Yijia Liao, Ping Kuang　·
+      <b>arXiv</b>　2508.10399　·　2025
+    </div>
+  </div>
+
+  <div class="tldr">
+    <h2>⚡ 一分钟读懂</h2>
+    <p class="lead">这篇综述回答一个问题：当 LLM / 视觉大模型这些「会思考的大脑」装进会动的机器人身体里，<em>机器人到底变强在哪、怎么变强的</em>？</p>
+    <p>它没有逐篇罗列文献，而是搭了一个清晰的坐标系：机器人要完成一个任务，无非是<b>「先想清楚怎么做」（决策）</b>和<b>「靠经验越做越好」（学习）</b>两件事。大模型分别从这两条线注入能力——</p>
+    <p>· <b>决策</b>分两条技术路线：<em>分层式</em>（大模型负责高层规划、再交给底层执行，可解释但会层层累积误差）vs. <em>端到端</em>（VLA 模型从画面直接吐出动作，泛化强但是黑盒）。<br>
+    · <b>学习</b>则是大模型给<em>模仿学习</em>和<em>强化学习</em>当外挂：用扩散/Transformer 建模专家动作、用大模型自动设计奖励函数。<br>
+    · 最后用<em>世界模型</em>当「梦境训练场」，让机器人不必在真实世界里试错就能积累经验。</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">2</div><div class="lbl">核心能力：自主决策 + 具身学习</div></div>
+    <div class="metric"><div class="num">2</div><div class="lbl">决策路线：分层 vs. 端到端</div></div>
+    <div class="metric"><div class="num">5</div><div class="lbl">大模型类型：LLM / LVM / LVLM / MLM / VLA</div></div>
+    <div class="metric"><div class="num">13</div><div class="lbl">框架图：本页复用原文核心图解</div></div>
+  </div>
+
+  <!-- ============ 1. 问题 ============ -->
+  <section id="problem">
+    <h2><span class="idx">01</span> 这个领域要解决什么</h2>
+    <p class="sec-sub">先想清楚：为什么「具身智能」需要大模型，而不是只靠传统机器人控制？</p>
+
+    <p>所谓<em>具身智能（Embodied AI）</em>，指的是拥有<b>物理身体</b>、能在真实世界里「感知 — 决策 — 行动 — 学习」的智能系统。它由两部分组成：物理实体（机器人本体）和驱动它的智能体（agent）。理想中，它应该像人一样，通过模仿和试错不断成长。</p>
+
+    <p>但传统机器人的痛点很具体：控制算法（PID、MPC）能把一个预先定义好的动作执行得很精确，却<b>不会「理解任务」</b>。你说「把桌上洒的牛奶擦掉」，传统系统不知道牛奶是什么、抹布在哪、该用什么顺序。它缺的正是<em>常识、语言理解和跨场景泛化</em>——而这恰好是大模型（LLM、视觉语言模型）最擅长的。</p>
+
+    <div class="callout">
+      <span class="k">所以呢：</span>大模型给机器人补的不是「手脚」，而是「大脑」。研究的核心问题因此变成——这个大脑该怎样接进机器人的感知和动作回路里？这就引出了全文的两条主线。
+    </div>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f2_Embodied_AI.png" alt="具身智能所需的能力">
+      <figcaption><b>图：具身智能的能力闭环。</b>一个具身智能体要完成任务，需要把「感知环境 → 做出决策 → 执行动作 → 从结果中学习」串成闭环。大模型主要增强其中的「决策」与「学习」两环，这也是本综述聚焦的范围。<span class="credit">（Figure 2, from original paper）</span></figcaption>
+    </figure>
+
+    <h3>大模型这块拼图：五种「角色」</h3>
+    <p>在进入主线前，先认清作者梳理的大模型家族——它们在机器人里各司其职：</p>
+    <div class="cards" id="lm-cards">
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>LLM 语言大模型</span><span class="plus">+</span></div>
+        <div class="c-one">充当「认知大脑」，负责理解指令与规划</div>
+        <div class="c-detail"><p>如 BERT、GPT 系列、Llama。把自然语言指令拆解成可执行的子任务序列，是分层决策中「高层规划」的主力。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>LVM 视觉大模型</span><span class="plus">+</span></div>
+        <div class="c-one">负责「看清世界」的纯视觉感知</div>
+        <div class="c-detail"><p>如 ViT、DINOv2、SAM。提供物体分割、特征提取等底层视觉能力，是机器人感知模块的眼睛。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>LVLM 视觉语言模型</span><span class="plus">+</span></div>
+        <div class="c-one">把「看到的」和「说的」对齐起来</div>
+        <div class="c-detail"><p>如 CLIP、BLIP、GPT-4V。让机器人能用语言描述画面、按语言定位物体，是连接感知与语言指令的桥梁。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>MLM 多模态大模型</span><span class="plus">+</span></div>
+        <div class="c-one">统一处理多种模态的通用大脑</div>
+        <div class="c-detail"><p>如 Gemini、PaLM-E。把视觉、语言乃至机器人状态融合在一个模型里，迈向通用具身大脑。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>VLA 视觉-语言-动作模型</span><span class="plus">+</span></div>
+        <div class="c-one">直接「看图说话再动手」，端到端出动作</div>
+        <div class="c-detail"><p>如 RT-2 及其后继。输入图像与指令，<b>直接输出机器人动作</b>，是端到端决策路线的核心载体，后文会重点展开。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. 分类法 ============ -->
+  <section id="map">
+    <h2><span class="idx">02</span> 作者用什么框架组织这一切</h2>
+    <p class="sec-sub">综述的价值在于「分类法」。这张图是全文的骨架，先看懂它，后面就是顺藤摸瓜。</p>
+
+    <p>作者把「大模型赋能具身智能」拆成两大支柱：<em>自主决策（怎么想）</em>和<em>具身学习（怎么变强）</em>，再加上贯穿两者的<em>世界模型</em>作为基础设施。下面这棵可折叠的大纲就是全文地图，点开任意分支看它包含什么。</p>
+
+    <div class="tree" id="taxonomy">
+      <div class="tree-node open">
+        <div class="tree-head" onclick="toggleTree(this)">
+          <span class="arrow">▶</span><span class="t-title">A. 自主决策 · 怎么把任务想清楚</span>
+          <span class="t-desc">两条技术路线</span>
+        </div>
+        <div class="tree-body"><div class="tree-body-inner">
+          <div class="leaf"><b>分层决策（Hierarchical）</b>　高层规划 + 底层执行 + 反馈闭环，大脑与手脚分工 → 见 03</div>
+          <div class="leaf"><b>端到端决策（End-to-End）</b>　VLA 模型把感知直接映射成动作，一气呵成 → 见 04</div>
+        </div></div>
+      </div>
+      <div class="tree-node">
+        <div class="tree-head" onclick="toggleTree(this)">
+          <span class="arrow">▶</span><span class="t-title">B. 具身学习 · 怎么靠经验越做越好</span>
+          <span class="t-desc">四类方法</span>
+        </div>
+        <div class="tree-body"><div class="tree-body-inner">
+          <div class="leaf"><b>模仿学习</b>　跟着专家示范学，用扩散/Transformer 增强 → 见 05</div>
+          <div class="leaf"><b>强化学习</b>　试错中优化策略，大模型帮设计奖励 → 见 05</div>
+          <div class="leaf"><b>迁移学习</b>　把已学技能搬到相近任务，注意负迁移</div>
+          <div class="leaf"><b>元学习</b>　「学会如何学」（MAML），用少量数据快速适应新任务</div>
+        </div></div>
+      </div>
+      <div class="tree-node">
+        <div class="tree-head" onclick="toggleTree(this)">
+          <span class="arrow">▶</span><span class="t-title">C. 世界模型 · 决策与学习共用的「梦境训练场」</span>
+          <span class="t-desc">基础设施</span>
+        </div>
+        <div class="tree-body"><div class="tree-body-inner">
+          <div class="leaf"><b>作用</b>　在脑内模拟真实世界，让机器人无需真实试错即可规划、反事实推理、积累经验 → 见 06</div>
+        </div></div>
+      </div>
+    </div>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f1_survey_structure.png" alt="综述整体结构图">
+      <figcaption><b>图：综述的整体结构。</b>这张原文的结构图与上面的可折叠大纲一一对应——决策（分层 / 端到端）、具身学习、世界模型三大块如何串联。建议把它当成阅读时的「导航地图」。<span class="credit">（Figure 1, from original paper）</span></figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ 3. 分层决策 ============ -->
+  <section id="hier">
+    <h2><span class="idx">03</span> 分层决策：大脑与手脚分工</h2>
+    <p class="sec-sub">第一条决策路线。核心直觉：让大模型当「项目经理」做规划，把具体操作外包给底层控制器。</p>
+
+    <p>分层决策的思路很符合人的直觉：接到「做杯咖啡」这种复杂任务时，你会先在脑子里拆成「拿杯子 → 接水 → 放咖啡粉 → 按开关」，再逐步执行。大模型在这里扮演<em>高层规划者</em>，把模糊的语言指令拆成一连串可执行子目标；底层则由专门的执行器把每个子目标变成关节运动。中间还有一条<em>反馈通道</em>，让系统在出错时能调整计划。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f5_Hierarchy.png" alt="分层决策范式">
+      <figcaption><b>图：分层决策范式（全文最关键的一张图）。</b>感知输入 → 高层规划（大模型拆解任务）→ 底层执行（控制器落地动作）→ 反馈回流修正计划。三个模块加一条反馈环，构成分层决策的完整闭环。<span class="credit">（Figure 5, from original paper）</span></figcaption>
+    </figure>
+
+    <h3>① 高层规划：把人话翻译成计划</h3>
+    <p>怎么让大模型输出「可执行」而不是「听起来对」的计划？作者归纳了三种思路，区别在于<b>计划用什么语言表达</b>：</p>
+    <div class="cards">
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>结构化语言规划</span><span class="plus">+</span></div>
+        <div class="c-one">用 PDDL 等形式化语言，可被规划器严格校验</div>
+        <div class="c-detail"><p>大模型把任务翻译成 <span class="ex">PDDL</span> 这类形式化描述，再交给经典符号规划器求解。好处是计划<b>可验证、不易胡编</b>；代价是表达受限、需要预定义领域。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>自然语言规划</span><span class="plus">+</span></div>
+        <div class="c-one">直接输出自然语言步骤，再做可行性检查</div>
+        <div class="c-detail"><p>大模型直接生成「先做 A 再做 B」的自然语言步骤，灵活但可能不可行。于是配上<b>可行性校验</b>（用强化学习的价值函数或几何约束过滤），剔除做不到的步骤。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>编程语言规划</span><span class="plus">+</span></div>
+        <div class="c-one">让大模型写代码调用技能库 API</div>
+        <div class="c-detail"><p>把规划变成<b>写程序</b>：大模型生成调用机器人技能 API 的代码，并可动态扩充技能库。逻辑清晰、可组合，适合复杂流程控制。</p></div>
+      </div>
+    </div>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f6_high_level.png" alt="高层规划三种类型">
+      <figcaption><b>图：三种高层规划方式对比。</b>结构化语言（可验证）、自然语言（灵活）、编程语言（可组合）各有取舍。<span class="credit">（Figure 6, from original paper）</span></figcaption>
+    </figure>
+
+    <h3>② 底层执行：把子目标变成关节运动</h3>
+    <p>规划出来的子目标怎么落地？作者按演进顺序列了三代方法：<em>传统控制</em>（PID / LQR / MPC，精确但僵硬）→ <em>学习驱动</em>（融合模仿与强化学习，更灵活）→ <em>模块化</em>（大模型当调度中枢，编排各预训练模型 API）。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f7_low_level.png" alt="底层执行方法">
+      <figcaption><b>图：底层执行的三类方法。</b>从经典控制算法，到学习型策略，再到由大模型编排多个专用模型的模块化方案。<span class="credit">（Figure 7, from original paper）</span></figcaption>
+    </figure>
+
+    <h3>③ 反馈与增强：出错了怎么自我纠正</h3>
+    <p>分层系统最怕「一步错步步错」。作者总结了三种反馈来源让系统闭环纠错：<em>自我反思</em>（重新提示、内省修正计划）、<em>人类反馈</em>（交互式指导补充知识）、<em>环境反馈</em>（用多模态感知发现计划与现实不符，及时调整）。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f8_Enhancement.png" alt="反馈与增强机制">
+      <figcaption><b>图：三类反馈机制。</b>自我反思、人类反馈、环境反馈共同构成纠错闭环，缓解分层结构的误差累积问题。<span class="credit">（Figure 8, from original paper）</span></figcaption>
+    </figure>
+
+    <div class="callout">
+      <span class="k">怀疑者会卡在哪：</span>分层结构模块清晰、可解释，但每个模块的小误差会沿着「规划→执行」链条<b>层层放大</b>，且高度依赖预定义的技能集合，实时性也受限。这正是下一条路线——端到端——想绕开的痛点。
+    </div>
+  </section>
+
+  <!-- ============ 4. 端到端 ============ -->
+  <section id="e2e">
+    <h2><span class="idx">04</span> 端到端决策：从画面直接到动作</h2>
+    <p class="sec-sub">第二条决策路线。核心直觉：与其搭一条会累积误差的流水线，不如训一个模型一步到位。</p>
+
+    <p>端到端路线的赌注是：把「感知 → 规划 → 执行」全压进<b>一个模型</b>，输入图像和语言指令，<em>直接输出动作</em>。这就是 <span class="en">VLA（Vision-Language-Action）</span>模型。它没有显式的中间模块，因此不存在模块间的误差传播，泛化能力也更强——但代价是变成了难以调试的黑盒。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f9_end-to-end.png" alt="端到端决策架构">
+      <figcaption><b>图：端到端决策架构。</b>多模态输入经由 VLA 模型直接映射为动作，没有分层流水线。<span class="credit">（Figure 9, from original paper）</span></figcaption>
+    </figure>
+
+    <h3>VLA 模型内部三步走</h3>
+    <p>VLA 把多模态输入变成动作，内部分三步：<em>Tokenization（把图像/语言/状态切成 token）</em> → <em>多模态融合（用 Transformer 把它们一起理解）</em> → <em>动作反 token 化（把输出解码成离散或连续的动作）</em>。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f10_vla.png" alt="VLA 模型组成">
+      <figcaption><b>图：VLA 模型的内部构成。</b>tokenization、多模态融合、动作 detokenization 三个阶段，把「看到的画面 + 听到的指令」转成「该怎么动」。<span class="credit">（Figure 10, from original paper）</span></figcaption>
+    </figure>
+
+    <h3>VLA 的三类增强方向</h3>
+    <p>原始 VLA 又慢又吃数据，作者把改进工作归为三类，每类点开看代表性工作：</p>
+    <div class="cards">
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>感知增强</span><span class="plus">+</span></div>
+        <div class="c-one">让模型看得更准、看到 3D</div>
+        <div class="c-detail">
+          <p>运行时干预观测（<span class="ex">BYO-VLA</span>）、用视觉轨迹提示引导（<span class="ex">TraceVLA</span>）、引入 3D 点云感知（<span class="ex">3D-VLA / PointVLA</span>），让动作生成建立在更可靠的空间理解上。</p>
+        </div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>轨迹优化</span><span class="plus">+</span></div>
+        <div class="c-one">让生成的动作更平滑、更高效</div>
+        <div class="c-detail">
+          <p>用扩散模型生成动作序列（<span class="ex">Octo / Diffusion-VLA</span>），或用流匹配（flow matching）提升效率（<span class="ex">π₀</span>），更好地建模动作的多模态分布。</p>
+        </div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>降低训练成本</span><span class="plus">+</span></div>
+        <div class="c-one">让大模型跑得更快、更省</div>
+        <div class="c-detail">
+          <p>参数高效微调（<span class="ex">OpenVLA-OFT</span>）、并行解码（<span class="ex">TinyVLA</span>）、动态稀疏激活（<span class="ex">MoLe-VLA</span>），在不牺牲太多性能的前提下压低算力门槛。</p>
+        </div>
+      </div>
+    </div>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f11_vla_Enhancement.png" alt="VLA 增强方向">
+      <figcaption><b>图：VLA 的三类增强。</b>感知增强、轨迹优化、训练成本下降，对应「看得准 / 动得好 / 跑得起」三个改进维度。<span class="credit">（Figure 11, from original paper）</span></figcaption>
+    </figure>
+
+    <h3>两条路线该选哪条？</h3>
+    <p>作者并不认为哪条路线绝对更优——它们是一组清晰的取舍：</p>
+    <div class="compare">
+      <div class="col">
+        <h4>🧩 分层决策</h4>
+        <ul>
+          <li><span class="pro">可解释性强</span>，模块边界清晰，便于调试</li>
+          <li>易融合领域知识与现成控制器</li>
+          <li>在结构化任务中可靠稳定</li>
+          <li>缺点：误差沿链条累积、依赖预定义技能、实时性受限</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h4>🎯 端到端</h4>
+        <ul>
+          <li><span class="pro">泛化能力强</span>，无模块间误差传播</li>
+          <li>结构简洁，一步到位</li>
+          <li>缺点：黑盒、难调试、性能高度依赖数据量与质量</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <span class="k">所以呢：</span>作者在结尾把<b>「分层 + 端到端的混合架构」</b>列为重要趋势——用分层的可解释性兜底，用端到端的泛化力打底，正是为了同时吃下两边的好处。
+    </div>
+  </section>
+
+  <!-- ============ 5. 具身学习 ============ -->
+  <section id="learn">
+    <h2><span class="idx">05</span> 具身学习：怎么靠经验越做越好</h2>
+    <p class="sec-sub">第二大支柱。如果说决策是「怎么想」，学习就是「怎么让下次想得更好、做得更好」。</p>
+
+    <p>机器人不可能把所有动作都预先编程，必须能<em>从数据和交互中学习</em>。作者梳理了四类学习范式，并重点讲大模型如何给前两类「当外挂」。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f12_Embodied_Learning.png" alt="具身学习过程">
+      <figcaption><b>图：具身学习的方法全景。</b>模仿学习、强化学习、迁移学习、元学习四类方法如何协同，帮助机器人持续提升。<span class="credit">（Figure 12, from original paper）</span></figcaption>
+    </figure>
+
+    <h3>① 模仿学习：照着专家示范学</h3>
+    <p>最直接的学法是<em>行为克隆（Behavior Cloning）</em>：收集专家的「看到什么状态、做了什么动作」配对，把它当成监督学习去拟合。用白话说，就是让机器人「看录像照着做」。其目标是学一个策略 \(\pi_\theta\)，在专家给的状态 \(s\) 下尽量复现专家动作 \(a\)：</p>
+    <p class="fmla-note">这个式子表达的是：在所有专家示范样本上，让模型输出的动作与专家动作的差距最小。</p>
+    <p>\[ \min_{\theta}\ \mathbb{E}_{(s,a)\sim \mathcal{D}_{\text{expert}}}\big[\,\mathcal{L}\big(\pi_\theta(s),\,a\big)\,\big] \]</p>
+    <p>它的两个老大难：<b>太依赖示范数据</b>（专家没演过的情况就抓瞎），以及<b>分布漂移</b>（机器人一旦走到示范没覆盖的状态，误差越滚越大）。大模型从两个角度帮忙：</p>
+    <div class="cards">
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>扩散模型策略</span><span class="plus">+</span></div>
+        <div class="c-one">建模「同一情况下有多种合理做法」</div>
+        <div class="c-detail"><p>专家行为往往是<b>多模态</b>的（绕开障碍可以从左也可以从右）。普通回归会把它们平均成一个糟糕的中间值；扩散模型能保留这种多样性，生成更鲁棒的动作序列。代表：<span class="ex">Diffusion Policy / 3D-Diffusion / DABC</span>。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>Transformer 策略</span><span class="plus">+</span></div>
+        <div class="c-one">用自注意力建模长时序依赖</div>
+        <div class="c-detail"><p>用 Transformer 捕捉动作序列里的长程依赖，并支持跨本体（cross-embodiment）学习。代表：<span class="ex">RT-1 / ALOHA / RVT / CrossFormer</span>。</p></div>
+      </div>
+    </div>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2508.10399/assets/f13_LM_imitation.png" alt="大模型赋能模仿学习">
+      <figcaption><b>图：大模型赋能模仿学习。</b>扩散式与 Transformer 式两类策略网络，分别解决「动作多模态」与「长时序建模」问题。<span class="credit">（Figure 13, from original paper）</span></figcaption>
+    </figure>
+
+    <h3>② 强化学习：在试错中优化</h3>
+    <p>强化学习靠和环境反复交互、用奖励信号优化策略。它的两个痛点是<b>奖励函数难设计</b>（写错了机器人就学歪）和<b>样本效率低</b>（要试很多次）。大模型的贡献很巧：用它的语义理解<em>自动设计/生成奖励函数</em>，并引导探索方向。代表性工作如 <span class="ex">SayCan</span>——把 LLM 的任务规划与价值函数结合，让机器人只在「既想做又能做」的动作上发力。</p>
+
+    <h3>③④ 迁移学习与元学习：少花数据快速上手</h3>
+    <div class="compare">
+      <div class="col">
+        <h4>🔁 迁移学习</h4>
+        <ul>
+          <li>把一个任务学到的知识搬到相近任务，跨环境复用技能</li>
+          <li>风险：领域差太大会发生<b>负迁移</b>（越搬越差）</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h4>🧠 元学习</h4>
+        <ul>
+          <li>「学会如何学」（如 MAML），用极少新数据就能快速适应新任务</li>
+          <li>代价：需要大量预训练做铺垫</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. 世界模型 ============ -->
+  <section id="world">
+    <h2><span class="idx">06</span> 世界模型：脑内的「梦境训练场」</h2>
+    <p class="sec-sub">贯穿决策与学习的基础设施。一句话：让机器人在脑子里先把事情演一遍。</p>
+
+    <p>真实世界里试错既慢又贵，还可能摔坏机器人。<em>世界模型（World Model）</em>的思路是：学一个能<b>预测「如果我这么做，世界会变成什么样」</b>的内部模拟器。有了它，机器人就能：</p>
+    <div class="cards">
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>无需真实交互即可规划</span><span class="plus">+</span></div>
+        <div class="c-one">在脑内推演多种方案再挑最好的</div>
+        <div class="c-detail"><p>把候选动作丢进世界模型里「想象」执行结果，选出预期最好的，再到真实世界落地，省去大量真实试错。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>支持反事实推理</span><span class="plus">+</span></div>
+        <div class="c-one">「要是当时换个做法会怎样」</div>
+        <div class="c-detail"><p>模拟未真实发生的情形，帮助评估决策、发现更优策略。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>加速具身学习</span><span class="plus">+</span></div>
+        <div class="c-one">用模拟经验补足真实数据的稀缺</div>
+        <div class="c-detail"><p>在模拟环境中大量生成训练经验，缓解模仿/强化学习的数据饥渴，同时更安全、更高效。</p></div>
+      </div>
+    </div>
+    <div class="callout">
+      <span class="k">为什么放在最后：</span>世界模型不属于决策或学习的某一支，而是两者共享的「想象引擎」——它既给决策提供推演空间，也给学习提供廉价经验，因此作者把它当作连接全篇的基础设施。
+    </div>
+  </section>
+
+  <!-- ============ 7. 开放问题 ============ -->
+  <section id="future">
+    <h2><span class="idx">07</span> 开放问题与趋势</h2>
+    <p class="sec-sub">这个领域还远没解决。作者列出的挑战，也正是判断「某个方法适不适合你的场景」的检查清单。</p>
+
+    <div class="tbl">
+      <table>
+        <thead><tr><th>挑战</th><th>具体卡在哪</th></tr></thead>
+        <tbody>
+          <tr><td>泛化能力</td><td>训练分布之外就掉链子，难以应对环境的多样性与分布漂移</td></tr>
+          <tr><td>可扩展性</td><td>大模型算力需求高，实时部署到机器人上受限</td></tr>
+          <tr><td>环境交互</td><td>闭环控制的稳定性、多模态反馈的实时融合仍不成熟</td></tr>
+          <tr><td>数据效率</td><td>高质量示范数据标注成本高、质量参差</td></tr>
+          <tr><td>可解释性</td><td>端到端模型是黑盒，失败时难以调试和归因</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>未来方向</h3>
+    <div class="cards">
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>混合架构</span><span class="plus">+</span></div>
+        <div class="c-one">分层 + 端到端取长补短</div>
+        <div class="c-detail"><p>用分层的可解释性 + 端到端的泛化力，兼顾可靠与灵活。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>更真实的世界模型</span><span class="plus">+</span></div>
+        <div class="c-one">缩小「梦境」与现实的差距</div>
+        <div class="c-detail"><p>提升世界模型的保真度，让脑内推演更贴近真实物理。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>更高效的训练范式</span><span class="plus">+</span></div>
+        <div class="c-one">用更少数据与算力达到同等效果</div>
+        <div class="c-detail"><p>数据高效、算力友好的训练方法，降低落地门槛。</p></div>
+      </div>
+      <div class="card" onclick="toggleCard(this)">
+        <div class="c-title"><span>更好的奖励设计</span><span class="plus">+</span></div>
+        <div class="c-one">让强化学习不再依赖人工调奖励</div>
+        <div class="c-detail"><p>更系统的奖励函数设计方法，配合大模型自动生成。</p></div>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:30px;">
+      <span class="k">一句话收尾：</span>大模型给了机器人一个「会理解世界的大脑」，但要真正走向通用、可靠的具身智能，还要在<b>泛化、效率、可解释性</b>这三道坎上继续爬。本综述的价值，是给你一张爬坡时的地图。
+    </div>
+  </section>
+
+  <footer>
+    <div class="row"><b>阅读原文 ↗</b>　<a href="https://arxiv.org/abs/2508.10399" target="_blank" rel="noopener">Large Model Empowered Embodied AI: A Survey on Decision-Making and Embodied Learning</a></div>
+    <div class="row">来源：arXiv:2508.10399 · 作者 Wenlong Liang 等 · 图片来源 ar5iv HTML 版（Figures from original paper）</div>
+    <div class="row" style="color:var(--ink3);margin-top:14px;">本页为中文教学导读，非官方译文。核心框架与图解忠于原文，文字为帮助理解所作的通俗化解析。</div>
+  </footer>
+
+</main>
+
+<script>
+function toggleCard(el){ el.classList.toggle('open'); }
+function toggleTree(head){ head.parentElement.classList.toggle('open'); }
+</script>
+
+</body>
+</html>

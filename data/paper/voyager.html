@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voyager：会自己定目标、自己写代码的 Minecraft 终身学习智能体</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body)"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg2:#f4ead7;
+    --bg3:#e8dcc7;
+    --line:#ddccae;
+    --ink:#3a3127;
+    --ink2:#6b5f4d;
+    --ink3:#8a7d68;
+    --accent:#b06a2c;
+    --accent-soft:#f0e0c8;
+    --code-bg:#2f2a22;
+    --code-ink:#ede3d0;
+    --maxw:880px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Inter","Noto Sans SC",system-ui,sans-serif;
+    line-height:1.85;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  /* header */
+  header.top{
+    position:sticky;top:0;z-index:50;
+    background:rgba(251,246,234,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-inner{
+    max-width:var(--maxw);margin:0 auto;padding:12px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{font-weight:700;font-size:15px;letter-spacing:.02em;}
+  .brand .dot{color:var(--accent);}
+  .src-link{font-size:14px;font-weight:600;white-space:nowrap;}
+
+  nav.toc{
+    max-width:var(--maxw);margin:0 auto;padding:0 24px;
+    display:flex;flex-wrap:wrap;gap:6px 18px;
+    font-size:13.5px;padding-bottom:10px;
+  }
+  nav.toc a{color:var(--ink3);font-weight:500;}
+  nav.toc a:hover{color:var(--accent);text-decoration:none;}
+
+  main{max-width:var(--maxw);margin:0 auto;padding:0 24px 80px;}
+
+  /* hero */
+  .hero{padding:54px 0 26px;}
+  .kicker{
+    display:inline-block;font-size:12.5px;font-weight:600;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--accent);
+    background:var(--accent-soft);padding:4px 12px;border-radius:20px;margin-bottom:18px;
+  }
+  h1{
+    font-size:40px;line-height:1.25;margin:0 0 14px;font-weight:700;letter-spacing:-0.01em;
+  }
+  .subtitle{font-size:18px;color:var(--ink2);margin:0 0 6px;}
+  .paper-meta{font-size:14px;color:var(--ink3);margin-top:10px;}
+  .paper-meta em{font-style:normal;color:var(--ink2);}
+
+  section{padding:34px 0;border-top:1px solid var(--line);}
+  section:first-of-type{border-top:none;}
+  h2{font-size:27px;font-weight:700;margin:0 0 6px;letter-spacing:-0.01em;}
+  h2 .num{color:var(--accent);font-size:18px;font-weight:600;margin-right:10px;vertical-align:middle;}
+  .lead{color:var(--ink2);font-size:16px;margin:0 0 22px;}
+  h3{font-size:20px;font-weight:600;margin:30px 0 8px;}
+  p{margin:14px 0;}
+  strong{font-weight:600;color:var(--ink);}
+  em.term{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:.92em;color:var(--accent);background:var(--accent-soft);padding:1px 6px;border-radius:5px;}
+
+  /* TL;DR */
+  .tldr{
+    background:var(--bg2);border:1px solid var(--line);border-radius:14px;
+    padding:24px 26px;margin:8px 0 4px;
+  }
+  .tldr h2{font-size:20px;margin-bottom:10px;}
+  .tldr p{margin:10px 0;font-size:16px;}
+  .tldr .one-liner{font-size:18px;font-weight:600;color:var(--ink);line-height:1.7;}
+
+  /* metric cards */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0;}
+  .metric{
+    background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+    padding:18px 16px;text-align:center;
+  }
+  .metric .big{font-size:32px;font-weight:700;color:var(--accent);line-height:1;font-family:"Inter",sans-serif;}
+  .metric .lbl{font-size:13px;color:var(--ink2);margin-top:8px;line-height:1.45;}
+
+  /* figures */
+  figure{margin:26px 0;}
+  figure img{
+    width:100%;height:auto;border-radius:10px;border:1px solid var(--line);
+    background:#fff;display:block;
+  }
+  figcaption{font-size:13.5px;color:var(--ink3);margin-top:10px;line-height:1.6;}
+  figcaption .ftag{font-weight:600;color:var(--ink2);}
+
+  /* quote */
+  blockquote{
+    margin:22px 0;padding:14px 20px;border-left:3px solid var(--accent);
+    background:var(--bg2);border-radius:0 10px 10px 0;color:var(--ink2);font-size:15.5px;
+  }
+  blockquote .en{font-style:italic;color:var(--ink3);font-size:14px;display:block;margin-top:8px;}
+
+  /* expandable cards */
+  .cards{display:flex;flex-direction:column;gap:12px;margin:22px 0;}
+  .card{
+    border:1px solid var(--line);border-radius:12px;background:var(--bg2);overflow:hidden;
+  }
+  .card-head{
+    padding:16px 20px;cursor:pointer;display:flex;align-items:center;gap:12px;
+    user-select:none;transition:background .2s;
+  }
+  .card-head:hover{background:var(--bg3);}
+  .card-head .ic{font-size:20px;flex-shrink:0;}
+  .card-head .ttl{font-weight:600;font-size:16px;flex:1;}
+  .card-head .ttl span{display:block;font-weight:400;font-size:13.5px;color:var(--ink3);margin-top:2px;}
+  .card-head .chev{color:var(--ink3);transition:transform .25s;font-size:14px;}
+  .card.open .chev{transform:rotate(90deg);}
+  .card-body{
+    max-height:0;opacity:0;overflow:hidden;
+    transition:max-height .35s ease,opacity .3s ease,padding .3s ease;
+    padding:0 20px;
+  }
+  .card.open .card-body{max-height:1200px;opacity:1;padding:4px 20px 20px;}
+  .card-body p{font-size:15px;margin:10px 0;}
+
+  /* step flow */
+  .stepflow{margin:24px 0;border:1px solid var(--line);border-radius:14px;background:var(--bg2);overflow:hidden;}
+  .step-tabs{display:flex;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .step-tab{
+    flex:1;min-width:120px;padding:12px 10px;text-align:center;cursor:pointer;font-size:13.5px;
+    color:var(--ink3);font-weight:500;background:var(--bg2);border:none;border-right:1px solid var(--line);
+    transition:background .2s,color .2s;font-family:inherit;
+  }
+  .step-tab:last-child{border-right:none;}
+  .step-tab .n{display:block;font-size:11px;color:var(--ink3);margin-bottom:2px;}
+  .step-tab.active{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+  .step-tab.active .n{color:var(--accent);}
+  .step-panel{padding:22px 24px;display:none;}
+  .step-panel.active{display:block;}
+  .step-panel h4{margin:0 0 8px;font-size:17px;}
+  .step-panel p{font-size:15px;margin:8px 0;}
+
+  /* code block */
+  pre{
+    background:var(--code-bg);color:var(--code-ink);border-radius:10px;
+    padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.65;margin:18px 0;
+    font-family:"JetBrains Mono",monospace;
+  }
+  pre .cm{color:#9a8f78;}
+  pre .kw{color:#d99a5e;}
+  pre .fn{color:#cdbb8a;}
+  pre .str{color:#a3b58a;}
+  code.inline{
+    font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--bg3);
+    padding:1px 6px;border-radius:5px;color:var(--ink);
+  }
+
+  /* ablation table */
+  table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14.5px;}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);}
+  th{font-weight:600;color:var(--ink2);background:var(--bg2);font-size:13.5px;}
+  td .drop{color:var(--accent);font-weight:600;}
+
+  /* note box */
+  .note{
+    background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;
+    padding:16px 20px;margin:22px 0;font-size:15px;color:var(--ink2);
+  }
+  .note .nt{font-weight:600;color:var(--accent);display:block;margin-bottom:4px;font-size:14px;}
+
+  /* footer */
+  footer{
+    border-top:1px solid var(--line);background:var(--bg2);
+  }
+  .foot-inner{max-width:var(--maxw);margin:0 auto;padding:30px 24px 44px;font-size:14px;color:var(--ink3);}
+  .foot-inner a{font-weight:600;}
+  .foot-inner .ttl{font-weight:600;color:var(--ink2);margin-bottom:6px;}
+
+  @media (max-width:880px){
+    body{font-size:16px;}
+    h1{font-size:30px;}
+    h2{font-size:23px;}
+    .metrics{grid-template-columns:repeat(2,1fr);}
+    .step-tabs{flex-direction:column;}
+    .step-tab{border-right:none;border-bottom:1px solid var(--line);}
+    nav.toc{font-size:12.5px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">Voyager<span class="dot">.</span> 论文精读</div>
+    <a class="src-link" href="https://arxiv.org/abs/2305.16291" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+  <nav class="toc">
+    <a href="#tldr">速览</a>
+    <a href="#problem">要解决什么</a>
+    <a href="#prior">已有方案卡在哪</a>
+    <a href="#method">Voyager 怎么做</a>
+    <a href="#curriculum">① 自动课程</a>
+    <a href="#skill">② 技能库</a>
+    <a href="#iter">③ 迭代提示</a>
+    <a href="#insight">有意思的点</a>
+    <a href="#results">实验结论</a>
+  </nav>
+</header>
+
+<main>
+
+  <div class="hero">
+    <span class="kicker">LLM Agent · 终身学习 · Minecraft</span>
+    <h1>Voyager：会自己定目标、自己写代码的开放式智能体</h1>
+    <p class="subtitle">第一个由大语言模型驱动、在 Minecraft 里能持续探索、不断学新技能、无需人类干预的终身学习 agent。</p>
+    <p class="paper-meta">
+      <em>Voyager: An Open-Ended Embodied Agent with Large Language Models</em><br>
+      Guanzhi Wang, Yuqi Xie, Yunfan Jiang, Ajay Mandlekar, Chaowei Xiao, Yuke Zhu, Linxi Fan, Anima Anandkumar · NVIDIA / Caltech 等 · 2023
+    </p>
+  </div>
+
+  <!-- TL;DR -->
+  <section id="tldr" style="border-top:none;padding-top:8px;">
+    <div class="tldr">
+      <h2>📌 30 秒速览</h2>
+      <p class="one-liner">Voyager 把 GPT-4 当成「大脑」放进 Minecraft：它自己给自己出任务、把学会的本领写成可复用的代码存进技能库、写错了就根据游戏反馈反复改，整个过程不需要人盯着、也不用训练任何模型。</p>
+      <p>关键在于它跳过了传统强化学习「试错—调参数」的老路：<strong>动作不是按键，而是一段 JavaScript 代码</strong>；学习不是更新神经网络权重，而是<strong>往技能库里不断攒可调用的函数</strong>。这让能力像搭积木一样越叠越快，而且不会「学了新的忘了旧的」。</p>
+      <p style="margin-bottom:0;font-size:14.5px;color:var(--ink3);">阅读路径：要解决什么问题 → 已有方案卡在哪 → 三大组件怎么配合（重头戏）→ 有意思的取舍 → 实验一句话。</p>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="big">3.3×</div><div class="lbl">解锁的独特物品数量<br>vs 此前最优方法</div></div>
+      <div class="metric"><div class="big">15.3×</div><div class="lbl">解锁科技树里程碑<br>速度更快</div></div>
+      <div class="metric"><div class="big">2.3×</div><div class="lbl">地图探索里程<br>走得更远</div></div>
+      <div class="metric"><div class="big">钻石级</div><div class="lbl">唯一能打通科技树<br>到钻石的方法</div></div>
+    </div>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2305.16291/assets/figures/main_experiment_fig.png" alt="Voyager 与基线方法的探索成果对比时间线">
+      <figcaption><span class="ftag">图 1（原论文 Figure 1）</span>：横轴是时间，纵轴是逐步解锁的 Minecraft 物品。Voyager（橙线）像滚雪球一样持续发现新物品，从木镐一路打到钻石装备；而几种基线方法很快就停滞在底层物品上。这张图是全文的「成果快照」。</figcaption>
+    </figure>
+  </section>
+
+  <!-- 问题 -->
+  <section id="problem">
+    <h2><span class="num">01</span>要解决什么问题</h2>
+    <p class="lead">如何造一个能像人一样「活到老学到老」的智能体——在一个开放世界里自己找事做、自己变强，而不是被预先设定好的任务框死？</p>
+    <p>研究者把这个目标叫做<strong>开放式终身学习（open-ended lifelong learning）</strong>。它有三个要求，缺一不可：</p>
+    <p>第一，<strong>持续探索</strong>——智能体要不断给自己找新目标，而不是反复刷同一件事。第二，<strong>技能不断累积且可复用</strong>——学会的本领要存得住、用得上，新本领能建立在旧本领之上。第三，<strong>能力越叠越快</strong>——掌握的东西越多，学新东西应该越容易，而不是越来越乱。</p>
+    <p>为什么选 Minecraft 来验证？因为它是个没有终点、没有固定剧本的沙盒：玩家可以挖矿、合成、盖房、打怪、种地……行为空间几乎无限，没有「通关」一说。这正好是检验「开放式」能力的天然试验场。<strong>所以呢</strong>——如果一个 agent 能在 Minecraft 里自驱地从赤手空拳玩到挖出钻石，它就展示了一种通用的、不靠人类布置任务的成长能力。</p>
+  </section>
+
+  <!-- 已有方案 -->
+  <section id="prior">
+    <h2><span class="num">02</span>已有方案卡在哪</h2>
+    <p class="lead">在 Voyager 之前，主流做法是强化学习。它们能玩，但玩不「长」，也玩不「活」。点开看两类代表方案各自的瓶颈。</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-head" onclick="toggleCard(this)">
+          <span class="ic">🎮</span>
+          <span class="ttl">强化学习 / 模仿学习（如 MineDojo、VPT、DreamerV3）<span>用海量游戏数据训练一个底层控制策略</span></span>
+          <span class="chev">▶</span>
+        </div>
+        <div class="card-body">
+          <p><strong>它做了什么：</strong>把「看屏幕 → 按键」当成一个端到端的控制问题，用海量人类游戏视频或环境交互去训练一个神经网络策略，直接输出鼠标键盘动作。</p>
+          <p><strong>卡在哪：</strong>这类方法擅长短程、目标明确的技能（比如砍一棵树），但面对<strong>长程、多步骤、需要规划的任务</strong>就吃力——奖励太稀疏，探索效率极低。更要命的是，学新任务时往往会<strong>灾难性遗忘</strong>旧技能，能力无法稳定累积。它们也很难「自己给自己定目标」，通常需要人类预设任务和奖励函数。</p>
+          <p><strong>对比 Voyager：</strong>Voyager 不在动作层面试错，而是让 LLM 直接在「代码 + 规划」这个更高层面工作，绕开了稀疏奖励和遗忘问题。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head" onclick="toggleCard(this)">
+          <span class="ic">🤖</span>
+          <span class="ttl">基于 LLM 但靠固定提示的 agent（如 ReAct、Reflexion、AutoGPT）<span>让 LLM 一步步推理决策，但记忆和探索是临时的</span></span>
+          <span class="chev">▶</span>
+        </div>
+        <div class="card-body">
+          <p><strong>它做了什么：</strong>用 GPT 这类大模型做「推理—行动」循环：观察环境、思考、给出下一步动作，遇错则反思重试。</p>
+          <p><strong>卡在哪：</strong>这些方法把经验存成<strong>自然语言文本</strong>或短期记忆，无法直接复用为可执行的能力；探索也缺乏系统性的「越走越新」机制，容易在原地打转或重复劳动。它们解决的是「单个任务里如何更聪明地试错」，而不是「一辈子里如何持续变强」。</p>
+          <p><strong>对比 Voyager：</strong>Voyager 把经验固化成<strong>可执行代码</strong>存进向量数据库，需要时检索调用；并用自动课程驱动系统性探索——这两点正是它能「终身学习」的关键差异。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 方法总览 -->
+  <section id="method">
+    <h2><span class="num">03</span>Voyager 怎么做：三大组件协同的闭环</h2>
+    <p class="lead">这是全文重头戏。Voyager 用 GPT-4 黑盒 API（不微调任何模型），由三个组件组成一个自驱动的学习闭环。先看这张总览图，再逐个拆解。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2305.16291/assets/x1.png" alt="Voyager 整体架构图：自动课程、技能库、迭代提示三大组件的闭环">
+      <figcaption><span class="ftag">图 2（原论文 Figure 2）</span>：Voyager 的完整闭环。<strong>① 自动课程</strong>（左）根据当前状态提出「下一个该做什么」的任务；<strong>② 迭代提示机制</strong>（中）让 GPT-4 写代码去完成任务，靠环境反馈、报错、自我验证反复修正；<strong>③ 技能库</strong>（右）把验证成功的代码存起来，下次遇到类似任务直接检索复用。三者首尾相接形成循环：课程出题 → 写码解题 → 成功入库 → 课程基于新能力再出更难的题。</figcaption>
+    </figure>
+
+    <h3>为什么动作空间是「代码」而不是「按键」？</h3>
+    <p>这是 Voyager 最根本的设计决策。Voyager 让 GPT-4 输出的不是底层鼠标键盘指令，而是调用 Mineflayer（一个 Minecraft JavaScript 控制库）API 的<strong>程序</strong>，例如 <code class="inline">async function mineWoodLog(bot){ ... }</code>。</p>
+    <p>这样做的好处直接对应上一节的痛点：程序天然能表达<strong>时间上延展、可组合</strong>的行为——一个函数里可以包含「找树 → 走过去 → 砍 → 捡起」整串动作；复杂技能可以<strong>调用</strong>简单技能拼出来。于是能力可以像调用库函数一样层层堆叠，这正是「越叠越快」的来源，也让每个技能<strong>可读、可解释、可复用</strong>。</p>
+    <div class="note"><span class="nt">关键直觉</span>把动作抽象成代码，等于把「学习」从「调神经网络权重」变成了「往代码库里加函数」。加函数不会破坏已有函数，所以天然没有灾难性遗忘——这是 Voyager 区别于强化学习的命门。</div>
+  </section>
+
+  <!-- 组件1：自动课程 -->
+  <section id="curriculum">
+    <h2><span class="num">①</span>自动课程：让智能体自己出题</h2>
+    <p class="lead">谁来决定「现在该学什么」？传统方法靠人写好任务清单。Voyager 让 GPT-4 自己根据当前处境，源源不断地提出难度刚刚好的新目标。</p>
+
+    <p>自动课程要解决的是<strong>探索方向</strong>问题。它本质上是另一个 GPT-4 实例，扮演「教练」角色。研究者给它一个核心指令——</p>
+    <blockquote>「我的终极目标是发现尽可能多、尽可能多样的东西。」
+      <span class="en">"My ultimate goal is to discover as many diverse things as possible."</span>
+    </blockquote>
+    <p>然后把智能体的<strong>当前状态</strong>喂给它：背包里有什么、装备了什么、周围有哪些方块和生物、所在生物群系、时间、生命值、饥饿度、坐标，以及<strong>已完成和已失败的任务列表</strong>。教练据此提出下一个任务，格式像 <code class="inline">Mine 1 wood log</code> 或 <code class="inline">Craft 1 wooden pickaxe</code>。</p>
+
+    <h3>这是一种「写在提示里」的新颖性搜索</h3>
+    <p>传统的新颖性搜索（novelty search）需要在数学上维护一个「行为多样性」度量。Voyager 没这么做，而是<strong>用自然语言把「追求新颖」这件事直接写进提示</strong>，让 GPT-4 凭常识自己权衡：既要新（没做过的），又要可行（以现在的能力够得着）。研究者称之为「in-context form of novelty search」。<strong>所以呢</strong>——课程是自下而上、随探索进度动态生长的，难度曲线由智能体当前能力自然托起，不需要人预先排好。</p>
+
+    <div class="note"><span class="nt">一个工程小心思：渐进式喂信息（warm-up）</span>一开始只给教练很少的状态信息，随着完成的任务变多，再逐步把「附近生物」「完整背包」「生物群系与时间」等信息加进提示。这避免了早期信息过载、任务跳得太快，让课程从简单稳步爬升。</div>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2305.16291/assets/x2.png" alt="自动课程提出的任务示例，难度逐级递增">
+      <figcaption><span class="ftag">图 3（原论文 Figure 3）</span>：自动课程实际提出的任务序列示例，可以看到难度自然地从「砍木头」逐级爬升到更复杂的合成与战斗任务——这条难度曲线完全由智能体当前能力涌现出来，没有人为编排。</figcaption>
+    </figure>
+  </section>
+
+  <!-- 组件2：技能库 -->
+  <section id="skill">
+    <h2><span class="num">②</span>技能库：把学会的本领存成可检索的代码</h2>
+    <p class="lead">课程出了题、智能体也解出来了，怎么把这次「解题经验」沉淀下来反复用？答案是：把成功的代码当成一个「函数」，存进一个可语义检索的向量数据库。</p>
+
+    <p>技能库是一个<strong>键值数据库</strong>。每学会一个新技能：</p>
+    <ul style="margin:14px 0;padding-left:22px;line-height:2;">
+      <li><strong>值（value）</strong>是那段验证通过的可执行代码本身，比如 <code class="inline">craftStoneShovel()</code>、<code class="inline">combatZombieWithSword()</code>。</li>
+      <li><strong>键（key）</strong>是这段代码功能描述的<strong>嵌入向量</strong>。具体做法：先让 GPT-3.5 给这段代码生成一句自然语言描述，再用 <code class="inline">text-embedding-ada-002</code> 把描述转成向量。</li>
+    </ul>
+
+    <h3>检索：用「该怎么做」去匹配「以前怎么做的」</h3>
+    <p>遇到新任务时，Voyager 不直接拿任务名去查。它先让 GPT-3.5 针对当前任务<strong>生成一段「大致该怎么解」的建议</strong>，把这段建议加上环境反馈作为查询语境，去技能库里检索<strong>最相关的 top-5 个技能</strong>，把这些现成代码塞进 GPT-4 的提示里作为参考。</p>
+    <p><strong>这一步为什么重要：</strong>它把「我大概想干什么」和「我以前干过的类似事情」用语义对齐起来，于是新代码可以站在旧代码的肩膀上写。复杂技能由简单技能<strong>组合</strong>而成，能力因此快速复利式增长——而且因为是「加新条目」，旧技能永远不会被覆盖或遗忘。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2305.16291/assets/x3.png" alt="技能库的添加与检索流程图">
+      <figcaption><span class="ftag">图 4（原论文 Figure 4）</span>：技能库的两个操作。<strong>添加（左）</strong>：自我验证通过的程序 → GPT 生成描述 → 描述嵌入为 key → 程序作为 value 存入。<strong>检索（右）</strong>：新任务 → 生成解题建议 + 环境反馈 → 嵌入查询 → 取回 top-5 相关技能供 GPT-4 参考。</figcaption>
+    </figure>
+
+    <pre><span class="cm">// 技能库里一条典型条目：可被其它技能直接调用的可复用函数</span>
+<span class="kw">async function</span> <span class="fn">craftStoneShovel</span>(bot) {
+  <span class="cm">// 先调用更底层的已学技能——组合，而不是从零重写</span>
+  <span class="kw">await</span> <span class="fn">mineCobblestone</span>(bot, <span class="str">2</span>);
+  <span class="kw">await</span> <span class="fn">craftWoodenPlanks</span>(bot, <span class="str">1</span>);
+  <span class="kw">await</span> <span class="fn">craftStick</span>(bot, <span class="str">2</span>);
+  <span class="cm">// 在工作台合成石铲</span>
+  <span class="kw">await</span> <span class="fn">craftItem</span>(bot, <span class="str">"stone_shovel"</span>, <span class="str">1</span>);
+}</pre>
+  </section>
+
+  <!-- 组件3：迭代提示 -->
+  <section id="iter">
+    <h2><span class="num">③</span>迭代提示 + 自我验证：写错了就改到对为止</h2>
+    <p class="lead">GPT-4 第一次写的代码经常跑不通——API 用错、材料不够、逻辑漏步。这个组件让它像程序员调试一样，靠三种反馈反复改，直到一个独立的「裁判」确认任务真的完成。</p>
+
+    <p>核心是一个修正循环，每一轮把<strong>三种反馈信号</strong>拼进新的提示交还给写代码的 GPT-4。点下面的步骤逐步看这个闭环怎么转。</p>
+
+    <div class="stepflow">
+      <div class="step-tabs">
+        <button class="step-tab active" onclick="showStep(0)"><span class="n">STEP 1</span>生成代码</button>
+        <button class="step-tab" onclick="showStep(1)"><span class="n">STEP 2</span>执行 + 环境反馈</button>
+        <button class="step-tab" onclick="showStep(2)"><span class="n">STEP 3</span>自我验证（裁判）</button>
+        <button class="step-tab" onclick="showStep(3)"><span class="n">STEP 4</span>入库 or 换题</button>
+      </div>
+      <div class="step-panel active">
+        <h4>① GPT-4 写出解题代码</h4>
+        <p>拿到课程派的任务、检索到的 top-5 相关技能、以及当前环境状态，GPT-4 写出一段 Mineflayer 程序来完成任务。这一步直接复用技能库，所以越到后期写得越快越准。</p>
+      </div>
+      <div class="step-panel">
+        <h4>② 执行代码，收集两类「机器反馈」</h4>
+        <p><strong>环境反馈：</strong>执行过程中的中间状态，例如「我做不出铁胸甲，因为还差 7 块铁锭」。这告诉 GPT-4 离目标还差什么。</p>
+        <p><strong>执行错误：</strong>代码解释器抛出的语法错误或非法操作（比如调用了不存在的 API）。这告诉 GPT-4 哪里写错了。</p>
+        <p>这两类反馈是「客观的」，由游戏和解释器自动产生，不需要 LLM 判断。</p>
+      </div>
+      <div class="step-panel">
+        <h4>③ 一个独立的 GPT-4 当裁判做自我验证</h4>
+        <p>关键设计：另起<strong>一个 GPT-4 实例专门当「裁判」（critic）</strong>，它拿到任务目标和执行后的智能体状态，判断「这段程序到底有没有真正完成任务」。</p>
+        <p>如果没完成，裁判不只说「失败」，还会给出<strong>一条建设性批评</strong>——指出该怎么做才能完成。这条批评会作为第三种反馈进入下一轮提示。<strong>所以呢</strong>：环境反馈管「差多少」，报错管「哪里崩」，自我验证管「方向对不对」，三者互补。</p>
+      </div>
+      <div class="step-panel">
+        <h4>④ 成功则入库，失败 4 次则换题</h4>
+        <p>循环重复，<strong>最多 4 轮</strong>。一旦裁判确认成功：把这段新代码<strong>加入技能库</strong>（见组件②），并把任务标记为完成回报给课程。若 4 轮仍未成功，就放弃这个任务，让自动课程<strong>另提一个新任务</strong>，避免在死胡同里耗尽预算。</p>
+      </div>
+    </div>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2305.16291/assets/x4.png" alt="环境反馈与执行错误在代码修正迭代中的示例">
+      <figcaption><span class="ftag">图 5（原论文 Figure 5）</span>：迭代修正的真实示例。左边展示「环境反馈」（材料不足提示），右边展示「执行错误」（代码报错）如何被拼回提示，引导 GPT-4 在下一轮写出更正确的代码。</figcaption>
+    </figure>
+
+    <div class="note"><span class="nt">为什么自我验证是三件套里最关键的</span>消融实验显示，去掉自我验证会导致物品发现量暴跌约 73%（见下表）。因为没有裁判，智能体会把没完成的任务误判为完成、把错误代码入库，污染技能库并误导后续课程——验证是保证「攒进库里的都是真本事」的质量闸门。</div>
+  </section>
+
+  <!-- 有意思的点 -->
+  <section id="insight">
+    <h2><span class="num">04</span>有意思的点</h2>
+    <p class="lead">几个值得单独拎出来的细节，比主结论更能帮你判断这套方法的边界。</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-head" onclick="toggleCard(this)">
+          <span class="ic">🧩</span>
+          <span class="ttl">技能库可以「移植」到新世界<span>学到的本领不绑定特定地图</span></span>
+          <span class="chev">▶</span>
+        </div>
+        <div class="card-body">
+          <p>因为技能是通用的代码函数而非记住的具体路径，把一个世界里训出的技能库整体搬到全新的 Minecraft 世界，智能体能直接复用、并继续解锁更难的任务。这证明学到的是<strong>可泛化的能力</strong>，而不是对单一地图的过拟合——这是「代码即技能」设计的有力证据。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head" onclick="toggleCard(this)">
+          <span class="ic">🧠</span>
+          <span class="ttl">能力强弱几乎全押在「会不会写代码」上<span>GPT-4 比 GPT-3.5 多发现 5.7× 物品</span></span>
+          <span class="chev">▶</span>
+        </div>
+        <div class="card-body">
+          <p>把核心模型从 GPT-4 换成 GPT-3.5，独特物品发现量掉到约 1/5.7。差距几乎完全来自<strong>代码生成能力</strong>：GPT-3.5 写的程序更容易出错、组合能力更弱。这说明 Voyager 的上限直接被底层 LLM 的编程水平托着——模型越强，这套框架天花板越高。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head" onclick="toggleCard(this)">
+          <span class="ic">⚠️</span>
+          <span class="ttl">它也会「一本正经地胡说」<span>幻觉出不存在的物品和 API</span></span>
+          <span class="chev">▶</span>
+        </div>
+        <div class="card-body">
+          <p>论文坦诚的局限：自动课程偶尔会提出 Minecraft 里根本不存在的任务（比如「合成铜剑」）；GPT-4 也会用错燃料、调用不存在的 API。此外，GPT-4 比 GPT-3.5 <strong>贵约 15 倍</strong>，长时间运行成本不低；当前版本主要靠文本状态，没有真正接入视觉多模态感知。这些是把它用到实际场景前要掂量的点。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 实验结论 -->
+  <section id="results">
+    <h2><span class="num">05</span>实验结论：一句话与一组消融</h2>
+    <p class="lead">在 Minecraft 探索任务上，Voyager 全面超过 ReAct、Reflexion、AutoGPT 等基线：解锁独特物品 3.3×、科技树里程碑快 15.3×、地图探索远 2.3×，且是唯一打通科技树到钻石装备的方法。</p>
+
+    <p>更有说服力的是消融实验——逐个拿掉某个组件，看物品发现量掉多少，正好验证了三大组件各自的必要性：</p>
+
+    <table>
+      <thead>
+        <tr><th>拿掉的组件</th><th>对独特物品发现量的影响</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>去掉自动课程</td><td><span class="drop">约 −93%</span></td><td>没有出题机制，探索几乎停滞，方向全乱</td></tr>
+        <tr><td>去掉自我验证</td><td><span class="drop">约 −73%</span></td><td>错误技能污染技能库，是单项影响最大的一环</td></tr>
+        <tr><td>去掉技能库</td><td>后期明显停滞</td><td>能力无法累积复用，到中后期就上不去了</td></tr>
+        <tr><td>GPT-3.5 替代 GPT-4</td><td><span class="drop">仅 1/5.7</span></td><td>代码生成能力直接决定整体上限</td></tr>
+      </tbody>
+    </table>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2305.16291/assets/figures/map_fig.png" alt="Minecraft 地图鸟瞰图：Voyager 探索范围远大于基线">
+      <figcaption><span class="ftag">图 7（原论文 Figure 7）</span>：几种方法的地图探索鸟瞰对比。Voyager 的足迹覆盖范围明显更大，行进里程约为基线的 2.3×——自动课程驱动的「追求新颖」让它不愿在原地打转。</figcaption>
+    </figure>
+
+    <p style="margin-bottom:0;"><strong>一句话总结：</strong>Voyager 用「代码即动作 + 技能库即记忆 + 自动课程即驱动力 + 自我验证即质检」这套不微调模型的纯提示工程组合，第一次让 LLM 在开放世界里实现了可持续、可累积、可迁移的终身学习。</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <div class="ttl">原文：Voyager: An Open-Ended Embodied Agent with Large Language Models</div>
+    <p style="margin:4px 0 12px;">Guanzhi Wang 等 · arXiv:2305.16291 · 2023 · NVIDIA / Caltech / UT Austin / Stanford / ASU</p>
+    <a href="https://arxiv.org/abs/2305.16291" target="_blank" rel="noopener">阅读原文 ↗</a>
+    &nbsp;·&nbsp;
+    <a href="https://ar5iv.labs.arxiv.org/html/2305.16291" target="_blank" rel="noopener">ar5iv HTML 版 ↗</a>
+    &nbsp;·&nbsp;
+    <a href="https://voyager.minedojo.org/" target="_blank" rel="noopener">项目主页 ↗</a>
+    <p style="margin-top:18px;font-size:13px;color:var(--ink3);">本页为中文教学性精读，图片来源于原论文（ar5iv），版权归原作者所有。</p>
+  </div>
+</footer>
+
+<script>
+function toggleCard(head){
+  head.parentElement.classList.toggle('open');
+}
+function showStep(i){
+  var tabs = document.querySelectorAll('.step-tab');
+  var panels = document.querySelectorAll('.step-panel');
+  for(var t=0;t<tabs.length;t++){ tabs[t].classList.remove('active'); }
+  for(var p=0;p<panels.length;p++){ panels[p].classList.remove('active'); }
+  tabs[i].classList.add('active');
+  panels[i].classList.add('active');
+}
+</script>
+
+</body>
+</html>

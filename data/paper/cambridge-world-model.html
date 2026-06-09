@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界模型 World Models · 在梦境中学习的智能体</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --bg3:#e8dcc7;
+  --ink:#2e2a23; --ink2:#5c5447; --ink3:#857b6b;
+  --accent:#b5651d; --accent-soft:#e8d3b8;
+  --line:#ddceb4; --card:#fffcf4;
+  --maxw:860px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Inter','Noto Sans SC',sans-serif;
+  background:var(--bg); color:var(--ink);
+  line-height:1.78; font-size:17px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;}
+code,.mono{font-family:'JetBrains Mono',monospace;}
+
+/* top bar */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:rgba(251,246,234,.92);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);
+}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:54px;}
+.topbar .brand{font-weight:600;font-size:15px;color:var(--ink);}
+.topbar .brand span{color:var(--accent);}
+.src-link{
+  font-size:13.5px;color:var(--accent);text-decoration:none;
+  border:1px solid var(--accent-soft);padding:5px 12px;border-radius:20px;
+  white-space:nowrap;transition:background .2s;
+}
+.src-link:hover{background:var(--accent-soft);}
+
+/* hero */
+header.hero{padding:64px 0 40px;}
+.kicker{
+  font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--accent);font-weight:600;margin-bottom:14px;
+}
+h1{font-size:40px;line-height:1.2;font-weight:700;letter-spacing:-.01em;margin-bottom:16px;}
+.subtitle{font-size:19px;color:var(--ink2);font-weight:400;}
+.meta{
+  margin-top:22px;font-size:14px;color:var(--ink3);
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+}
+.meta b{color:var(--ink2);font-weight:500;}
+
+/* tldr */
+.tldr{
+  background:var(--bg2);border:1px solid var(--line);border-radius:14px;
+  padding:26px 30px;margin:30px 0 10px;
+}
+.tldr h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:12px;}
+.tldr p{font-size:17px;color:var(--ink);}
+.tldr p+p{margin-top:10px;}
+.tldr .q{font-style:italic;color:var(--accent);font-weight:500;}
+
+/* nav */
+nav.toc{
+  display:flex;flex-wrap:wrap;gap:8px;margin:34px 0 10px;
+}
+nav.toc a{
+  font-size:13.5px;color:var(--ink2);text-decoration:none;
+  background:var(--card);border:1px solid var(--line);
+  padding:6px 13px;border-radius:8px;transition:all .18s;
+}
+nav.toc a:hover{border-color:var(--accent);color:var(--accent);}
+
+/* sections */
+section{padding:46px 0 8px;border-top:1px solid var(--line);margin-top:30px;}
+section:first-of-type{border-top:none;}
+.sec-num{font-size:13px;color:var(--accent);font-weight:600;letter-spacing:.1em;}
+h2.sec{font-size:27px;font-weight:700;margin:6px 0 18px;letter-spacing:-.01em;}
+h3{font-size:19px;font-weight:600;margin:28px 0 10px;}
+p{margin:14px 0;}
+p.lead{font-size:18px;}
+.muted{color:var(--ink2);}
+a.inline{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft);}
+a.inline:hover{border-color:var(--accent);}
+strong{font-weight:600;}
+em{color:var(--accent);font-style:normal;font-weight:500;}
+
+/* figure */
+figure{margin:26px 0;text-align:center;}
+figure img{max-width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px;}
+figcaption{font-size:13.5px;color:var(--ink3);margin-top:10px;line-height:1.6;}
+
+/* quote */
+.quote{
+  border-left:3px solid var(--accent);padding:6px 0 6px 22px;margin:24px 0;
+  font-size:20px;font-style:italic;color:var(--ink);line-height:1.6;
+}
+.quote .cn{display:block;font-size:14.5px;font-style:normal;color:var(--ink2);margin-top:8px;}
+
+/* timeline */
+.timeline{margin:24px 0;position:relative;padding-left:26px;}
+.timeline::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line);}
+.tl-item{position:relative;padding:0 0 22px 18px;}
+.tl-item::before{content:"";position:absolute;left:-23px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--accent);}
+.tl-item .yr{font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:15px;}
+.tl-item .tt{font-weight:600;}
+.tl-item .dd{font-size:14.5px;color:var(--ink2);}
+
+/* component cards */
+.vmc{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0;}
+.vmc .c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;}
+.vmc .c .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:22px;color:var(--accent);background:var(--bg2);width:42px;height:42px;line-height:42px;text-align:center;border-radius:10px;margin-bottom:10px;}
+.vmc .c h4{font-size:15px;margin-bottom:6px;}
+.vmc .c p{font-size:14px;color:var(--ink2);margin:6px 0 0;}
+
+/* steps */
+.steps{counter-reset:s;margin:22px 0;}
+.step{display:flex;gap:14px;padding:13px 0;border-bottom:1px dashed var(--line);}
+.step:last-child{border-bottom:none;}
+.step .n{counter-increment:s;flex:0 0 30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;}
+.step .n::before{content:counter(s);}
+.step .b{font-size:15.5px;}
+.step .b code{background:var(--bg2);padding:1px 5px;border-radius:4px;font-size:13.5px;}
+
+/* expandable */
+.exp{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:14px 0;overflow:hidden;}
+.exp>button{width:100%;text-align:left;background:none;border:none;cursor:pointer;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;font-family:inherit;}
+.exp>button .ti{font-weight:600;font-size:16px;color:var(--ink);}
+.exp>button .ti small{display:block;font-weight:400;font-size:13.5px;color:var(--ink2);margin-top:3px;}
+.exp>button .ar{color:var(--accent);transition:transform .25s;font-size:14px;}
+.exp.open>button .ar{transform:rotate(90deg);}
+.exp .body{max-height:0;opacity:0;transition:max-height .35s ease,opacity .3s;padding:0 20px;}
+.exp.open .body{max-height:600px;opacity:1;padding:0 20px 18px;}
+.exp .body p{font-size:14.5px;margin:8px 0;color:var(--ink2);}
+.exp .body p strong{color:var(--ink);}
+
+/* two col */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0;}
+.duo .col{border:1px solid var(--line);border-radius:12px;padding:18px 20px;}
+.duo .pro{background:#f3f1e2;}
+.duo .con{background:var(--bg2);}
+.duo h4{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.duo ul{list-style:none;}
+.duo li{font-size:14.5px;padding:6px 0 6px 20px;position:relative;color:var(--ink2);line-height:1.6;}
+.duo .pro li::before{content:"+";position:absolute;left:0;color:var(--accent);font-weight:700;}
+.duo .con li::before{content:"−";position:absolute;left:0;color:var(--ink3);font-weight:700;}
+
+/* dream svg box */
+.svgbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:24px 0;text-align:center;}
+.svgbox svg{max-width:100%;height:auto;}
+
+/* metric */
+.metrics{display:flex;gap:14px;flex-wrap:wrap;margin:22px 0;}
+.metric{flex:1;min-width:150px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px;text-align:center;}
+.metric .big{font-size:30px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;}
+.metric .lbl{font-size:13.5px;color:var(--ink2);margin-top:4px;}
+
+/* dreamer */
+.dreamer{margin:18px 0;}
+.dreamer .d{display:flex;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line);}
+.dreamer .d:last-child{border-bottom:none;}
+.dreamer .v{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--accent);flex:0 0 100px;}
+.dreamer .t{font-size:15px;}
+.dreamer .t small{color:var(--ink2);}
+
+footer{margin-top:60px;border-top:1px solid var(--line);padding:34px 0 60px;}
+footer .wrap{font-size:14px;color:var(--ink2);}
+footer a{color:var(--accent);text-decoration:none;}
+footer a:hover{text-decoration:underline;}
+footer .ref{margin-top:14px;font-size:13px;color:var(--ink3);line-height:1.8;}
+
+@media(max-width:880px){
+  h1{font-size:30px;}
+  .vmc{grid-template-columns:1fr;}
+  .duo{grid-template-columns:1fr;}
+  body{font-size:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand">世界模型 · <span>World Models</span></div>
+    <a class="src-link" href="https://www.cl.cam.ac.uk/~ey204/teaching/ACS/R244_2024_2025/presentation/S6/WM_Edmund.pdf" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">剑桥大学 R244 课程 · 论文讲读</div>
+  <h1>世界模型：让智能体在自己的梦境里学习</h1>
+  <p class="subtitle">对 <em>World Models</em>（David Ha, Jürgen Schmidhuber, 2018）的一次综述性讲读 —— 智能体能不能不去碰真实环境，只凭脑中那个学来的「世界」就学会行动？</p>
+  <div class="meta">
+    <span><b>主讲</b> Edmund Goodman</span>
+    <span><b>日期</b> 2024 年 11 月 20 日</span>
+    <span><b>原论文</b> Ha &amp; Schmidhuber, <i>World Models</i>, arXiv:1803.10122</span>
+  </div>
+
+  <div class="tldr">
+    <h2>30 秒看懂</h2>
+    <p class="q">「智能体能在自己的梦里学会做事吗?」</p>
+    <p>人脑并不实时处理涌入的全部信息，而是维护一套对环境的<strong>时空预测模型</strong>，很多时候我们靠预测而非感知来行动。这篇论文把这个直觉落进神经网络：用一个<strong>视觉模块 V</strong> 把画面压成精简的隐向量，用一个<strong>记忆模块 M</strong> 学会预测下一步会发生什么，再用一个极小的<strong>控制器 C</strong> 决定动作。</p>
+    <p>关键结论：当 M 学得够好，它本身就成了一个可玩的<strong>模拟器</strong>。智能体可以完全在这个内部模拟（即「梦境」）里训练，再把学到的策略搬回真实环境 —— 而且<strong>真的有效</strong>。这条思路后来直接催生了 DeepMind 的 Dreamer 系列。</p>
+  </div>
+
+  <nav class="toc">
+    <a href="#why">① 我们如何体验世界</a>
+    <a href="#lineage">② 站在谁的肩膀上</a>
+    <a href="#idea">③ 核心问题与贡献</a>
+    <a href="#arch">④ V / M / C 三件套</a>
+    <a href="#car">⑤ 教车赛车</a>
+    <a href="#dream">⑥ 在梦里学习</a>
+    <a href="#impact">⑦ 影响与 Dreamer</a>
+    <a href="#crit">⑧ 批评与未来</a>
+  </nav>
+</header>
+
+<section id="why">
+  <div class="sec-num">01</div>
+  <h2 class="sec">我们到底如何体验世界?</h2>
+  <p class="lead">论文的出发点是一个关于人类认知的观察，而不是一个网络结构。</p>
+  <p>人类会在脑中构建环境的<strong>空间与时间模型</strong>。当事情发生得太快、来不及逐帧思考时，我们其实是凭这套内部模型<em>本能</em>地反应 —— 棒球击球手在球离开投手手的瞬间就已经决定挥棒的位置，靠的不是看清球，而是脑中对球轨迹的预测。换句话说，大脑更多在<strong>预测</strong>，而不是在<strong>处理</strong>当下每一个像素。</p>
+  <p>那么很自然的一个问题：<strong>我们能不能造出以类似方式运作的神经网络?</strong> —— 一个先在内部学出环境运转规律、再据此行动的智能体。这就是整篇论文要回答的事。</p>
+  <p class="muted">（讲者引用了 Scott McCloud《理解漫画》中的插画来说明这种「凭脑中模型而非实时感知行动」的直觉。）</p>
+</section>
+
+<section id="lineage">
+  <div class="sec-num">02</div>
+  <h2 class="sec">站在谁的肩膀上</h2>
+  <p>World Models 并非凭空出现，它的真正贡献是把几条已经成熟的技术线<strong>缝合</strong>到一起。理解这条脉络，才能明白这篇论文「新」在哪。</p>
+  <div class="timeline">
+    <div class="tl-item">
+      <span class="yr">1990</span> · <span class="tt">RNN 模型-控制器</span>
+      <div class="dd">Schmidhuber 提出用循环网络在内部建一个「可微的世界」，让控制器在其中做规划 —— 本文的思想源头。</div>
+    </div>
+    <div class="tl-item">
+      <span class="yr">2012</span> · <span class="tt">AlexNet 与深度网络</span>
+      <div class="dd">深度卷积网络证明了从原始像素中学习强表征的可行性，为视觉模块 V 提供基础。</div>
+    </div>
+    <div class="tl-item">
+      <span class="yr">2013</span> · <span class="tt">变分自编码器 VAE</span>
+      <div class="dd">Kingma &amp; Welling 给出把高维图像压成低维隐变量、又能重建回来的生成式工具 —— 正是 V 的实现。</div>
+    </div>
+    <div class="tl-item">
+      <span class="yr">2018</span> · <span class="tt">World Models（本文）</span>
+      <div class="dd">把上述三者组合，做出针对游戏环境的 SOTA 生成式模型，并证明智能体可以在自己的生成模型（梦境）中被训练。</div>
+    </div>
+  </div>
+</section>
+
+<section id="idea">
+  <div class="sec-num">03</div>
+  <h2 class="sec">核心问题与贡献</h2>
+  <div class="quote">
+    “Can agents learn inside of their own dreams?”
+    <span class="cn">智能体能在自己的梦境之中学习吗?</span>
+  </div>
+  <p>论文给出两项贡献，都围绕这个问题展开：</p>
+  <p><strong>其一，组合即创新。</strong>把已有的「模型-控制器 RNN + 深度网络 + 变分自编码器」整合成针对游戏环境的<strong>顶尖生成式模型</strong>。单看每个零件都不新，但缝在一起后，它能把环境压缩、预测、并据此决策。</p>
+  <p><strong>其二，在梦里训练。</strong>证明了智能体可以<strong>透过自己生成模型的「镜片」</strong>（也就是它做的梦）被训练 —— 而不必每一步都去真实环境里试错。这是全文最反直觉、也最有冲击力的主张：所以呢？这意味着如果内部模型够准，昂贵的真实模拟就可以被大幅省掉。</p>
+</section>
+
+<section id="arch">
+  <div class="sec-num">04</div>
+  <h2 class="sec">架构：V / M / C 三件套</h2>
+  <p>整个智能体被拆成三个各司其职的模块。先记住一句话直觉：<strong>V 负责「看懂此刻」，M 负责「预判下一刻」，C 负责「决定动作」</strong>。</p>
+
+  <div class="vmc">
+    <div class="c"><span class="tag">V</span><h4>视觉 · Vision</h4><p>用 VAE 学习环境的<strong>空间</strong>表征，把每一帧画面压成隐向量 <span class="mono">z</span>。</p></div>
+    <div class="c"><span class="tag">M</span><h4>记忆 · Memory</h4><p>用 MDN-RNN 学习环境的<strong>时间</strong>规律，预测下一刻的状态会是什么。</p></div>
+    <div class="c"><span class="tag">C</span><h4>控制 · Controller</h4><p>仅凭世界模型给出的特征做决策，<strong>最大化奖励</strong>。</p></div>
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1803.10122/assets/x1.png" alt="World Models 智能体流程图：环境画面经 V 压成 z，与 M 的隐状态 h 一起送入控制器 C，C 输出动作再作用回环境">
+    <figcaption>原论文 Figure 8（经 ar5iv 引用）：环境的原始观测先被 V 编码成隐向量 <span class="mono">z</span>；<span class="mono">z</span> 连同记忆模块 M 的隐状态 <span class="mono">h</span> 一起喂给控制器 C；C 输出动作，动作作用回环境，循环往复。</figcaption>
+  </figure>
+
+  <p>这套拆分有一个关键设计哲学 —— <strong>把「大而通用」和「小而专用」分开</strong>：</p>
+  <div class="duo">
+    <div class="col pro">
+      <h4>🌍 V + M = 世界模型</h4>
+      <ul>
+        <li>参数量大，但可以完全<strong>无监督</strong>地从环境数据里学，不需要奖励信号</li>
+        <li>负责理解世界「长什么样、怎么演变」</li>
+      </ul>
+    </div>
+    <div class="col con">
+      <h4>🎮 C = 智能体的能动性</h4>
+      <ul>
+        <li>极小，只有<strong>单层</strong>，参数寥寥</li>
+        <li>只把世界模型抽好的特征当输入，专心做决策</li>
+      </ul>
+    </div>
+  </div>
+  <p>为什么要这样分？因为大部分「认识世界」的工作量与奖励无关，可以低成本地无监督学习；真正需要靠试错优化的，只是那个极小的控制器。<strong>所以呢</strong> —— 用进化算法去搜索一个只有几百个参数的 C 变得非常可行，这正是下一节的关键。</p>
+</section>
+
+<section id="car">
+  <div class="sec-num">05</div>
+  <h2 class="sec">实验一：教智能体开赛车</h2>
+  <p>第一个实验是 OpenAI Gym 的 <span class="mono">CarRacing-v0</span> —— 从俯视画面学会开赛车过弯。训练分五步，注意 V、M、C 是<strong>分阶段、解耦</strong>训练的：</p>
+
+  <div class="steps">
+    <div class="step"><div class="n"></div><div class="b">用<strong>随机策略</strong>采集 10,000 条 rollout（游戏轨迹），作为无监督数据。</div></div>
+    <div class="step"><div class="n"></div><div class="b">训练 VAE（即 V），把每一帧画面编码成 <span class="mono">z ∈ ℝ³²</span> 的隐向量。</div></div>
+    <div class="step"><div class="n"></div><div class="b">训练 MDN-RNN（即 M），让它建模 \(P(z_{t+1}\mid a_t, z_t, h_t)\) —— 给定当前隐状态和动作，预测下一帧隐向量的分布。</div></div>
+    <div class="step"><div class="n"></div><div class="b">把控制器 C 定义成一个线性映射：\(a_t = W_c\,[z_t\ h_t] + b_c\)。它只是把 V 的 <span class="mono">z</span> 和 M 的 <span class="mono">h</span> 拼起来做一次线性变换。</div></div>
+    <div class="step"><div class="n"></div><div class="b">用 <strong>CMA-ES</strong>（一种进化策略）求解 <span class="mono">W_c</span> 和 <span class="mono">b_c</span>，使期望累计奖励最大。因为 C 极小，进化搜索完全够用。</div></div>
+  </div>
+
+  <p>这里有个值得停下来体会的点：控制器是<strong>线性的</strong>，没有用反向传播去训练，而是用进化算法直接搜参数。之所以敢这么做，正是因为 V+M 已经把脏活累活干完了，留给 C 的决策空间被压得很小。</p>
+
+  <h3>结果：完整世界模型最强</h3>
+  <p>讲者对比了不同组合在 CarRacing 上的表现，结论清晰：</p>
+  <div class="metrics">
+    <div class="metric"><div class="big">V + C</div><div class="lbl">仅空间模型：还不错，但驾驶不稳</div></div>
+    <div class="metric"><div class="big">V + M + C</div><div class="lbl">完整世界模型：同类最佳，敢于「贴着」急弯切线过弯</div></div>
+  </div>
+  <p>对比说明了 <strong>M（时间预测）的价值</strong>：只看当前画面（V+C）能开，但因为不会预判，所以动作抖、过弯保守；加上会预测未来的 M 之后，智能体能提前规划过弯路线，开得又快又稳。</p>
+</section>
+
+<section id="dream">
+  <div class="sec-num">06</div>
+  <h2 class="sec">实验二：在梦里学习</h2>
+  <p class="lead">这是全文的高潮，回到那个最初的问题：智能体能在自己的梦里学会做事吗?</p>
+
+  <p>回顾一下：训练好的 MDN-RNN（M）能从 <span class="mono">z<sub>t</sub></span> 和动作预测出 <span class="mono">z<sub>t+1</sub></span>。一个大胆的想法随之而来 —— <strong>如果我们干脆用 M 的预测，去代替从真实环境得到的观测呢?</strong></p>
+  <p>这样一来，智能体根本不需要再连接真实环境：M 自己生成下一个状态，VAE 解码器（如果需要）把它还原成画面，C 据此出动作，动作又喂回 M 生成再下一个状态…… 整个闭环完全在网络内部空转。这就是「梦境」。下图是这个改装后的闭环：</p>
+
+  <div class="svgbox">
+    <svg viewBox="0 0 560 240" xmlns="http://www.w3.org/2000/svg" font-family="Inter, 'Noto Sans SC', sans-serif">
+      <defs>
+        <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#b5651d"/>
+        </marker>
+      </defs>
+      <!-- M box -->
+      <rect x="200" y="150" width="160" height="56" rx="10" fill="#f4ead7" stroke="#ddceb4"/>
+      <text x="280" y="175" text-anchor="middle" font-size="15" font-weight="600" fill="#2e2a23">MDN-RNN (M)</text>
+      <text x="280" y="194" text-anchor="middle" font-size="11" fill="#5c5447">预测下一状态</text>
+      <!-- z node -->
+      <circle cx="120" cy="100" r="30" fill="#fffcf4" stroke="#b5651d" stroke-width="2"/>
+      <text x="120" y="98" text-anchor="middle" font-size="15" font-weight="600" fill="#b5651d">z</text>
+      <text x="120" y="113" text-anchor="middle" font-size="9" fill="#857b6b">z~P(z|h)</text>
+      <!-- C box -->
+      <rect x="430" y="72" width="70" height="56" rx="10" fill="#fffcf4" stroke="#b5651d" stroke-width="2"/>
+      <text x="465" y="106" text-anchor="middle" font-size="17" font-weight="700" fill="#b5651d">C</text>
+      <!-- decoder ghost -->
+      <rect x="80" y="14" width="120" height="40" rx="9" fill="#f3f1e2" stroke="#ddceb4" stroke-dasharray="4 3"/>
+      <text x="140" y="33" text-anchor="middle" font-size="12" fill="#5c5447">VAE 解码器</text>
+      <text x="140" y="47" text-anchor="middle" font-size="10" fill="#857b6b">（可选，仅用于可视化梦境）</text>
+      <!-- arrows -->
+      <path d="M200,178 C160,178 150,130 138,124" fill="none" stroke="#b5651d" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="150" y="150" font-size="10" fill="#857b6b">采样 z</text>
+      <path d="M150,100 L408,100" fill="none" stroke="#b5651d" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="270" y="92" font-size="11" fill="#5c5447">z 与 h 一起输入</text>
+      <path d="M360,170 C400,165 410,135 432,128" fill="none" stroke="#b5651d" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="392" y="158" font-size="10" fill="#857b6b">h</text>
+      <path d="M465,128 C465,210 420,206 362,193" fill="none" stroke="#b5651d" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="430" y="200" font-size="11" fill="#5c5447">action</text>
+      <path d="M120,70 L130,54" fill="none" stroke="#ddceb4" stroke-width="1.5" stroke-dasharray="4 3"/>
+    </svg>
+    <figcaption style="font-size:13px;color:#857b6b;margin-top:6px;">改装后的智能体（对应原论文 Figure 10）：去掉了真实环境，M 自己生成下一个隐状态 <span class="mono">z</span>，与隐状态 <span class="mono">h</span> 一起喂给控制器 C，C 的动作再回到 M —— 完全在「梦境」中闭环。</figcaption>
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1803.10122/assets/demo/demo_carracing_vae.jpeg" alt="CarRacing 的真实观测画面与 VAE 重建画面的对比" onerror="this.closest('figure').style.display='none'">
+    <figcaption>原论文 CarRacing 演示：左为真实观测，右为 VAE 重建。能重建得这么像，说明隐向量 <span class="mono">z</span> 确实抓住了画面要点。交互演示见 <a class="inline" href="https://worldmodels.github.io/" target="_blank" rel="noopener">worldmodels.github.io ↗</a></figcaption>
+  </figure>
+
+  <h3>VizDoom：完全在梦里训练成功了</h3>
+  <p>论文在 <span class="mono">VizDoom: Take Cover</span>（一个躲火球的射击环境）上做了验证：设置和赛车类似，但这次<strong>所有学习都发生在梦境里</strong>，真实环境只用来最后检验。</p>
+  <p><strong>结果：成功了。</strong>智能体在自己的梦里学到的策略，搬回真实环境依然有效 —— 这正面回答了开篇的问题。但梦境训练也带来两个特有的坑，论文都给出了应对：</p>
+
+  <div class="exp">
+    <button onclick="toggleExp(this)"><span class="ti">坑 ①：智能体会「钻空子」作弊<small>模型没法完美还原真实环境</small></span><span class="ar">▶</span></button>
+    <div class="body">
+      <p>因为 M 学到的世界并不完美，智能体可能<strong>发现并利用模型的漏洞</strong> —— 学到一些只在梦里成立、回到真实环境就失效的「捷径」。</p>
+      <p><strong>解法：调温度（temperature）。</strong>提高生成时的随机性/不确定性，让梦境变得更「难」、更不可预测，逼迫智能体学习真正稳健的策略，而不是钻模型空子。</p>
+    </div>
+  </div>
+  <div class="exp">
+    <button onclick="toggleExp(this)"><span class="ti">坑 ②：复杂环境难以充分探索<small>梦境空间太大搜不全</small></span><span class="ar">▶</span></button>
+    <div class="body">
+      <p>环境一复杂，梦境状态空间就大到无法被全面探索，模型可能从没「梦」到某些真实会遇到的情形。</p>
+      <p><strong>解法：迭代式训练。</strong>反复地「在梦里学策略 → 用新策略去真实环境采集更丰富的数据 → 用新数据改进世界模型」，让梦境逐步覆盖更多真实情形。</p>
+    </div>
+  </div>
+</section>
+
+<section id="impact">
+  <div class="sec-num">07</div>
+  <h2 class="sec">影响：从这里通往基础模型与 Dreamer</h2>
+  <p>这篇论文在后续研究中影响深远。一份基础模型综述这样评价它：</p>
+  <div class="quote">
+    “The first work that proposes to learn a compressed spatial and temporal representation of the environment in an unsupervised manner using a simple Variational Autoencoder.”
+    <span class="cn">首个提出用简单的变分自编码器、以无监督方式学习环境的压缩时空表征的工作。</span>
+  </div>
+  <p>它最直接的延续，是 Google DeepMind 的 <strong>Dreamer 系列</strong> —— 把「在隐空间里想象、在想象中学习」的思路一路推到通用智能体：</p>
+  <div class="dreamer">
+    <div class="d"><span class="v">Dreamer</span><span class="t">用强化学习的<strong>隐空间想象</strong>求解长时程任务。<small>（Hafner 等, 2020, Dream to Control）</small></span></div>
+    <div class="d"><span class="v">DreamerV2</span><span class="t">改用<strong>离散世界模型</strong>，成功玩转 Atari 游戏。<small>（Hafner 等, 2022）</small></span></div>
+    <div class="d"><span class="v">DreamerV3</span><span class="t">进一步扩展，<strong>无需人工调参</strong>就能通用地解决各类任务。<small>（Hafner 等, 2024）</small></span></div>
+  </div>
+  <p class="muted">这条线说明 World Models 不只是一个赛车 demo，而是开启了「先学世界模型，再在模型里训练智能体」这一研究范式。</p>
+</section>
+
+<section id="crit">
+  <div class="sec-num">08</div>
+  <h2 class="sec">批评与未来方向</h2>
+  <p>讲者最后给出了平衡的评价。这部分对判断「这套方法适不适合自己的场景」尤其有用。</p>
+  <div class="duo">
+    <div class="col pro">
+      <h4>👍 优点</h4>
+      <ul>
+        <li>提出的架构在有竞争力的 benchmark 上<strong>超越已有工作</strong></li>
+        <li>证明了<strong>在梦中训练</strong>可以学到有效策略</li>
+      </ul>
+    </div>
+    <div class="col con">
+      <h4>👎 不足</h4>
+      <ul>
+        <li>「为何要在梦里训练」的动机只是<strong>一笔带过</strong>，缺少「它如何省掉昂贵真实模拟」的有力展示</li>
+        <li>奖励函数与时空特征提取<strong>分离</strong>，导致不必要的伪影（artefacts）</li>
+        <li>整体偏「本能反应」，<strong>没有向前规划</strong>的机制</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:22px;"><strong>未来方向</strong>，针对上述不足：</p>
+  <p>⇒ 把<strong>奖励函数纳入</strong>空间与时间模型一起学，而非事后分离；<br>
+  ⇒ 引入<strong>分层模型</strong>，让智能体支持更长远的规划与策略，而不只是即时本能反应。</p>
+</section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <div>本页是对剑桥大学 R244 课程一份学生 presentation 的中文教学可视化，内容忠于原 slides，配图引用自原论文（ar5iv）。</div>
+    <a href="https://www.cl.cam.ac.uk/~ey204/teaching/ACS/R244_2024_2025/presentation/S6/WM_Edmund.pdf" target="_blank" rel="noopener">阅读原文 ↗</a> · 演讲者 Edmund Goodman ·《World Models》by David Ha, Jürgen Schmidhuber
+    <div class="ref">
+      原论文：Ha &amp; Schmidhuber, <i>World Models</i>, <a href="http://arxiv.org/abs/1803.10122" target="_blank" rel="noopener">arXiv:1803.10122</a> · 交互演示：<a href="https://worldmodels.github.io/" target="_blank" rel="noopener">worldmodels.github.io</a><br>
+      Dreamer 系列：<a href="http://arxiv.org/abs/1912.01603" target="_blank" rel="noopener">Dream to Control</a> · <a href="http://arxiv.org/abs/2010.02193" target="_blank" rel="noopener">Mastering Atari</a> · <a href="http://arxiv.org/abs/2301.04104" target="_blank" rel="noopener">Mastering Diverse Domains</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+function toggleExp(btn){
+  btn.parentElement.classList.toggle('open');
+}
+</script>
+</body>
+</html>

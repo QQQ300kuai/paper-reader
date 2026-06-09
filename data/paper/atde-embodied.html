@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DreamerV3 用于交通信号控制 · 论文可视化解读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --bg3:#e8dcc7;
+  --ink:#33291f; --ink2:#5d4f3e; --ink3:#8a7a64;
+  --line:#ddcdb2; --accent:#b5762e; --accent-soft:#f0e0c4;
+  --warn:#a8632c;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter','Noto Sans SC',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.85;font-size:17px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:840px;margin:0 auto;padding:0 24px}
+
+/* header */
+header.top{position:sticky;top:0;z-index:50;background:rgba(251,246,234,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-inner{max-width:840px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top-title{font-weight:700;font-size:14px;color:var(--ink2);letter-spacing:.2px}
+.src-link{font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:5px 12px;border-radius:8px;white-space:nowrap;transition:background .2s}
+.src-link:hover{background:var(--accent-soft)}
+
+/* hero */
+.hero{padding:64px 0 36px}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;color:var(--accent);background:var(--accent-soft);padding:4px 12px;border-radius:20px;letter-spacing:.5px;margin-bottom:20px}
+h1.maintitle{font-size:38px;line-height:1.3;font-weight:800;letter-spacing:-.5px;margin-bottom:8px}
+.en-title{font-size:18px;color:var(--ink3);font-weight:500;font-style:italic;margin-bottom:20px}
+.meta{font-size:14px;color:var(--ink3);display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:28px}
+.meta b{color:var(--ink2);font-weight:600}
+
+/* tldr */
+.tldr{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin:8px 0 12px}
+.tldr h2{font-size:15px;color:var(--accent);font-weight:700;margin-bottom:12px;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+.tldr p{font-size:16.5px;color:var(--ink)}
+.tldr p+p{margin-top:10px}
+
+/* sections */
+section{padding:30px 0}
+.kicker{font-family:var(--mono);font-size:12.5px;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+h2.sec{font-size:27px;font-weight:800;letter-spacing:-.3px;margin-bottom:18px;line-height:1.35}
+h3.sub{font-size:19px;font-weight:700;margin:26px 0 10px;color:var(--ink)}
+p{margin-bottom:16px}
+p .hl{background:linear-gradient(transparent 62%,var(--accent-soft) 62%);font-weight:600}
+strong{font-weight:700;color:var(--ink)}
+em.term{font-style:normal;font-family:var(--mono);font-size:.9em;color:var(--accent);background:var(--accent-soft);padding:1px 6px;border-radius:5px}
+a.inline{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+
+/* callout */
+.note{border-left:3px solid var(--accent);background:var(--bg2);padding:14px 18px;border-radius:0 10px 10px 0;margin:18px 0;font-size:15.5px;color:var(--ink2)}
+.note b{color:var(--accent)}
+.so-what{font-size:15.5px;color:var(--ink2);background:var(--accent-soft);border-radius:10px;padding:12px 16px;margin:16px 0}
+.so-what::before{content:"所以呢 → ";font-weight:700;color:var(--accent)}
+
+/* figure / svg */
+figure{margin:26px 0;text-align:center}
+figure svg{max-width:100%;height:auto}
+.figbox{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:24px 18px}
+figcaption{font-size:13.5px;color:var(--ink3);margin-top:12px;line-height:1.6;text-align:left}
+figcaption b{color:var(--ink2)}
+
+/* compare cards (related work) */
+.rw{display:flex;flex-direction:column;gap:12px;margin:18px 0}
+.rwcard{border:1px solid var(--line);background:var(--bg2);border-radius:12px;overflow:hidden;transition:border-color .2s}
+.rwcard.open{border-color:var(--accent)}
+.rwhead{padding:16px 20px;cursor:pointer;display:flex;align-items:center;gap:14px;user-select:none}
+.rwhead:hover{background:var(--bg3)}
+.rwname{font-weight:700;font-size:16px}
+.rwone{font-size:14px;color:var(--ink3);flex:1}
+.rwchev{color:var(--accent);font-size:20px;transition:transform .25s;line-height:1}
+.rwcard.open .rwchev{transform:rotate(90deg)}
+.rwbody{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s}
+.rwcard.open .rwbody{max-height:600px;opacity:1}
+.rwbody-in{padding:0 20px 20px;font-size:15px;color:var(--ink2)}
+.rwbody-in p{margin-bottom:10px}
+
+/* metric cards */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+.mcard{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:20px 16px;text-align:center}
+.mnum{font-size:34px;font-weight:800;color:var(--accent);line-height:1;font-family:var(--sans)}
+.munit{font-size:15px;color:var(--ink3);font-weight:600}
+.mlabel{font-size:13px;color:var(--ink2);margin-top:8px;line-height:1.5}
+
+/* table */
+.tablewrap{overflow-x:auto;margin:20px 0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+th{background:var(--bg3);font-weight:700;color:var(--ink2);font-size:13px}
+td code{font-family:var(--mono);font-size:13px;color:var(--accent)}
+tr:last-child td{border-bottom:none}
+
+/* eq box */
+.eqbox{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 20px;margin:16px 0}
+
+/* step interactive */
+.stepper{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:22px;margin:22px 0}
+.steptabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.steptab{font-size:13.5px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;color:var(--ink2);transition:all .2s;font-weight:600}
+.steptab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.steppanel{display:none}
+.steppanel.active{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.stepnum{font-family:var(--mono);font-size:12px;color:var(--accent);margin-bottom:6px}
+.steppanel h4{font-size:17px;margin-bottom:8px}
+.steppanel p{font-size:15px;color:var(--ink2);margin-bottom:0}
+
+/* footer */
+footer{border-top:1px solid var(--line);margin-top:50px;padding:34px 0 60px;font-size:14px;color:var(--ink3)}
+footer a{color:var(--accent);text-decoration:none}
+footer a:hover{text-decoration:underline}
+.foot-src{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:18px}
+
+@media(max-width:880px){
+  body{font-size:16px}
+  h1.maintitle{font-size:29px}
+  h2.sec{font-size:23px}
+  .metrics{grid-template-columns:1fr}
+  .hero{padding:40px 0 24px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <span class="top-title">DreamerV3 × 交通信号控制 · 论文解读</span>
+    <a class="src-link" href="https://journals.sagepub.com/doi/full/10.3233/ATDE250554" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+<div class="hero">
+  <span class="tag">世界模型 · 强化学习 · 智能交通</span>
+  <h1 class="maintitle">用「世界模型」教红绿灯学会疏导拥堵</h1>
+  <div class="en-title">DreamerV3 for Traffic Signal Control: Hyperparameter Tuning and Performance</div>
+  <div class="meta">
+    <span><b>作者</b> Qiang Li · Yinhan Lin · Qin Luo · Lina Yu</span>
+    <span><b>机构</b> 深圳技术大学 城市交通与物流学院</span>
+    <span><b>来源</b> ATDE (IOS Press) · DOI 10.3233/ATDE250554 · 2025</span>
+  </div>
+
+  <div class="tldr">
+    <h2>⚡ 30 秒看懂</h2>
+    <p>红绿灯怎么配时，本质是个强化学习问题。但传统 RL 要在真实/仿真路口里反复「试错」上百万次才学得会，太慢、太贵。这篇论文把 <strong>DreamerV3</strong>——一种<strong>带「世界模型」的 RL 算法</strong>——搬到交通信号控制上：让智能体先在脑内想象的路口里练习，从而<span class="hl">大幅减少与真实环境的交互次数</span>。</p>
+    <p>论文的真正落点不是「我比别人强」，而是<strong>一份调参指南</strong>：在 SUMO 仿真的一条主干道走廊上，作者系统试了「模型大小」和「训练比」两个超参，结论是——<span class="hl">先选小模型(S) + 中等训练比(64–512)</span>，最省调参时间，且同一套超参能直接迁移到两种不同车流场景，相比固定配时基线显著削减了排队拥堵。</p>
+  </div>
+</div>
+
+<section id="problem">
+  <div class="kicker">问题 · Why</div>
+  <h2 class="sec">为什么要让红绿灯「自己学」，又卡在哪</h2>
+  <p>城市主干道上一串路口的红绿灯该怎么配时，是个经典难题：车流随时间、方向不断变化，固定配时（每个相位给死多少秒）在高峰期往往把车堵成长龙。把它建模成<strong>强化学习</strong>很自然——智能体观察当前排队长度，调整各相位时长，目标是让总排队最短。环境复杂多变，正是 RL 擅长的场景。</p>
+  <p>但传统 RL（如 DQN、PPO 这类 <em class="term">model-free</em> 方法）有个致命短板：<span class="hl">样本效率低</span>。它必须在环境里真实地走一步、看一步反馈，反复试错动辄需要上百万次交互才能收敛。对交通这种「每一步都对应几十秒真实/仿真时间」的任务，这意味着训练慢、成本高，难以扩展到大规模路网。</p>
+  <div class="so-what">如果智能体能「脑补」出环境会怎么反应，就不必每一步都真的去环境里试——这正是「世界模型」要解决的事，也是本文选 DreamerV3 的动机。</div>
+</section>
+
+<section id="related">
+  <div class="kicker">已有方案 · Prior</div>
+  <h2 class="sec">在 DreamerV3 之前，大家怎么做</h2>
+  <p>理解本文为什么用 DreamerV3，先看它要替换/超越的两类思路。点开卡片看每种方案做了什么、卡在哪。</p>
+
+  <div class="rw">
+    <div class="rwcard" data-rw>
+      <div class="rwhead"><span class="rwname">Model-free RL（DQN / PPO 等）</span><span class="rwone">直接在环境里试错学策略</span><span class="rwchev">›</span></div>
+      <div class="rwbody"><div class="rwbody-in">
+        <p><b>做了什么：</b>智能体把路口状态喂给神经网络，输出动作（调整相位），靠真实拿到的奖励反向更新策略。是过去大多数 RL 信控研究的主力。</p>
+        <p><b>怎么做的：</b>不对环境建模，每一步都要真正在仿真器（如 SUMO）里推进一帧，拿到真实反馈才能学。</p>
+        <p><b>卡在哪：</b>样本效率极低，需要海量环境交互。在多路口、大路网下，仿真时间和算力开销爆炸，训练既慢又不稳定。</p>
+      </div></div>
+    </div>
+
+    <div class="rwcard" data-rw>
+      <div class="rwhead"><span class="rwname">早期 model-based RL</span><span class="rwone">学个环境模型，但难调难稳</span><span class="rwchev">›</span></div>
+      <div class="rwbody"><div class="rwbody-in">
+        <p><b>做了什么：</b>先学一个「环境模型」预测下一状态和奖励，再在模型里规划/训练，省下真实交互。理念上正是世界模型的前身。</p>
+        <p><b>怎么做的：</b>Dreamer 系列（V1/V2）就是这条路，用循环状态空间模型在「想象」中训练策略。</p>
+        <p><b>卡在哪：</b>历代 model-based 方法对超参极其敏感，换个任务往往要重新精调一遍，泛化和稳定性差，这正是 <b>DreamerV3</b> 着力改进、也是本文要验证的点。</p>
+      </div></div>
+    </div>
+  </div>
+  <div class="so-what">本文不发明新算法，而是把已经在 150+ 任务上展现强稳定性的 DreamerV3 引入交通信控这一新领域，并回答工程师最关心的问题：<strong>这套东西在信控上好不好调、能不能跨场景复用。</strong></div>
+</section>
+
+<section id="method">
+  <div class="kicker">本文做法 · Core</div>
+  <h2 class="sec">核心：让红绿灯在「想象的路口」里练习</h2>
+  <p>DreamerV3 的精髓是把学习拆成两半：<strong>① 学一个世界模型</strong>（World Model），把真实经验压缩成对环境的内部理解；<strong>② 在这个世界模型里「做梦」训练策略</strong>（Actor-Critic），而几乎不碰真实环境。下图是整体闭环。</p>
+
+  <figure>
+    <div class="figbox">
+      <svg viewBox="0 0 760 340" role="img" aria-label="DreamerV3 闭环示意图">
+        <!-- env -->
+        <rect x="30" y="130" width="150" height="80" rx="12" fill="#e8dcc7" stroke="#b5762e" stroke-width="1.5"/>
+        <text x="105" y="162" text-anchor="middle" font-size="15" font-weight="700" fill="#33291f">真实环境</text>
+        <text x="105" y="184" text-anchor="middle" font-size="12" fill="#5d4f3e">SUMO 仿真路口</text>
+        <!-- world model -->
+        <rect x="300" y="40" width="200" height="90" rx="12" fill="#f4ead7" stroke="#b5762e" stroke-width="1.5"/>
+        <text x="400" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#33291f">① 世界模型 (RSSM)</text>
+        <text x="400" y="92" text-anchor="middle" font-size="11.5" fill="#5d4f3e">把观测编码成隐状态</text>
+        <text x="400" y="110" text-anchor="middle" font-size="11.5" fill="#5d4f3e">预测下一状态 + 奖励</text>
+        <!-- imagination -->
+        <rect x="300" y="210" width="200" height="90" rx="12" fill="#f4ead7" stroke="#b5762e" stroke-width="1.5"/>
+        <text x="400" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#33291f">② Actor-Critic</text>
+        <text x="400" y="262" text-anchor="middle" font-size="11.5" fill="#5d4f3e">在「想象轨迹」里训练</text>
+        <text x="400" y="280" text-anchor="middle" font-size="11.5" fill="#5d4f3e">学最优配时策略</text>
+        <!-- policy out -->
+        <rect x="600" y="130" width="130" height="80" rx="12" fill="#e8dcc7" stroke="#b5762e" stroke-width="1.5"/>
+        <text x="665" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#33291f">配时动作</text>
+        <text x="665" y="186" text-anchor="middle" font-size="11.5" fill="#5d4f3e">±2s / 维持</text>
+        <!-- arrows -->
+        <defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#b5762e"/></marker></defs>
+        <path d="M180,150 C240,140 250,110 298,95" fill="none" stroke="#b5762e" stroke-width="1.6" marker-end="url(#ah)"/>
+        <text x="218" y="110" font-size="10.5" fill="#8a7a64">少量真实经验</text>
+        <path d="M400,130 L400,208" fill="none" stroke="#b5762e" stroke-width="1.6" marker-end="url(#ah)" stroke-dasharray="5 4"/>
+        <text x="410" y="172" font-size="10.5" fill="#8a7a64">想象 rollout</text>
+        <path d="M500,255 C560,245 560,210 600,180" fill="none" stroke="#b5762e" stroke-width="1.6" marker-end="url(#ah)"/>
+        <path d="M600,160 C520,120 250,150 180,175" fill="none" stroke="#8a7a64" stroke-width="1.4" marker-end="url(#ah)" stroke-dasharray="3 4"/>
+        <text x="360" y="330" text-anchor="middle" font-size="11" fill="#8a7a64">动作回到真实环境执行 → 产生新经验 → 继续完善世界模型</text>
+      </svg>
+    </div>
+    <figcaption><b>图 1（自制示意，忠于原文描述）：</b>DreamerV3 的两段式闭环。智能体只用<strong>少量</strong>真实交互来训练世界模型；绝大部分策略学习发生在世界模型内部的「想象」轨迹里（虚线），这正是它样本效率高的来源。原文未提供可直接引用的架构图，此图依据正文对 RSSM + Actor-Critic 机制的描述绘制。</figcaption>
+  </figure>
+
+  <h3 class="sub">① 世界模型：把路口压缩成可预测的隐状态</h3>
+  <p>世界模型的核心是 <em class="term">RSSM</em>（Recurrent State-Space Model，循环状态空间模型）。直觉上，它想捕捉的感觉是：<strong>「我不需要记住每一帧路口的像素/数字，只要记住一个浓缩的『局势』表示，并且能预测这个局势下一秒会怎么变、会给我多少奖励就够了。」</strong> 它把观测（排队长度、当前相位）编码成一个随机隐状态，并学会预测未来状态与奖励。一旦这个模型够准，智能体就能脱离真实环境，在脑内推演。</p>
+
+  <h3 class="sub">② Actor-Critic：在「梦」里反复练策略</h3>
+  <p>有了能预测未来的世界模型，<em class="term">Actor</em>（决策者）就在世界模型生成的想象轨迹上不断尝试动作，<em class="term">Critic</em>（评判者）估计这些动作的长期回报，二者互相校正，把策略练到最优——<span class="hl">整个过程几乎不消耗真实环境的交互</span>。这就是「imagination-based training」省样本的本质：真实经验只用来把世界模型修准，策略迭代则在便宜的想象里大量进行。</p>
+
+  <h3 class="sub">把交通问题翻译成 RL 三件套</h3>
+  <p>要让 DreamerV3 跑起来，作者把一条主干道走廊的信控精确定义为状态、动作、奖励：</p>
+
+  <div class="tablewrap"><table>
+    <tr><th>要素</th><th>定义</th><th>含义</th></tr>
+    <tr><td><b>状态 State</b></td><td><code>Q=[q₁..qₙ]</code> 各进口排队长度<br><code>S=[s₁..sₘ]</code> 各相位绿信比</td><td>智能体「看到」的局势</td></tr>
+    <tr><td><b>动作 Action</b></td><td><code>A = {−Δs, 0, +Δs}</code><br>每个路口 Δs = 2 秒</td><td>对相位时长微调：减 / 维持 / 加 2 秒</td></tr>
+    <tr><td><b>奖励 Reward</b></td><td>按排队是否超阈值给负分（见下式）</td><td>排队越长、越拥堵，惩罚越重</td></tr>
+  </table></div>
+
+  <p>奖励函数是设计关键。直觉是：<strong>路口不太堵就不罚，轻度拥堵小罚，重度拥堵重罚</strong>——用分段函数把「轻/重拥堵」区别对待，引导智能体优先扑灭重度排队：</p>
+  <div class="eqbox">
+  \[
+  R_i=\begin{cases}0, & q_i\le Q_{light}\\[2pt] -w_{light}\cdot q_i, & Q_{light}<q_i\le Q_{heavy}\\[2pt] -w_{heavy}\cdot q_i, & q_i>Q_{heavy}\end{cases}\qquad R=\sum_{i=1}^{n}R_i
+  \]
+  </div>
+  <p>其中轻/重拥堵阈值分别为 <strong>10 / 25 辆</strong>，排队上限 50 辆，相位时长被约束在 30–70 秒、周期 100 秒。走廊总奖励就是各进口奖励之和。</p>
+  <div class="note"><b>为什么这么设计：</b>分段惩罚 + 重度更高权重，等于告诉智能体「别让任何一个路口堵死」，而不是简单地最小化平均排队——后者可能牺牲个别路口换平均好看。这是把工程目标显式编码进奖励的取舍。</div>
+</section>
+
+<section id="experiment">
+  <div class="kicker">实验 · How tested</div>
+  <h2 class="sec">两个超参，一条调参路线图</h2>
+  <p>本文最实用的部分，是系统扫了 DreamerV3 的两个关键超参——<strong>模型大小</strong>与<strong>训练比</strong>——并给出可操作的选取建议。先理解这两个旋钮在调什么。</p>
+
+  <div class="stepper">
+    <div class="steptabs">
+      <button class="steptab active" data-step="0">模型大小</button>
+      <button class="steptab" data-step="1">训练比</button>
+      <button class="steptab" data-step="2">两场景验证</button>
+    </div>
+    <div class="steppanel active" data-panel="0">
+      <div class="stepnum">旋钮 1 / 模型大小 (XS · S · M · L)</div>
+      <h4>网络越大越聪明，但不是越大越好调</h4>
+      <p>模型越大数据效率略好、收敛略快（L 约 2 小时稳定，XS 约 3 小时），但占内存、对训练比更挑剔（XL 因显存被排除）。关键发现：<strong>小模型 S 反而给出最宽的训练比可选区间（64–512）</strong>，意味着随便选个中等值都能稳，最省调参精力。</p>
+    </div>
+    <div class="steppanel" data-panel="1">
+      <div class="stepnum">旋钮 2 / 训练比 (32 · 64 · 128 · 256 · 512)</div>
+      <h4>每收集一步真实经验，要在想象里训练多少次</h4>
+      <p>训练比越高=越「压榨」每条真实经验。直觉上以为它越大收敛越快，但<strong>实验没有发现「调高训练比能加速收敛」的证据</strong>。两端（过低/过高）波动大、不稳，<span class="hl">中等训练比表现更好</span>。这是个反直觉的结论。</p>
+    </div>
+    <div class="steppanel" data-panel="2">
+      <div class="stepnum">泛化验证 / 两种 OD 车流</div>
+      <h4>同一套超参，直接迁移到不同车流</h4>
+      <p>场景一：高峰期主导方向车流（如郊区→市区的单向潮汐）；场景二：双向均衡车流。<strong>用完全相同的超参</strong>，DreamerV3 在两种场景下都显著压下了拥堵——说明这套配置具有<strong>跨场景通用性</strong>，不必每换一个路况就重调。</p>
+    </div>
+  </div>
+
+  <p>相比固定配时基线，效果很直观：基线下排队长度会突破设定上限 50 辆、个别时刻冲到 100+；而 DreamerV3 控制下排队被显著压低。论文摘要给出关键走廊路段约 <strong>60%</strong> 的排队削减量级。</p>
+
+  <div class="metrics">
+    <div class="mcard"><div class="mnum">~60<span class="munit">%</span></div><div class="mlabel">关键走廊路段排队削减<br>（对比固定配时基线）</div></div>
+    <div class="mcard"><div class="mnum">S<span class="munit"> 档</span></div><div class="mlabel">推荐模型大小<br>训练比可选区间最宽 (64–512)</div></div>
+    <div class="mcard"><div class="mnum">2<span class="munit"> 场景</span></div><div class="mlabel">同一套超参通用<br>单向潮汐 + 双向均衡</div></div>
+  </div>
+</section>
+
+<section id="interesting">
+  <div class="kicker">有意思的点 · Insight</div>
+  <h2 class="sec">两个值得记住的反直觉点</h2>
+  <p><strong>① 「加大训练比能加速学习」是个错觉。</strong> 工程上很容易以为多榨取每条经验就学得更快，但本文实测没找到这种加速证据，反而是中等训练比最稳。这提醒做 model-based RL 时别盲目堆训练比。</p>
+  <p><strong>② 大模型的优势被高估了。</strong> 大模型确实数据效率略高、稳得略快，但代价是显存和对超参的敏感。对信控这类任务，<span class="hl">小模型 + 中等训练比的「省心组合」是更划算的起点</span>——先用 S 摸出能跑的区间，再视需要放大。</p>
+  <div class="note"><b>对读者的价值：</b>如果你要把世界模型类算法落地到一个新的控制任务，这篇论文等于帮你省下第一轮盲目调参——直接从「小模型 + 中训练比」开始，比从零网格搜索快得多。</div>
+</section>
+
+<section id="conclusion">
+  <div class="kicker">结论 · Takeaway</div>
+  <h2 class="sec">一句话与边界</h2>
+  <p><strong>一句话：</strong>把 DreamerV3 的世界模型引入交通信号控制是可行且高效的——它用想象训练换取样本效率，一套「小模型 + 中等训练比」的超参就能在多种车流场景下稳定削减拥堵。</p>
+  <p><strong>边界与未来：</strong>本文只验证了单条主干道走廊、SUMO 仿真环境，规模有限；作者也指出下一步应扩展到更复杂路网，并与<strong>多智能体强化学习（MARL）</strong>方法做对比，以检验世界模型在大规模信控上的真正竞争力。</p>
+  <div class="so-what">这是一篇「把成熟算法严谨地搬到新场景并给出落地调参经验」的工作，价值在工程指导而非算法创新。想做大规模/多路口信控的人，可以把它当作 DreamerV3 落地的起跑线。</div>
+</section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-src">
+      <div><b style="color:var(--ink2)">阅读原文 ↗</b></div>
+      <div style="margin-top:6px">论文：<a href="https://journals.sagepub.com/doi/full/10.3233/ATDE250554" target="_blank" rel="noopener">DreamerV3 for Traffic Signal Control: Hyperparameter Tuning and Performance</a></div>
+      <div style="margin-top:4px;color:var(--ink3)">Advances in Transdisciplinary Engineering (IOS Press) · DOI 10.3233/ATDE250554 · 预印本 arXiv:2503.02279</div>
+    </div>
+    <div style="color:var(--ink3);font-size:13px">本页为面向中文读者的教学性可视化解读，内容与数据均依据原文摘要、方法与结果章节整理；架构图为忠于原文描述的自制示意图。如有出入请以原文为准。</div>
+  </div>
+</footer>
+
+<script>
+// related-work cards
+document.querySelectorAll('[data-rw]').forEach(function(card){
+  card.querySelector('.rwhead').addEventListener('click',function(){
+    card.classList.toggle('open');
+  });
+});
+// stepper
+var tabs=document.querySelectorAll('.steptab');
+var panels=document.querySelectorAll('.steppanel');
+tabs.forEach(function(t){
+  t.addEventListener('click',function(){
+    var i=t.getAttribute('data-step');
+    tabs.forEach(function(x){x.classList.remove('active');});
+    panels.forEach(function(p){p.classList.remove('active');});
+    t.classList.add('active');
+    document.querySelector('.steppanel[data-panel="'+i+'"]').classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

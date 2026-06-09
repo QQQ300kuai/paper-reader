@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code as Policies：让语言模型写机器人策略代码</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body)"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg2:#f4ead7;
+    --bg3:#efe2cb;
+    --line:#e3d4ba;
+    --line2:#d8c6a6;
+    --ink:#3a3329;
+    --ink2:#5c5346;
+    --ink3:#857a68;
+    --accent:#b5732e;
+    --accent-soft:#f0e0c8;
+    --code-bg:#2f2a22;
+    --code-ink:#ece3d3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:"Inter","Noto Sans SC",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.85;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:0 24px;}
+
+  /* header */
+  header.top{
+    border-bottom:1px solid var(--line);
+    background:rgba(251,246,234,.9);
+    position:sticky;top:0;z-index:50;backdrop-filter:blur(6px);
+  }
+  .topbar{max-width:820px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+  .topbar .tag{font-size:13px;color:var(--ink3);font-weight:500;letter-spacing:.03em;}
+  .src-link{
+    font-size:14px;color:var(--accent);text-decoration:none;font-weight:600;
+    border:1px solid var(--line2);border-radius:8px;padding:6px 12px;white-space:nowrap;
+    transition:background .2s,border-color .2s;
+  }
+  .src-link:hover{background:var(--accent-soft);border-color:var(--accent);}
+
+  /* hero */
+  .hero{padding:54px 0 30px;}
+  .hero .kicker{color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;}
+  .hero h1{font-size:34px;line-height:1.3;font-weight:700;margin:14px 0 10px;letter-spacing:-.01em;}
+  .hero .en-title{font-size:17px;color:var(--ink2);font-weight:500;font-style:italic;margin-bottom:18px;}
+  .hero .meta{font-size:14px;color:var(--ink3);line-height:1.7;}
+  .hero .meta b{color:var(--ink2);font-weight:600;}
+
+  section{padding:30px 0;}
+  h2{font-size:25px;font-weight:700;margin:8px 0 6px;letter-spacing:-.01em;}
+  h2 .num{color:var(--accent);font-weight:600;margin-right:10px;}
+  .sec-sub{color:var(--ink3);font-size:14px;margin-bottom:22px;font-weight:500;}
+  h3{font-size:19px;font-weight:600;margin:30px 0 10px;}
+  p{margin:14px 0;}
+  p.lead{font-size:18.5px;}
+  a{color:var(--accent);}
+  em.term{font-style:normal;font-weight:600;color:var(--ink);background:var(--accent-soft);padding:1px 5px;border-radius:4px;}
+
+  /* tldr */
+  .tldr{
+    background:var(--bg2);border:1px solid var(--line);border-radius:16px;
+    padding:26px 28px;margin:8px 0 6px;
+  }
+  .tldr h2{font-size:18px;margin:0 0 12px;display:flex;align-items:center;gap:8px;}
+  .tldr p{margin:10px 0;font-size:16.5px;}
+  .tldr .pill{display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:600;padding:2px 10px;border-radius:20px;vertical-align:middle;}
+
+  /* metric cards */
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0;}
+  .metric{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center;}
+  .metric .big{font-size:30px;font-weight:700;color:var(--accent);line-height:1.1;}
+  .metric .lbl{font-size:13px;color:var(--ink2);margin-top:6px;line-height:1.5;}
+
+  /* figure */
+  figure{margin:28px 0;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px;}
+  figure img{width:100%;display:block;border-radius:8px;background:#fff;}
+  figcaption{font-size:13.5px;color:var(--ink2);margin-top:12px;line-height:1.65;}
+  figcaption b{color:var(--ink);font-weight:600;}
+  figcaption .credit{color:var(--ink3);font-size:12px;}
+
+  /* code */
+  pre{
+    background:var(--code-bg);color:var(--code-ink);border-radius:12px;
+    padding:18px 20px;overflow-x:auto;font-family:"JetBrains Mono",monospace;
+    font-size:13.5px;line-height:1.7;margin:18px 0;
+  }
+  pre .c{color:#9aa884;}        /* comment */
+  pre .k{color:#d99a6c;}        /* keyword */
+  pre .s{color:#c5b88a;}        /* string */
+  pre .f{color:#8fb4c9;}        /* func */
+  code.inline{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--bg3);padding:2px 6px;border-radius:5px;color:var(--ink);}
+
+  /* expandable cards */
+  .cards{display:flex;flex-direction:column;gap:12px;margin:20px 0;}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .card-head{padding:16px 20px;cursor:pointer;display:flex;align-items:center;gap:12px;user-select:none;transition:background .2s;}
+  .card-head:hover{background:var(--bg3);}
+  .card-head .arw{margin-left:auto;color:var(--ink3);transition:transform .3s;font-size:14px;}
+  .card.open .card-head .arw{transform:rotate(90deg);}
+  .card-head .name{font-weight:600;font-size:16.5px;}
+  .card-head .one{color:var(--ink3);font-size:13.5px;font-weight:400;}
+  .card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s ease;}
+  .card.open .card-body{max-height:1400px;opacity:1;}
+  .card-body-inner{padding:0 20px 20px;border-top:1px solid var(--line);}
+  .card-body-inner p:first-child{margin-top:16px;}
+
+  /* step viewer */
+  .stepper{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:22px;margin:24px 0;}
+  .step-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+  .step-tab{
+    font-size:13px;font-weight:600;padding:7px 13px;border-radius:8px;cursor:pointer;
+    background:var(--bg3);color:var(--ink2);border:1px solid var(--line);transition:all .2s;
+  }
+  .step-tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .step-panel{display:none;}
+  .step-panel.active{display:block;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+  .step-panel h4{font-size:16px;font-weight:600;margin-bottom:4px;color:var(--accent);}
+  .step-panel p{font-size:15px;margin:8px 0;}
+  pre .hl{background:rgba(181,115,46,.28);display:block;margin:0 -20px;padding:0 20px;border-left:3px solid var(--accent);}
+
+  /* callout */
+  .why{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:0 12px 12px 0;padding:16px 20px;margin:22px 0;}
+  .why .lab{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:4px;}
+  .why p{margin:6px 0;font-size:15.5px;}
+
+  blockquote{border-left:4px solid var(--line2);padding:6px 20px;margin:22px 0;color:var(--ink2);font-style:italic;}
+  blockquote .zh{font-style:normal;color:var(--ink);font-size:15px;margin-top:8px;display:block;}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14.5px;}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);}
+  th{font-weight:600;color:var(--ink2);background:var(--bg2);font-size:13px;}
+  tbody tr:hover{background:var(--bg2);}
+  td .win{color:var(--accent);font-weight:700;}
+
+  footer{border-top:1px solid var(--line);margin-top:40px;padding:32px 0 60px;color:var(--ink3);font-size:14px;}
+  footer a{font-weight:600;}
+  footer .frow{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;}
+
+  @media(max-width:880px){
+    body{font-size:16px;}
+    .hero h1{font-size:27px;}
+    .metrics{grid-template-columns:1fr;}
+    h2{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="topbar">
+    <span class="tag">论文可视化解读 · 具身智能 / 机器人</span>
+    <a class="src-link" href="https://arxiv.org/abs/2209.07753" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="kicker">arXiv:2209.07753 · Google Research</div>
+    <h1>Code as Policies：让会写代码的大模型，直接写机器人策略</h1>
+    <div class="en-title">Code as Policies: Language Model Programs for Embodied Control</div>
+    <div class="meta">
+      <b>作者：</b>Jacky Liang, Wenlong Huang, Fei Xia, Peng Xu, Karol Hausman, Brian Ichter, Pete Florence, Andy Zeng（Google）<br>
+      <b>一句话定位：</b>把「听懂人话、控制机器人」这件事，重新表述成「让代码补全模型现场写一段可执行的 Python 策略」。
+    </div>
+  </div>
+
+  <!-- TL;DR -->
+  <div class="tldr">
+    <h2>⚡ TL;DR <span class="pill">30 秒</span></h2>
+    <p>训练用来补全代码的 LLM（如 Codex），不只是能写普通 Python——把<b>感知 API</b>（物体检测）和<b>控制原语 API</b>（抓取、移动）作为可调用函数提示给它，再给几个「自然语言指令 → 策略代码」的范例，它就能为<b>新指令</b>现场写出一段可直接执行的机器人控制程序。</p>
+    <p>这段代码能调用 NumPy / Shapely 做<b>空间几何推理</b>（「最上面那个方块」「往左移」），能用 <code class="inline">if / while</code> 写<b>反馈回路</b>，遇到没定义的函数还能<b>递归地把它写出来</b>。无需为每个任务训练新模型，无需收集机器人演示数据。</p>
+    <p class="lead">核心洞察：<b>程序语言本身就是一种结构化、可执行、可组合的策略表示</b>——LLM 写代码的能力，恰好就是机器人需要的「把指令翻译成精确行为」的能力。</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="big">0 个</div><div class="lbl">为任务收集的机器人演示 / 训练样本</div></div>
+    <div class="metric"><div class="big">98%</div><div class="lbl">空间几何推理准确率<br>（思维链 CoT 仅 58%）</div></div>
+    <div class="metric"><div class="big">95%</div><div class="lbl">机器人代码生成基准通过率<br>（分层生成 vs 扁平 81%）</div></div>
+  </div>
+
+  <!-- 1. 问题 -->
+  <section id="problem">
+    <h2><span class="num">01</span>要解决什么问题</h2>
+    <div class="sec-sub">让机器人听懂「把最上面那个方块放到灰碗里、然后再快一点往左」这种话</div>
+
+    <p class="lead">我们希望对机器人说一句自然语言，它就照做。难点不在于「理解词义」，而在于把一句模糊、依赖上下文、需要空间推理的话，变成机器人能精确执行的<b>具体动作序列与参数</b>。</p>
+
+    <p>「把<b>最上面</b>那个方块拿走」——机器人得先看到所有方块、比较它们的坐标、选出 y 值最大的那个。「<b>再快一点</b>」——多快算快？得参考前一步的速度。「往<b>左</b>」——左是 y 的负方向还是正方向？这些都不是查词典能解决的，而是需要<em class="term">空间几何推理</em>和<em class="term">行为常识</em>。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2209.07753/assets/x2.png" alt="Code as Policies 跨多个领域和机器人执行自然语言指令">
+      <figcaption><b>图：CaP 适用的多种场景。</b>(a)-(b) 桌面机械臂操作、(c) 2D 形状绘制、(d) 厨房里的移动操作机器人（Everyday Robots）。同一套方法、不需要为每个场景单独训练模型，靠的是给不同领域配不同的 API 与范例提示。<span class="credit">Figure 2, 原论文</span></figcaption>
+    </figure>
+
+    <div class="why">
+      <span class="lab">所以呢</span>
+      <p>关键不是「能不能听懂一句话」，而是「能不能把一句话稳定地落成精确、可组合、可带条件分支的行为」。这正好是<b>程序</b>擅长表达的东西——而这也是这篇论文换思路的起点。</p>
+    </div>
+  </section>
+
+  <!-- 2. 已有方案 -->
+  <section id="prior">
+    <h2><span class="num">02</span>已有方案卡在哪</h2>
+    <div class="sec-sub">主流做法要么吃数据、要么表达力受限，点开看它们各自的瓶颈</div>
+
+    <p>在 CaP 之前，把语言连到行动主要有两条路。它们都能work到一定程度，但都有结构性的天花板。</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-head"><span class="name">端到端语言条件策略</span><span class="one">— 如 CLIPort，直接学「指令+图像 → 动作」</span><span class="arw">▶</span></div>
+        <div class="card-body"><div class="card-body-inner">
+          <p><b>怎么做：</b>用一个神经网络把语言指令和视觉观测一起编码，直接输出动作（如抓放位置）。整个映射从大量带标注的机器人演示数据中端到端学出来。</p>
+          <p><b>卡在哪：</b>① 极度依赖演示数据，每个新任务、新物体几乎都要重新收集数据训练；② 对训练分布外的指令泛化差——论文中 CLIPort 在「没见过的属性 / 没见过的指令」上成功率掉到 <b>0%</b>；③ 模型是黑箱，无法显式做「比较坐标取最大值」这类精确计算。</p>
+          <p><b>对比启发：</b>CaP 反过来——不学映射，而是让 LLM 当场<b>写出</b>那段计算逻辑，于是把「泛化」问题交给了 LLM 已有的代码组合能力。</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="name">LLM 规划 + 技能库</span><span class="one">— 如 SayCan，LLM 选下一个「技能」</span><span class="arw">▶</span></div>
+        <div class="card-body"><div class="card-body-inner">
+          <p><b>怎么做：</b>预先训练好一组离散技能（「拿起可乐」「走到桌子」），用 LLM 在自然语言层面做高层规划，逐步从技能库里挑选要执行的技能。</p>
+          <p><b>卡在哪：</b>输出被限制在<b>预定义的离散技能集合</b>里。它能决定「先做 A 再做 B」，但写不出「把这些方块按 y 坐标排序、间隔 0.1 米摆成一排」这种需要<b>连续参数、算术、循环</b>的行为——这些没法用一句自然语言枚举成有限技能。</p>
+          <p><b>对比启发：</b>CaP 用代码作为输出空间，自然就有了变量、算术、<code class="inline">for/if/while</code>、第三方库——表达力远超「从固定技能里挑」。</p>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="why">
+      <span class="lab">缺口</span>
+      <p>一边是「能精确计算但要海量数据、泛化差」，一边是「会规划但表达力被技能集合锁死」。缺的是一种<b>既能精确算、又能任意组合、还不用专门训练</b>的策略表示。代码恰好同时满足这三点。</p>
+    </div>
+  </section>
+
+  <!-- 3. 本文方法 -->
+  <section id="method">
+    <h2><span class="num">03</span>本文做法：用「语言模型程序」当策略</h2>
+    <div class="sec-sub">核心贡献——重头戏，先看总览，再拆三个机制讲清「为什么work」</div>
+
+    <p class="lead">CaP 的做法可以一句话概括：<b>不训练新模型，而是给一个会写代码的 LLM 配好「机器人专用的 API + 几个范例」，让它对新指令直接生成可执行的策略代码（policy code），编译运行即得到机器人行为。</b></p>
+
+    <p>论文把这种「由语言模型生成、并在系统上执行的程序」称为 <em class="term">语言模型程序（Language Model Programs, LMPs）</em>。在机器人语境下，一个 LMP 就是把语言指令映射成一段代码——这段代码会<b>读取感知输出、给控制原语 API 填参数、并被直接编译执行</b>。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2209.07753/assets/x1.png" alt="Code as Policies 总览：从自然语言到可执行策略代码">
+      <figcaption><b>图：CaP 总体流程。</b>给定少量「指令→代码」范例（few-shot prompting），机器人用会写代码的 LLM 把新的自然语言指令翻译成策略代码；这段代码<b>处理感知输出</b>、<b>给控制原语填参数</b>、<b>对未定义函数递归生成代码</b>，并能泛化到新任务。<span class="credit">Figure 1, 原论文</span></figcaption>
+    </figure>
+
+    <h3>提示长什么样：Hints + 范例</h3>
+    <p>LMP 的提示（prompt）只有两部分：① <b>Hints</b>——告诉模型有哪些 import 和 API 可用；② <b>Examples</b>——几组「指令注释 → 对应代码」的范例，示范期望的格式。下面是一个桌面操作的提示，把感知 API <code class="inline">get_pos</code> 和控制原语 <code class="inline">put_first_on_second</code> 当作积木提供给模型：</p>
+
+    <pre><span class="k">from</span> utils <span class="k">import</span> get_pos, put_first_on_second
+objs = [<span class="s">'gray block'</span>, <span class="s">'gray bowl'</span>]
+<span class="c"># put the gray block on the gray bowl.</span>
+<span class="f">put_first_on_second</span>(<span class="s">'gray block'</span>, <span class="s">'gray bowl'</span>)
+objs = [<span class="s">'purple block'</span>, <span class="s">'purple bowl'</span>]
+<span class="c"># move the purple bowl toward the left.</span>
+target_pos = <span class="f">get_pos</span>(<span class="s">'purple bowl'</span>) + [-0.3, 0]
+<span class="f">put_first_on_second</span>(<span class="s">'purple bowl'</span>, target_pos)</pre>
+
+    <div class="why">
+      <span class="lab">为什么这样就够</span>
+      <p>Hints 给了模型「世界里有哪些动作可调用」，Examples 给了「指令该被翻成什么形式的代码」。LLM 已经在数十亿行代码上学过「函数怎么组合、库怎么用、循环怎么写」，它真正缺的只是「这个机器人的 API 叫什么、长什么样」——而这正是几行提示补齐的。剩下的组合能力，是模型自带的。</p>
+    </div>
+
+    <h3>机制一：在代码里做空间几何推理</h3>
+    <p>面对训练时没出现过的指令「把<b>最上面</b>那个方块放到灰碗里」，模型不是去查表，而是<b>当场写出计算逻辑</b>：取出候选方块的坐标，用 NumPy 找出 y 值最大的那个：</p>
+
+    <pre><span class="k">import</span> numpy <span class="k">as</span> np
+objs = [<span class="s">'gray block'</span>, <span class="s">'silver block'</span>, <span class="s">'gray bowl'</span>]
+<span class="c"># place the top most block on the gray bowl.</span>
+names = [<span class="s">'gray block'</span>, <span class="s">'silver block'</span>]
+positions = np.array([<span class="f">get_pos</span>(name) <span class="k">for</span> name <span class="k">in</span> names])
+name = names[np.<span class="f">argmax</span>(positions[:,1])]
+<span class="f">put_first_on_second</span>(name, <span class="s">'gray bowl'</span>)</pre>
+
+    <p>「最上面」被翻译成 <code class="inline">np.argmax(positions[:,1])</code>——这是一段<b>精确的、可验证的</b>计算，不是黑箱网络的近似输出。这也是为什么 CaP 的空间推理准确率能到 <b>98%</b>，而让模型用自然语言思维链（CoT）硬推只有 58%：代码强迫推理落到可执行的算术上，避免了语言层面的含糊。</p>
+
+    <h3>机制二：分层代码生成（Hierarchical Code-Gen）—— 自己补全自己</h3>
+    <p>复杂指令往往需要一些提示里没给的辅助函数。CaP 的处理很优雅：生成代码后<b>解析抽象语法树（AST）</b>，发现里面调用了某个<b>未定义的函数</b>，就<b>再调用一个 LMP 把这个函数也写出来</b>；如果新写的函数里又有未定义函数，就继续往下，深度优先递归，直到所有函数都有定义。下面分步看这个过程：</p>
+
+    <div class="stepper" id="hier">
+      <div class="step-tabs">
+        <div class="step-tab active" data-s="0">① 顶层指令</div>
+        <div class="step-tab" data-s="1">② 发现未定义函数</div>
+        <div class="step-tab" data-s="2">③ 递归生成该函数</div>
+        <div class="step-tab" data-s="3">④ 仍未定义，继续递归</div>
+      </div>
+
+      <div class="step-panel active" data-s="0">
+        <h4>顶层：先写出会用到辅助函数的主逻辑</h4>
+        <p>模型为指令写出主函数，里面调用了一个<b>尚不存在</b>的 <code class="inline">get_obj_bbox_area</code>：</p>
+        <pre><span class="c"># define function: get_objs_bigger_than_area_th(obj_names, bbox_area_th).</span>
+<span class="k">def</span> <span class="f">get_objs_bigger_than_area_th</span>(obj_names, bbox_area_th):
+    <span class="k">return</span> [name <span class="k">for</span> name <span class="k">in</span> obj_names
+            <span class="k">if</span> <span class="f">get_obj_bbox_area</span>(name) > bbox_area_th]</pre>
+      </div>
+
+      <div class="step-panel" data-s="1">
+        <h4>解析 AST：哪个函数没定义？</h4>
+        <p>系统对生成的代码做语法树分析，发现 <code class="inline">get_obj_bbox_area</code> 既不在 API hints 里、也没被定义过。于是它成为下一个要递归生成的目标。</p>
+        <pre><span class="c"># 已知 / 已定义：</span>
+<span class="c">#   get_objs_bigger_than_area_th  ✓</span>
+<span class="c"># 未定义 → 触发递归：</span>
+<span class="hl">    get_obj_bbox_area(name)   ← 需要为它生成实现</span></pre>
+      </div>
+
+      <div class="step-panel" data-s="2">
+        <h4>递归生成：再调一次 LMP 写出这个函数</h4>
+        <p>系统拿「define function: get_obj_bbox_area(obj_name)」作为新指令，让 LMP 写出它的实现。模型用一个新的 API <code class="inline">get_obj_bbox_xyxy</code> 算出面积：</p>
+        <pre><span class="c"># define function: get_obj_bbox_area(obj_name).</span>
+<span class="k">def</span> <span class="f">get_obj_bbox_area</span>(obj_name):
+    x1, y1, x2, y2 = <span class="f">get_obj_bbox_xyxy</span>(obj_name)
+    <span class="k">return</span> (x2 - x1) * (y2 - y1)</pre>
+      </div>
+
+      <div class="step-panel" data-s="3">
+        <h4>继续向下，直到全部有定义</h4>
+        <p>如果 <code class="inline">get_obj_bbox_xyxy</code> 本身也未定义，就再递归一层；它若已是底层感知 API，则递归终止。<b>整棵函数依赖树由模型自动展开</b>，无需人工预先把所有辅助函数写齐。</p>
+        <pre><span class="c"># 依赖树（深度优先展开完成）：</span>
+get_objs_bigger_than_area_th
+ └─ get_obj_bbox_area          <span class="c"># 第 2 步生成</span>
+     └─ get_obj_bbox_xyxy      <span class="c"># 底层感知 API，终止</span></pre>
+      </div>
+    </div>
+
+    <div class="why">
+      <span class="lab">为什么这招重要</span>
+      <p>分层生成把「写一大段复杂代码」拆成「写很多段简单代码」。每个 LMP 只需在更短、更聚焦的上下文里解决一个小问题，正确率显著更高。论文实测：机器人代码生成基准通过率从扁平的 <b>81%</b> 升到分层的 <b>95%</b>；连通用 HumanEval 基准也从 34.9% 提到 <b>39.8%</b>——说明这是一个对代码生成本身都有效的通用技巧，不只对机器人有用。</p>
+    </div>
+
+    <h3>机制三：从模糊指令到精确参数（行为常识）</h3>
+    <p>「再做一遍，但<b>快一点</b>、<b>往左</b>、并且要有个<b>香蕉</b>」——模型把这句话落成一段带反馈回路的代码，并自己填入了具体数值：</p>
+
+    <pre><span class="c"># do it again but faster, to the left, and with a banana.</span>
+<span class="k">while not</span> <span class="f">detect_object</span>(<span class="s">"banana"</span>):
+    robot.<span class="f">set_velocity</span>(x=0, y=-0.2, z=0)</pre>
+
+    <p>「快一点」→ 速度幅值相对上一步增大；「往左」→ <code class="inline">y=-0.2</code>（负方向）；「有个香蕉」→ 用 <code class="inline">while not detect_object</code> 把动作变成一个<b>持续到看见香蕉为止的反馈循环</b>。这些映射没人显式告诉模型，是它从海量代码与注释中习得的<b>行为常识</b>。原文的说法是：模型「<b>能根据上下文，为含糊的描述（如『更快』『往左』）开出精确的数值</b>」。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2209.07753/assets/x4.png" alt="Everyday Robots 移动操作实验设置">
+      <figcaption><b>图：移动操作实验设置（Everyday Robots 机器人）。</b>在真实厨房环境中，机器人按自然语言指令完成「走到某处、拿起某物、放到某处」的任务链——这里的策略代码同样由 LMP 现场生成。<span class="credit">Figure 6, 原论文</span></figcaption>
+    </figure>
+  </section>
+
+  <!-- 4. 有意思的点 -->
+  <section id="fun">
+    <h2><span class="num">04</span>几个有意思的点</h2>
+    <div class="sec-sub">方法之外，值得单独拎出来说的细节</div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-head"><span class="name">🌐 直接继承 LLM 的「副作用」能力</span><span class="one">— 多语言、emoji 都能解析</span><span class="arw">▶</span></div>
+        <div class="card-body"><div class="card-body-inner">
+          <p>因为底座就是通用 LLM，CaP 不用额外训练就<b>白嫖</b>了它的语言能力：非英语指令、甚至用 emoji 下达的指令，模型都能解析成正确的策略代码。这是「复用基础模型」相比「专门训练机器人模型」的隐性红利。</p>
+          <figure style="margin:8px 0 0;">
+            <img src="https://ar5iv.labs.arxiv.org/html/2209.07753/assets/ims/additional_capabilities.png" alt="LMP 解析非英语和 emoji 指令">
+            <figcaption><b>图：</b>LMP 能解析非英语语言与 emoji 表达的指令。<span class="credit">Figure 7, 原论文</span></figcaption>
+          </figure>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="name">🎚️ 代码不止能调机器人，还能控制系统</span><span class="one">— 甚至能平衡 cartpole</span><span class="arw">▶</span></div>
+        <div class="card-body"><div class="card-body-inner">
+          <p>论文展示 LMP 写出的代码可以构成一个<b>反馈控制器</b>，去平衡经典控制问题 cartpole（倒立摆小车）。这说明「policy code」不限于离散的抓放，连续控制回路同样可以由模型写出来。</p>
+          <figure style="margin:8px 0 0;">
+            <img src="https://ar5iv.labs.arxiv.org/html/2209.07753/assets/x3.png" alt="LMP 平衡 cartpole">
+            <figcaption><b>图：</b>LMP 生成的策略代码可以平衡 cartpole。<span class="credit">Figure 5, 原论文</span></figcaption>
+          </figure>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="name">⚖️ 设计取舍：表达力 vs 安全性</span><span class="one">— 直接执行模型写的代码意味着什么</span><span class="arw">▶</span></div>
+        <div class="card-body"><div class="card-body-inner">
+          <p>把 LLM 输出的代码<b>直接编译执行</b>是 CaP 强大的根源，也是它的风险面：模型可能写出引用不存在 API、或行为不符合预期的代码。论文将此列为局限——在真实机器人上部署需要沙箱、API 约束和人工审查。表达力越强，越需要外部护栏来兜底。</p>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 实验结论 -->
+  <section id="results">
+    <h2><span class="num">05</span>实验结论（一句话版）</h2>
+    <div class="sec-sub">不逐表搬运，只看最能说明问题的几个对比</div>
+
+    <p>在不收集任何任务专属机器人数据的前提下，CaP 在桌面操作、画图、移动操作等多个领域都能跟着自然语言把任务做对，且在<b>泛化</b>和<b>精确推理</b>上明显胜过端到端基线。</p>
+
+    <table>
+      <thead><tr><th>对比维度</th><th>CaP（本文）</th><th>对照方法</th></tr></thead>
+      <tbody>
+        <tr><td>仿真桌面操作（未见属性/指令）</td><td><span class="win">80.0%</span></td><td>CLIPort 0.0%</td></tr>
+        <tr><td>空间几何推理准确率</td><td><span class="win">98%</span></td><td>思维链 CoT 58%</td></tr>
+        <tr><td>机器人代码生成基准通过率</td><td><span class="win">95%</span></td><td>扁平生成 81%</td></tr>
+        <tr><td>通用 HumanEval（P@1）</td><td><span class="win">39.8%</span></td><td>扁平生成 34.9%</td></tr>
+      </tbody>
+    </table>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2209.07753/assets/ims/generalization_types_flat.png" alt="机器人代码生成基准在不同泛化类型下的表现">
+      <figcaption><b>图：</b>机器人代码生成基准（RoboCodeGen）在不同<b>泛化类型</b>下的扁平生成表现，用以诊断模型在哪类泛化上更吃力。<span class="credit">Figure 4, 原论文</span></figcaption>
+    </figure>
+
+    <div class="why">
+      <span class="lab">读者该带走什么</span>
+      <p>CaP 给出的范式价值大于具体数字：<b>把「策略」表示成「程序」，就能把机器人控制问题接到 LLM 已经很强的代码能力上</b>，从而免训练地获得组合泛化与精确推理。它的边界也很清楚——能力受限于底层 API 是否齐全、以及直接执行生成代码的安全风险。适合那些「动作可以拆成清晰 API、且需要灵活组合」的场景。</p>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap frow">
+    <div>
+      原文：<a href="https://arxiv.org/abs/2209.07753" target="_blank" rel="noopener">Code as Policies: Language Model Programs for Embodied Control</a> · arXiv:2209.07753 · Google Research
+    </div>
+    <a class="src-link" href="https://arxiv.org/abs/2209.07753" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+  <div class="wrap" style="margin-top:14px;font-size:12.5px;">本页为教学性可视化解读，图片来源于 ar5iv 渲染的原论文，版权归原作者所有。</div>
+</footer>
+
+<script>
+  // 可展开卡片
+  document.querySelectorAll('.card-head').forEach(function(h){
+    h.addEventListener('click', function(){
+      h.parentElement.classList.toggle('open');
+    });
+  });
+
+  // 分步查看器
+  document.querySelectorAll('.stepper').forEach(function(st){
+    var tabs = st.querySelectorAll('.step-tab');
+    var panels = st.querySelectorAll('.step-panel');
+    tabs.forEach(function(tab){
+      tab.addEventListener('click', function(){
+        var idx = tab.getAttribute('data-s');
+        tabs.forEach(function(t){ t.classList.remove('active'); });
+        panels.forEach(function(p){ p.classList.remove('active'); });
+        tab.classList.add('active');
+        st.querySelector('.step-panel[data-s="'+idx+'"]').classList.add('active');
+      });
+    });
+  });
+</script>
+</body>
+</html>

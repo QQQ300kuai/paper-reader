@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RT-1: Robotics Transformer 图解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg2:#f4ead7;
+  --bg3:#ede0c8;
+  --line:#e0d2b5;
+  --ink:#3a332a;
+  --ink2:#6b6053;
+  --accent:#b9722e;
+  --accent-soft:#f0e1cb;
+  --mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  font-family:'Inter','Noto Sans SC',sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  line-height:1.85;
+  font-size:17px;
+}
+a{color:var(--accent);text-decoration:none;}
+a:hover{text-decoration:underline;}
+
+/* header */
+header{
+  position:sticky;top:0;z-index:50;
+  background:rgba(251,246,234,0.92);
+  backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);
+}
+.nav-inner{
+  max-width:920px;margin:0 auto;padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.brand{font-weight:700;font-size:15px;letter-spacing:.3px;}
+.brand .tag{color:var(--accent);}
+.nav-links{display:flex;gap:18px;font-size:14px;align-items:center;flex-wrap:wrap;}
+.nav-links a{color:var(--ink2);}
+.nav-links a:hover{color:var(--accent);text-decoration:none;}
+.src-link{font-weight:600;color:var(--accent)!important;}
+
+main{max-width:920px;margin:0 auto;padding:0 24px;}
+
+.hero{padding:56px 0 32px;}
+.hero .eyebrow{
+  font-family:var(--mono);font-size:13px;color:var(--accent);
+  letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;
+}
+.hero h1{
+  font-size:40px;line-height:1.25;margin:0 0 8px;font-weight:700;
+}
+.hero .subtitle{font-size:19px;color:var(--ink2);margin:0 0 20px;font-weight:500;}
+.hero .meta{font-size:14px;color:var(--ink2);font-family:var(--mono);}
+
+/* tldr */
+.tldr{
+  background:var(--bg2);
+  border:1px solid var(--line);
+  border-left:4px solid var(--accent);
+  border-radius:12px;
+  padding:24px 28px;margin:8px 0 40px;
+}
+.tldr h2{margin:0 0 10px;font-size:16px;letter-spacing:.5px;color:var(--accent);}
+.tldr p{margin:0 0 10px;}
+.tldr p:last-child{margin:0;}
+
+section{padding:28px 0;border-top:1px solid var(--line);}
+section:first-of-type{border-top:none;}
+h2.sec{font-size:27px;margin:8px 0 6px;font-weight:700;}
+h2.sec .num{color:var(--accent);font-family:var(--mono);font-size:18px;margin-right:10px;}
+.lead{color:var(--ink2);font-size:16px;margin:0 0 20px;}
+h3{font-size:20px;margin:30px 0 8px;font-weight:600;}
+p{margin:0 0 16px;}
+.soft{color:var(--ink2);}
+strong{font-weight:600;color:var(--ink);}
+
+/* figure */
+figure{margin:28px 0;}
+figure img{
+  width:100%;display:block;border-radius:10px;
+  border:1px solid var(--line);background:#fff;
+}
+figcaption{
+  font-size:14px;color:var(--ink2);margin-top:10px;
+  padding-left:14px;border-left:3px solid var(--accent-soft);
+  line-height:1.7;
+}
+figcaption .fsrc{font-family:var(--mono);font-size:12px;color:#a99877;}
+
+/* metric cards */
+.metrics{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0;
+}
+.metric{
+  background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  padding:18px 16px;text-align:center;
+}
+.metric .big{font-size:30px;font-weight:700;color:var(--accent);line-height:1.1;}
+.metric .lbl{font-size:13px;color:var(--ink2);margin-top:6px;}
+
+/* pipeline steps */
+.pipe{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:26px 0;
+  align-items:stretch;
+}
+.pstep{
+  background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+  padding:14px 12px;position:relative;font-size:13.5px;
+}
+.pstep .pn{
+  font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600;
+}
+.pstep .pt{font-weight:600;margin:4px 0 4px;font-size:14px;}
+.pstep .pd{color:var(--ink2);font-size:12.5px;line-height:1.55;}
+.pstep .arrow{
+  position:absolute;right:-9px;top:50%;transform:translateY(-50%);
+  color:var(--accent);font-size:18px;z-index:2;
+}
+.pstep:last-child .arrow{display:none;}
+
+/* expandable cards */
+.cards{display:flex;flex-direction:column;gap:14px;margin:22px 0;}
+.card{
+  background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  overflow:hidden;
+}
+.card-head{
+  padding:16px 20px;cursor:pointer;display:flex;align-items:center;
+  justify-content:space-between;gap:14px;user-select:none;
+}
+.card-head:hover{background:var(--bg3);}
+.card-head .ct{font-weight:600;font-size:16.5px;}
+.card-head .cs{color:var(--ink2);font-size:14px;font-weight:400;margin-top:2px;}
+.card-head .chev{color:var(--accent);transition:transform .25s ease;flex-shrink:0;font-size:14px;}
+.card.open .chev{transform:rotate(90deg);}
+.card-body{
+  max-height:0;opacity:0;overflow:hidden;
+  transition:max-height .35s ease,opacity .3s ease,padding .3s ease;
+  padding:0 20px;
+}
+.card.open .card-body{max-height:900px;opacity:1;padding:0 20px 20px;}
+.card-body p{font-size:15px;margin:0 0 12px;}
+.card-body p:last-child{margin:0;}
+.card-body .verdict{
+  font-size:14px;background:var(--bg);border:1px dashed var(--line);
+  border-radius:8px;padding:10px 14px;color:var(--ink);
+}
+.card-body .verdict b{color:var(--accent);}
+
+/* mini diagram */
+.minidiag{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:12px;margin:6px 0 14px;
+}
+.minidiag .box{
+  background:var(--bg);border:1px solid var(--line);border-radius:6px;
+  padding:6px 10px;color:var(--ink2);
+}
+.minidiag .ar{color:var(--accent);}
+
+/* quote */
+.quote{
+  border-left:4px solid var(--accent);background:var(--bg2);
+  border-radius:0 10px 10px 0;padding:18px 24px;margin:26px 0;
+  font-size:16px;
+}
+.quote .en{font-style:italic;color:var(--ink);font-family:var(--mono);font-size:14.5px;line-height:1.7;}
+.quote .zh{color:var(--ink2);font-size:14px;margin-top:8px;}
+
+/* table */
+.tbl-wrap{overflow-x:auto;margin:24px 0;}
+table{width:100%;border-collapse:collapse;font-size:15px;}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);}
+th{background:var(--bg2);font-weight:600;font-size:14px;}
+td.num{font-family:var(--mono);font-weight:500;}
+tr td:first-child{font-weight:600;}
+.hi{color:var(--accent);font-weight:700;}
+
+/* callout */
+.callout{
+  background:var(--accent-soft);border:1px solid var(--line);
+  border-radius:12px;padding:18px 22px;margin:24px 0;
+}
+.callout .ch{font-weight:600;color:var(--accent);margin-bottom:6px;font-size:15px;}
+.callout p{margin:0;font-size:15px;}
+
+.eq-note{font-size:14.5px;color:var(--ink2);margin:6px 0 4px;}
+
+/* interactive action toggle */
+.actbtns{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 12px;}
+.actbtn{
+  font-family:var(--mono);font-size:13px;padding:7px 14px;border-radius:8px;
+  border:1px solid var(--line);background:var(--bg2);color:var(--ink2);
+  cursor:pointer;transition:all .2s ease;
+}
+.actbtn:hover{background:var(--bg3);}
+.actbtn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.actpanel{
+  background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+  padding:18px 20px;font-size:15px;min-height:80px;
+}
+.actpanel .dim{font-family:var(--mono);color:var(--accent);font-weight:600;}
+
+footer{
+  border-top:1px solid var(--line);margin-top:40px;
+  padding:34px 24px 60px;text-align:center;color:var(--ink2);font-size:14px;
+}
+footer .src{margin-bottom:10px;}
+footer a{font-weight:600;}
+
+@media (max-width:880px){
+  body{font-size:16px;}
+  .hero h1{font-size:30px;}
+  .metrics{grid-template-columns:repeat(2,1fr);}
+  .pipe{grid-template-columns:1fr;}
+  .pstep .arrow{
+    right:50%;top:auto;bottom:-15px;transform:translateX(50%) rotate(90deg);
+  }
+  .nav-links{display:none;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav-inner">
+    <div class="brand">RT-1 <span class="tag">· Robotics Transformer</span></div>
+    <nav class="nav-links">
+      <a href="#problem">问题</a>
+      <a href="#prior">已有方案</a>
+      <a href="#method">RT-1 怎么做</a>
+      <a href="#insight">有意思的点</a>
+      <a href="#result">结论</a>
+      <a class="src-link" href="https://arxiv.org/abs/2212.06817" target="_blank" rel="noopener">阅读原文 ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <div class="hero">
+    <div class="eyebrow">Google · 2022 · arXiv 2212.06817</div>
+    <h1>RT-1：把机器人控制变成一个序列预测问题</h1>
+    <p class="subtitle">用一个 Transformer，把「看到的画面 + 自然语言指令」直接翻译成离散化的机器人动作</p>
+    <p class="meta">Brohan, Brown, Carbajal 等 40+ 位作者 · <a href="https://arxiv.org/abs/2212.06817" target="_blank" rel="noopener">RT-1: Robotics Transformer for Real-World Control at Scale ↗</a></p>
+  </div>
+
+  <div class="tldr">
+    <h2>TL;DR · 30 秒抓住核心</h2>
+    <p>视觉和 NLP 领域早就证明了：<strong>用一个大模型吃下海量、多样的数据，就能在新任务上泛化</strong>。RT-1 想把这条经验搬到机器人上——但机器人有两个独有的硬约束：<strong>必须实时（每秒跑好几次才能闭环控制）</strong>，而且<strong>数据要靠真机一条条采，极其昂贵</strong>。</p>
+    <p>RT-1 的做法是把控制问题改写成<strong>「token 序列 → token 序列」</strong>：图像和语言指令一起被编码成 token，喂给一个 Transformer，它输出离散化的动作 token（机械臂 7 维 + 底盘 3 维，每维切成 256 个 bin）。配合 TokenLearner 做 token 压缩，模型只有 35M 参数、能在真机上以 <strong>3 Hz</strong> 跑起来。</p>
+    <p>用 13 台机器人、17 个月采的 <strong>13 万条演示、覆盖 700+ 任务</strong>训练后，RT-1 在已见任务上 <strong>97%</strong> 成功率，在<strong>没见过的指令上 76%</strong>，并且对干扰物、新背景、新厨房都明显更鲁棒。最反直觉的发现：<strong>数据的「多样性」比「数量」更重要</strong>。</p>
+  </div>
+
+  <!-- 1. PROBLEM -->
+  <section id="problem">
+    <h2 class="sec"><span class="num">01</span>要解决什么问题</h2>
+    <p class="lead">为什么「让一个机器人学会很多任务并泛化到新情况」这么难。</p>
+
+    <p>过去十年，机器学习最成功的故事都长一个样：<strong>不要为每个小任务单独训一个小模型，而是用一个高容量模型去吸收一个庞大、多样、与具体任务无关的数据集</strong>，然后这个模型就能在新任务、新输入上表现出惊人的泛化。GPT 之于文本、大型视觉模型之于图像，都是这套逻辑。</p>
+
+    <p>机器人领域一直想复制这个成功，但卡住了。直觉上的难点是：机器人策略不仅要<strong>看懂</strong>当前画面、<strong>听懂</strong>人类的语言指令，还要在此基础上<strong>实时输出连续的物理动作</strong>，并且要能应对训练时从没见过的物体、背景和厨房。把这些要求塞进同一个模型，同时还要它能从海量多样数据里学到可迁移的能力——这正是 RT-1 要啃的骨头。</p>
+
+    <div class="callout">
+      <div class="ch">两个机器人独有的硬约束（理解 RT-1 设计的关键）</div>
+      <p><strong>① 实时性</strong>：机器人是闭环控制，模型每出一个动作就要立刻执行、再看新画面。作者实测人类完成这些指令耗时在 2–4 秒区间，模型必须跟上这个节奏，因此推理预算被压到 <strong>100ms 以内</strong>。一个又大又慢的模型，在真机上根本没法用。<br>
+      <strong>② 数据昂贵</strong>：文本和图片可以从互联网上免费抓几十亿条，机器人演示却要真人遥控真机一条条采。所以「如何用有限的数据榨出最大的泛化」成了核心问题——这也是为什么后面「多样性 > 数量」的发现如此重要。</p>
+    </div>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2212.06817/assets/figures/rt1_teaser_tasks.png" alt="RT-1 在真实厨房环境采集 13 万条演示并大规模评测的总览图">
+      <figcaption>RT-1 在真实世界中以「大规模采集 + 大规模评测」展开：约 13 万条人类演示作为训练数据，约 3000 次真机试验作为评测，覆盖抓取、放置、开抽屉等技能，并专门测试对新物体、新背景、新厨房的泛化与鲁棒性。<span class="fsrc">图源：原论文 Figure（teaser）</span></figcaption>
+    </figure>
+  </section>
+
+  <!-- 2. PRIOR WORK -->
+  <section id="prior">
+    <h2 class="sec"><span class="num">02</span>已有方案卡在哪</h2>
+    <p class="lead">和 RT-1 形成直接对比的两条路线——它们都是合理的尝试，但各自缺了一块。点开看它们做了什么、为什么不够。</p>
+
+    <div class="cards">
+      <div class="card" onclick="toggleCard(this)">
+        <div class="card-head">
+          <div>
+            <div class="ct">BC-Z</div>
+            <div class="cs">前馈 ResNet + 连续动作回归：简单直接，但没有「记忆」</div>
+          </div>
+          <span class="chev">▶</span>
+        </div>
+        <div class="card-body">
+          <div class="minidiag">
+            <span class="box">单帧图像</span><span class="ar">→</span>
+            <span class="box">ResNet</span><span class="ar">→</span>
+            <span class="box">语言条件 (FiLM)</span><span class="ar">→</span>
+            <span class="box">直接回归连续动作</span>
+          </div>
+          <p>BC-Z 是一个基于 ResNet 的<strong>前馈网络</strong>：给它一张当前画面和语言指令，它直接<strong>回归出连续的动作值</strong>。它也用了语言条件化，思路和 RT-1 有相通之处，作者还专门做了一个参数量与 RT-1 相当的「BC-Z XL」版本来公平对比。</p>
+          <p>它的短板在于：<strong>没有时间上下文</strong>——每一步都只看当前这一帧，看不到刚才几帧发生了什么；而且直接回归连续值的方式，在表达多模态动作分布时不如离散分类灵活。</p>
+          <div class="verdict"><b>结论：</b>在已见任务上 72%、干扰物鲁棒性只有 47%，都明显低于 RT-1。把架构做大成 BC-Z XL 也没追上——说明<b>光堆参数不够，缺的是表达方式和时序信息</b>。</div>
+        </div>
+      </div>
+
+      <div class="card" onclick="toggleCard(this)">
+        <div class="card-head">
+          <div>
+            <div class="ct">Gato</div>
+            <div class="cs">通用 Transformer 智能体：是 Transformer，但语言进得太晚</div>
+          </div>
+          <span class="chev">▶</span>
+        </div>
+        <div class="card-body">
+          <div class="minidiag">
+            <span class="box">图像切 patch 独立编码</span><span class="ar">→</span>
+            <span class="box">大量 token</span><span class="ar">→</span>
+            <span class="box">Transformer</span><span class="ar">→</span>
+            <span class="box">动作</span>
+          </div>
+          <p>Gato 同样用 Transformer 处理机器人任务，方向上和 RT-1 一致。但它<strong>把每个图像 patch 单独编码成 token，且在编码图像时不带语言的概念</strong>——语言信息融入得很晚，也没有用预训练的文本嵌入。</p>
+          <p>更要命的是它<strong>缺少为实时推理做的优化</strong>（比如 RT-1 的 TokenLearner token 压缩）：patch 级 token 数量大，跑不快，难以满足真机闭环所需的频率。</p>
+          <div class="verdict"><b>结论：</b>已见任务 65%、未见指令 52%，都不及 RT-1。说明<b>「用 Transformer」只是起点，关键在于语言要尽早融进视觉、token 数量要压下来才能实时跑</b>。</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="soft">这两条路线划出了 RT-1 要补的两块拼图：<strong>(a) 把语言尽早融入视觉编码</strong>（FiLM-EfficientNet），<strong>(b) 把 token 数量压到能实时跑</strong>（TokenLearner），再加上<strong>(c) 用离散 token 表达动作 + (d) 多帧时序输入</strong>。下面看 RT-1 是怎么把它们拼起来的。</p>
+  </section>
+
+  <!-- 3. METHOD -->
+  <section id="method">
+    <h2 class="sec"><span class="num">03</span>RT-1 怎么做的（重头戏）</h2>
+    <p class="lead">一句话：把「6 帧画面 + 一句指令」编码成 token 序列，过一个 decoder-only Transformer，吐出离散化的动作 token。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2212.06817/assets/x1.png" alt="RT-1 总览：输入图像与语言指令，经 FiLM EfficientNet、TokenLearner、Transformer 输出离散动作">
+      <figcaption>RT-1 总览。输入是一段图像历史 + 自然语言指令；经过 FiLM 条件化的 EfficientNet 与 TokenLearner 得到压缩后的视觉 token，送入一个 35M 参数的 Transformer，输出<strong>离散化的动作 token</strong>，整体能在真机上以 <strong>3 Hz</strong> 运行。<span class="fsrc">图源：原论文 Figure 1</span></figcaption>
+    </figure>
+
+    <h3>整条流水线，五步走完</h3>
+    <p>不要被名词吓到，整个系统其实就是一条直线，每一步都在解决前面提到的某一个约束：</p>
+
+    <div class="pipe">
+      <div class="pstep"><div class="pn">STEP 1</div><div class="pt">语言编码</div><div class="pd">指令用 Universal Sentence Encoder 编成固定长度向量</div><span class="arrow">→</span></div>
+      <div class="pstep"><div class="pn">STEP 2</div><div class="pt">视觉+语言融合</div><div class="pd">6 帧图像过 FiLM-EfficientNet-B3，语言<b>提前</b>注入视觉特征</div><span class="arrow">→</span></div>
+      <div class="pstep"><div class="pn">STEP 3</div><div class="pt">Token 压缩</div><div class="pd">TokenLearner 把每帧 81 个 token 压到 8 个</div><span class="arrow">→</span></div>
+      <div class="pstep"><div class="pn">STEP 4</div><div class="pt">Transformer</div><div class="pd">48 个 token 过 8 层自注意力，因果掩码</div><span class="arrow">→</span></div>
+      <div class="pstep"><div class="pn">STEP 5</div><div class="pt">动作离散化</div><div class="pd">输出 11 维动作，每维 256 个 bin 的分类</div></div>
+    </div>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2212.06817/assets/x2.png" alt="RT-1 详细架构：USE 指令嵌入、FiLM EfficientNet、TokenLearner、decoder-only Transformer、动作 token 输出">
+      <figcaption>RT-1 详细架构。这张图把上面五步画在了一起：指令经 USE 得到嵌入 → 通过 FiLM 层条件化整个 EfficientNet 的卷积特征（视觉与语言<strong>早期融合</strong>）→ TokenLearner 选出少量关键 token → 拼接 6 帧共 48 个 token + 位置编码 → decoder-only Transformer → 逐维输出动作 token。<span class="fsrc">图源：原论文 Figure 2</span></figcaption>
+    </figure>
+
+    <h3>① 语言为什么要「早融入」视觉：FiLM-EfficientNet</h3>
+    <p>先说直觉。一个朴素做法是：图像编码器只管「看」，编完之后再把语言拼进去。但「看」这个动作本身就该受指令引导——你让机器人「拿可乐罐」，它就该重点关注画面里的可乐罐，而不是先把整张图无差别编码完再去找。<strong>FiLM（Feature-wise Linear Modulation）就是让语言在卷积过程中就开始引导视觉特征</strong>，这正是 Gato「语言进得太晚」缺的那一块。</p>
+
+    <p>RT-1 用 ImageNet 预训练的 EfficientNet-B3 处理 300×300 图像，得到 9×9×512 的特征图（展平后即 <strong>81 个视觉 token</strong>）。语言嵌入通过插在网络中的 FiLM 层去调制这些卷积特征。FiLM 的形式很简单——对特征做一次仿射变换：</p>
+
+    <p class="eq-note">这个式子的意思是：用语言算出的两个系数 \(\gamma\)（缩放）和 \(\beta\)（平移），去逐通道地「调音」视觉特征 \(F\)：</p>
+    <p>\[ \mathrm{FiLM}(F \mid \gamma,\beta) = \gamma \odot F + \beta \]</p>
+
+    <div class="callout">
+      <div class="ch">关键 trick：恒等初始化（identity-initialized）</div>
+      <p>直接往一个预训练好的 EfficientNet 里插新层，会扰乱原有权重、把预训练成果毁掉。RT-1 把产生 \(\gamma,\beta\) 的全连接层<strong>初始化为零</strong>，于是 \(\gamma=1,\beta=0\)，FiLM 一开始就是恒等映射、<strong>不改变任何东西</strong>；训练时再逐渐学会如何用语言去调制视觉。<strong>所以呢：</strong>既保住了 ImageNet 预训练的视觉先验，又让语言能平滑地接管引导权。</p>
+    </div>
+
+    <h3>② 为什么非压不可：TokenLearner</h3>
+    <p>回到那个 100ms 的实时预算。每帧 81 个 token、历史 6 帧就是 486 个 token，全塞进 Transformer 做自注意力，又慢又冗余。<strong>TokenLearner 用一种逐元素的注意力机制，从 81 个 token 里只挑出 8 个最关键的</strong>，6 帧合计 <strong>48 个 token</strong>。</p>
+    <p><strong>所以呢：</strong>token 数量降到约 1/10，Transformer 的计算量大幅下降，这是 RT-1 能跑到 3 Hz 的直接原因——也正是 Gato 缺失的「实时优化」。</p>
+
+    <h3>③ Transformer：一个标准的序列预测器</h3>
+    <p>核心其实最朴素。把 6 帧、每帧 8 个、共 48 个 token 加上位置编码拼成序列，送进一个 <strong>decoder-only Transformer（8 层自注意力，约 19M 参数，整模型 35M）</strong>，用<strong>因果掩码</strong>逐个输出动作 token，训练目标就是标准的分类交叉熵。这一步刻意做得很常规——RT-1 的巧思在输入侧的编码与压缩，而非重新发明注意力。</p>
+
+    <h3>④ 动作怎么变成 token：离散化</h3>
+    <p>这是把「机器人控制」彻底改写成「语言式序列预测」的最后一块拼图。RT-1 不直接回归连续的动作值（BC-Z 的做法），而是把每个动作维度<strong>均匀切成 256 个 bin</strong>，于是「输出动作」就变成了「在 256 个类别里分类」——和语言模型预测下一个词完全同构。点下面任意一组看它管什么：</p>
+
+    <div class="actbtns">
+      <button class="actbtn active" data-act="arm" onclick="setAct('arm')">机械臂 · 7 维</button>
+      <button class="actbtn" data-act="base" onclick="setAct('base')">底盘 · 3 维</button>
+      <button class="actbtn" data-act="mode" onclick="setAct('mode')">模式 · 1 维</button>
+    </div>
+    <div class="actpanel" id="actpanel"></div>
+
+    <p class="soft" style="margin-top:16px;">合计 <strong>11 个动作维度</strong>，每维 256 个离散 bin。离散化的好处：天然适配 Transformer 的分类式输出，能表达多模态的动作分布（同一情况下可能有多种合理动作），并和语言 token 的处理方式统一。</p>
+
+    <h3>⑤ 为什么 3 Hz 是关键数字</h3>
+    <p>把上面所有设计——35M 的小模型、TokenLearner 压 token——串起来，目的只有一个：让 RT-1 在真机上以 <strong>3 Hz</strong> 闭环运行。作者实测人类完成这些指令的耗时在 2–4 秒区间，模型的反应节奏必须匹配这个量级，否则闭环控制会脱节。<strong>这就是为什么 RT-1 宁可用小模型也不堆参数——能用，比更强但跑不动，重要得多。</strong></p>
+  </section>
+
+  <!-- 4. INSIGHT -->
+  <section id="insight">
+    <h2 class="sec"><span class="num">04</span>有意思的点</h2>
+    <p class="lead">两个值得单独拎出来的发现，可能比成功率数字更有启发。</p>
+
+    <div class="quote">
+      <div class="en">"removing 25% of task types while retaining 97% of data yields equivalent performance loss to reducing data by 49%."</div>
+      <div class="zh">译：去掉 25% 的<strong>任务种类</strong>（但仍保留 97% 的数据量），造成的性能损失，相当于直接砍掉 49% 的<strong>数据量</strong>。</div>
+    </div>
+    <p><strong>数据的多样性比数量更重要。</strong>这条对所有想复制「大数据→泛化」配方的机器人研究者都是强信号：在数据采集预算有限时，<strong>多覆盖几种任务，比把同一种任务采到海量更划算</strong>。这直接呼应了第 1 节那个「数据昂贵」的硬约束——RT-1 给出的答案是「把钱花在多样性上」。</p>
+
+    <h3>与 SayCan 组合：解锁 50 步的超长任务</h3>
+    <p>RT-1 本身执行的是「一句指令 → 一段技能」这种原子任务。把它接到 <strong>SayCan</strong> 下面——SayCan 负责把一个高层目标（如「我把可乐洒了，帮我清理」）拆解成一串 RT-1 能执行的技能序列——两者组合就能完成<strong>多达 50 步</strong>的超长任务，而且在没见过的新厨房里也能跑。<strong>所以呢：</strong>RT-1 不只是个单任务策略，它是一块可以被高层规划器调度的「技能积木」。</p>
+  </section>
+
+  <!-- 5. RESULTS -->
+  <section id="result">
+    <h2 class="sec"><span class="num">05</span>实验结论一句话</h2>
+    <p class="lead">在真机上，RT-1 不仅会做训练里见过的事，更能把能力迁移到没见过的指令、干扰和环境上——这正是「大数据→泛化」配方在机器人上跑通的证据。</p>
+
+    <div class="metrics">
+      <div class="metric"><div class="big">97%</div><div class="lbl">已见任务成功率</div></div>
+      <div class="metric"><div class="big">76%</div><div class="lbl">未见指令成功率</div></div>
+      <div class="metric"><div class="big">~13万</div><div class="lbl">训练演示条数</div></div>
+      <div class="metric"><div class="big">700+</div><div class="lbl">覆盖任务指令数</div></div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>评测维度</th><th>RT-1</th><th>BC-Z</th><th>Gato</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>已见任务</td><td class="num hi">97%</td><td class="num">72%</td><td class="num">65%</td></tr>
+          <tr><td>未见指令（泛化）</td><td class="num hi">76%</td><td class="num">—</td><td class="num">52%</td></tr>
+          <tr><td>干扰物鲁棒性</td><td class="num hi">83%</td><td class="num">47%</td><td class="num">—</td></tr>
+          <tr><td>背景变化鲁棒性</td><td class="num hi">59%</td><td class="num">—</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="soft" style="font-size:14px;margin-top:-8px;">表中数字取自原论文对比；空缺处为论文未在该维度直接对比该基线。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2212.06817/assets/figures/robustness2.png" alt="RT-1 在不同泛化等级 L1/L2/L3 下面对干扰物、新背景、真实厨房场景的鲁棒性评测">
+      <figcaption>鲁棒性评测按难度分三级（L1/L2/L3）：从加入干扰物、更换背景，到搬进真实厨房场景。RT-1 在越来越「离开训练分布」的条件下仍保持可用的成功率——这才是「泛化」的实质，而不只是把训练集背下来。<span class="fsrc">图源：原论文 Figure（robustness）</span></figcaption>
+    </figure>
+
+    <div class="callout">
+      <div class="ch">一句话总结适用场景</div>
+      <p>如果你手上有一个能采集多样化真机演示的平台，又需要一个<strong>能实时运行、且对新物体 / 新场景有泛化能力</strong>的语言条件控制策略，RT-1 给出的配方是：<strong>多样数据 + 视觉语言早融合 + token 压缩 + 动作离散化 + 多帧 Transformer</strong>。它的代价是数据采集成本，以及 3 Hz 这个为实时性付出的模型规模上限。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="src">原文：<a href="https://arxiv.org/abs/2212.06817" target="_blank" rel="noopener">RT-1: Robotics Transformer for Real-World Control at Scale ↗</a> · arXiv 2212.06817 · Google Research</div>
+  <div>本页为面向中文读者的教学可视化解读，图片引用自 ar5iv 上的论文原图，数字与原论文对齐。</div>
+</footer>
+
+<script>
+function toggleCard(el){
+  el.classList.toggle('open');
+}
+
+var ACT = {
+  arm: {
+    title: '机械臂动作 · 7 个维度',
+    body: '控制手臂末端的位姿与夹爪：<span class="dim">x / y / z</span> 三个平移方向、<span class="dim">roll / pitch / yaw</span> 三个旋转角度，再加 <span class="dim">夹爪开合度</span>。这 7 维决定了「手怎么动、怎么抓」。'
+  },
+  base: {
+    title: '底盘动作 · 3 个维度',
+    body: '控制移动底盘在地面的运动：<span class="dim">x / y</span> 两个平移方向，加上 <span class="dim">yaw</span> 转向。这 3 维决定了「整台机器人往哪走」。'
+  },
+  mode: {
+    title: '模式选择 · 1 个维度',
+    body: '一个离散开关，决定当前这一步是「控制机械臂」、「控制底盘」，还是「终止本次任务」。<span class="dim">同一时刻只激活一种控制模式</span>，让模型知道自己在干哪件事。'
+  }
+};
+
+function setAct(key){
+  var btns = document.querySelectorAll('.actbtn');
+  btns.forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-act') === key);
+  });
+  var d = ACT[key];
+  document.getElementById('actpanel').innerHTML =
+    '<strong>' + d.title + '</strong><br><span style="color:var(--ink2);font-size:14.5px;">' + d.body + '</span>';
+}
+
+setAct('arm');
+</script>
+
+</body>
+</html>

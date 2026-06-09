@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生成式智能体：可信人类行为的交互式仿真</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea;
+  --bg-card:#f4ead7;
+  --bg-card-2:#efe2c9;
+  --line:#e8dcc7;
+  --line-strong:#d8c8a8;
+  --ink:#3a3027;
+  --ink-soft:#6b5d4a;
+  --ink-faint:#8a7c66;
+  --accent:#b5713a;
+  --accent-soft:#e9d9bf;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --sans:'Inter','Noto Sans SC',system-ui,sans-serif;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--sans);line-height:1.85;font-size:17px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:820px;margin:0 auto;padding:0 24px 100px;}
+
+/* top bar */
+.topbar{
+  position:sticky;top:0;z-index:50;background:rgba(251,246,234,.92);
+  backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
+}
+.topbar-inner{max-width:820px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.topbar-title{font-weight:600;font-size:14px;color:var(--ink-soft);letter-spacing:.3px;}
+.src-link{
+  font-size:14px;font-weight:500;color:var(--accent);text-decoration:none;
+  border:1px solid var(--line-strong);border-radius:999px;padding:5px 14px;white-space:nowrap;
+  transition:background .2s,border-color .2s;
+}
+.src-link:hover{background:var(--accent-soft);border-color:var(--accent);}
+
+/* hero */
+.hero{padding:64px 0 24px;}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;color:var(--accent);
+  border:1px solid var(--line-strong);border-radius:6px;padding:3px 10px;margin-bottom:22px;letter-spacing:.5px;}
+h1{font-size:38px;line-height:1.3;font-weight:700;margin:0 0 14px;letter-spacing:-.5px;}
+.subtitle{font-size:17px;color:var(--ink-soft);font-weight:400;margin:0 0 8px;}
+.byline{font-size:14px;color:var(--ink-faint);font-family:var(--mono);margin-top:18px;}
+
+/* tldr */
+.tldr{background:var(--bg-card);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:10px;padding:24px 26px;margin:34px 0;}
+.tldr h2{margin:0 0 10px;font-size:15px;letter-spacing:1px;color:var(--accent);text-transform:uppercase;font-weight:700;}
+.tldr p{margin:0;font-size:17px;}
+
+/* sections */
+section{margin:54px 0;}
+h2.sec{font-size:26px;font-weight:700;margin:0 0 6px;letter-spacing:-.3px;}
+.sec-kicker{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:500;margin-bottom:4px;}
+h3{font-size:20px;font-weight:600;margin:38px 0 12px;}
+p{margin:16px 0;}
+a{color:var(--accent);}
+strong{font-weight:600;color:var(--ink);}
+em{color:var(--ink-soft);font-style:normal;background:var(--accent-soft);padding:0 4px;border-radius:3px;}
+
+/* figure */
+figure{margin:30px 0;}
+figure img{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;display:block;}
+figcaption{font-size:14px;color:var(--ink-faint);margin-top:10px;line-height:1.7;padding-left:2px;}
+figcaption b{color:var(--ink-soft);font-weight:600;}
+
+/* quote */
+.quote{border-left:3px solid var(--line-strong);padding:6px 0 6px 20px;margin:26px 0;color:var(--ink-soft);font-style:italic;}
+.quote .zh{display:block;font-style:normal;color:var(--ink-faint);font-size:14px;margin-top:8px;}
+
+/* memory cycle diagram */
+.cycle{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:28px 24px;margin:30px 0;}
+.cycle-row{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap;}
+.cycle-node{flex:1;min-width:120px;background:var(--bg);border:1px solid var(--line-strong);border-radius:10px;padding:14px 14px;text-align:center;}
+.cycle-node .ico{font-size:24px;}
+.cycle-node .t{font-weight:600;font-size:15px;margin-top:6px;}
+.cycle-node .d{font-size:12.5px;color:var(--ink-faint);margin-top:4px;line-height:1.55;}
+.cycle-arrow{display:flex;align-items:center;color:var(--accent);font-size:20px;}
+.cycle-loop{text-align:center;font-size:13px;color:var(--ink-faint);margin-top:14px;font-family:var(--mono);}
+
+/* retrieval interactive */
+.retr{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:24px;margin:30px 0;}
+.retr-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+.retr-tab{font-family:var(--sans);font-size:14px;font-weight:500;cursor:pointer;border:1px solid var(--line-strong);
+  background:var(--bg);color:var(--ink-soft);border-radius:999px;padding:6px 16px;transition:all .2s;}
+.retr-tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.retr-body{}
+.retr-panel{display:none;}
+.retr-panel.active{display:block;animation:fade .3s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+.retr-formula{font-size:15px;}
+.retr-bar-label{display:flex;justify-content:space-between;font-size:13.5px;margin:14px 0 4px;color:var(--ink-soft);}
+.retr-bar-label b{color:var(--accent);font-family:var(--mono);}
+.retr-track{height:9px;background:var(--accent-soft);border-radius:999px;overflow:hidden;}
+.retr-fill{height:100%;background:var(--accent);border-radius:999px;transition:width .5s ease;}
+.retr-note{font-size:13px;color:var(--ink-faint);margin-top:4px;}
+
+/* expandable cards (related work) */
+.cards{display:flex;flex-direction:column;gap:12px;margin:24px 0;}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--bg-card);overflow:hidden;}
+.card-head{cursor:pointer;padding:16px 20px;display:flex;align-items:center;gap:14px;user-select:none;}
+.card-head:hover{background:var(--bg-card-2);}
+.card-head .chev{margin-left:auto;color:var(--accent);transition:transform .25s;font-size:14px;}
+.card.open .chev{transform:rotate(90deg);}
+.card-title{font-weight:600;font-size:16px;}
+.card-sub{font-size:13.5px;color:var(--ink-faint);}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease;padding:0 20px;}
+.card.open .card-body{max-height:600px;opacity:1;padding:0 20px 20px;}
+.card-body p{margin:12px 0;font-size:15px;}
+
+/* metric cards */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0;}
+.metric{background:var(--bg-card);border:1px solid var(--line);border-radius:10px;padding:20px 16px;text-align:center;}
+.metric .num{font-size:30px;font-weight:700;color:var(--accent);font-family:var(--mono);letter-spacing:-1px;}
+.metric .lbl{font-size:13px;color:var(--ink-soft);margin-top:6px;line-height:1.5;}
+
+/* algorithm steps */
+.steps{counter-reset:s;margin:24px 0;}
+.step{display:flex;gap:16px;padding:14px 0;border-bottom:1px dashed var(--line-strong);}
+.step:last-child{border-bottom:none;}
+.step .n{counter-increment:s;flex:0 0 30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;font-family:var(--mono);}
+.step .n::before{content:counter(s);}
+.step .txt{flex:1;}
+.step .txt b{display:block;margin-bottom:2px;}
+.step .txt span{font-size:14.5px;color:var(--ink-soft);}
+
+/* code block */
+.code{background:#2b2620;color:#e8dcc7;border-radius:10px;padding:18px 20px;font-family:var(--mono);
+  font-size:13.5px;line-height:1.7;overflow-x:auto;margin:22px 0;}
+.code .cmt{color:#9a8b6f;}
+.code .hl{color:#e0a060;}
+
+/* note box */
+.note{background:var(--bg-card-2);border:1px solid var(--line-strong);border-radius:10px;padding:16px 20px;margin:22px 0;font-size:15px;color:var(--ink-soft);}
+.note b{color:var(--ink);}
+
+/* footer */
+footer{border-top:1px solid var(--line);margin-top:80px;padding:32px 0;font-size:14px;color:var(--ink-faint);}
+footer a{color:var(--accent);}
+footer .ft-src{margin-top:8px;}
+
+@media (max-width:880px){
+  body{font-size:16px;}
+  h1{font-size:30px;}
+  .metrics{grid-template-columns:1fr;}
+  .cycle-row{flex-direction:column;}
+  .cycle-arrow{justify-content:center;transform:rotate(90deg);}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <span class="topbar-title">生成式智能体 · Generative Agents</span>
+    <a class="src-link" href="https://arxiv.org/abs/2304.03442" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <span class="tag">arXiv:2304.03442 · UIST 2023</span>
+    <h1>生成式智能体：可信人类行为的<br>交互式仿真</h1>
+    <p class="subtitle">Generative Agents: Interactive Simulacra of Human Behavior</p>
+    <p class="byline">Joon Sung Park · Joseph C. O'Brien · Carrie J. Cai · Meredith Ringel Morris · Percy Liang · Michael S. Bernstein　/　Stanford & Google Research</p>
+  </div>
+
+  <div class="tldr">
+    <h2>一句话核心</h2>
+    <p>给大语言模型接上一套<strong>「记忆 → 检索 → 反思 → 规划」</strong>的认知架构，就能让 25 个智能体在一个像素小镇 <strong>Smallville</strong> 里自主生活：它们记得发生过的事、对经历做出更高层的总结、提前安排日程、彼此交谈——并由此<strong>涌现</strong>出像「自发筹办并口耳相传一场情人节派对」这样无人编写的社会行为。</p>
+  </div>
+
+  <!-- ============ 问题 ============ -->
+  <section>
+    <div class="sec-kicker">01 · 要解决什么问题</div>
+    <h2 class="sec">让机器扮演「可信的人」，难在哪</h2>
+    <p>我们一直想要<strong>可信的人类行为代理</strong>（believable proxies of human behavior）：能在游戏 NPC、社交场景排练、原型测试里像真人一样行动的角色。可信不等于聪明——它指的是行为<strong>连贯</strong>、<strong>符合记忆</strong>、能随时间累积出个性。</p>
+    <p>大语言模型看起来很合适：你给它一段角色设定，它就能即兴生成一句像样的对话。但问题在于——LLM 的上下文窗口是有限的。一个智能体要「活」上好几天，会积累成千上万条经历，远超任何上下文窗口。如果每次行动只塞进最近几句话，它会立刻<em>失忆</em>：忘了自己昨天答应过谁、忘了自己的长期目标、说话前后矛盾。</p>
+    <p>作者把目标设得很高：造一个<strong>可交互的沙盒小镇 Smallville</strong>，让 25 个智能体在里面连续生活两天，用户可以用自然语言介入、观察。要让这件事成立，真正的难题不是「生成一句话」，而是<strong>如何让一段不断膨胀的人生经历，被恰当地记住、提炼、并在正确的时刻被调用出来</strong>。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2304.03442/assets/figures/figure_cover4.png" alt="Smallville 沙盒中的 25 个生成式智能体">
+      <figcaption><b>图 1 · 原论文 Figure 1：</b>Smallville 小镇里住着 25 个生成式智能体。它们各自醒来、吃饭、上班、交谈、建立关系、组织集体活动；用户可以观察，也可以化身镇上居民介入互动。整个画面像一局《模拟人生》，但每个角色的行为都由 LLM 即时生成。</figcaption>
+    </figure>
+
+    <p>沙盒世界本身用一棵<strong>树形结构</strong>描述：根节点是整个小镇，往下是区域（房子、咖啡馆、商店），叶子是具体物件（桌子、书架）。智能体只「知道」自己见过的那部分世界，并在移动中不断更新这棵树——这让「感知」有了明确边界。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2304.03442/assets/figures/figure_map5.png" alt="Smallville 世界地图与树形结构">
+      <figcaption><b>图 2 · 原论文 Figure 2：</b>Smallville 的世界地图。环境被编码成一棵树：根=整个世界，子节点=区域，叶子=物件，每个节点都附一句自然语言状态（如「炉子开着」）。智能体只感知视野内的子树。</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ 已有方案 ============ -->
+  <section>
+    <div class="sec-kicker">02 · 已有方案卡在哪</div>
+    <h2 class="sec">为什么不能直接「拿 LLM 当大脑」</h2>
+    <p>在本文之前，做可信行为的路线大致有两类，但都撞到了天花板。点开看它们各自做了什么、卡在哪。</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-head" onclick="toggleCard(this)">
+          <div>
+            <div class="card-title">规则 / 有限状态机驱动的 NPC</div>
+            <div class="card-sub">传统游戏角色的做法</div>
+          </div>
+          <span class="chev">▶</span>
+        </div>
+        <div class="card-body">
+          <p><b>做了什么：</b>设计师手工写好行为树或状态机——「看到玩家就攻击」「血量低于 20% 就逃跑」。每个反应都被明确编码。</p>
+          <p><b>卡在哪：</b>行为空间是<strong>封闭</strong>的。角色永远不会做设计师没预设的事，更不会因为「昨天和你吵过架」而今天对你冷淡。可信度被作者的想象力上限锁死，无法随经历演化出新行为。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head" onclick="toggleCard(this)">
+          <div>
+            <div class="card-title">直接用 LLM 即兴生成行为</div>
+            <div class="card-sub">把角色设定塞进 prompt，让模型现编</div>
+          </div>
+          <span class="chev">▶</span>
+        </div>
+        <div class="card-body">
+          <p><b>做了什么：</b>把人物简介和最近几轮对话拼进上下文，让 LLM 直接输出下一步该说什么、做什么。单次表现往往很惊艳。</p>
+          <p><b>卡在哪：</b>没有<strong>长期记忆</strong>。上下文窗口装不下几天的经历，模型只能看到最近一小段，于是会忘记承诺、重复同样的话、人格漂移。它能演好一个「瞬间」，演不好一段「人生」。</p>
+        </div>
+      </div>
+    </div>
+
+    <p>本文的洞察是：<strong>LLM 本身已经够强，缺的不是更大的模型，而是一套围绕它的「认知外挂」</strong>——一个能把无限经历存下来、并在每个决策时刻只把最相关的一小撮喂回模型的系统。这就是接下来的重头戏。</p>
+  </section>
+
+  <!-- ============ 本文方法 ============ -->
+  <section>
+    <div class="sec-kicker">03 · 本文怎么做（重头戏）</div>
+    <h2 class="sec">智能体架构：记忆-检索-反思-规划的循环</h2>
+    <p>整套架构的核心是一条不断转动的循环：智能体<strong>感知</strong>环境，把所见所闻写进一条<strong>记忆流（memory stream）</strong>；当需要行动时，从记忆流里<strong>检索</strong>出最相关的几条；同时它会周期性地把零散记忆<strong>反思</strong>成更高层的结论，并据此<strong>规划</strong>未来。规划和反思又写回记忆流，被未来的检索调用——闭环由此形成。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2304.03442/assets/figures/figure_architecture2.png" alt="生成式智能体架构图">
+      <figcaption><b>图 5 · 原论文 Figure 5：</b>生成式智能体架构总览。感知 → 写入记忆流 → 检索相关记忆 → 结合长期规划与反思决定行动。所有产物（观察、反思、规划）都共存于同一条记忆流中。</figcaption>
+    </figure>
+
+    <div class="cycle">
+      <div class="cycle-row">
+        <div class="cycle-node"><div class="ico">👁️</div><div class="t">感知</div><div class="d">看到/听到的事件</div></div>
+        <div class="cycle-arrow">→</div>
+        <div class="cycle-node"><div class="ico">📜</div><div class="t">记忆流</div><div class="d">逐条存为自然语言</div></div>
+        <div class="cycle-arrow">→</div>
+        <div class="cycle-node"><div class="ico">🔍</div><div class="t">检索</div><div class="d">取最相关的几条</div></div>
+        <div class="cycle-arrow">→</div>
+        <div class="cycle-node"><div class="ico">🎬</div><div class="t">行动</div><div class="d">LLM 生成下一步</div></div>
+      </div>
+      <div class="cycle-loop">↻ 反思（importance 累积过阈值）与 规划（每日分解）持续写回记忆流</div>
+    </div>
+
+    <h3>① 记忆流：把一切都写成一句话存起来</h3>
+    <p>记忆流就是一个<strong>不断追加的列表</strong>，每个元素是一条「记忆对象」。它带三样东西：一句<strong>自然语言描述</strong>、<strong>创建时间戳</strong>、<strong>最近访问时间戳</strong>。记忆分两类：直接感知到的<strong>观察（observation）</strong>，以及后面会讲的、由反思生成的更抽象的<strong>反思（reflection）</strong>。</p>
+    <p>关键设计在于<strong>它不删东西、也不压缩</strong>。所有经历都原封不动地留着——这保证了信息不丢。真正的难点因此被推到了下一步：列表越来越长，怎么在一次只能塞几千 token 的 prompt 里，挑出此刻真正该想起来的那几条？</p>
+
+    <h3>② 检索：用三个维度给记忆打分</h3>
+    <p>这是整套机制最精妙的地方。作者认为，人在某个时刻会想起一条往事，通常因为它满足三件事里的某些：<strong>刚发生不久（recency）</strong>、<strong>本身很重要（importance）</strong>、或<strong>跟当前处境相关（relevance）</strong>。检索就是把这三者各算一个分、归一化后加起来。</p>
+    <p>用白话说，这个式子想表达的是：「此刻最该想起的记忆 = 又新、又重要、又对得上眼前情境的那一条」。形式上：</p>
+    \[ \text{score} = \alpha_{\text{recency}}\cdot r_{\text{recency}} + \alpha_{\text{importance}}\cdot r_{\text{importance}} + \alpha_{\text{relevance}}\cdot r_{\text{relevance}} \]
+    <p>论文里三个 \(\alpha\) 都取 1，每项先做 min-max 归一化到 \([0,1]\)。三项各自怎么算——点开下面的标签看：</p>
+
+    <div class="retr">
+      <div class="retr-tabs">
+        <div class="retr-tab active" onclick="showRetr(0,this)">⏱ 时近性 Recency</div>
+        <div class="retr-tab" onclick="showRetr(1,this)">⭐ 重要性 Importance</div>
+        <div class="retr-tab" onclick="showRetr(2,this)">🎯 相关性 Relevance</div>
+      </div>
+      <div class="retr-body">
+        <div class="retr-panel active">
+          <p class="retr-formula">越近被访问的记忆分越高。按<strong>指数衰减</strong>处理，衰减因子取 <b>0.995</b>（以「沙盒小时」为单位）。这让「刚刚发生的事」自然占据脑海，旧事慢慢淡出。</p>
+          <div class="retr-bar-label"><span>刚刚发生</span><b>1.00</b></div>
+          <div class="retr-track"><div class="retr-fill" style="width:100%"></div></div>
+          <div class="retr-bar-label"><span>几小时前</span><b>0.90</b></div>
+          <div class="retr-track"><div class="retr-fill" style="width:90%"></div></div>
+          <div class="retr-bar-label"><span>一两天前</span><b>0.55</b></div>
+          <div class="retr-track"><div class="retr-fill" style="width:55%"></div></div>
+          <p class="retr-note">直觉：记忆像热咖啡，放着放着就凉了——但被重新想起（访问）会重新升温。</p>
+        </div>
+        <div class="retr-panel">
+          <p class="retr-formula">区分「鸡毛蒜皮」和「人生大事」。做法很直接：<strong>让 LLM 自己给这条记忆打 1–10 分</strong>——「刷牙」之类得 1 分，「跟恋人分手」「拿到 offer」得 9–10 分。这一步把主观重要性外包给了语言模型的常识判断。</p>
+          <div class="retr-bar-label"><span>「打扫房间」</span><b>2 / 10</b></div>
+          <div class="retr-track"><div class="retr-fill" style="width:20%"></div></div>
+          <div class="retr-bar-label"><span>「和暗恋对象聊到深夜」</span><b>8 / 10</b></div>
+          <div class="retr-track"><div class="retr-fill" style="width:80%"></div></div>
+          <p class="retr-note">为什么重要：没有它，检索会被海量琐事淹没——它给了记忆「分量」这个维度。</p>
+        </div>
+        <div class="retr-panel">
+          <p class="retr-formula">跟当前在想的事有多对得上。把每条记忆和当前查询都编码成<strong>嵌入向量</strong>，算两者的<strong>余弦相似度</strong>。问「我该送谁情人节礼物」时，关于「和某人约会」的记忆相似度高，关于「炉子坏了」的就低。</p>
+          <div class="retr-bar-label"><span>查询「该和谁聊聊大学申请」</span><b>—</b></div>
+          <div class="retr-bar-label"><span>记忆「Klaus 在写社会学论文」</span><b>0.92</b></div>
+          <div class="retr-track"><div class="retr-fill" style="width:92%"></div></div>
+          <div class="retr-bar-label"><span>记忆「咖啡馆今天打折」</span><b>0.21</b></div>
+          <div class="retr-track"><div class="retr-fill" style="width:21%"></div></div>
+          <p class="retr-note">直觉：联想——眼前的处境像钥匙，自动唤起形状匹配的旧记忆。</p>
+        </div>
+      </div>
+    </div>
+
+    <p><strong>所以呢：</strong>三者相加排序后，取分数最高、又能塞进上下文窗口的那一批记忆，拼进 prompt 喂给 LLM。这一步是整个系统的「带宽阀门」——它让一个无限长的人生，在每个瞬间都能被压缩成模型放得下、又恰好相关的一小撮。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2304.03442/assets/figures/figure_retrieval2.png" alt="记忆检索示意图">
+      <figcaption><b>图 6 · 原论文 Figure 6：</b>记忆检索过程。左侧是一长串观察（多数与当前无关），右侧给定一个问题后，检索按上面三项打分，把高分记忆排到前面，使智能体能据此给出贴合自身经历的回应。</figcaption>
+    </figure>
+
+    <h3>③ 反思：把零散经历提炼成「我是个怎样的人」</h3>
+    <p>只靠原始观察还不够。如果只记得「Klaus 在读书」「Klaus 在写论文」「Klaus 谈起了城市化」这些孤立片段，智能体很难回答「Klaus 是个怎样的人」。<strong>反思</strong>就是为了跨过这道坎：定期把一堆观察<strong>归纳</strong>成更高层的结论，比如「Klaus 对研究高度投入」。</p>
+    <p>什么时候反思？当<strong>最近一批事件的重要性分数之和超过阈值（150）</strong>时触发——大约每天 2–3 次。触发后的流程是：</p>
+    <div class="steps">
+      <div class="step"><div class="n"></div><div class="txt"><b>提问</b><span>把最近 100 条记忆喂给 LLM，让它提炼出「当前最该思考的 3 个高层问题」。</span></div></div>
+      <div class="step"><div class="n"></div><div class="txt"><b>检索</b><span>把这些问题当作查询，用上面的打分函数取回相关记忆作为证据。</span></div></div>
+      <div class="step"><div class="n"></div><div class="txt"><b>归纳</b><span>让 LLM 基于这些证据抽出洞见，并要求<strong>标注引用了哪几条</strong>（如「洞见（因为 1、5、3）」）。</span></div></div>
+      <div class="step"><div class="n"></div><div class="txt"><b>回写</b><span>把这条反思连同它指向的源记忆，作为新的记忆对象存回记忆流。</span></div></div>
+    </div>
+    <p>因为反思本身也是记忆、也能被再次反思，这就长出了一棵<strong>反思树</strong>：叶子是原始观察，越往上越抽象。而且反思被检索时同样参与打分——抽象结论从此能像普通记忆一样左右行为。<strong>这正是「人格」得以稳定累积、而非每天重置的关键。</strong></p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2304.03442/assets/figures/figure_reflection6.png" alt="Klaus Mueller 的反思树">
+      <figcaption><b>图 7 · 原论文 Figure 7：</b>智能体 Klaus Mueller 的反思树。底部叶子是零散观察，向上递归综合，最终推出高层结论——「Klaus 高度专注于他的研究」。这条结论会反过来影响他后续的对话与决策。</figcaption>
+    </figure>
+
+    <h3>④ 规划：让行为在一天之内保持连贯</h3>
+    <p>检索解决「想起什么」，反思解决「我是谁」，但还缺「接下来按什么节奏过日子」。如果每一步都临时现编，智能体会东一榔头西一棒槌——上午说要去图书馆，下一分钟又跑去睡觉。<strong>规划</strong>用一种<strong>由粗到细的递归分解</strong>解决连贯性：</p>
+    <div class="steps">
+      <div class="step"><div class="n"></div><div class="txt"><b>日级粗规划</b><span>结合人物简介和昨天的经历，先列出全天 5–8 个大块（如「上午写论文，下午去咖啡馆」）。</span></div></div>
+      <div class="step"><div class="n"></div><div class="txt"><b>小时级分解</b><span>把每个大块拆成一小时一段的动作序列。</span></div></div>
+      <div class="step"><div class="n"></div><div class="txt"><b>5–15 分钟级细化</b><span>再细化到分钟级的具体动作，附上地点、起始时间、时长。</span></div></div>
+    </div>
+    <p>规划同样写进记忆流，决策时被检索回来，确保前后一致。更妙的是它<strong>能被打断重排</strong>：当智能体感知到值得反应的新事件（比如有人来搭话），它会即时<strong>重新规划</strong>，而不是机械执行旧日程——这让计划性与即兴反应得以共存。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2304.03442/assets/figures/figure_daily_routine3.png" alt="John Lin 的一个早晨">
+      <figcaption><b>图 3 · 原论文 Figure 3：</b>智能体 John Lin 的一个早晨。约 6 点醒来，完成刷牙、淋浴、早餐的晨间例程，和妻子 Mei、儿子 Eddy 聊几句后去上班——这一连串连贯行为，正是规划分解与记忆检索协同的产物，没有一行是手写脚本。</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ 有意思的点 ============ -->
+  <section>
+    <div class="sec-kicker">04 · 最有意思的发现</div>
+    <h2 class="sec">情人节派对：从一句设定到全镇皆知</h2>
+    <p>这是全文最出圈的实验。作者只做了<strong>一件事</strong>：给一个名叫 Isabella 的智能体设定了「想在咖啡馆办一场情人节派对」的初始意图。<strong>没有任何脚本</strong>规定谁去邀请谁、谁会到场。然后让小镇自己运转两天。</p>
+    <p>结果是一连串<strong>涌现的社会动态</strong>：Isabella 主动挨个邀请其他智能体；消息在闲聊中口耳相传，扩散到她从没直接联系过的人；有的智能体据此规划了别的事——比如 Maria 得知暗恋的 Klaus 会去，便琢磨着邀他一起。最终，<strong>12 个听说派对的智能体中有 5 个如约到场</strong>，还自发布置、协调了到达时间。</p>
+    <p>为什么这值得单独说？因为这些行为<strong>没有一条是被编程的</strong>——它们是记忆流、检索、反思、规划这套机制在多智能体交互下自然长出来的。它直接验证了本文的核心主张：<em>恰当的记忆架构，能让 LLM 产生可信且连贯的群体社会行为。</em></p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2304.03442/assets/figures/figure_valentine3.png" alt="Hobbs 咖啡馆的情人节派对">
+      <figcaption><b>图 4 · 原论文 Figure 4：</b>Hobbs 咖啡馆的情人节派对现场。多名智能体在 Isabella 组织后陆续到场互动——这一切始于一句初始意图。</figcaption>
+    </figure>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2304.03442/assets/figures/figure_info_diff2.png" alt="派对邀请的信息扩散路径">
+      <figcaption><b>图 9 · 原论文 Figure 9：</b>Isabella 派对邀请的信息扩散路径。除 Isabella 外，共 12 个智能体在仿真结束前听说了派对——消息纯靠智能体之间的对话传播，呈现出真实的信息扩散网络。</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ 实验结论 ============ -->
+  <section>
+    <div class="sec-kicker">05 · 实验结论</div>
+    <h2 class="sec">三个组件各有不可替代的贡献</h2>
+    <p>作者用 100 名参与者对智能体的回应做 TrueSkill 排序评分，并做了消融实验。结论很干脆：<strong>完整架构显著优于任何缺失版本，也优于真人众包基线</strong>；逐一去掉反思、规划、观察记忆，可信度都明显下降。</p>
+
+    <div class="metrics">
+      <div class="metric"><div class="num">25</div><div class="lbl">个智能体在 Smallville 连续生活 2 天</div></div>
+      <div class="metric"><div class="num">5 / 12</div><div class="lbl">听说派对的人中如约到场</div></div>
+      <div class="metric"><div class="num">1.3%</div><div class="lbl">幻觉率（453 个问题中仅 6 个出错）</div></div>
+    </div>
+
+    <p>消融的 TrueSkill 评分（μ 越高越可信）清楚显示了每个组件的价值：完整架构 <strong>29.89</strong> &gt; 仅观察记忆 26.88 &gt; 去掉反思与规划 25.64 &gt; 真人众包基线 22.95 &gt; 三者全去 21.21。社会层面，智能体关系网络的密度从 0.167 升到 0.74，「派对知晓率」两天里从 4% 涨到 52%。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2304.03442/assets/figures/figure_rank_score_comparison4.png" alt="TrueSkill 消融评分对比">
+      <figcaption><b>图 8 · 原论文 Figure 8：</b>完整架构与各消融条件、以及真人众包基线的 TrueSkill 评分对比。完整架构（最高）全面胜出，逐一移除组件后评分依次下降——记忆、反思、规划缺一不可。</figcaption>
+    </figure>
+
+    <div class="note">
+      <b>诚实的局限：</b>作者也指出，智能体偶尔会美化记忆、对约定的地点产生轻微幻觉，且整套系统依赖大量 LLM 调用、成本不低。但这些不影响它的核心结论——<strong>用记忆架构武装 LLM，足以产出可信的个体与群体人类行为</strong>，为交互式仿真打开了一扇门。</div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding-bottom:0;">
+    <div>本页为《Generative Agents: Interactive Simulacra of Human Behavior》的中文可视化导读，图片均引自原论文（ar5iv HTML 版）。</div>
+    <div class="ft-src">原文：<a href="https://arxiv.org/abs/2304.03442" target="_blank" rel="noopener">Generative Agents: Interactive Simulacra of Human Behavior · arXiv:2304.03442 ↗</a></div>
+  </div>
+</footer>
+
+<script>
+function toggleCard(head){
+  head.parentElement.classList.toggle('open');
+}
+function showRetr(idx,tab){
+  var tabs=tab.parentElement.querySelectorAll('.retr-tab');
+  var panels=tab.closest('.retr').querySelectorAll('.retr-panel');
+  tabs.forEach(function(t){t.classList.remove('active');});
+  panels.forEach(function(p){p.classList.remove('active');});
+  tab.classList.add('active');
+  panels[idx].classList.add('active');
+}
+</script>
+
+</body>
+</html>

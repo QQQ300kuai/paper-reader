@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>具身智能综述：从模拟器到研究任务</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body)"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg2:#f4ead7;
+    --bg3:#ece0c9;
+    --line:#e0d2b8;
+    --ink:#3a332a;
+    --ink2:#6b6052;
+    --ink3:#8c8170;
+    --accent:#b5733a;
+    --accent-soft:#e9d9c2;
+    --card:#fdfaf2;
+    --maxw:860px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:"Inter","Noto Sans SC",system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.85;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;}
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  /* top bar */
+  header.topbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(251,246,234,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:var(--maxw);margin:0 auto;padding:12px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .topbar-title{font-size:14px;font-weight:600;color:var(--ink2);letter-spacing:.02em;}
+  .src-link{
+    font-size:13px;font-weight:600;white-space:nowrap;
+    border:1px solid var(--accent);border-radius:999px;padding:5px 14px;color:var(--accent);
+  }
+  .src-link:hover{background:var(--accent);color:#fff;text-decoration:none;}
+
+  /* hero */
+  .hero{padding:60px 0 30px;}
+  .kicker{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:18px;}
+  h1{font-size:40px;line-height:1.25;font-weight:700;margin:0 0 18px;letter-spacing:-0.01em;}
+  .subtitle{font-size:19px;color:var(--ink2);margin:0 0 24px;line-height:1.7;}
+  .meta{font-size:14px;color:var(--ink3);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;}
+  .meta .en{font-family:"Inter",sans-serif;}
+
+  /* tldr */
+  .tldr{
+    background:var(--bg2);border:1px solid var(--line);border-radius:16px;
+    padding:26px 30px;margin:34px 0;
+  }
+  .tldr h2{margin:0 0 12px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);}
+  .tldr p{margin:0 0 10px;}
+  .tldr p:last-child{margin-bottom:0;}
+
+  section{padding:30px 0;}
+  h2.sec{font-size:28px;font-weight:700;margin:10px 0 6px;letter-spacing:-0.01em;}
+  .sec-num{color:var(--accent);font-weight:700;font-size:15px;letter-spacing:.1em;display:block;margin-bottom:4px;}
+  h3{font-size:21px;font-weight:600;margin:34px 0 10px;}
+  p{margin:0 0 18px;}
+  strong{font-weight:600;color:var(--ink);}
+  em{color:var(--ink2);font-style:normal;border-bottom:1px dotted var(--ink3);}
+
+  .lead{font-size:18.5px;color:var(--ink);}
+
+  /* figure */
+  figure{margin:30px 0;text-align:center;}
+  figure img{
+    max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;
+    background:#fff;padding:8px;
+  }
+  figcaption{font-size:14px;color:var(--ink3);margin-top:12px;line-height:1.6;text-align:left;}
+  figcaption b{color:var(--ink2);}
+
+  /* callout */
+  .note{
+    border-left:3px solid var(--accent);background:var(--accent-soft);
+    padding:14px 20px;border-radius:0 12px 12px 0;margin:24px 0;font-size:16px;color:var(--ink);
+  }
+  .note b{color:var(--accent);}
+
+  blockquote{
+    margin:24px 0;padding:18px 24px;background:var(--bg2);border-radius:12px;
+    border:1px solid var(--line);font-size:16px;color:var(--ink2);
+  }
+  blockquote .zh{display:block;margin-top:8px;color:var(--ink);font-size:15px;}
+
+  /* pyramid */
+  .pyramid{margin:30px auto;max-width:620px;}
+  .pyr-row{
+    display:flex;align-items:center;gap:16px;margin:10px 0;cursor:pointer;
+    transition:transform .2s ease;
+  }
+  .pyr-row:hover{transform:translateX(4px);}
+  .pyr-block{
+    flex-shrink:0;color:#fff;border-radius:10px;padding:14px 18px;text-align:center;
+    font-weight:600;transition:filter .2s ease;
+  }
+  .pyr-row:hover .pyr-block{filter:brightness(1.06);}
+  .pyr-3 .pyr-block{width:64%;margin:0 auto;background:var(--accent);}
+  .pyr-2 .pyr-block{width:80%;margin:0 auto;background:#a98a5e;}
+  .pyr-1 .pyr-block{width:96%;margin:0 auto;background:#8a8470;}
+  .pyr-block small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px;}
+  .pyr-desc{flex:1;font-size:14px;color:var(--ink2);line-height:1.55;}
+  .pyr-stack{display:flex;flex-direction:column-reverse;}
+
+  /* feature grid */
+  .grid{display:grid;gap:14px;margin:24px 0;}
+  .grid-2{grid-template-columns:1fr 1fr;}
+  .grid-3{grid-template-columns:repeat(3,1fr);}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+  }
+  .card h4{margin:0 0 6px;font-size:16px;font-weight:600;display:flex;gap:8px;align-items:center;}
+  .card p{margin:0;font-size:14.5px;color:var(--ink2);line-height:1.6;}
+  .card .tag{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);}
+
+  /* expandable cards */
+  .exp{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow:hidden;
+  }
+  .exp-head{
+    padding:18px 22px;cursor:pointer;display:flex;align-items:center;gap:14px;
+    user-select:none;
+  }
+  .exp-head:hover{background:var(--bg2);}
+  .exp-icon{font-size:22px;flex-shrink:0;}
+  .exp-titles{flex:1;}
+  .exp-titles h4{margin:0;font-size:18px;font-weight:600;}
+  .exp-titles .sub{font-size:14px;color:var(--ink2);margin-top:2px;}
+  .exp-chev{color:var(--ink3);transition:transform .25s ease;flex-shrink:0;font-size:14px;}
+  .exp.open .exp-chev{transform:rotate(90deg);}
+  .exp-body{
+    max-height:0;opacity:0;overflow:hidden;
+    transition:max-height .35s ease,opacity .3s ease,padding .35s ease;
+    padding:0 22px;
+  }
+  .exp.open .exp-body{max-height:1400px;opacity:1;padding:0 22px 22px;}
+  .exp-body p{font-size:15.5px;}
+  .exp-body p:last-child{margin-bottom:0;}
+
+  /* table */
+  .table-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--line);border-radius:14px;}
+  table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px;}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);}
+  th{background:var(--bg3);font-weight:600;color:var(--ink);font-size:13px;}
+  tr:last-child td{border-bottom:none;}
+  td .en{font-family:"Inter",sans-serif;}
+  .yes{color:var(--accent);font-weight:600;}
+  .no{color:var(--ink3);}
+
+  /* metric */
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0;}
+  .metric{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:20px;text-align:center;}
+  .metric .num{font-size:30px;font-weight:700;color:var(--accent);line-height:1.1;font-family:"Inter",sans-serif;}
+  .metric .lbl{font-size:13px;color:var(--ink2);margin-top:6px;}
+
+  code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--bg3);padding:1px 6px;border-radius:5px;}
+
+  footer{border-top:1px solid var(--line);margin-top:50px;padding:36px 0 60px;font-size:14px;color:var(--ink3);}
+  footer a{font-weight:600;}
+  footer p{margin:0 0 8px;}
+
+  @media (max-width:880px){
+    body{font-size:16px;}
+    h1{font-size:30px;}
+    h2.sec{font-size:24px;}
+    .grid-2,.grid-3,.metrics{grid-template-columns:1fr;}
+    .pyr-row{flex-direction:column;align-items:stretch;}
+    .pyr-block{width:100%!important;}
+    .pyr-desc{text-align:center;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="topbar-title">具身智能综述 · 从模拟器到研究任务</span>
+    <a class="src-link" href="https://ieeexplore.ieee.org/document/9687596/" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="kicker">综述导读 · Embodied AI</div>
+    <h1>从「在数据集里学」到「在环境中学」：一张金字塔读懂具身智能</h1>
+    <p class="subtitle">一篇 2022 年的具身智能综述，提出用「模拟器 → 研究任务」的分层框架组织整个领域：九大模拟器按七个特征横评，三类核心任务（视觉探索 / 视觉导航 / 具身问答）堆成一座由易到难的金字塔。</p>
+    <div class="meta">
+      <span class="en">A Survey of Embodied AI: From Simulators to Research Tasks</span>
+      <span>·</span>
+      <span>IEEE TETCI 2022</span>
+      <span>·</span>
+      <a href="https://arxiv.org/abs/2103.04918" target="_blank" rel="noopener">arXiv:2103.04918 ↗</a>
+    </div>
+  </div>
+
+  <div class="tldr">
+    <h2>TL;DR · 30 秒抓住核心</h2>
+    <p>过去的 AI（作者称之为「互联网 AI」）靠人类从网上整理好的图片、视频、文本数据集来学习；<strong>具身 AI（Embodied AI）则让智能体像人一样，用第一人称视角、通过与环境的交互来学习</strong>——这被视为通往通用人工智能（AGI）的一条路。</p>
+    <p>问题是：真机训练又贵又慢又危险，于是几乎所有研究都在<strong>模拟器</strong>里进行。本文先用<strong>七个特征</strong>把<strong>九个主流模拟器</strong>横向评了一遍（它们决定了你能做什么任务），再把模拟器之上的研究任务整理成一座<strong>金字塔</strong>：底层 <em>视觉探索</em>、中层 <em>视觉导航</em>、顶层 <em>具身问答（EQA）</em>，复杂度逐层递增、能力逐层复用。</p>
+    <p>读完你会建立一个全局认知：<strong>模拟器的能力边界，决定了上面能长出什么样的任务</strong>。</p>
+  </div>
+
+  <!-- ============ 1 为什么 ============ -->
+  <section id="why">
+    <span class="sec-num">PART 1</span>
+    <h2 class="sec">为什么要从「数据集」搬到「环境」里？</h2>
+    <p class="lead">这一节回答一个最朴素的问题：既然深度学习在 ImageNet 这类大数据集上已经很成功了，为什么还要折腾「具身」？</p>
+    <p>作者把当前主流的 AI 范式称为<strong>互联网 AI（Internet AI）</strong>：模型从人类预先收集、标注、整理好的静态数据集中学习——网上抓来的图片、视频、文本。这套范式很强，但它学到的是<strong>被动的、第三人称的关联</strong>，而不是「我该怎么动、动了之后世界会怎样」这种因果。</p>
+    <p>人不是这么学的。婴儿通过爬、抓、撞、看，在与物理世界的<strong>交互</strong>中建立对空间、物体、因果的理解。<strong>具身智能</strong>主张让智能体也这样学：拥有一个身体（embodiment），以<strong>第一人称（egocentric）视角</strong>感知，靠在环境里行动来积累经验。作者认为这是迈向通用人工智能（AGI）的关键一步。</p>
+    <div class="note"><b>所以呢：</b>一旦学习从「喂数据」变成「在环境里行动」，就需要一个能让智能体反复试错的<strong>环境</strong>。真实机器人成本高、效率低、容易损坏，因此<strong>模拟器（simulator）成了整个领域的基础设施</strong>——它是这篇综述的起点，也是金字塔的地基。</p></div>
+    <p>本文的组织逻辑因此非常清晰，分两大块：</p>
+    <div class="grid grid-2">
+      <div class="card">
+        <span class="tag">地基</span>
+        <h4>🧱 模拟器 Simulators</h4>
+        <p>九个主流模拟器，用七个特征横向评测。它们决定了智能体能感知什么、能做什么动作、能不能跟物体交互——也就划定了任务的天花板。</p>
+      </div>
+      <div class="card">
+        <span class="tag">塔身</span>
+        <h4>🔺 研究任务 Research Tasks</h4>
+        <p>建在模拟器之上的三类任务，按复杂度堆成金字塔：视觉探索 → 视觉导航 → 具身问答。每一层都复用下一层的能力。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2 模拟器七特征 ============ -->
+  <section id="simulators">
+    <span class="sec-num">PART 2</span>
+    <h2 class="sec">地基：用七个特征给九大模拟器做体检</h2>
+    <p class="lead">作者没有逐个吹捧模拟器，而是抽出七个特征，归到三个目标维度下。理解这七个特征，就理解了「一个模拟器强在哪、弱在哪」。</p>
+    <p>七个特征分别服务于三个我们真正关心的目标：模拟器有多<strong>逼真</strong>（Realism）、能不能<strong>规模化</strong>地造场景（Scalability）、以及智能体能不能跟环境<strong>交互</strong>（Interactivity）。</p>
+
+    <div class="grid grid-3">
+      <div class="card"><span class="tag">逼真度</span><h4>① 环境 Environment</h4><p>场景是用游戏引擎手工搭的（game-based），还是用真实空间扫描重建的（world-based）。后者更真实。</p></div>
+      <div class="card"><span class="tag">逼真度</span><h4>② 物理 Physics</h4><p>只有基础刚体碰撞，还是支持布料、流体、软体等高级物理。</p></div>
+      <div class="card"><span class="tag">规模化</span><h4>③ 物体类型 Object Type</h4><p>场景由整块数据集驱动（dataset-driven），还是由可自由摆放的独立物体资产驱动（asset-driven）。</p></div>
+      <div class="card"><span class="tag">交互性</span><h4>④ 物体属性 Object Property</h4><p>物体是死的摆设，还是有多种状态（门可开关、灯可开关、容器可装东西）。</p></div>
+      <div class="card"><span class="tag">交互性</span><h4>⑤ 控制器 Controller</h4><p>用 Python API 直接控制、用机器人本体控制，还是用 VR 头显控制。</p></div>
+      <div class="card"><span class="tag">交互性</span><h4>⑥ 动作 Action</h4><p>动作的粒度：是粗糙的移动（大运动），还是精细的抓取、操纵（精细运动）。</p></div>
+      <div class="card"><span class="tag">交互性</span><h4>⑦ 多智能体 Multi-Agent</h4><p>是否支持多个智能体同时在场景中协作与通信。</p></div>
+    </div>
+
+    <p>下面几张原图直观对比了几个关键特征的「两极」——这正是横评表里那些字母（G/W、A、D/O、P/R/V）的含义来源：</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2103.04918/assets/x1.png" alt="game-based 与 world-based 场景对比">
+      <figcaption><b>图 1（原文 Figure 1）·</b> 游戏式场景（G，左）由设计师在引擎里手工搭建，可控但不够真实；世界式场景（W，右）由真实空间三维扫描重建而来，更逼真但难以规模化。这是「环境」特征的两极。</figcaption>
+    </figure>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2103.04918/assets/x4.png" alt="三种控制器对比">
+      <figcaption><b>图 4（原文 Figure 4）·</b> 三种控制方式：直接 Python API 控制（P）、机器人本体控制（R）、虚拟现实控制（V）。控制器越贴近真实机器人 / 人手，得到的策略越容易迁移到现实，但搭建与训练成本也越高。</figcaption>
+    </figure>
+
+    <h3>九大模拟器横评（按交互复杂度从低到高）</h3>
+    <p>下表是这一节的核心结论。一个粗略的规律：<strong>越往下，交互能力越强，但「世界式真实场景」越难兼得</strong>——这正是后面「开放挑战」要讨论的矛盾。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>模拟器</th><th>环境</th><th>高级物理</th><th>物体可交互</th><th>多智能体</th><th>典型定位</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="en">DeepMind Lab</td><td>游戏式</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td>3D 迷宫，强化学习基准</td></tr>
+          <tr><td class="en">AI2-THOR</td><td>游戏式</td><td class="no">—</td><td class="yes">✓ 多状态</td><td class="yes">✓</td><td>室内可交互，EQA / 带先验导航主力</td></tr>
+          <tr><td class="en">CHALET</td><td>游戏式</td><td class="no">—</td><td class="yes">✓</td><td class="no">—</td><td>家居可交互场景</td></tr>
+          <tr><td class="en">VirtualHome</td><td>游戏式</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td><td>家务活动脚本化执行</td></tr>
+          <tr><td class="en">VRKitchen</td><td>游戏式</td><td class="no">—</td><td class="yes">✓</td><td class="no">—</td><td>VR 厨房，精细烹饪操作</td></tr>
+          <tr><td class="en">Habitat-Sim</td><td class="yes">世界式</td><td class="no">—</td><td class="no">弱</td><td class="no">—</td><td>高速渲染，导航 / 探索主力</td></tr>
+          <tr><td class="en">iGibson</td><td class="yes">世界式</td><td class="no">—</td><td class="yes">✓</td><td class="no">—</td><td>真实场景 + 可交互物体</td></tr>
+          <tr><td class="en">SAPIEN</td><td>游戏式</td><td class="no">部分</td><td class="yes">✓ 关节物体</td><td class="no">—</td><td>铰接物体精细操纵</td></tr>
+          <tr><td class="en">ThreeDWorld</td><td>游戏式</td><td class="yes">✓ 布料/流体/软体</td><td class="yes">✓</td><td class="yes">✓</td><td>唯一高级物理，多模态</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键观察：</b>九个里只有 <span class="en">Habitat-Sim</span> 和 <span class="en">iGibson</span> 是「世界式」真实场景；只有 <span class="en">ThreeDWorld</span> 提供高级物理。<strong>没有一个模拟器能同时做到「世界式真实场景 + 高级物理」</strong>——逼真度的两个维度被迫二选一。记住这一点，它直接催生了顶层的开放挑战。</div>
+  </section>
+
+  <!-- ============ 3 金字塔 ============ -->
+  <section id="pyramid">
+    <span class="sec-num">PART 3</span>
+    <h2 class="sec">塔身：研究任务的金字塔</h2>
+    <p class="lead">有了模拟器，智能体在里面到底学什么？作者把研究任务整理成一座金字塔，复杂度自底向上递增，而且高层任务<strong>复用</strong>低层任务的能力。</p>
+
+    <div class="pyramid pyr-stack">
+      <div class="pyr-row pyr-1">
+        <div class="pyr-block">视觉探索 Visual Exploration<small>底层 · 高效采集环境信息，建内部地图</small></div>
+        <div class="pyr-desc">先把环境「逛明白」：用尽量少的步数走遍空间，构建拓扑图 / 语义地图 / 占据地图。是其它一切任务的前置能力。</div>
+      </div>
+      <div class="pyr-row pyr-2">
+        <div class="pyr-block">视觉导航 Visual Navigation<small>中层 · 朝目标移动</small></div>
+        <div class="pyr-desc">在探索基础上带着目标移动：去某个坐标 / 找某类物体 / 跟着一句话走。建立在「看懂环境」之上。</div>
+      </div>
+      <div class="pyr-row pyr-3">
+        <div class="pyr-block">具身问答 EQA<small>顶层 · 导航 + 理解 + 推理</small></div>
+        <div class="pyr-desc">为了回答一个自然语言问题，智能体要主动导航、观察、有时还要操作物体，再综合推理。集大成者。</div>
+      </div>
+    </div>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2103.04918/assets/x5.png" alt="具身AI研究任务金字塔">
+      <figcaption><b>图 5（原文 Figure 5）·</b> 研究任务金字塔：复杂度自下而上递增。视觉探索是地基，视觉导航在其上，具身问答（EQA）在塔顶——回答问题这件事，把探索、导航、视觉识别、语言理解、推理全揉到了一起。</figcaption>
+    </figure>
+
+    <p>更进一步，作者用图 6 把「九大模拟器 ↔ 研究任务 ↔ 评测数据集」三层连了起来，这是全文最重要的一张「全局地图」：</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2103.04918/assets/x6.png" alt="模拟器到研究任务的连接图">
+      <figcaption><b>图 6（原文 Figure 6）·</b> 三层连接图——上层是九个模拟器，中层是研究任务（视觉导航的各子任务用一色、其余任务用另一色），下层是评测数据集。从连线能读出谁支撑谁：<span class="en">Habitat-Sim / iGibson</span> 撑起探索与多种导航（说明世界式真实场景的重要性），<span class="en">AI2-THOR</span> 几乎包办了 EQA 与带先验导航（说明物体多状态属性的重要性）；而<strong>视觉语言导航（VLN）是个孤岛</strong>，它用的是另一套 <span class="en">Matterport3D Simulator</span>，没接入这九个里的任何一个。</figcaption>
+    </figure>
+    <div class="note"><b>这张图的「所以呢」：</b>模拟器的特征不是抽象指标——它直接决定上面能跑什么任务。要做 EQA，你几乎被迫选 <span class="en">AI2-THOR</span>，因为只有它的物体有丰富的可交互状态；要做大规模真实导航，就得用世界式的 <span class="en">Habitat / Gibson</span>。<strong>选任务，本质上是在选模拟器。</strong></div>
+  </section>
+
+  <!-- ============ 4 三类任务细讲 ============ -->
+  <section id="tasks">
+    <span class="sec-num">PART 4</span>
+    <h2 class="sec">逐层拆解：三类任务在做什么</h2>
+    <p class="lead">下面三张卡片对应金字塔的三层。点开看每一层的目标、主要技术路线和代表工作——已经 get 到金字塔脉络后，再按需深入。</p>
+
+    <!-- 视觉探索 -->
+    <div class="exp" id="exp-explore">
+      <div class="exp-head" onclick="toggleExp('exp-explore')">
+        <span class="exp-icon">🧭</span>
+        <div class="exp-titles">
+          <h4>底层 · 视觉探索 Visual Exploration</h4>
+          <div class="sub">在没有先验知识的情况下，高效逛遍环境、建一张内部地图</div>
+        </div>
+        <span class="exp-chev">▶</span>
+      </div>
+      <div class="exp-body">
+        <p><strong>目标：</strong>智能体通过移动和感知尽量高效地（步数越少越好）采集环境信息，构建内部模型——可以是拓扑图、语义地图、占据地图或空间记忆。它本身往往不是终点，而是为导航 / 问答打底。</p>
+        <p><strong>三条主要技术路线：</strong></p>
+        <p>① <strong>好奇心（Curiosity）</strong>：把「预测误差」当作奖励，驱使智能体奔向自己预测不准的状态。难点是<em>噪声电视问题（noisy-TV problem）</em>——电视雪花永远不可预测，会把智能体黏在原地；解法包括随机蒸馏网络（RND）和「分歧驱动探索」（Exploration by Disagreement），并用逆动力学模型区分「我能控制的变化」和「环境本身的随机」。</p>
+        <p>② <strong>覆盖（Coverage）</strong>：直接最大化走过的面积或见过的目标数。近期方法把经典路径规划器和学习式 SLAM 模块结合，并加入噪声模型以便迁移到真实世界。</p>
+        <p>③ <strong>重建（Reconstruction）</strong>：从第一人称观测去重建没看到的视角，近期聚焦占据预测（occupancy anticipation，预测哪些区域已探索/被占据）和语义重建（预测某位置该有什么物体）。</p>
+        <p><strong>评测：</strong>访问到的目标量 / 面积覆盖，以及下游任务（图像导航、点导航、物体导航）的成功率。<strong>常用数据集：</strong>Matterport3D、Gibson V1（均为带深度与语义分割的真实感 RGB）。</p>
+      </div>
+    </div>
+
+    <!-- 视觉导航 -->
+    <div class="exp" id="exp-nav">
+      <div class="exp-head" onclick="toggleExp('exp-nav')">
+        <span class="exp-icon">🚶</span>
+        <div class="exp-titles">
+          <h4>中层 · 视觉导航 Visual Navigation</h4>
+          <div class="sub">带着目标移动：去坐标 / 找物体 / 跟着语言走</div>
+        </div>
+        <span class="exp-chev">▶</span>
+      </div>
+      <div class="exp-body">
+        <p><strong>目标：</strong>仅凭第一人称视觉（可加语言指令），导航到目标——可以是一个点、一类物体、一张目标图像或一片区域。按目标类型分几个子任务：</p>
+        <p>① <strong>点导航 PointNav</strong>：导航到给定 3D 坐标。代表方法谱系很清晰：<span class="en">DFP</span>（端到端预测未来观测）→ <span class="en">Belief DFP</span>（加入可解释的类地图中间表示）→ <span class="en">SplitNet</span>（视觉编码器 + 任务解码器的模块化结构）→ <span class="en">Neural SLAM + 经典规划</span>（Habitat Challenge 2019 冠军）→ <span class="en">DD-PPO</span>（超大规模分布式训练，逼近理论上限）。</p>
+        <p>② <strong>物体导航 ObjectNav</strong>：在没探索过的环境里找某一类物体的实例。代表思路：元强化学习（推理时自监督自适应）、物体关系图 <span class="en">ORG</span>（在探索中建图，捕捉物体类别与空间关系）。</p>
+        <p>③ <strong>带先验的导航 Navigation with Priors</strong>：注入语义常识（知识图谱、音频信号），让智能体像人一样「厨房里找厨具」。</p>
+        <p>④ <strong>视觉语言导航 VLN</strong>：跟着自然语言指令走。代表工作有辅助推理导航（同时做轨迹复述、进度估计、角度预测、跨模态匹配）、视觉对话导航（用跨模态记忆网络分别管理语言与视觉记忆，支持持续人机对话）。<strong>核心数据集：</strong>Room-to-Room（R2R，21,567 条指令，平均 29 个词）、CVDN 视觉对话导航（2,050 段人类对话）。</p>
+        <p><strong>评测指标：</strong>成功率、SPL（按路径长度加权的成功率）、路径长度比、导航误差、Oracle 成功率等。</p>
+      </div>
+    </div>
+
+    <!-- EQA -->
+    <div class="exp" id="exp-eqa">
+      <div class="exp-head" onclick="toggleExp('exp-eqa')">
+        <span class="exp-icon">❓</span>
+        <div class="exp-titles">
+          <h4>顶层 · 具身问答 Embodied QA</h4>
+          <div class="sub">为了回答一个问题，主动去看、去走、有时去操作</div>
+        </div>
+        <span class="exp-chev">▶</span>
+      </div>
+      <div class="exp-body">
+        <p><strong>目标：</strong>给智能体一个自然语言问题，它必须自己导航、观察相关物体、再回答——同时需要视觉识别、语言理解、推理、规划和目标驱动的导航。这是金字塔顶层，把下面所有能力都用上了。三个变体复杂度递增：</p>
+        <p>① <strong>EQA（基础版）</strong>：把任务拆成「导航」+「问答」两段。代表方法 <span class="en">PACMAN</span>——规划器（planner）选方向、控制器（controller）管移动距离的分层结构，用 REINFORCE 训练；以及 <span class="en">NMC</span>（主策略提出语义子目标，子策略执行）。数据集 House3D：5,000 个问题、750 个环境，问题由 CLEVR 式功能程序生成。</p>
+        <p>② <strong>多目标 EQA（MT-EQA）</strong>：问题涉及多个地点，例如「卧室里的苹果比客厅里的橙子大吗？」智能体得先分别跑到多个房间定位物体，再做比较。</p>
+        <p>③ <strong>交互式问答 IQA</strong>：必须<strong>操作物体</strong>才能回答，比如要开冰箱才知道里面有没有牛奶。代表方法 <span class="en">HIMN</span>（分层交互记忆网络，统管导航 A* 搜索、扫描旋转、操纵、回答四个模块）、以及多智能体 IQA（多个智能体共享结构/语义记忆联合探索）。数据集 IQUAD V1：75,000 道选择题（存在性、计数、空间关系）。</p>
+        <div class="note"><b>为什么 EQA 在塔顶：</b>它不是「先导航再问答」的简单拼接——回答得对，依赖于探索得够、导航得准、还可能依赖操作物体把隐藏信息暴露出来。任何一环断了，答案就错。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 挑战 ============ -->
+  <section id="challenges">
+    <span class="sec-num">PART 5</span>
+    <h2 class="sec">开放挑战与未来方向</h2>
+    <p class="lead">综述的价值不只在梳理已有工作，更在指出领域往哪走。作者把挑战分成「模拟器层」和「研究层」，并大胆预测了金字塔的下一层。</p>
+
+    <h3>模拟器层：三个绕不开的矛盾</h3>
+    <div class="grid grid-3">
+      <div class="card">
+        <h4>🎭 真实性鸿沟</h4>
+        <p>9 个里只有 2 个是世界式真实场景，只有 1 个有高级物理——<strong>「真实场景」和「真实物理」目前无法兼得</strong>。这正是 PART 2 那张横评表暴露的硬伤。</p>
+      </div>
+      <div class="card">
+        <h4>📈 规模化瓶颈</h4>
+        <p>三维重建真实场景要靠昂贵的专业扫描设备（如 Matterport 扫描仪）。出路可能在于从单/少量图像学习式三维渲染，以及程序化场景生成。</p>
+      </div>
+      <div class="card">
+        <h4>🤏 交互性失衡</h4>
+        <p>游戏式模拟器精细操作强但不真实；世界式模拟器真实但只能做粗运动、物体缺乏多状态属性。需要在功能性与动作复杂度间找平衡。</p>
+      </div>
+    </div>
+
+    <h3>研究层：方法论上的困境</h3>
+    <div class="grid grid-3">
+      <div class="card">
+        <h4>🧠 记忆架构混战</h4>
+        <p>RNN、注意力、占据地图、语义地图各种记忆表示百花齐放，却<strong>没有共识谁更好</strong>，缺少系统性的横向对比；RNN 还难处理长程依赖。</p>
+      </div>
+      <div class="card">
+        <h4>⚙️ 训练复杂度爆炸</h4>
+        <p>每加一个能力（语言、问答），训练复杂度指数上升，消融实验越来越做不动。结果是基础任务（探索）方法很多、高级任务（MT-EQA）严重欠研究。</p>
+      </div>
+      <div class="card">
+        <h4>👥 多智能体被冷落</h4>
+        <p>现实中协作与通信无处不在，但多智能体模拟器支持长期匮乏、研究关注极少，现有算法是否够用还是问号。</p>
+      </div>
+    </div>
+
+    <h3>大胆预测：金字塔的下一层 —— TIQA</h3>
+    <p>作者假设了一个新的塔尖任务 <strong>基于任务的交互式问答（Task-based Interactive QA, TIQA）</strong>：智能体要<strong>执行具体家务动作</strong>（煮鸡蛋、找东西）才能回答那些光靠观察答不出来的问题。这把「做事」和「问答」结合起来，被视为通往通用具身智能、并最终走向真实世界部署（real-to-sim）的方向——届时还要融合触觉、人类级运动控制和音频等多模态输入。</p>
+
+    <div class="metrics">
+      <div class="metric"><div class="num">9</div><div class="lbl">主流模拟器横评</div></div>
+      <div class="metric"><div class="num">7</div><div class="lbl">评测特征 / 3 大维度</div></div>
+      <div class="metric"><div class="num">3</div><div class="lbl">金字塔任务层级</div></div>
+    </div>
+
+    <blockquote>
+      具身 AI 的智能体不再从互联网整理的图片、视频或文本数据集中学习，而是像人类一样，通过第一人称感知、在与环境的交互中学习。
+      <span class="zh">—— 这句话是全篇的出发点：范式从「喂数据」转向「在环境里行动」，由此牵出了模拟器作为基础设施、以及金字塔式的任务组织。</span>
+    </blockquote>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><strong>原文：</strong>A Survey of Embodied AI: From Simulators to Research Tasks · IEEE Transactions on Emerging Topics in Computational Intelligence (TETCI), 2022</p>
+    <p>
+      <a href="https://ieeexplore.ieee.org/document/9687596/" target="_blank" rel="noopener">阅读原文（IEEE Xplore）↗</a>
+      &nbsp;·&nbsp;
+      <a href="https://arxiv.org/abs/2103.04918" target="_blank" rel="noopener">arXiv 版 2103.04918 ↗</a>
+    </p>
+    <p style="margin-top:14px;color:var(--ink3);">图 1 / 4 / 5 / 6 均来自原论文（via ar5iv），仅用于教学说明。本页为中文导读，非官方译本。</p>
+  </div>
+</footer>
+
+<script>
+function toggleExp(id){
+  var el = document.getElementById(id);
+  if(el){ el.classList.toggle('open'); }
+}
+</script>
+
+</body>
+</html>

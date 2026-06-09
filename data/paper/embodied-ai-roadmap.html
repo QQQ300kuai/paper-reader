@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>具身智能论文阅读路线</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#faf4e6;
+    --bg-2:#f4ead7;
+    --bg-3:#ece0c9;
+    --line:#e0d3ba;
+    --ink:#3a322a;
+    --ink-soft:#6f6353;
+    --ink-faint:#998c79;
+    --accent:#b5733a;
+    --accent-soft:#f0e2cc;
+    --card:#fffaf0;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:"Inter","Noto Sans SC",system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:0 22px;}
+
+  /* header */
+  header{padding:64px 0 28px;}
+  .eyebrow{
+    font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);font-weight:600;margin-bottom:14px;
+  }
+  h1{
+    font-size:clamp(30px,5vw,46px);line-height:1.18;margin:0 0 18px;
+    font-weight:700;letter-spacing:-.01em;
+  }
+  .lead{font-size:18px;color:var(--ink-soft);max-width:680px;margin:0;}
+  .lead b{color:var(--ink);font-weight:600;}
+
+  /* sticky stage nav */
+  nav.stagenav{
+    position:sticky;top:0;z-index:20;
+    background:rgba(250,244,230,.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    margin-top:34px;
+  }
+  nav.stagenav .wrap{display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px;}
+  nav.stagenav a{
+    font-size:13.5px;font-weight:500;text-decoration:none;color:var(--ink-soft);
+    padding:6px 13px;border-radius:99px;border:1px solid transparent;white-space:nowrap;
+    transition:background .18s,color .18s,border-color .18s;
+  }
+  nav.stagenav a:hover{background:var(--accent-soft);color:var(--accent);}
+
+  /* how-to-read note */
+  .howto{
+    margin:34px 0 8px;background:var(--bg-2);border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px 26px;
+  }
+  .howto h2{font-size:16px;margin:0 0 10px;font-weight:700;}
+  .howto p{margin:0;font-size:15px;color:var(--ink-soft);}
+  .howto .legend{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;font-size:13.5px;color:var(--ink-faint);}
+  .howto .legend span{display:inline-flex;align-items:center;gap:7px;}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block;}
+
+  /* stage */
+  .stage{padding:46px 0 8px;border-top:1px solid var(--line);margin-top:36px;}
+  .stage:first-of-type{border-top:none;}
+  .stage-head{display:flex;align-items:flex-start;gap:18px;margin-bottom:8px;}
+  .stage-num{
+    flex:none;width:48px;height:48px;border-radius:12px;
+    background:var(--accent);color:#fff;font-weight:700;font-size:20px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;
+  }
+  .stage-head h2{font-size:23px;margin:0;font-weight:700;line-height:1.3;}
+  .stage-head .sub{font-size:14px;color:var(--ink-faint);margin-top:2px;}
+  .stage-desc{font-size:15.5px;color:var(--ink-soft);margin:6px 0 24px 66px;}
+
+  /* paper cards */
+  .papers{display:flex;flex-direction:column;gap:16px;margin-left:66px;}
+  .paper{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;transition:border-color .18s,transform .18s,box-shadow .18s;
+    position:relative;
+  }
+  .paper:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 18px rgba(120,90,40,.07);}
+  .paper .pidx{
+    font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--accent);
+    font-weight:500;letter-spacing:.04em;
+  }
+  .paper h3{font-size:18px;margin:4px 0 3px;font-weight:600;line-height:1.4;}
+  .paper .en{
+    font-size:13.5px;color:var(--ink-faint);font-family:"JetBrains Mono",monospace;
+    margin-bottom:10px;word-break:break-word;
+  }
+  .paper p{margin:0 0 14px;font-size:14.5px;color:var(--ink-soft);}
+  .paper .links{display:flex;gap:10px;flex-wrap:wrap;}
+  .paper .links a{
+    font-size:13.5px;font-weight:500;text-decoration:none;
+    padding:7px 15px;border-radius:9px;transition:background .18s,color .18s,border-color .18s;
+  }
+  .btn-read{background:var(--accent);color:#fff;}
+  .btn-read:hover{background:#9c5f2d;}
+  .btn-src{background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+  .btn-src:hover{border-color:var(--accent);color:var(--accent);}
+  .tag{
+    position:absolute;top:20px;right:22px;font-size:11.5px;font-weight:600;
+    color:var(--ink-faint);background:var(--bg-3);padding:3px 10px;border-radius:99px;
+  }
+
+  footer{
+    margin-top:60px;border-top:1px solid var(--line);
+    padding:30px 0 60px;font-size:13.5px;color:var(--ink-faint);
+  }
+  footer a{color:var(--accent);text-decoration:none;}
+  footer a:hover{text-decoration:underline;}
+
+  @media (max-width:880px){
+    .stage-desc,.papers{margin-left:0;}
+    .stage-head{gap:13px;}
+    .stage-num{width:40px;height:40px;font-size:17px;}
+    header{padding:46px 0 18px;}
+    .tag{position:static;display:inline-block;margin-bottom:8px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Embodied AI · 阅读路线图</div>
+    <h1>具身智能论文阅读路线</h1>
+    <p class="lead">从<b>建立全局认知</b>，到吃透<b>核心技术</b>，再到 <b>Agent</b> 与<b>世界模型</b>，最后看 <b>2025 之后的研究前沿</b>。五个阶段、12 篇文章，每篇都做成了一页精读。下面按建议的先后顺序排列——先读上面的，再读下面的。</p>
+  </div>
+</header>
+
+<nav class="stagenav">
+  <div class="wrap">
+    <a href="#s1">① 全局认知</a>
+    <a href="#s2">② 核心技术</a>
+    <a href="#s3">③ Agent 方向</a>
+    <a href="#s4">④ 世界模型</a>
+    <a href="#s5">⑤ 研究前沿</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <div class="howto">
+    <h2>怎么用这份路线</h2>
+    <p>这是一条由浅入深的阅读链：第一阶段两篇综述帮你建立「具身智能在做什么、有哪些流派」的地图；第二阶段四篇是支撑整个领域的经典方法（VLA、多模态大模型、代码即策略）；第三阶段看 LLM 如何成为会规划、会记忆的 Agent；第四阶段进入「让智能体在自己想象的世界里学习」的世界模型范式；第五阶段是更新、更前沿的应用与讲读。每篇卡片点「精读 ↗」打开对应的可视化页面，「原文 ↗」跳到论文出处。</p>
+    <div class="legend">
+      <span><span class="dot"></span>建议从上往下读</span>
+      <span>共 5 阶段 · 12 篇</span>
+    </div>
+  </div>
+
+  <!-- 阶段一 -->
+  <section class="stage" id="s1">
+    <div class="stage-head">
+      <div class="stage-num">1</div>
+      <div>
+        <h2>建立全局认知</h2>
+        <div class="sub">先看综述，建立领域地图，知道有哪些问题、流派与术语</div>
+      </div>
+    </div>
+    <p class="stage-desc">不要一上来就啃具体方法。先用两篇综述把「具身智能要解决什么、有哪些研究任务、大模型怎么改变了这个领域」搞清楚，后面读经典论文才有坐标系。</p>
+    <div class="papers">
+      <div class="paper">
+        <div class="pidx">01 · 综述 · IEEE TETCI 2022</div>
+        <h3>具身智能综述：从模拟器到研究任务</h3>
+        <div class="en">A Survey of Embodied AI: From Simulators to Research Tasks</div>
+        <p>用「模拟器 → 研究任务」的分层框架梳理整个领域：九大模拟器按七个特征横评，视觉探索 / 视觉导航 / 具身问答（EQA）三类任务堆成一座由易到难、能力逐层复用的金字塔。读完你会有一张领域全景图。</p>
+        <div class="links">
+          <a class="btn-read" href="embodied-ai-survey-simulators.html">精读 ↗</a>
+          <a class="btn-src" href="https://ieeexplore.ieee.org/document/9687596/" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+      <div class="paper">
+        <div class="pidx">02 · 综述 · arXiv 2025</div>
+        <h3>大模型赋能的具身智能综述</h3>
+        <div class="en">Large Model Empowered Embodied AI: A Survey on Decision-Making and Embodied Learning</div>
+        <p>更新的视角：大模型如何从「自主决策」（分层式 vs 端到端 VLA）和「具身学习」（模仿 / 强化 / 迁移 / 元学习）两条主线赋能机器人，并把世界模型当作脑内的共享训练场。承接第一篇，把视野拉到大模型时代。</p>
+        <div class="links">
+          <a class="btn-read" href="embodied-ai-survey-2025.html">精读 ↗</a>
+          <a class="btn-src" href="https://arxiv.org/abs/2508.10399" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阶段二 -->
+  <section class="stage" id="s2">
+    <div class="stage-head">
+      <div class="stage-num">2</div>
+      <div>
+        <h2>理解核心技术（经典论文）</h2>
+        <div class="sub">支撑整个领域的奠基性方法，建议四篇都读</div>
+      </div>
+    </div>
+    <p class="stage-desc">这四篇是绕不开的经典：从「Transformer 直接输出动作」（RT-1），到「把传感信号塞进大模型」（PaLM-E），到「让大模型把网络知识迁移到控制」（RT-2），再到「让 LLM 写代码当策略」（Code as Policies）。它们定义了今天具身智能的主流技术路线。</p>
+    <div class="papers">
+      <div class="paper">
+        <div class="pidx">03 · 经典 · arXiv 2022</div>
+        <h3>RT-1：面向真实世界大规模控制的机器人 Transformer</h3>
+        <div class="en">RT-1: Robotics Transformer for Real-World Control at Scale</div>
+        <p>用一个能实时运行的小型 Transformer，把「图像 + 语言指令」直接翻译成离散化的机器人动作 token，验证了「大规模多样数据 → 可泛化策略」这条配方在真实机器人上同样跑得通。</p>
+        <div class="links">
+          <a class="btn-read" href="rt-1.html">精读 ↗</a>
+          <a class="btn-src" href="https://arxiv.org/abs/2212.06817" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+      <div class="paper">
+        <div class="pidx">04 · 经典 · arXiv 2023</div>
+        <h3>PaLM-E：具身的多模态语言模型</h3>
+        <div class="en">PaLM-E: An Embodied Multimodal Language Model</div>
+        <p>把图像、机器人状态等真实传感信号编码成与词向量同维的向量，像普通单词一样交错插进句子喂给预训练 LLM，让单一模型同时学会视觉问答、看图描述和机器人长程规划，并涌现出跨任务正迁移。</p>
+        <div class="links">
+          <a class="btn-read" href="palm-e.html">精读 ↗</a>
+          <a class="btn-src" href="https://arxiv.org/abs/2303.03378" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+      <div class="paper">
+        <div class="pidx">05 · 经典 · arXiv 2023</div>
+        <h3>RT-2：把网络知识迁移到机器人控制的视觉-语言-动作模型</h3>
+        <div class="en">RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control</div>
+        <p>把机器人动作编码成文本 token、与互联网图文数据联合微调一个大视觉-语言模型，让互联网级语义知识端到端流入机器人控制，并涌现出泛化与思维链推理能力——开创了 VLA 范式。</p>
+        <div class="links">
+          <a class="btn-read" href="rt-2.html">精读 ↗</a>
+          <a class="btn-src" href="https://arxiv.org/abs/2307.15818" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+      <div class="paper">
+        <div class="pidx">06 · 经典 · arXiv 2022</div>
+        <h3>Code as Policies：用语言模型程序做具身控制</h3>
+        <div class="en">Code as Policies: Language Model Programs for Embodied Control</div>
+        <p>把「听懂人话、控制机器人」重新表述成「让会写代码的 LLM 现场生成一段可执行的 Python 策略代码」——通过 API 提示 + few-shot 范例，免训练地获得空间推理、反馈回路和递归补全能力。</p>
+        <div class="links">
+          <a class="btn-read" href="paper-2209-07753.html">精读 ↗</a>
+          <a class="btn-src" href="https://arxiv.org/abs/2209.07753" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阶段三 -->
+  <section class="stage" id="s3">
+    <div class="stage-head">
+      <div class="stage-num">3</div>
+      <div>
+        <h2>Agent 方向</h2>
+        <div class="sub">LLM 如何成为会规划、会记忆、能终身学习的智能体</div>
+      </div>
+    </div>
+    <p class="stage-desc">从「输出动作」转向「自主决策与长期行为」：Voyager 展示了开放世界里的终身学习与技能积累，Generative Agents 展示了记忆-反思-规划架构如何涌现出可信的社会行为。这两篇是理解 LLM Agent 的代表作。</p>
+    <div class="papers">
+      <div class="paper">
+        <div class="pidx">07 · Agent · arXiv 2023</div>
+        <h3>Voyager：基于大语言模型的开放式具身智能体</h3>
+        <div class="en">Voyager: An Open-Ended Embodied Agent with Large Language Models</div>
+        <p>第一个用 GPT-4 驱动、在 Minecraft 里能自己定目标、把技能写成可复用代码存进技能库、靠环境反馈与自我验证反复改错的开放式终身学习智能体——全程无需微调任何模型。</p>
+        <div class="links">
+          <a class="btn-read" href="voyager.html">精读 ↗</a>
+          <a class="btn-src" href="https://arxiv.org/abs/2305.16291" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+      <div class="paper">
+        <div class="pidx">08 · Agent · arXiv 2023</div>
+        <h3>Generative Agents：人类行为的交互式仿真体</h3>
+        <div class="en">Generative Agents: Interactive Simulacra of Human Behavior</div>
+        <p>给 LLM 接上「记忆流 → 检索（时近 / 重要 / 相关三维打分）→ 反思 → 规划」的认知架构，让 25 个智能体在沙盒小镇 Smallville 中自主生活，并涌现出可信的群体社会行为（如自发筹办并口耳相传一场情人节派对）。</p>
+        <div class="links">
+          <a class="btn-read" href="generative-agents.html">精读 ↗</a>
+          <a class="btn-src" href="https://arxiv.org/abs/2304.03442" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阶段四 -->
+  <section class="stage" id="s4">
+    <div class="stage-head">
+      <div class="stage-num">4</div>
+      <div>
+        <h2>世界模型（2025 以后重点）</h2>
+        <div class="sub">让智能体在自己想象的世界里学习</div>
+      </div>
+    </div>
+    <p class="stage-desc">世界模型是近年最受关注的方向之一。先读 2018 年开创范式的 World Models，理解「先学环境模型、再在模型的梦境里训练策略」这个核心思想；再读 DreamerV3，看这套范式如何被打磨成跨 150+ 任务通用、能从零采到钻石的强算法。</p>
+    <div class="papers">
+      <div class="paper">
+        <div class="pidx">09 · 世界模型 · arXiv 2018</div>
+        <h3>World Models</h3>
+        <div class="en">World Models (Ha &amp; Schmidhuber)</div>
+        <p>让智能体先无监督地学一个由 V（VAE 视觉压缩）– M（MDN-RNN 预测未来）– C（极小线性控制器）组成的世界模型，从而能完全在 M 想象出的梦境里训练策略，再迁移回真实环境。世界模型范式的开山之作。</p>
+        <div class="links">
+          <a class="btn-read" href="world-models.html">精读 ↗</a>
+          <a class="btn-src" href="https://arxiv.org/abs/1803.10122" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+      <div class="paper">
+        <div class="pidx">10 · 世界模型 · arXiv 2023</div>
+        <h3>DreamerV3：用世界模型掌握多样领域</h3>
+        <div class="en">Mastering Diverse Domains through World Models</div>
+        <p>一套固定超参就能跨 150+ 任务通用的强化学习算法——学一个世界模型（RSSM），在「想象」轨迹里训练 actor-critic，靠 symlog / two-hot / free bits / 回报归一化这组稳定化技巧抹平跨域的数值尺度差异，并首次实现从零在 Minecraft 采到钻石。</p>
+        <div class="links">
+          <a class="btn-read" href="dreamerv3.html">精读 ↗</a>
+          <a class="btn-src" href="https://arxiv.org/abs/2301.04104" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阶段五 -->
+  <section class="stage" id="s5">
+    <div class="stage-head">
+      <div class="stage-num">5</div>
+      <div>
+        <h2>研究前沿（2026）</h2>
+        <div class="sub">讲读与落地应用，把脉络收束到当下</div>
+      </div>
+    </div>
+    <p class="stage-desc">最后两份材料把前面的脉络收束到当下：一份是剑桥课程对 World Models 范式的讲读，帮你回顾并衔接到 Dreamer 系列；一份是把世界模型 RL 真正落到交通信号控制的应用论文，看这套方法离实际部署还有多远。</p>
+    <div class="papers">
+      <div class="paper">
+        <div class="pidx">11 · 讲读 · Cambridge R244 · 2024</div>
+        <h3>剑桥 R244 课程：World Models 讲读</h3>
+        <div class="en">World Models — Paper Presentation (Edmund Goodman, Univ. of Cambridge)</div>
+        <p>以 Ha &amp; Schmidhuber 的 World Models 为线索，串讲「先学世界模型、再在模型里学策略」的范式，以及它通往 Dreamer 系列的技术脉络。适合作为世界模型方向的回顾与索引。</p>
+        <div class="links">
+          <a class="btn-read" href="cambridge-world-model.html">精读 ↗</a>
+          <a class="btn-src" href="https://www.cl.cam.ac.uk/~ey204/teaching/ACS/R244_2024_2025/presentation/S6/WM_Edmund.pdf" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+      <div class="paper">
+        <div class="pidx">12 · 应用 · IOS Press ATDE · 2025</div>
+        <h3>用 DreamerV3 做交通信号控制：调参与性能</h3>
+        <div class="en">DreamerV3 for Traffic Signal Control: Hyperparameter Tuning and Performance</div>
+        <p>把带世界模型的强化学习算法 DreamerV3 引入交通信号控制，用想象训练换取样本效率，并给出「小模型 + 中等训练比」的实用调参经验，使同一套超参在多种车流场景下都能显著削减拥堵。世界模型方向的落地范例。</p>
+        <div class="links">
+          <a class="btn-read" href="atde-embodied.html">精读 ↗</a>
+          <a class="btn-src" href="https://journals.sagepub.com/doi/full/10.3233/ATDE250554" target="_blank" rel="noopener">原文 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    具身智能论文阅读路线 · 共 5 阶段 12 篇，每篇文章都配有独立的中文可视化精读页。<br>
+    各篇精读页均在页头 / 页脚标注了「阅读原文」链接，可回到论文原始出处核对。
+  </footer>
+
+</div>
+
+<script>
+  // 平滑滚动后给当前阶段一个轻微高亮（纯视觉，无外部依赖）
+  document.querySelectorAll('nav.stagenav a').forEach(function(a){
+    a.addEventListener('click', function(){
+      var id = a.getAttribute('href').slice(1);
+      var sec = document.getElementById(id);
+      if(!sec) return;
+      sec.style.transition = 'background .4s';
+      sec.style.background = '#f6edda';
+      setTimeout(function(){ sec.style.background = 'transparent'; }, 700);
+    });
+  });
+</script>
+
+</body>
+</html>

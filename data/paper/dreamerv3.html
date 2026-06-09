@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DreamerV3：用世界模型掌握多样化领域</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --bg3:#e8dcc7;
+  --ink:#3a3228; --ink2:#6b5f4e; --line:#ddd0b8;
+  --accent:#b5763a; --accent-soft:#e9d9bf;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter','Noto Sans SC',sans-serif;
+  background:var(--bg); color:var(--ink);
+  line-height:1.85; font-size:17px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:820px; margin:0 auto; padding:0 24px}
+code,pre,.mono{font-family:'JetBrains Mono',monospace}
+
+/* header */
+header{
+  position:sticky; top:0; z-index:50;
+  background:rgba(251,246,234,.92); backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.hbar{max-width:820px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px}
+.htitle{font-weight:700; font-size:15px; letter-spacing:.2px}
+.htitle span{color:var(--accent)}
+.src-link{
+  font-size:14px; color:var(--accent); text-decoration:none; font-weight:600;
+  white-space:nowrap; border:1px solid var(--accent-soft); padding:5px 12px; border-radius:8px;
+  transition:background .2s;
+}
+.src-link:hover{background:var(--accent-soft)}
+
+/* hero */
+.hero{padding:64px 0 40px}
+.tag{display:inline-block; font-size:13px; font-weight:600; color:var(--accent); background:var(--accent-soft); padding:4px 12px; border-radius:20px; margin-bottom:20px}
+h1{font-size:38px; line-height:1.3; font-weight:700; letter-spacing:-.5px; margin-bottom:14px}
+.subtitle{font-size:18px; color:var(--ink2); font-weight:400; margin-bottom:8px}
+.authors{font-size:14px; color:var(--ink2); margin-top:18px; font-style:italic}
+
+/* tldr */
+.tldr{
+  background:var(--bg2); border:1px solid var(--line);
+  border-radius:16px; padding:28px 30px; margin:36px 0;
+}
+.tldr h2{font-size:15px; text-transform:uppercase; letter-spacing:1.5px; color:var(--accent); margin-bottom:14px; font-weight:700}
+.tldr p{font-size:17px; margin-bottom:0}
+.tldr strong{color:var(--ink); font-weight:600}
+
+/* metric cards */
+.metrics{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:30px 0}
+.metric{background:var(--bg2); border:1px solid var(--line); border-radius:14px; padding:20px 18px; text-align:center}
+.metric .num{font-size:30px; font-weight:700; color:var(--accent); line-height:1.1}
+.metric .lbl{font-size:13px; color:var(--ink2); margin-top:8px}
+
+/* sections */
+section{padding:28px 0; border-top:1px solid var(--line)}
+section:first-of-type{border-top:none}
+h2.sec{font-size:27px; font-weight:700; margin-bottom:6px; letter-spacing:-.3px}
+.sec-kicker{font-size:13px; font-weight:600; color:var(--accent); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px}
+h3{font-size:20px; font-weight:600; margin:28px 0 10px}
+p{margin-bottom:16px}
+p.lead{font-size:18px}
+em{color:var(--accent); font-style:normal; font-weight:600}
+a.inline{color:var(--accent); text-decoration:underline; text-decoration-color:var(--accent-soft); text-underline-offset:3px}
+
+/* figure */
+figure{margin:30px 0; text-align:center}
+figure img{max-width:100%; border:1px solid var(--line); border-radius:12px; background:#fff; padding:10px}
+figcaption{font-size:14px; color:var(--ink2); margin-top:12px; text-align:left; line-height:1.7}
+figcaption b{color:var(--ink)}
+.fig-src{font-size:12px; color:var(--ink2); opacity:.8}
+
+/* callout */
+.callout{
+  background:var(--bg2); border-left:4px solid var(--accent);
+  border-radius:0 12px 12px 0; padding:18px 22px; margin:24px 0;
+}
+.callout .ct{font-weight:700; color:var(--accent); font-size:14px; margin-bottom:6px; display:flex; align-items:center; gap:8px}
+.callout p{margin-bottom:0; font-size:16px}
+
+/* quote */
+blockquote{
+  margin:24px 0; padding:18px 24px; background:var(--bg3);
+  border-radius:12px; font-size:16px; color:var(--ink2);
+}
+blockquote .zh{color:var(--ink); font-weight:500; margin-top:8px; display:block}
+
+/* expandable cards */
+.cards{display:grid; gap:14px; margin:24px 0}
+.card{
+  background:var(--bg2); border:1px solid var(--line); border-radius:14px;
+  overflow:hidden; transition:border-color .2s;
+}
+.card:hover{border-color:var(--accent-soft)}
+.card-head{padding:18px 22px; cursor:pointer; display:flex; align-items:flex-start; gap:14px; user-select:none}
+.card-head .ico{font-size:22px; flex-shrink:0; line-height:1.3}
+.card-head .ht{flex:1}
+.card-head .ht .t{font-weight:600; font-size:17px}
+.card-head .ht .d{font-size:14px; color:var(--ink2); margin-top:2px}
+.card-head .arrow{transition:transform .3s; color:var(--accent); font-size:14px; flex-shrink:0; margin-top:4px}
+.card.open .arrow{transform:rotate(90deg)}
+.card-body{max-height:0; opacity:0; overflow:hidden; transition:max-height .4s ease, opacity .3s}
+.card.open .card-body{max-height:1400px; opacity:1}
+.card-body-inner{padding:0 22px 22px; font-size:15.5px}
+.card-body-inner p{margin-bottom:12px}
+.card-body-inner p:last-child{margin-bottom:0}
+
+/* trick tabs */
+.tricks{margin:26px 0}
+.trick-nav{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px}
+.trick-btn{
+  font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
+  background:var(--bg2); border:1px solid var(--line); color:var(--ink2);
+  padding:8px 15px; border-radius:9px; transition:all .2s;
+}
+.trick-btn:hover{border-color:var(--accent)}
+.trick-btn.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+.trick-panel{display:none; background:var(--bg2); border:1px solid var(--line); border-radius:14px; padding:24px 26px}
+.trick-panel.active{display:block; animation:fade .3s ease}
+@keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.trick-panel h4{font-size:18px; margin-bottom:4px; color:var(--accent)}
+.trick-panel .why{font-size:14px; color:var(--ink2); margin-bottom:14px; font-style:italic}
+.katex-block{margin:14px 0; overflow-x:auto; padding:4px 0}
+
+/* steps */
+.steps{counter-reset:s; margin:24px 0}
+.step{position:relative; padding:4px 0 22px 52px; border-left:2px solid var(--line); margin-left:16px}
+.step:last-child{border-left:2px solid transparent}
+.step::before{
+  counter-increment:s; content:counter(s);
+  position:absolute; left:-17px; top:0;
+  width:32px; height:32px; border-radius:50%;
+  background:var(--accent); color:#fff; font-weight:700; font-size:15px;
+  display:flex; align-items:center; justify-content:center;
+}
+.step .st{font-weight:600; font-size:16px; margin-bottom:4px}
+.step .sd{font-size:15px; color:var(--ink2)}
+.step .sd code{background:var(--bg3); padding:1px 6px; border-radius:5px; font-size:13px}
+
+/* footer */
+footer{border-top:1px solid var(--line); margin-top:40px; padding:36px 0 60px; text-align:center}
+footer .src{font-size:15px; margin-bottom:8px}
+footer a{color:var(--accent); text-decoration:none; font-weight:600}
+footer .meta{font-size:13px; color:var(--ink2)}
+
+@media(max-width:880px){
+  body{font-size:16px}
+  .wrap{padding:0 18px}
+  .hbar{padding:12px 18px}
+  h1{font-size:29px}
+  .metrics{grid-template-columns:1fr}
+  .htitle{font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hbar">
+    <div class="htitle">DreamerV3 · <span>用世界模型掌握多样化领域</span></div>
+    <a class="src-link" href="https://arxiv.org/abs/2301.04104" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <span class="tag">强化学习 · 世界模型 · 通用智能体</span>
+    <h1>一套超参，跨 150+ 任务通用<br>还能在 Minecraft 里从零挖到钻石</h1>
+    <p class="subtitle">DreamerV3：学一个环境的世界模型，在「想象」里训练策略；用一组稳定化技巧让同一份配置跨域不崩。</p>
+    <p class="authors">Mastering Diverse Domains through World Models · Danijar Hafner, Jurgis Pasukonis, Jimmy Ba, Timothy Lillicrap (2023)</p>
+  </div>
+
+  <div class="tldr">
+    <h2>TL;DR · 30 秒看懂</h2>
+    <p>当前的强化学习算法换个领域往往就要重新调参，需要大量人力试错。DreamerV3 提出一个<strong>固定配置就能跑遍 150 多个任务</strong>的通用算法：它先从经验里学一个<strong>世界模型</strong>（能预测「我这样动，世界会变成什么样」），然后让 actor-critic 完全在这个模型的<strong>想象轨迹</strong>里训练，几乎不耗真实交互。真正让它跨域不崩的，是一组朴素但关键的<strong>稳定化技巧</strong>——symlog 预测、two-hot 编码、free bits、回报归一化。靠这套组合，它成为<strong>第一个无需人类数据或课程、从零在 Minecraft 采到钻石</strong>的算法。</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">150+</div><div class="lbl">跨域任务，同一份超参</div></div>
+    <div class="metric"><div class="num">1st</div><div class="lbl">从零采到钻石的算法</div></div>
+    <div class="metric"><div class="num">116</div><div class="lbl">Minecraft 中发现的独特物品</div></div>
+  </div>
+
+  <section>
+    <div class="sec-kicker">问题</div>
+    <h2 class="sec">为什么「通用」这么难</h2>
+    <p class="lead">深度强化学习已经能在单个领域做到很强，但代价是：每换一个新领域，工程师都得重新挑算法、调超参、设计奖励缩放和探索策略。这种「逐任务手工调参」让强化学习难以真正落地。</p>
+    <p>论文要回答的问题很直接：<em>能不能有一套固定不变的算法配置，开箱即用地跨越完全不同的领域</em>——从连续控制（机器人关节力矩）、离散游戏（Atari）、3D 导航（DMLab），一直到开放世界的 Minecraft？这些领域在观测形式、奖励尺度、动作空间、时间跨度上差异巨大，正是它们让「一份超参」几乎不可能。</p>
+    <p>作者选了一个极具象征意义的试金石：<em>在 Minecraft 里从零采集钻石</em>。这需要从像素和稀疏奖励出发，在开放世界中规划出一条「砍树 → 做工具 → 挖矿 → 下矿洞 → 采钻石」的长链条策略——长期被视为 AI 的标志性难题。如果一个不为它专门调参的通用算法能做到，说明这套方法真的通用。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2301.04104/assets/figures/tasks/minecraft.jpg" alt="Minecraft 任务画面">
+      <figcaption><b>图：四大视觉领域之一的 Minecraft。</b>智能体只看到第一人称像素画面，奖励极其稀疏（采到目标物品才给一次奖励），需要数千步的长期规划。<span class="fig-src">来源：原论文 Figure 2</span></figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-kicker">已有方案</div>
+    <h2 class="sec">前人卡在哪</h2>
+    <p>在 DreamerV3 之前，跨域通用主要有两条路线，但都各有死穴。点开看每种方案做了什么、为什么不够。</p>
+    <div class="cards" id="prior-cards">
+      <div class="card">
+        <div class="card-head">
+          <span class="ico">🎯</span>
+          <div class="ht"><div class="t">无模型强化学习（model-free RL）</div><div class="d">直接从奖励学策略，如 PPO、Rainbow、IMPALA</div></div>
+          <span class="arrow">▶</span>
+        </div>
+        <div class="card-body"><div class="card-body-inner">
+          <p>这类方法不去理解环境，而是反复试错、把高回报的动作概率拉高。它们在各自专精的领域里很强，但对超参极其敏感：奖励一缩放、观测一换形态，原来的学习率、熵系数、裁剪阈值就全失效。</p>
+          <p><b>卡点：</b>没有「对世界的理解」，所有信息都得靠真实交互一次次试出来，<em>样本效率低</em>，且换域必须重新调参。在 Minecraft 这种稀疏奖励 + 长链条的任务里，纯试错几乎探不到钻石。</p>
+        </div></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="ico">🧠</span>
+          <div class="ht"><div class="t">前代基于模型的方法（含 DreamerV1/V2）</div><div class="d">学世界模型，在想象中训练，但仍需逐域调参</div></div>
+          <span class="arrow">▶</span>
+        </div>
+        <div class="card-body"><div class="card-body-inner">
+          <p>Dreamer 系列的核心思路（学世界模型 + 在想象里训练 actor-critic）本身很对，样本效率也高。但前几代仍然要针对不同领域调整关键超参——尤其是<em>奖励和回报的尺度</em>：Atari 的分数可能上千，连续控制的奖励可能是 0~1，模型必须为每个尺度单独配置，否则训练发散。</p>
+          <p><b>卡点：</b>跨域时，<em>数值尺度差异</em>会让同一份配置在一个领域收敛、在另一个领域爆炸。这正是 DreamerV3 用一整套稳定化技巧要消灭的痛点。</p>
+        </div></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="ico">⛏️</span>
+          <div class="ht"><div class="t">Minecraft 专用方案</div><div class="d">依赖人类演示视频、模仿学习或手工课程</div></div>
+          <span class="arrow">▶</span>
+        </div>
+        <div class="card-body"><div class="card-body-inner">
+          <p>此前能在 Minecraft 取得进展的系统（如 VPT）大量依赖人类玩家的演示数据、预训练，或精心设计的阶段性课程把长任务拆成小步骤。</p>
+          <p><b>卡点：</b>这些做法<em>不通用、不自给自足</em>——它们注入了大量人类先验。论文要的是「同一个算法，不喂人类数据、不设课程」直接学会，才算证明了通用性。</p>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-kicker">本文方法 · 总览</div>
+    <h2 class="sec">DreamerV3 怎么做：在想象里学习</h2>
+    <p class="lead">DreamerV3 把学习拆成两个交替进行的循环：<em>世界模型</em>从真实经验里学会预测环境，<em>actor-critic</em> 则完全在世界模型生成的「想象轨迹」里训练策略，几乎不消耗真实交互。</p>
+    <p>直觉上：与其在真实世界里一遍遍试错（昂贵、危险、慢），不如先在脑子里建一个环境的「模拟器」，然后在脑内闭眼推演无数条未来、在推演里练习决策。这正是「世界模型 + 想象训练」的核心思想。下面这张原图把整个训练流程画得很清楚。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2301.04104/assets/x3.png" alt="DreamerV3 训练流程：世界模型与 actor-critic">
+      <figcaption><b>图：DreamerV3 的训练流程。</b>左侧是<b>世界模型学习</b>——把传感观测 \(x_t\) 编码成离散表示 \(z_t\)，循环状态 \(h_t\) 由序列模型基于上一步状态与动作 \(a_t\) 递推，并据此重建观测、预测奖励与终止。右侧是 <b>actor-critic 学习</b>——完全在世界模型展开的想象状态序列上，actor 选动作、critic 估回报。<span class="fig-src">来源：原论文 Figure 3</span></figcaption>
+    </figure>
+
+    <h3>第一个循环：学世界模型（RSSM）</h3>
+    <p>世界模型的骨架是 <b>RSSM（Recurrent State-Space Model）</b>。它的关键设计是把环境状态拆成两部分：一个<em>确定性的循环状态</em> \(h_t\)（像一条记忆主线，承载历史），和一个<em>随机的离散表示</em> \(z_t\)（捕捉当前观测里无法从历史推出的部分）。模型同时学会四件事：</p>
+    <div class="steps">
+      <div class="step"><div class="st">序列模型：递推记忆</div><div class="sd">根据上一步的 <code>h, z</code> 和动作 <code>a</code>，算出新的循环状态 <code>h</code>。这条线让模型记住「我之前经历了什么」。</div></div>
+      <div class="step"><div class="st">编码器 + 表示模型：看清当下</div><div class="sd">把当前观测 <code>x</code>（如像素）编码，结合 <code>h</code> 得到后验的离散表示 <code>z</code>——「现在世界实际是什么样」。</div></div>
+      <div class="step"><div class="st">动态预测器：闭眼预测</div><div class="sd">仅凭 <code>h</code>（不看观测）预测 <code>z</code> 的先验分布——「我猜接下来世界会是什么样」。让先验逼近后验，模型就学会了在没有真实观测时也能往前推演。</div></div>
+      <div class="step"><div class="st">解码器 + 奖励/终止头</div><div class="sd">从 <code>(h, z)</code> 重建观测、预测奖励、预测回合是否结束。这保证表示里真的编码了对决策有用的信息。</div></div>
+    </div>
+    <p>训练世界模型的损失，就是「重建 + 奖励 + 终止」的预测误差，再加上让先验（动态预测器）逼近后验（表示模型）的 KL 项。<em>正是这个动态预测器，让 actor-critic 后面能完全脱离真实观测、在纯想象中往前滚动。</em></p>
+
+    <h3>第二个循环：在想象中训练 actor-critic</h3>
+    <p>世界模型学好后，actor-critic 不再碰真实环境：从一批真实状态出发，用<b>动态预测器</b>把状态一路向前滚动若干步（论文用 \(H=16\)），生成完全由想象构成的轨迹。在这些想象轨迹上：critic 学习估计每个状态的长期回报（用 \(\lambda\)-return 做目标），actor 学习选出让回报更高的动作，并带一个熵正则鼓励探索。</p>
+    <div class="callout">
+      <div class="ct">💡 所以呢</div>
+      <p>把昂贵的真实交互只用来「喂世界模型」，把海量的策略迭代放进零成本的想象里——这就是 Dreamer 系列样本效率高的根本原因。难点从来不是这个框架本身，而是<b>怎么让它在尺度天差地别的领域里都不崩</b>。这正是 DreamerV3 的核心贡献，也是下一节的重头戏。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-kicker">本文方法 · 核心贡献</div>
+    <h2 class="sec">让训练跨域稳定的四个技巧</h2>
+    <p class="lead">DreamerV3 真正的贡献不是发明新框架，而是一组朴素却关键的<em>稳定化技巧</em>。它们解决同一个根本矛盾：<b>不同领域的数值尺度差异巨大</b>（奖励、回报、观测的量级可能差几个数量级），而要用同一份超参跨域，就必须让算法对尺度不敏感。点击切换，逐个看清每个技巧想消灭什么问题。</p>
+    <div class="tricks">
+      <div class="trick-nav" id="trick-nav">
+        <button class="trick-btn active" data-t="0">symlog 预测</button>
+        <button class="trick-btn" data-t="1">two-hot 编码</button>
+        <button class="trick-btn" data-t="2">free bits</button>
+        <button class="trick-btn" data-t="3">回报归一化</button>
+      </div>
+
+      <div class="trick-panel active" data-p="0">
+        <h4>symlog：压缩大尺度，又不丢小信号</h4>
+        <div class="why">想消灭的问题：奖励和观测的量级在不同领域可能差几个数量级，回归这种目标会让梯度被大值主导而发散。</div>
+        <p>直觉：直接预测原始数值，几千的分数会把零点几的奖励淹没；但纯取对数又会在零附近爆炸、且处理不了负值。<b>symlog</b> 是一个对称的「双向对数」——大值被压缩、小值近似线性、对正负对称，让模型能在同一套参数下处理任意尺度的目标。</p>
+        <div class="katex-block">\[ \operatorname{symlog}(x) = \operatorname{sign}(x)\,\ln(|x|+1), \qquad \operatorname{symexp}(x) = \operatorname{sign}(x)\,(\exp(|x|)-1) \]</div>
+        <p>模型在 symlog 空间里做预测，损失为 \(\tfrac{1}{2}\big(f(x,\theta)-\operatorname{symlog}(y)\big)^2\)，输出时再用逆变换 symexp 还原。<b>所以呢：</b>这一步让「奖励该缩放成多大」这个逐域超参彻底消失了。</p>
+      </div>
+
+      <div class="trick-panel" data-p="1">
+        <h4>two-hot：把回归变成稳定的分类</h4>
+        <div class="why">想消灭的问题：用平方误差直接回归回报，对离群的大回报极不稳健，少数大值就能主导训练。</div>
+        <p>直觉：与其让网络吐出一个连续标量（容易被极端值带偏），不如让它在一排固定的「刻度桶」上输出一个概率分布，再取期望还原数值。<b>two-hot</b> 把一个连续目标值落在相邻两个桶之间，按距离把概率软分配给这两个桶——既保留了连续值的精度，又把回归变成了对极端值更稳健的分类问题。</p>
+        <p>论文用 \(K=255\) 个桶（配合 symlog 空间均匀布桶），critic 和奖励预测都用这种<em>分类交叉熵</em>替代平方误差。<b>所以呢：</b>训练对回报尺度和离群值都更稳健，是跨域不崩的关键一环。</p>
+      </div>
+
+      <div class="trick-panel" data-p="2">
+        <h4>free bits：给 KL 项设一个免费额度</h4>
+        <div class="why">想消灭的问题：世界模型里的 KL 正则若过度生效，会把表示压成无信息的「后验坍缩」，模型学不到东西。</div>
+        <p>直觉：表示学习里有个经典毛病——KL 项一强，模型干脆让表示退化成常数来「免费」满足正则，结果什么也没编码进去。<b>free bits</b> 给 KL 设一个下限（论文取 1 nat）：只要 KL 还在这个额度以内，就<em>不施加压力</em>，模型可以自由用这些「信息预算」去编码有用内容；超出才开始惩罚。</p>
+        <div class="katex-block">\[ \mathcal{L}_{\text{dyn}} = \max\!\big(1,\ \mathrm{KL}[\,\operatorname{sg}(q_\phi)\,\Vert\,p_\phi\,]\big), \quad \mathcal{L}_{\text{rep}} = \max\!\big(1,\ \mathrm{KL}[\,q_\phi\,\Vert\,\operatorname{sg}(p_\phi)\,]\big) \]</div>
+        <p>这里 \(\operatorname{sg}\) 是 stop-gradient，配合 KL 平衡分别训练「先验靠近后验」和「后验靠近先验」。<b>所以呢：</b>它防止表示坍缩，让世界模型在简单环境里也能保留足够信息。</p>
+      </div>
+
+      <div class="trick-panel" data-p="3">
+        <h4>回报归一化：稀疏与密集奖励同等对待</h4>
+        <div class="why">想消灭的问题：稀疏奖励领域（如 Minecraft）回报极小，密集奖励领域回报很大，同一个熵系数无法兼顾探索。</div>
+        <p>直觉：actor 的目标是「最大化回报，同时保持一定探索（熵）」。但如果回报本身的量级在不同领域差很多，固定的熵系数就会在稀疏奖励里把探索压死、在密集奖励里探索过度。解法是<em>用回报自身的分布范围去归一化它</em>，让回报尺度自适应。</p>
+        <div class="katex-block">\[ \mathcal{L}(\theta) = -\,\mathbb{E}\!\left[\frac{\operatorname{sg}(R^\lambda_t)}{\max(1,\,S)}\right] - \eta\,\mathrm{H}\big[\pi_\theta(a_t\mid s_t)\big], \quad S = \operatorname{Per}(R^\lambda,95) - \operatorname{Per}(R^\lambda,5) \]</div>
+        <p>关键在分母 \(S\)：用回报的<em>第 95 与第 5 百分位之差</em>（而非标准差）来缩放，对离群值稳健；且只在 \(S>1\) 时才缩小回报，避免在奖励本就很小时反而放大噪声。<b>所以呢：</b>同一个熵系数 \(\eta\) 在稀疏和密集奖励领域都能维持合适的探索，这是「一份超参跨域」的最后一块拼图。</p>
+      </div>
+    </div>
+    <div class="callout">
+      <div class="ct">🔑 把四个技巧串起来</div>
+      <p>它们瞄准的是同一个敌人——<b>数值尺度</b>。symlog 解决预测目标的尺度，two-hot 解决回归的稳健性，free bits 解决表示坍缩，回报归一化解决探索的尺度。四者合在一起，才让「不重新调参就换域」从口号变成现实。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-kicker">有意思的点</div>
+    <h2 class="sec">钻石与 scaling 性质</h2>
+    <h3>⛏️ 从零采到钻石</h3>
+    <p>把这套通用算法开箱即用地丢进 Minecraft，<em>不喂任何人类数据、不设课程</em>，DreamerV3 成为第一个从零采到钻石的算法。要做到这点，智能体必须自己摸索出一条很长的技能链，并在过程中发现了 116 种有奖励的独特物品。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2301.04104/assets/x14.png" alt="Minecraft 各物品被采集的回合数统计">
+      <figcaption><b>图：Minecraft 中各类有奖励物品的采集回合数（跨 40 个随机种子）。</b>从最容易的木头、原木，到越来越难的铁、钻石，体现出智能体逐级解锁的技能链——这正是开放世界长期规划的难处所在。<span class="fig-src">来源：原论文 Figure G.1</span></figcaption>
+    </figure>
+
+    <h3>📈 越大越强，也越省数据</h3>
+    <p>另一个值得单独拎出来的发现是 DreamerV3 的 <b>scaling 性质</b>：提高训练比（每条真实经验被复用于多少次梯度更新）能显著提升数据效率；更关键的是——<em>更大的模型不仅最终性能更高，数据效率也更高</em>。这与「大模型更费数据」的直觉相反，说明这套方法能可靠地从更多算力中获益，是它通用性的有力佐证。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2301.04104/assets/x8.png" alt="DreamerV3 的 scaling 性质曲线">
+      <figcaption><b>图：DreamerV3 的 scaling 曲线。</b>更高的训练比带来更好的数据效率；更大的模型同时拥有更高的最终性能和更高的数据效率。这种单调、可预测的 scaling 行为，让用户可以放心地「加算力换性能」而无需重新调参。<span class="fig-src">来源：原论文 Figure 6</span></figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-kicker">实验结论</div>
+    <h2 class="sec">一句话结论</h2>
+    <p class="lead">用<em>同一份固定超参</em>，DreamerV3 在 Atari、连续控制、DMLab、BSuite、Crafter 等 150 多个任务上全面超越为各自领域专门设计与调参的 model-free / model-based 方法，并首次从零完成了 Minecraft 采钻石——证明了「无需逐任务调参的通用强化学习」是可行的。</p>
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2301.04104/assets/x1.png" alt="DreamerV3 跨多个 benchmark 的性能对比">
+      <figcaption><b>图：跨多个 benchmark 的性能与数据效率对比。</b>同一套超参下，DreamerV3 在广泛的 benchmark 和数据效率区间内都优于专精算法。<span class="fig-src">来源：原论文 Figure 1</span></figcaption>
+    </figure>
+    <blockquote>
+      “Our work allows solving challenging control problems without extensive experimentation, making reinforcement learning broadly applicable.”
+      <span class="zh">我们的工作让无需大量试错就能解决高难度控制问题成为可能，使强化学习真正广泛适用。</span>
+    </blockquote>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="src">原文：<a href="https://arxiv.org/abs/2301.04104" target="_blank" rel="noopener">Mastering Diverse Domains through World Models ↗</a></div>
+    <div class="meta">Danijar Hafner, Jurgis Pasukonis, Jimmy Ba, Timothy Lillicrap · arXiv:2301.04104 · 图片来源 ar5iv（原论文 Figure 1/2/3/6/G.1）</div>
+  </div>
+</footer>
+
+<script>
+// 可展开卡片
+document.querySelectorAll('#prior-cards .card-head').forEach(function(head){
+  head.addEventListener('click', function(){
+    head.parentElement.classList.toggle('open');
+  });
+});
+
+// 稳定化技巧切换
+var navBtns = document.querySelectorAll('#trick-nav .trick-btn');
+var panels = document.querySelectorAll('.trick-panel');
+navBtns.forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var idx = btn.getAttribute('data-t');
+    navBtns.forEach(function(b){ b.classList.remove('active'); });
+    panels.forEach(function(p){ p.classList.remove('active'); });
+    btn.classList.add('active');
+    var target = document.querySelector('.trick-panel[data-p="' + idx + '"]');
+    if (target) target.classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>

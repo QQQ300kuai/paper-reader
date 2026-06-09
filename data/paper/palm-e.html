@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaLM-E：把真实世界塞进语言模型 · 可视化精读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --bg3:#e8dcc7;
+  --ink:#33291f; --ink2:#5c4f40; --ink3:#8a7c69;
+  --line:#ddccb0; --accent:#b5651d; --accent-soft:#f0e0c8;
+  --card:#fffdf7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter','Noto Sans SC',sans-serif;
+  background:var(--bg); color:var(--ink);
+  line-height:1.85; font-size:17px;
+  -webkit-font-smoothing:antialiased;
+}
+code,pre,.mono{font-family:'JetBrains Mono',monospace}
+
+/* top nav */
+.topbar{
+  position:sticky; top:0; z-index:50;
+  background:rgba(251,246,234,.92); backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 24px;
+}
+.topbar .brand{font-weight:700; font-size:15px; letter-spacing:.3px}
+.topbar nav{display:flex; gap:18px; flex-wrap:wrap; align-items:center}
+.topbar nav a{color:var(--ink2); text-decoration:none; font-size:14px}
+.topbar nav a:hover{color:var(--accent)}
+.src-link{
+  color:var(--accent)!important; font-weight:600;
+  border:1px solid var(--accent); border-radius:6px; padding:4px 10px;
+}
+.src-link:hover{background:var(--accent); color:#fff!important}
+
+.wrap{max-width:860px; margin:0 auto; padding:0 24px}
+
+/* hero */
+header.hero{padding:64px 0 36px}
+.eyebrow{color:var(--accent); font-weight:600; font-size:14px; letter-spacing:1px; text-transform:uppercase}
+h1{font-size:40px; line-height:1.25; font-weight:700; margin:14px 0 8px}
+.sub-en{color:var(--ink3); font-size:18px; font-style:italic; margin-bottom:18px}
+.authors{color:var(--ink3); font-size:14px; margin-bottom:24px}
+
+.tldr{
+  background:var(--bg2); border:1px solid var(--line);
+  border-left:4px solid var(--accent);
+  border-radius:10px; padding:22px 24px; margin:8px 0 0;
+}
+.tldr h3{font-size:14px; letter-spacing:1px; color:var(--accent); text-transform:uppercase; margin-bottom:10px}
+.tldr p{font-size:17px}
+
+/* section */
+section{padding:46px 0; border-top:1px solid var(--line)}
+h2{font-size:27px; font-weight:700; margin-bottom:6px}
+h2 .num{color:var(--accent); font-size:18px; font-weight:600; margin-right:10px}
+.lead{color:var(--ink2); margin:18px 0}
+p{margin:14px 0}
+h3.sub{font-size:20px; font-weight:600; margin:30px 0 6px}
+em.term{font-style:normal; font-weight:600; color:var(--accent)}
+strong{font-weight:600}
+
+/* figure */
+figure{margin:28px 0; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px}
+figure img{width:100%; height:auto; border-radius:6px; display:block; background:#fff}
+figcaption{font-size:14px; color:var(--ink3); margin-top:12px; line-height:1.7}
+figcaption b{color:var(--ink2); font-weight:600}
+
+/* metric cards */
+.metrics{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:28px 0}
+.metric{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; text-align:center}
+.metric .big{font-size:34px; font-weight:700; color:var(--accent); line-height:1.1}
+.metric .lab{font-size:13px; color:var(--ink3); margin-top:8px}
+
+/* quote */
+blockquote{
+  background:var(--accent-soft); border-radius:10px;
+  padding:18px 22px; margin:24px 0; font-size:17px;
+}
+blockquote .en{font-style:italic; color:var(--ink2)}
+blockquote .zh{display:block; margin-top:8px; font-size:15px; color:var(--ink3)}
+
+/* expandable cards */
+.cards{display:grid; gap:14px; margin:24px 0}
+.xcard{background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden}
+.xcard .head{
+  padding:18px 20px; cursor:pointer; display:flex; align-items:center; gap:12px;
+  user-select:none;
+}
+.xcard .head:hover{background:var(--bg2)}
+.xcard .head .tag{font-size:13px; color:var(--ink3)}
+.xcard .head .name{font-weight:600; font-size:17px}
+.xcard .head .arrow{margin-left:auto; color:var(--accent); transition:transform .25s; font-size:14px}
+.xcard.open .arrow{transform:rotate(90deg)}
+.xcard .body{
+  max-height:0; opacity:0; overflow:hidden;
+  transition:max-height .35s ease, opacity .35s ease, padding .35s ease;
+  padding:0 20px;
+}
+.xcard.open .body{max-height:900px; opacity:1; padding:0 20px 20px}
+.xcard .body p{font-size:15.5px; margin:10px 0}
+.minschema{
+  font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--ink2);
+  background:var(--bg2); border:1px dashed var(--line); border-radius:8px;
+  padding:14px 16px; margin:12px 0; line-height:1.9; white-space:pre-wrap;
+}
+
+/* interactive token strip */
+.demo{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; margin:26px 0}
+.demo h4{font-size:15px; color:var(--ink2); margin-bottom:6px}
+.demo .hint{font-size:13px; color:var(--ink3); margin-bottom:16px}
+.strip{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px}
+.tok{
+  padding:9px 13px; border-radius:8px; font-size:14px; cursor:pointer;
+  border:1px solid transparent; transition:all .2s; font-weight:500;
+}
+.tok.text{background:var(--accent-soft); color:#7a4513}
+.tok.img{background:#dfe7da; color:#3f5640}
+.tok.state{background:#dde2ec; color:#3d4a66}
+.tok:hover{transform:translateY(-2px)}
+.tok.active{outline:2px solid var(--accent); outline-offset:1px}
+.tok-out{
+  background:var(--bg2); border:1px solid var(--line); border-radius:8px;
+  padding:16px; min-height:74px; font-size:15px;
+}
+.tok-out .label{font-size:12px; color:var(--ink3); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--ink3); margin-top:14px}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.dot{width:11px; height:11px; border-radius:3px; display:inline-block}
+
+/* step walker */
+.stepper{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; margin:26px 0}
+.step-nav{display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap}
+.step-nav button{
+  border:1px solid var(--line); background:var(--bg); color:var(--ink2);
+  padding:7px 14px; border-radius:20px; cursor:pointer; font-size:13px; font-family:inherit;
+}
+.step-nav button.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+.step-body{min-height:120px}
+.step-pane{display:none}
+.step-pane.active{display:block; animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.step-pane .lbl{font-weight:600; color:var(--accent); font-size:14px}
+
+footer{
+  border-top:1px solid var(--line); padding:40px 0 60px;
+  color:var(--ink3); font-size:14px;
+}
+footer a{color:var(--accent); text-decoration:none; font-weight:600}
+footer .row{margin:6px 0}
+
+.eq-note{font-size:14px; color:var(--ink3); margin-top:6px}
+
+@media (max-width:880px){
+  body{font-size:16px}
+  h1{font-size:31px}
+  .metrics{grid-template-columns:1fr}
+  .topbar nav a:not(.src-link){display:none}
+  header.hero{padding:40px 0 28px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="brand">PaLM-E 精读</span>
+  <nav>
+    <a href="#problem">问题</a>
+    <a href="#prior">已有方案</a>
+    <a href="#method">核心方法</a>
+    <a href="#emergent">涌现能力</a>
+    <a href="#results">实验结论</a>
+    <a class="src-link" href="https://arxiv.org/abs/2303.03378" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Google · 2023 · 具身多模态</div>
+    <h1>PaLM-E：让语言模型「看见」并「动手」</h1>
+    <div class="sub-en">PaLM-E: An Embodied Multimodal Language Model</div>
+    <div class="authors">Danny Driess, Fei Xia, Mehdi S. M. Sajjadi, … , Igor Mordatch, Pete Florence（Google / TU Berlin）</div>
+
+    <div class="tldr">
+      <h3>TL;DR · 30 秒抓住核心</h3>
+      <p>大语言模型很会推理，却活在纯文本世界里，对真实环境一无所知（这叫 <em class="term">grounding 问题</em>）。PaLM-E 的做法极其直接：把摄像头图像、机器人关节状态这些<strong>连续传感器信号</strong>，用编码器投影成和词向量同维度的向量，然后像普通单词一样<strong>插进句子里</strong>喂给 LLM。模型照常做「预测下一个词」的训练，输出的却是可执行的机器人计划。意外收获是：同时学多种任务后，模型出现了<strong>正迁移</strong>和<strong>涌现能力</strong>——没专门教过的多模态推理也会了。</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 1. 问题 -->
+<section id="problem">
+  <h2><span class="num">01</span>要解决什么问题：语言模型「悬空」了</h2>
+  <p class="lead">LLM 能写代码、能推理、能讲笑话，但它从没真正「看见」过任何东西。它对「桌上有什么」「机械臂现在抓着什么」一无所知——它的所有知识都来自文本。</p>
+  <p>把 LLM 用到机器人上时，这个鸿沟立刻致命。你可以让 GPT 写一段「先拿起红色方块」的计划，但它<strong>不知道桌上到底有没有红色方块</strong>。它的词和真实世界的物体之间，缺了一座桥。论文把这座缺失的桥称为 <em class="term">grounding（接地 / 落地）</em>：让符号（词）和感知（像素、状态）对应起来。</p>
+  <p>过去常见的妥协是：先用一个独立的视觉系统把场景翻译成一段文字描述（「桌上有一个红色方块和一个蓝色碗」），再把这段文字喂给 LLM。但这条路把感知和推理割裂开了——视觉模块说漏的、说错的，LLM 永远没机会自己纠正，因为它根本看不到原始画面。</p>
+  <p><strong>所以呢：</strong>真正想让 LLM 做具身推理，得让它<strong>直接吃下原始感知信号</strong>，而不是别人嚼过的文字。这正是 PaLM-E 想打通的地方。</p>
+</section>
+
+<!-- 2. 已有方案 -->
+<section id="prior">
+  <h2><span class="num">02</span>已有方案卡在哪</h2>
+  <p class="lead">进入 PaLM-E 的做法之前，先看看「把感知接进语言」这件事，前人是怎么试的、各自的瓶颈在哪。点开卡片看细节。</p>
+
+  <div class="cards">
+    <div class="xcard">
+      <div class="head" onclick="toggleCard(this)">
+        <span class="name">方案 A · 感知转文字，再喂 LLM</span>
+        <span class="tag">SayCan 式两段管线</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="body">
+        <div class="minschema">[摄像头] → [独立视觉模块] → "桌上有红块和蓝碗" → [LLM 规划] → 计划文本</div>
+        <p>做法：用一个单独训练的感知系统把场景写成自然语言，LLM 只读这段文字来规划。SayCan 还用一组技能的「可行性打分」来约束 LLM 别说出做不到的动作。</p>
+        <p>卡点：感知和推理被一道<strong>文字接口</strong>硬切开。视觉模块一旦漏报或描述偏差，LLM 没有原图可看、无法自我纠正；而且这道文字瓶颈丢掉了空间、几何这些难以言说的信息。</p>
+      </div>
+    </div>
+
+    <div class="xcard">
+      <div class="head" onclick="toggleCard(this)">
+        <span class="name">方案 B · 纯视觉-语言模型（VLM）</span>
+        <span class="tag">看图说话很强，但不会「动」</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="body">
+        <div class="minschema">[图像] + [问题文本] → [VLM] → 图片描述 / 答案</div>
+        <p>做法：像 Flamingo 这类模型把图像编码进语言模型，做视觉问答、看图描述都很强。</p>
+        <p>卡点：它们面向「描述世界」，不面向「在世界里行动」。缺少机器人状态、缺少与底层控制策略的闭环，也没验证过：把机器人数据和视觉/语言数据<strong>混在一起训练</strong>，到底是互相帮忙还是互相打架。</p>
+      </div>
+    </div>
+
+    <div class="xcard">
+      <div class="head" onclick="toggleCard(this)">
+        <span class="name">方案 C · 端到端机器人策略</span>
+        <span class="tag">直接学动作，但不会推理</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="body">
+        <div class="minschema">[图像 + 状态] → [策略网络] → 关节扭矩 / 动作</div>
+        <p>做法：从像素直接学到动作，不经过语言。</p>
+        <p>卡点：缺乏 LLM 那种海量常识与长程推理能力，难做「先把抽屉打开再拿薯片」这类需要多步规划、常识判断的长程任务，也很难零样本泛化到没见过的指令。</p>
+      </div>
+    </div>
+  </div>
+
+  <p>三条路各有所长，但都有同一个共同缺口：<strong>没有一个统一模型，既能直接吃原始感知，又自带 LLM 的推理与常识，还能把机器人/视觉/语言数据放进同一个训练池里互相增益。</strong>PaLM-E 就是来补这个缺口的。</p>
+</section>
+
+<!-- 3. 核心方法 -->
+<section id="method">
+  <h2><span class="num">03</span>PaLM-E 怎么做的（核心贡献）</h2>
+  <p class="lead">一句话概括方法：<strong>不发明新结构，而是给 LLM 喂一种新句子。</strong>这种句子里，文字 token 和「图像 token」「状态 token」交错排列，全部是同一维度的向量，LLM 分不出哪个来自键盘、哪个来自摄像头——它只管接着往下预测词。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2303.03378/assets/x2.png" alt="PaLM-E 架构总览：图像与状态编码后与文本 token 交错输入 LLM">
+    <figcaption><b>图 1（原文 Figure 1）：</b>PaLM-E 总览。绿色 / 蓝色块是图像、状态被编码出的向量，橙色块是普通文本 token，它们交错拼成一个「多模态句子」喂进预训练的 PaLM。模型自回归地输出文本——可能是 VQA 的答案，也可能是一步步的机器人计划。底层控制策略再把计划里的每一步变成真实动作。</figcaption>
+  </figure>
+
+  <h3 class="sub">机制拆解一：把感知「翻译」成 LLM 听得懂的向量</h3>
+  <p>直觉先行：LLM 内部，每个单词其实早已不是字符，而是一个固定维度的向量（embedding）。PaLM-E 的关键洞察是——<strong>既然单词都是向量，那图像、机器人状态为什么不能也变成同一维度的向量、混进去？</strong></p>
+  <p>于是论文为每种模态配一个<strong>编码器</strong>，把原始观测投影到 LLM 的词向量空间：图像走 <strong>ViT（4B / 22B）</strong>加一个投影层 \(\psi\)；机器人/物体状态走一个 <strong>MLP</strong>；还可以用 <strong>OSRT</strong> 做无监督的「以物体为单位」的 3D 场景表示，每个物体一个槽位向量。</p>
+  <p>形式化地说，输入序列里第 \(i\) 个向量 \(x_i\) 这样得到——是文字就查词向量表 \(\gamma\)，是观测就过对应编码器 \(\phi_j\)：</p>
+  \[ x_i = \begin{cases} \gamma(w_i) & \text{若 } i \text{ 是文本 token} \\ \phi_j(O_j)_i & \text{若 } i \text{ 来自第 } j \text{ 个观测 } O_j \end{cases} \]
+  <p class="eq-note">读法：\(\gamma\) 是 LLM 原有的词嵌入查表；\(\phi_j\) 是新加的模态编码器。两者输出维度相同，所以能无缝拼成一个序列。<strong>这就是「多模态句子」的全部秘密——没有特殊融合层，只有「先翻译成向量、再排队」。</strong></p>
+
+  <div class="demo" id="tokdemo">
+    <h4>互动：一个多模态句子长什么样</h4>
+    <div class="hint">下面是喂给 PaLM-E 的一句话。点任意 token，看它是怎么变成向量的。</div>
+    <div class="strip" id="strip"></div>
+    <div class="tok-out" id="tokout">
+      <div class="label">点击上方任意 token</div>
+      <div id="tokmsg">文字 token 走词嵌入表 γ，图像 / 状态 token 走各自的编码器 φ，最后都变成同维度向量排成一队。</div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#f0e0c8"></i> 文本 token（γ 词嵌入）</span>
+      <span><i class="dot" style="background:#dfe7da"></i> 图像 token（ViT + ψ 投影）</span>
+      <span><i class="dot" style="background:#dde2ec"></i> 状态 token（MLP 编码）</span>
+    </div>
+  </div>
+
+  <h3 class="sub">机制拆解二：训练目标其实没变——还是「预测下一个词」</h3>
+  <p>很多人以为多模态模型要设计花哨的对齐损失。PaLM-E 偏不：它<strong>沿用最朴素的自回归语言建模损失</strong>。给定多模态前缀，模型只对后面要生成的文本 token 算交叉熵：</p>
+  \[ p(w_{n+1:L} \mid w_{1:n}) = \prod_{l=n+1}^{L} p_{\text{LM}}(w_l \mid w_{1:l-1}) \]
+  <p class="eq-note">前缀 \(w_{1:n}\) 里混着图像、状态向量；要预测的 \(w_{n+1:L}\) 是纯文本（答案或计划）。编码器和 LLM <strong>端到端一起训</strong>（LLM 可选择冻结），梯度顺着语言损失一路回传到 ViT、MLP，逼着它们学会「怎么把像素翻译成 LLM 能用的词向量」。</p>
+  <blockquote>
+    <span class="en">"We train these encodings end-to-end, in conjunction with a pre-trained large language model, for multiple embodied tasks."</span>
+    <span class="zh">译：我们把这些（多模态）编码与预训练大模型一起端到端训练，覆盖多种具身任务。——也就是说，感知编码器是被语言任务「反向塑造」出来的。</span>
+  </blockquote>
+
+  <h3 class="sub">机制拆解三：输出是文字计划，靠闭环落地为动作</h3>
+  <p>PaLM-E 自己<strong>不直接吐关节扭矩</strong>。它输出的是自然语言的高层计划，比如「pick up the green block」。每一步交给一个预先训练好的<strong>底层控制策略</strong>去执行真实动作。动作执行后，新的摄像头画面又回灌给 PaLM-E，触发<strong>重新规划</strong>——形成感知→规划→执行→再感知的闭环。这让系统能应对执行失败、物体被挪动等扰动。</p>
+
+  <div class="stepper" id="loop">
+    <h4 style="font-size:15px;color:var(--ink2);margin-bottom:14px">互动：具身规划闭环（点按钮逐步看）</h4>
+    <div class="step-nav" id="loopnav"></div>
+    <div class="step-body" id="loopbody"></div>
+  </div>
+
+  <h3 class="sub">为什么这套做法能「正迁移」</h3>
+  <p>这是全文最反直觉、也最值得讲透的一点。常识会担心：把机器人数据、互联网图文数据、纯文本数据混在一起训一个模型，任务这么杂，会不会互相干扰、越学越差？</p>
+  <p>论文发现<strong>恰恰相反</strong>：在同一个混合数据池里联合训练，每个领域的表现都<strong>比单独训练更好</strong>。直觉解释是——LLM 在海量文本里学到的推理结构、物体常识、语言组合性，本就是机器人规划需要的「先验」。当感知编码器被迫把图像投影进这个<strong>已经富含常识的向量空间</strong>时，它等于免费借用了语言侧积累的全部知识。机器人那点稀少数据（论文里少到 10~320 条样本）单独学根本不够，但搭上语言先验就够了。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2303.03378/assets/x4.png" alt="跨三个机器人领域的迁移结果，混合训练全面优于单领域训练">
+    <figcaption><b>图 2（原文 Figure 3）：</b>三个机器人领域上的迁移效果。蓝色「混合训练」整体高于只用单领域数据训练——这就是<b>正迁移</b>的直接证据：把视觉、语言、机器人任务放进同一个模型，不是相互拖累，而是相互供养。</figcaption>
+  </figure>
+</section>
+
+<!-- 4. 有意思的点 -->
+<section id="emergent">
+  <h2><span class="num">04</span>有意思的点：涌现的多模态推理</h2>
+  <p class="lead">规模够大时，PaLM-E 会做一些<strong>没被专门训练过</strong>的事——这是「涌现能力」最直观的展示。</p>
+  <p>比如它能做<strong>零样本多模态思维链</strong>：看一张图，分多步推理后给答案；能理解<strong>视觉笑话</strong>；能基于一张照片做需要常识的多步推断。这些任务在训练集里没有专门样本，却随着模型变大自然冒了出来。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2303.03378/assets/x3.png" alt="PaLM-E-562B 展示零样本思维链、视觉笑话理解等涌现能力">
+    <figcaption><b>图 3（原文 Figure 2）：</b>PaLM-E-562B 的若干涌现能力示例——零样本视觉思维链、理解视觉笑话、基于单张图的多模态常识推理。这些能力并非针对性训练得来，而是规模与多任务联合训练的副产品。</figcaption>
+  </figure>
+
+  <p>另一个有意思的取舍是关于<strong>灾难性遗忘</strong>。一般模型做多模态微调后，原本的语言能力会大幅退化。论文发现：<strong>模型越大，退化越轻</strong>——562B 模型微调后语言能力只掉了 <strong>3.9%</strong>，而 12B 的版本掉了 <strong>87.3%</strong>。也就是说，规模本身就在「保护」原有的语言能力。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2303.03378/assets/x7.png" alt="模型规模越大，多模态微调中的语言能力遗忘越少">
+    <figcaption><b>图 4（原文 Figure 6）：</b>规模越大，灾难性遗忘越小。这是个实用结论：大模型可以放心做多模态微调而不必担心丢掉语言本领。</figcaption>
+  </figure>
+</section>
+
+<!-- 5. 实验结论 -->
+<section id="results">
+  <h2><span class="num">05</span>实验结论：一句话</h2>
+  <p class="lead">最大的 <strong>PaLM-E-562B</strong>（ViT-22B + PaLM-540B）是一个单一的通用模型，同时在机器人规划、视觉问答、看图描述上表现优秀，并在视觉问答上刷到当时最强。</p>
+
+  <div class="metrics">
+    <div class="metric"><div class="big">66.1</div><div class="lab">OK-VQA 验证集得分<br>（当时 SOTA，单模型免任务微调）</div></div>
+    <div class="metric"><div class="big">3.9%</div><div class="lab">562B 微调后语言能力退化<br>（12B 为 87.3%）</div></div>
+    <div class="metric"><div class="big">562B</div><div class="lab">参数量 = ViT-22B<br>+ PaLM-540B</div></div>
+  </div>
+
+  <p><strong>一句话收尾：</strong>PaLM-E 证明了——不需要为机器人重新发明一套架构，只要把真实世界的传感信号「翻译成词向量」插进 LLM，再用最朴素的语言建模目标联合训练，就能让一个模型同时学会看、说、推理和规划，而且各项任务相互增益、还会涌现出没教过的本领。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2303.03378/assets/x6.png" alt="真实机器人执行长程任务并展示单样本/零样本泛化">
+    <figcaption><b>图 5（原文 Figure 5）：</b>真实机器人执行长程操作任务，并展示单样本 / 零样本泛化——同一个 PaLM-E 把高层语言计划落到实体机械臂上。</figcaption>
+  </figure>
+
+  <p style="color:var(--ink3);font-size:15px">补充一句局限：PaLM-E 的「动手」依赖底层控制策略来执行，它本身负责的是高层语言规划而非直接的连续控制；而最强效果需要 540B 级别的庞大模型，成本不低。</p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row"><strong>原文：</strong>PaLM-E: An Embodied Multimodal Language Model · Google / TU Berlin · 2023</div>
+    <div class="row"><a href="https://arxiv.org/abs/2303.03378" target="_blank" rel="noopener">阅读原文 ↗ arxiv.org/abs/2303.03378</a></div>
+    <div class="row" style="margin-top:12px;color:var(--ink3)">本页为面向中文读者的可视化精读，图片引自 ar5iv 的论文 HTML 版（Figures from the original paper）。仅作学习用途。</div>
+  </div>
+</footer>
+
+<script>
+// ---- expandable cards ----
+function toggleCard(el){
+  el.parentElement.classList.toggle('open');
+}
+
+// ---- multimodal token strip demo ----
+const tokens = [
+  {t:'text', w:'Q:', d:'文字 token「Q:」→ 查 LLM 词嵌入表 γ → 一个 d 维向量。'},
+  {t:'text', w:'桌上', d:'文字 token「桌上」→ 同样走 γ 词嵌入，得到 d 维向量。'},
+  {t:'img', w:'🖼 图像', d:'整张摄像头图像 → 过 ViT（4B/22B）提取特征 → 投影层 ψ 把它压成若干个 d 维向量（多个图像 token）。'},
+  {t:'text', w:'里', d:'文字 token「里」→ 词嵌入 γ。'},
+  {t:'state', w:'🦾 状态', d:'机器人/物体状态向量 → 过一个 MLP → 投影成 d 维向量，和词向量同维度。'},
+  {t:'text', w:'有什么？', d:'文字 token「有什么？」→ 词嵌入 γ，作为问题的结尾。'}
+];
+const strip = document.getElementById('strip');
+const tokmsg = document.getElementById('tokmsg');
+const tokout = document.getElementById('tokout');
+tokens.forEach((tk,i)=>{
+  const b = document.createElement('div');
+  b.className = 'tok '+tk.t;
+  b.textContent = tk.w;
+  b.onclick = ()=>{
+    document.querySelectorAll('#strip .tok').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const kind = tk.t==='text' ? '文本 token' : (tk.t==='img' ? '图像 token' : '状态 token');
+    tokout.innerHTML = '<div class="label">'+kind+'</div><div>'+tk.d+'</div>';
+  };
+  strip.appendChild(b);
+});
+
+// ---- planning loop stepper ----
+const steps = [
+  {n:'① 感知', txt:'摄像头拍下当前桌面，图像经 ViT 编码成图像 token；机器人状态经 MLP 编成状态 token。'},
+  {n:'② 规划', txt:'把这些向量和指令文本（如「把薯片拿给我」）拼成多模态句子喂给 PaLM-E，模型自回归输出下一步高层计划文本：「pick up the green block」。'},
+  {n:'③ 执行', txt:'计划里的这一步交给预训练好的底层控制策略，转成机械臂的真实动作并执行。'},
+  {n:'④ 重规划', txt:'执行后场景变了（或动作失败了），新画面回灌给 PaLM-E，触发下一轮规划——闭环让系统能从扰动中恢复。'}
+];
+const loopnav = document.getElementById('loopnav');
+const loopbody = document.getElementById('loopbody');
+steps.forEach((s,i)=>{
+  const btn = document.createElement('button');
+  btn.textContent = s.n;
+  btn.onclick = ()=>setStep(i);
+  if(i===0) btn.classList.add('active');
+  loopnav.appendChild(btn);
+
+  const pane = document.createElement('div');
+  pane.className = 'step-pane'+(i===0?' active':'');
+  pane.innerHTML = '<div class="lbl">'+s.n+'</div><p>'+s.txt+'</p>';
+  loopbody.appendChild(pane);
+});
+function setStep(i){
+  document.querySelectorAll('#loopnav button').forEach((b,j)=>b.classList.toggle('active',i===j));
+  document.querySelectorAll('#loopbody .step-pane').forEach((p,j)=>p.classList.toggle('active',i===j));
+}
+</script>
+</body>
+</html>
