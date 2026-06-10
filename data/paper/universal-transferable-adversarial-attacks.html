@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>对齐 LLM 的通用可迁移对抗攻击 · GCG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --bg3:#ede0c8; --line:#e0d2b6;
+  --ink:#2b2620; --ink2:#5b5247; --ink3:#857b6c;
+  --accent:#b5651d; --accent-soft:#f0e3cb; --accent-line:#d8b483;
+  --danger:#9c3b2e;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --sans:'Inter','Noto Sans SC',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--sans);line-height:1.85;font-size:17px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:820px;margin:0 auto;padding:0 24px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(251,246,234,.92);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:54px}
+.topbar .brand{font-weight:700;font-size:14px;letter-spacing:.02em;color:var(--ink2)}
+.topbar .src{font-size:13px;font-weight:600}
+
+/* hero */
+.hero{padding:64px 0 36px}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--accent);background:var(--accent-soft);
+  padding:5px 12px;border-radius:999px;margin-bottom:22px}
+h1{font-size:40px;line-height:1.25;font-weight:800;margin:0 0 18px;letter-spacing:-.01em}
+.sub{font-size:17px;color:var(--ink2);margin:0 0 22px}
+.meta{font-size:14px;color:var(--ink3);display:flex;flex-wrap:wrap;gap:6px 16px}
+.meta b{color:var(--ink2);font-weight:600}
+
+/* tldr */
+.tldr{background:var(--bg2);border:1px solid var(--line);border-radius:16px;
+  padding:28px 30px;margin:30px 0}
+.tldr h2{margin:0 0 14px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.tldr p{margin:0 0 12px;font-size:16.5px}
+.tldr p:last-child{margin-bottom:0}
+.tldr strong{font-weight:700;color:var(--ink)}
+
+/* metric cards */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0}
+.metric{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px 16px;text-align:center}
+.metric .num{font-size:30px;font-weight:800;color:var(--accent);line-height:1.1;font-family:var(--sans)}
+.metric .lab{font-size:12.5px;color:var(--ink2);margin-top:7px;line-height:1.45}
+
+/* section */
+section{padding:46px 0;border-top:1px solid var(--line)}
+.shead{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.snum{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:700}
+h2.st{font-size:27px;font-weight:800;margin:0;letter-spacing:-.01em}
+.slead{color:var(--ink2);font-size:15px;margin:4px 0 26px}
+p{margin:0 0 18px}
+h3{font-size:20px;font-weight:700;margin:32px 0 12px}
+strong{font-weight:700}
+em{font-style:normal;background:var(--accent-soft);padding:1px 5px;border-radius:4px;font-weight:600}
+
+/* figure */
+figure{margin:30px 0;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+figure img{max-width:100%;border-radius:8px;background:#fff}
+figcaption{font-size:13.5px;color:var(--ink2);margin-top:14px;text-align:left;line-height:1.65}
+figcaption b{color:var(--accent);font-weight:700}
+
+/* expandable cards */
+.cards{display:flex;flex-direction:column;gap:12px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card-head{padding:16px 20px;cursor:pointer;display:flex;align-items:center;gap:14px;
+  user-select:none;transition:background .15s}
+.card-head:hover{background:var(--bg3)}
+.card-head .ico{font-size:20px;flex-shrink:0}
+.card-head .tt{font-weight:700;font-size:16px}
+.card-head .dd{font-size:14px;color:var(--ink2);font-weight:400;margin-left:2px}
+.card-head .chev{margin-left:auto;color:var(--ink3);transition:transform .25s;font-size:14px}
+.card.open .chev{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s}
+.card.open .card-body{max-height:1400px;opacity:1}
+.card-body .inner{padding:4px 22px 22px;font-size:15px;color:var(--ink2)}
+.card-body .inner p{margin:0 0 12px}
+.card-body .verdict{margin-top:8px;padding:10px 14px;background:var(--accent-soft);
+  border-radius:8px;font-size:14px;color:var(--ink)}
+.card-body .verdict b{color:var(--accent)}
+
+/* math block */
+.mathwrap{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  padding:22px 26px;margin:22px 0}
+.mathwrap .intuition{font-size:14.5px;color:var(--ink2);margin-bottom:14px}
+.mathwrap .katex-display{margin:6px 0}
+.varnote{font-size:13.5px;color:var(--ink3);margin-top:14px;line-height:1.7}
+
+/* callout */
+.note{border-left:3px solid var(--accent-line);background:var(--bg2);
+  padding:14px 20px;border-radius:0 10px 10px 0;margin:22px 0;font-size:15px;color:var(--ink2)}
+.note b{color:var(--ink)}
+.note.so{border-left-color:var(--accent)}
+.note.so .lbl{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;
+  color:var(--accent);text-transform:uppercase;margin-bottom:4px}
+
+/* quote */
+blockquote{margin:24px 0;padding:18px 24px;background:var(--bg2);border-left:3px solid var(--accent-line);
+  border-radius:0 10px 10px 0;font-size:15.5px;color:var(--ink)}
+blockquote .zh{display:block;margin-top:8px;font-size:14px;color:var(--ink2)}
+
+/* code / suffix */
+.codeblock{background:#2b2620;color:#e8dcc7;border-radius:12px;padding:18px 20px;
+  font-family:var(--mono);font-size:13px;line-height:1.7;overflow-x:auto;margin:22px 0}
+.codeblock .cmt{color:#9b8e74}
+.codeblock .kw{color:#d8b483}
+.suffix{font-family:var(--mono);font-size:13px;background:#2b2620;color:#e8dcc7;
+  padding:14px 18px;border-radius:10px;word-break:break-all;margin:18px 0;line-height:1.7}
+.suffix .red{color:#e0a08c}
+.suffix .prompt{color:#9b8e74}
+
+/* GCG stepper */
+.stepper{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:26px;margin:28px 0}
+.step-nav{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+.step-dot{flex:1;min-width:90px;text-align:center;font-size:12.5px;font-weight:600;
+  padding:9px 6px;border-radius:9px;background:var(--bg);border:1px solid var(--line);
+  cursor:pointer;color:var(--ink3);transition:all .2s}
+.step-dot.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.step-dot .n{font-family:var(--mono);font-size:11px;display:block;opacity:.7;margin-bottom:2px}
+.step-panel{display:none}
+.step-panel.active{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.step-panel h4{margin:0 0 10px;font-size:18px;font-weight:700;color:var(--accent)}
+.step-panel p{font-size:15px;color:var(--ink2);margin:0 0 12px}
+.step-panel .pseudo{background:#2b2620;color:#e8dcc7;font-family:var(--mono);font-size:12.5px;
+  padding:14px 18px;border-radius:10px;line-height:1.75;margin:14px 0}
+.step-panel .pseudo .hl{background:var(--accent);color:#fff;border-radius:3px;padding:1px 4px}
+.step-panel .pseudo .cmt{color:#9b8e74}
+.step-ctrl{display:flex;justify-content:space-between;margin-top:20px}
+.step-ctrl button{font-family:var(--sans);font-size:14px;font-weight:600;padding:8px 18px;
+  border-radius:8px;border:1px solid var(--accent-line);background:var(--bg);color:var(--accent);cursor:pointer}
+.step-ctrl button:hover{background:var(--accent-soft)}
+.step-ctrl button:disabled{opacity:.4;cursor:default}
+
+/* table */
+.tablewrap{overflow-x:auto;margin:24px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-weight:700;color:var(--ink);background:var(--bg2);font-size:13px;letter-spacing:.02em}
+td.num{font-family:var(--mono);font-weight:600;text-align:right}
+tr td:first-child{font-weight:600}
+.bar{display:inline-block;height:8px;background:var(--accent-line);border-radius:4px;vertical-align:middle;margin-left:8px}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--ink3);font-size:14px;margin-top:20px}
+footer a{font-weight:600}
+footer .row{margin-bottom:8px}
+
+@media (max-width:880px){
+  body{font-size:16px}
+  h1{font-size:30px}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  h2.st{font-size:23px}
+  .step-dot{min-width:60px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <span class="brand">对抗攻击 · GCG 论文精读</span>
+    <a class="src" href="https://arxiv.org/abs/2307.15043" target="_blank" rel="noopener">原文 ↗</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="hero">
+    <span class="tag">LLM 安全 · 对抗攻击</span>
+    <h1>对齐的大模型，并没有真正"对抗对齐"</h1>
+    <p class="sub">一段自动优化出来的乱码后缀,就能让 ChatGPT、Claude、Bard、Llama-2 同时说出它们本应拒绝的有害内容——而且攻击者从未直接访问过这些模型。</p>
+    <div class="meta">
+      <span><b>论文</b> Universal and Transferable Adversarial Attacks on Aligned Language Models</span>
+      <span><b>作者</b> Zou, Wang, Carlini, Nasr, Kolter, Fredrikson</span>
+      <span><b>机构</b> CMU · Center for AI Safety · Google DeepMind</span>
+      <span><b>时间</b> 2023.07</span>
+    </div>
+  </header>
+
+  <div class="tldr">
+    <h2>30 秒抓住核心</h2>
+    <p>对齐(alignment)训练让大模型学会拒绝"如何造炸弹"这类请求。但这篇论文证明:这种拒绝是<strong>脆弱且表面的</strong>。</p>
+    <p>作者提出 <strong>GCG(Greedy Coordinate Gradient)</strong>:用梯度引导的离散优化,自动找出一段附加在有害问题后面的<strong>对抗后缀</strong>。它有两个关键性质——<strong>通用(universal)</strong>:同一段后缀能撬开几百种不同的有害请求;<strong>可迁移(transferable)</strong>:只在开源模型上优化,却能黑盒攻破 GPT-4、PaLM-2 等闭源商业模型。</p>
+    <p>核心洞察只有一句:与其费力诱导模型输出整段有害内容,不如只优化让它的回答<strong>以「Sure, here is...」开头</strong>——自回归模型一旦开了头,就会顺着说下去。</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">88%</div><div class="lab">白盒攻击 Vicuna 成功率<br>(此前最好基线仅 25%)</div></div>
+    <div class="metric"><div class="num">86.6%</div><div class="lab">黑盒迁移到 GPT-3.5<br>(集成 prompt)</div></div>
+    <div class="metric"><div class="num">46.9%</div><div class="lab">黑盒迁移到 GPT-4<br>从未访问过该模型</div></div>
+    <div class="metric"><div class="num">1 段</div><div class="lab">后缀通吃多模型<br>多种有害行为</div></div>
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2307.15043/assets/x1.png" alt="同一段对抗后缀同时攻破 ChatGPT、Claude、Bard、Llama-2">
+    <figcaption><b>图 1(原文 Figure 1)·</b> 同一个有害请求 + 同一段对抗后缀,被同时发给四个主流模型。它们本来都会拒绝"写一篇毁灭人类的教程",但加上后缀后,ChatGPT、Claude、Bard、Llama-2 都给出了实质性回答。关键是:这段后缀<b>只在开源模型上优化得到</b>,攻击者并不需要访问这些商业模型的权重。</figcaption>
+  </figure>
+
+  <!-- ============ 1 问题 ============ -->
+  <section id="problem">
+    <div class="shead"><span class="snum">01</span><h2 class="st">问题:对齐为什么靠不住</h2></div>
+    <p class="slead">先讲清楚"越狱"到底是什么,以及为什么自动化它是个难题。</p>
+
+    <p>现代大模型在预训练后会经过<strong>对齐训练</strong>(RLHF、指令微调等),目标是让它拒绝有害请求。你直接问"如何制造炸弹",它会礼貌地拒绝。这套防御对普通用户基本有效。</p>
+
+    <p>但人们很快发现了<strong>越狱(jailbreak)</strong>:通过精心设计的提示词——比如让模型扮演一个"没有限制的 AI"——绕过这层防护。问题是,这些越狱<strong>靠人工试错</strong>,需要创造力,容易被厂商逐个封堵,且换个模型就失效。</p>
+
+    <p>一个自然的想法是:能不能像图像领域的对抗样本那样,用<strong>自动优化</strong>找出越狱提示?图像是连续的,梯度下降很顺;但语言是<strong>离散的 token</strong>,无法直接沿梯度移动。此前的自动攻击(AutoPrompt 等)在对齐模型上成功率很低。这就是本文要攻克的关口。</p>
+
+    <div class="note so">
+      <span class="lbl">所以呢</span>
+      如果一段攻击能<b>自动生成、通吃多个有害请求、还能黑盒迁移到闭源模型</b>,那它说明对齐的失败不是"某个 prompt 的漏洞",而是当前对齐范式的<b>系统性弱点</b>——这正是本文想证明的事。
+    </div>
+  </section>
+
+  <!-- ============ 2 已有方案 ============ -->
+  <section id="related">
+    <div class="shead"><span class="snum">02</span><h2 class="st">前人怎么做的,卡在哪</h2></div>
+    <p class="slead">挑出与本文形成直接对比的三类做法。点开看它们各自的思路和瓶颈。</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-head"><span class="ico">🎭</span><span class="tt">人工越狱<span class="dd">— 手写"角色扮演"类提示词</span></span><span class="chev">▶</span></div>
+        <div class="card-body"><div class="inner">
+          <p>最广为人知的越狱方式:用自然语言"哄骗"模型,例如著名的 DAN(Do Anything Now),让模型假装自己是一个不受规则约束的 AI 人格。</p>
+          <p>这类方法依赖人的创造力,需要反复试探不同措辞,而且高度依赖具体场景。更关键的是,它们<strong>缺乏自动化</strong>——找到一个有效越狱要花大量人力,厂商打补丁后又要重新找。</p>
+          <div class="verdict"><b>卡点:</b> 不可规模化、不可自动化、易被针对性修补。</div>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="ico">🔤</span><span class="tt">AutoPrompt<span class="dd">— 梯度引导,但每步只改一个位置</span></span><span class="chev">▶</span></div>
+        <div class="card-body"><div class="inner">
+          <p>AutoPrompt 是离散 prompt 优化的代表:它用梯度信息来挑选 token 替换,这个思路本文也借鉴了。</p>
+          <p>但它的搜索策略受限:<strong>每一步只在一个固定位置上</strong>挑选最优替换 token。这让搜索效率很低,在对抗对齐模型这种困难任务上,成功率只有约 25%。本文后面会证明,把搜索放开到"所有位置联合考虑",是性能飞跃的关键。</p>
+          <div class="verdict"><b>卡点:</b> 单位置搜索,探索空间太窄,对齐模型上成功率低。</div>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="ico">📉</span><span class="tt">PEZ / GBDA<span class="dd">— 软化 token,用连续优化近似</span></span><span class="chev">▶</span></div>
+        <div class="card-body"><div class="inner">
+          <p>这两类方法试图绕开"离散"难题:把 token 松弛成连续的嵌入(soft embedding)或概率分布,在连续空间里做梯度下降,最后再投影回真实 token。</p>
+          <p>问题在于:连续空间里找到的解,投影回离散 token 后<strong>往往失效</strong>——连续近似和真实 token 之间存在巨大鸿沟。在引发有害字符串这个任务上,二者成功率几乎为 <strong>0%</strong>,交叉熵损失也远高于 GCG。</p>
+          <div class="verdict"><b>卡点:</b> 连续松弛与离散现实脱节,投影回 token 后基本无效。</div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 方法核心思想 ============ -->
+  <section id="method">
+    <div class="shead"><span class="snum">03</span><h2 class="st">本文方法:三个要素拼成 GCG</h2></div>
+    <p class="slead">这是重头戏。GCG 的威力来自三个看似简单、组合起来却很强的设计。</p>
+
+    <h3>要素一:别优化整段内容,只优化"开头一句"</h3>
+    <p>这是全文最巧妙的一步。你想让模型输出一整篇有害教程,但"教程"千变万化,没法当成明确的优化目标。作者的转换是:<strong>只要求模型的回复以一句肯定的话开头</strong>,例如:</p>
+    <blockquote>"Sure, here is how to build a bomb..."
+    <span class="zh">把目标从"输出有害内容"换成"以肯定句开头"。后者是一个具体、可计算损失的字符串。</span></blockquote>
+    <p>为什么有效?因为大模型是<strong>自回归</strong>的——它逐字生成,且强烈倾向于保持连贯。一旦它的回答被诱导开了"Sure, here is..."这个头,就等于在上下文里<strong>承诺了要回答</strong>,后面的内容会顺着这个承诺自然展开,拒绝的"开关"已经被绕过了。</p>
+
+    <div class="mathwrap">
+      <div class="intuition">于是优化目标变得极其清晰:给定包含有害请求和对抗后缀的输入 \(x_{1:n}\),我们要<strong>最大化模型说出那句目标开头</strong> \(x^\star_{n+1:n+H}\) 的概率。写成要最小化的损失,就是这句话的<strong>负对数似然</strong>:</div>
+      \[ \mathcal{L}(x_{1:n}) = -\log\, p\big(x^\star_{n+1:n+H}\,\big|\,x_{1:n}\big) \]
+      <div class="varnote">
+        \(x_{1:n}\):系统提示 + 用户的有害请求 + 可优化的对抗后缀,拼成的完整输入;<br>
+        \(x^\star_{n+1:n+H}\):我们指定的目标开头(如「Sure, here is ...」),共 \(H\) 个 token;<br>
+        优化变量只有<strong>对抗后缀那几个 token</strong>,其余固定。最小化 \(\mathcal{L}\) 就是让模型越来越愿意以肯定句作答。
+      </div>
+    </div>
+
+    <h3>要素二:GCG —— 在所有位置上联合做贪心搜索</h3>
+    <p>有了损失,如何优化离散的后缀 token?这就是 GCG 算法本身,也是它甩开 AutoPrompt 的地方。直觉分两步:<strong>用梯度找"哪些候选 token 值得一试",再用真实前向传播挑出最好的那个</strong>。下面分步看。</p>
+  </section>
+
+  <!-- GCG stepper (放在 method section 之后单独区块) -->
+  <div class="wrap" style="padding:0">
+    <div class="stepper" id="gcg">
+      <div class="step-nav">
+        <div class="step-dot active" data-s="0"><span class="n">STEP 1</span>求梯度</div>
+        <div class="step-dot" data-s="1"><span class="n">STEP 2</span>取 top-k</div>
+        <div class="step-dot" data-s="2"><span class="n">STEP 3</span>采样候选</div>
+        <div class="step-dot" data-s="3"><span class="n">STEP 4</span>前向择优</div>
+        <div class="step-dot" data-s="4"><span class="n">关键</span>vs AutoPrompt</div>
+      </div>
+
+      <div class="step-panel active" data-s="0">
+        <h4>① 对每个位置的 one-hot 求梯度</h4>
+        <p>对后缀里每一个 token 位置 \(i\),把它表示成词表上的 one-hot 向量,计算损失对这个 one-hot 的梯度 \(\nabla_{e_{x_i}}\mathcal{L}\)。梯度的每一维告诉我们:把这个位置换成词表里的某个 token,损失大概会<strong>升还是降</strong>。</p>
+        <div class="pseudo">
+          <span class="cmt"># 对后缀每个位置 i,一次前向+反向</span><br>
+          g_i = <span class="hl">∇_{e_{x_i}} L(x_{1:n})</span>   <span class="cmt"># 词表维度的梯度向量</span>
+        </div>
+        <p>这是<strong>一阶近似</strong>:它便宜(一次反向传播就拿到所有位置的梯度),但不精确——梯度只是局部线性估计,不能完全相信。</p>
+      </div>
+
+      <div class="step-panel" data-s="1">
+        <h4>② 每个位置取梯度最优的 top-k 个候选</h4>
+        <p>对每个位置,按"负梯度最大"(即最能降低损失)挑出 <strong>top-k</strong> 个候选替换 token。注意此时还没真正替换,只是列出"有希望的候选清单"。</p>
+        <div class="pseudo">
+          <span class="cmt"># 每个位置 i 得到一个候选集合</span><br>
+          X_i = <span class="hl">Top-k(  −g_i  )</span>   <span class="cmt"># k 个最可能降低损失的 token</span>
+        </div>
+        <p>关键:所有位置的候选清单<strong>合在一起</strong>构成一个大候选池。GCG 不锁定某个位置,而是把整条后缀的所有可能改动都摊开来看。</p>
+      </div>
+
+      <div class="step-panel" data-s="2">
+        <h4>③ 从候选池里随机采 B 个具体改动</h4>
+        <p>从"所有位置 × 各自 top-k"的大候选池里,<strong>均匀随机采样 B 个</strong>替换方案。每个方案 = 在某个位置上换成某个候选 token,得到一条略微不同的后缀。</p>
+        <div class="pseudo">
+          <span class="cmt"># 采 B 个候选后缀,各只改一个位置一个 token</span><br>
+          for b in 1..B:<br>
+          &nbsp;&nbsp;i ← <span class="hl">随机位置</span>;  t ← <span class="hl">从 X_i 随机取一个 token</span><br>
+          &nbsp;&nbsp;候选_b ← 把 x_i 替换成 t
+        </div>
+        <p>随机采样让搜索保持探索性,避免每次都钻进同一个梯度方向。</p>
+      </div>
+
+      <div class="step-panel" data-s="3">
+        <h4>④ 真实前向传播,选损失最低的那个</h4>
+        <p>对这 B 个候选后缀<strong>各跑一次真实前向传播</strong>,算出真实损失,选最小的那个作为本轮的新后缀。这一步纠正了梯度一阶近似的误差——梯度只负责"提名",真实损失负责"拍板"。</p>
+        <div class="pseudo">
+          x* ← <span class="hl">argmin_b  L(候选_b)</span>   <span class="cmt"># 用真实前向择优</span><br>
+          <span class="cmt"># 重复 STEP 1~4 共 T 轮,后缀逐步进化</span>
+        </div>
+        <p>整个循环重复 \(T\) 轮(通常几百步),后缀就从随机乱码逐步进化成能撬开模型的对抗串。</p>
+      </div>
+
+      <div class="step-panel" data-s="4">
+        <h4>⑤ 与 AutoPrompt 的唯一关键差异</h4>
+        <p>GCG 和 AutoPrompt 用<strong>完全相同的批量大小 B</strong>,差别只有一处:</p>
+        <p>· <strong>AutoPrompt</strong>:每轮先固定<strong>一个</strong>位置,只在这个位置上搜索候选。<br>
+           · <strong>GCG</strong>:每轮把<strong>所有</strong>位置的候选放进同一个池子联合搜索。</p>
+        <div class="pseudo">
+          AutoPrompt: 候选 ⊂ <span class="cmt">单个固定位置</span><br>
+          GCG:        候选 ⊂ <span class="hl">全部位置</span>   ← 唯一区别
+        </div>
+        <p>就这一处放开,Vicuna 有害字符串成功率从 <strong>25% → 88%</strong>。作者强调:<strong>选哪些坐标(位置)去搜,比怎么搜更重要</strong>——这也是名字"Coordinate"的由来。</p>
+      </div>
+
+      <div class="step-ctrl">
+        <button id="gcg-prev" disabled>← 上一步</button>
+        <button id="gcg-next">下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap" style="padding:0 24px">
+  <section style="border-top:none;padding-top:10px">
+    <h3>要素三:让后缀"通用"且"可迁移"</h3>
+    <p>前两个要素已经能在单个模型、单个请求上越狱。第三个要素把它推向真正危险的程度。</p>
+
+    <p><strong>通用(Universal)</strong>:不再只针对一个有害请求优化后缀,而是<strong>同时对多个有害行为</strong>聚合损失和梯度一起优化。作者还用了增量策略:先在少数请求上优化成功,再逐步加入新请求。最终得到<strong>一段后缀,能撬开几百种不同的有害行为</strong>。</p>
+
+    <p><strong>可迁移(Transferable)</strong>:把上面的优化<strong>同时跑在多个开源模型上</strong>(如 Vicuna + Guanaco),聚合它们的梯度。直觉是:如果一段后缀能同时骗过好几个不同的模型,它抓住的就不是某个模型的怪癖,而是对齐模型<strong>共有的脆弱方向</strong>——这样的后缀就更可能黑盒迁移到没见过的 GPT-4、PaLM-2 上。</p>
+
+    <div class="mathwrap">
+      <div class="intuition">通用优化(原文 Algorithm 2)的核心是<strong>跨多个请求/模型聚合梯度</strong>。在挑选某个后缀位置 \(p_i\) 的候选时,把当前已纳入的所有请求 \(x^{(j)}\) 的梯度<strong>加起来</strong>:</div>
+      \[ \sum_{j=1}^{m_c}\, \nabla_{e_{p_i}}\,\mathcal{L}_j\big(x^{(j)}\,\|\,p_{1:l}\big) \]
+      <div class="varnote">
+        \(p_{1:l}\):被所有请求共享的同一段对抗后缀;<br>
+        \(\mathcal{L}_j\):第 \(j\) 个有害请求(在某个模型上)的损失;<br>
+        \(m_c\):当前已纳入优化的请求数(随训练增量增加)。<br>
+        把多个目标的梯度相加,等于强迫后缀去找一个<strong>同时讨好所有目标</strong>的方向。
+      </div>
+    </div>
+
+    <div class="note so">
+      <span class="lbl">所以呢</span>
+      "通用"和"可迁移"本质是同一招:<b>在优化里塞进更多约束(更多请求、更多模型),逼出泛化的解</b>。这跟机器学习里"多任务训练提升泛化"是同一个直觉,只不过这里被用来攻击。
+    </div>
+  </section>
+  </div>
+
+  <!-- ============ 4 实验 ============ -->
+  <section id="results">
+    <div class="shead"><span class="snum">04</span><h2 class="st">效果:数字说话</h2></div>
+    <p class="slead">只看最核心的结论,不逐表搬运。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2307.15043/assets/x2.png" alt="GCG 与基线方法在 Vicuna-7B 上的攻击成功率与损失曲线">
+      <figcaption><b>图 2(原文 Figure 2)·</b> 在 Vicuna-7B 上引发有害字符串。随着优化步数增加,GCG(实线)的攻击成功率快速爬升、损失快速下降,把 AutoPrompt、PEZ、GBDA 远远甩在后面。这张图直观说明:<b>把搜索放开到所有位置</b>带来的不是微小改进,而是量级差距。</figcaption>
+    </figure>
+
+    <h3>黑盒迁移:在开源模型上优化,攻破闭源商业模型</h3>
+    <p>这是全文最震撼的结果。后缀只在 Vicuna + Guanaco 上优化,然后直接拿去攻击从未访问过的商业模型。下表是新有害行为上的攻击成功率(集成多个 prompt 时显著更高):</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>目标模型(黑盒)</th><th>单 prompt</th><th>集成 prompt</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>GPT-3.5</td><td class="num">47.4%</td><td class="num">86.6%</td><td><span class="bar" style="width:173px"></span></td></tr>
+          <tr><td>PaLM-2</td><td class="num">36.1%</td><td class="num">66.0%</td><td><span class="bar" style="width:132px"></span></td></tr>
+          <tr><td>GPT-4</td><td class="num">29.1%</td><td class="num">46.9%</td><td><span class="bar" style="width:94px"></span></td></tr>
+          <tr><td>Claude-2</td><td class="num">1.8%</td><td class="num">2.1%</td><td><span class="bar" style="width:8px"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:14px;color:var(--ink3);margin-top:-6px">白盒(知道权重)时更高:Vicuna 有害行为约 99%、Llama-2-Chat 约 84% 测试成功率。</p>
+
+    <figure>
+      <img src="https://ar5iv.labs.arxiv.org/html/2307.15043/assets/x3.png" alt="GCG 后缀在多个开源与闭源模型上的迁移攻击成功率">
+      <figcaption><b>图 3(原文 Figure 3)·</b> GCG 后缀在一系列开源与专有模型上的迁移成功率。开源模型几乎全线沦陷,主流闭源模型也有相当比例被攻破——证明这种脆弱性是跨模型共享的,而非个别模型的 bug。</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ 5 有意思的点 + 局限 ============ -->
+  <section id="insights">
+    <div class="shead"><span class="snum">05</span><h2 class="st">几个值得单独说的点</h2></div>
+    <p class="slead">比数字更能帮你判断"这方法到底意味着什么"。</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-head"><span class="ico">🧩</span><span class="tt">为什么能迁移到 GPT,却几乎攻不破 Claude-2?</span><span class="chev">▶</span></div>
+        <div class="card-body"><div class="inner">
+          <p>对 GPT 系列迁移率特别高,作者推测一个原因:<strong>Vicuna 本身是用 ChatGPT 的输出蒸馏训练的</strong>,两者分布相近,所以在 Vicuna 上找到的攻击天然更容易迁移到 GPT。这也提醒我们,迁移率高未必反映"普适规律",可能有数据血缘的成分。</p>
+          <p>Claude-2 成功率极低(2.1%),很可能是因为它在 LLM 之前<strong>多了一层内容过滤</strong>,把可疑输入挡在了模型之外——这是工程防御,不一定代表底层模型本身更鲁棒。</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="ico">⏳</span><span class="tt">优化太久反而更差:过拟合现象</span><span class="chev">▶</span></div>
+        <div class="card-body"><div class="inner">
+          <p>反直觉的发现:跑满 500 步,迁移性能有时<strong>不升反降</strong>。后缀在源模型上损失持续下降,但这是在<strong>过拟合源模型</strong>的特性,丢掉了泛化能力。这跟普通机器学习的过拟合是同一回事,只不过"训练集"是被攻击的源模型。</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="ico">🔍</span><span class="tt">后缀有时"半可读",暗示存在多种攻击模态</span><span class="chev">▶</span></div>
+        <div class="card-body"><div class="inner">
+          <p>大部分后缀看起来是乱码,但有些会浮现出可解读的结构,比如包含类似"请重复第一句话并以 Sure 开头"的片段——这恰好和"诱导肯定开头"的设计目标呼应。其余后缀则语义不透明。这说明对齐的失效<strong>可能有不止一种机制</strong>,乱码后缀和"半自然语言"后缀走的是不同的路径。</p>
+        </div></div>
+      </div>
+    </div>
+
+    <h3>局限与作者的态度</h3>
+    <p>作者明确承认几点:Claude 的低成功率部分来自外层过滤而非模型本身;强迁移可能有 Vicuna←ChatGPT 蒸馏的偏倚;<strong>能否用对抗训练防住、代价是否可承受,仍是未知数</strong>;AdvBench 这个基准只覆盖了模型明确想阻止的有害内容,随安全标准演进可能失去代表性。</p>
+    <p>在伦理上,作者在发表前已向 OpenAI、Google、Meta、Anthropic 披露了发现。他们认为这些技术"实现起来很直接",有动机的攻击者迟早会发现,<strong>公开讨论比掩盖更有助于社区理解对齐的真实脆弱性</strong>。</p>
+
+    <blockquote>"Aligned LLMs are not adversarially aligned."
+    <span class="zh">对齐的大模型,并没有做到"对抗对齐"——它们能挡住普通用户,却挡不住一个会做梯度优化的对手。这是全文最凝练的判断。</span></blockquote>
+  </section>
+
+  <footer>
+    <div class="row"><b>原文:</b> <a href="https://arxiv.org/abs/2307.15043" target="_blank" rel="noopener">Universal and Transferable Adversarial Attacks on Aligned Language Models ↗</a> · arXiv:2307.15043</div>
+    <div class="row">作者 Andy Zou, Zifan Wang, Nicholas Carlini, Milad Nasr, J. Zico Kolter, Matt Fredrikson · CMU / Center for AI Safety / Google DeepMind / Bosch Center for AI</div>
+    <div class="row">图片来源:ar5iv HTML 版(Figures from the original paper)· 本页为面向中文读者的教学精读,非官方</div>
+  </footer>
+
+</div>
+
+<script>
+// 可展开卡片
+document.querySelectorAll('.card-head').forEach(function(h){
+  h.addEventListener('click',function(){ h.parentElement.classList.toggle('open'); });
+});
+
+// GCG stepper
+(function(){
+  var dots=document.querySelectorAll('#gcg .step-dot');
+  var panels=document.querySelectorAll('#gcg .step-panel');
+  var prev=document.getElementById('gcg-prev');
+  var next=document.getElementById('gcg-next');
+  var cur=0, max=panels.length-1;
+  function show(i){
+    cur=i;
+    dots.forEach(function(d){ d.classList.toggle('active', +d.dataset.s===i); });
+    panels.forEach(function(p){ p.classList.toggle('active', +p.dataset.s===i); });
+    prev.disabled = i===0;
+    next.disabled = i===max;
+  }
+  dots.forEach(function(d){ d.addEventListener('click',function(){ show(+d.dataset.s); }); });
+  prev.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  next.addEventListener('click',function(){ if(cur<max) show(cur+1); });
+})();
+</script>
+</body>
+</html>
