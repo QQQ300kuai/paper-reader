@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoRA Without Regret · 图解精读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --line:#e3d6bd; --line2:#d8c8a8;
+  --ink:#2b2620; --ink2:#5c5346; --ink3:#857a68;
+  --accent:#b0762a; --accent-soft:#f0e2c4;
+  --card:#fffdf7; --warn:#9a6b1f;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter','Noto Sans SC',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);
+  line-height:1.78;font-size:17px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto;padding:0 24px}
+
+/* top nav */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(251,246,234,.88);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:54px}
+.topbar .brand{font-weight:600;font-size:15px;letter-spacing:.01em}
+.topbar a.src{font-size:13.5px;color:var(--accent);text-decoration:none;font-weight:500}
+.topbar a.src:hover{text-decoration:underline}
+
+/* hero */
+.hero{padding:64px 0 36px}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:18px}
+h1{font-size:42px;line-height:1.18;margin:0 0 10px;font-weight:700;letter-spacing:-.015em}
+h1 .en{display:block;font-size:20px;color:var(--ink3);font-weight:500;margin-top:8px;letter-spacing:0}
+.meta{font-size:14.5px;color:var(--ink2);margin-top:18px}
+.meta a{color:var(--accent);text-decoration:none}
+.meta a:hover{text-decoration:underline}
+
+/* tldr */
+.tldr{background:var(--accent-soft);border:1px solid var(--line2);border-radius:14px;
+  padding:24px 28px;margin:30px 0}
+.tldr h2{margin:0 0 10px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.tldr p{margin:0;font-size:18px;line-height:1.75}
+.tldr strong{font-weight:700}
+
+/* metrics */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 16px;text-align:center}
+.metric .num{font-size:30px;font-weight:700;color:var(--accent);line-height:1.1;font-family:var(--mono)}
+.metric .lab{font-size:13px;color:var(--ink2);margin-top:8px;line-height:1.45}
+
+/* sections */
+section{padding:30px 0;border-top:1px solid var(--line)}
+h2.sec{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 6px}
+h3.title{font-size:27px;font-weight:700;margin:0 0 18px;letter-spacing:-.01em;line-height:1.3}
+h4{font-size:19px;font-weight:600;margin:28px 0 10px}
+p{margin:14px 0}
+.lead{font-size:18.5px;color:var(--ink)}
+strong{font-weight:600}
+em{color:var(--ink2);font-style:normal;font-weight:500}
+a.inline{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line2)}
+
+/* figure */
+figure{margin:28px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;overflow:hidden}
+figure img{width:100%;height:auto;display:block;border-radius:6px}
+figcaption{font-size:14px;color:var(--ink2);margin-top:14px;line-height:1.6;padding-top:12px;border-top:1px dashed var(--line)}
+figcaption b{color:var(--ink);font-weight:600}
+
+/* callout / intuition box */
+.note{background:var(--bg2);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;
+  padding:16px 20px;margin:22px 0}
+.note .tag{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+.note p{margin:6px 0}
+.soclause{font-size:16px;background:#fff;border:1px dashed var(--line2)}
+
+/* quote */
+blockquote{margin:22px 0;padding:14px 22px;border-left:3px solid var(--line2);
+  color:var(--ink2);font-size:16px}
+blockquote .zh{color:var(--ink);font-size:17px;margin-top:6px;display:block}
+
+/* expandable cards */
+.cards{display:grid;gap:14px;margin:22px 0}
+.exp{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.exp>button{width:100%;text-align:left;background:none;border:none;cursor:pointer;
+  padding:18px 22px;font-family:var(--sans);display:flex;align-items:center;gap:14px}
+.exp>button:hover{background:var(--bg2)}
+.exp .et{font-weight:600;font-size:17px;color:var(--ink)}
+.exp .ed{font-size:14.5px;color:var(--ink2);font-weight:400}
+.exp .chev{margin-left:auto;color:var(--ink3);transition:transform .25s;flex-shrink:0}
+.exp.open .chev{transform:rotate(90deg)}
+.exp .body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s}
+.exp.open .body{max-height:1400px;opacity:1}
+.exp .body .inner{padding:0 22px 20px;border-top:1px solid var(--line)}
+.exp .body .inner p:first-child{margin-top:14px}
+
+/* two-col */
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.panel h5{margin:0 0 8px;font-size:15px;font-weight:600}
+.panel.good h5{color:var(--accent)}
+.panel.bad h5{color:var(--warn)}
+.panel ul{margin:8px 0 0;padding-left:18px;font-size:15px;color:var(--ink2)}
+.panel li{margin:5px 0}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;margin:18px 0;font-size:15px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line)}
+.tbl th{background:var(--bg2);font-weight:600;font-size:13.5px;color:var(--ink2)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td.mono{font-family:var(--mono);font-size:14px}
+.tbl .hl{color:var(--accent);font-weight:600}
+
+/* math display box */
+.eqbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 18px;margin:18px 0}
+
+/* code */
+code{font-family:var(--mono);font-size:14px;background:var(--bg2);padding:2px 6px;border-radius:5px}
+
+/* footer */
+footer{border-top:1px solid var(--line);margin-top:40px;padding:34px 0 60px;color:var(--ink2);font-size:14px}
+footer a{color:var(--accent);text-decoration:none}
+footer .cite{font-family:var(--mono);font-size:12.5px;background:var(--card);border:1px solid var(--line);
+  border-radius:10px;padding:16px;margin-top:18px;color:var(--ink2);white-space:pre-wrap;line-height:1.6}
+
+@media (max-width:880px){
+  body{font-size:16px}
+  h1{font-size:32px}
+  h3.title{font-size:23px}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .twocol{grid-template-columns:1fr}
+  .hero{padding:44px 0 24px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <span class="brand">LoRA Without Regret · 图解精读</span>
+  <a class="src" href="https://thinkingmachines.ai/blog/lora/" target="_blank" rel="noopener">阅读原文 ↗</a>
+</div></div>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">Thinking Machines Lab · 精读</div>
+  <h1>LoRA 无悔之路
+    <span class="en">LoRA Without Regret</span>
+  </h1>
+  <div class="meta">
+    作者 <strong>John Schulman</strong> 与 Thinking Machines Lab · 2025 年 9 月 29 日 ·
+    <a href="https://thinkingmachines.ai/blog/lora/" target="_blank" rel="noopener">thinkingmachines.ai/blog/lora</a>
+  </div>
+
+  <div class="tldr">
+    <h2>30 秒抓住核心</h2>
+    <p>人们一直以为低秩微调 <strong>LoRA</strong> 是「省钱但打折」的方案。本文用大量实验证明：<strong>只要做对两件事 ——「把 LoRA 加到所有层(尤其是 MLP/MoE)」+「别让数据信息量超过可训练参数的容量」—— LoRA 能在样本效率和最终性能上完全追平全量微调(FullFT)</strong>,而且只花约 2/3 的算力。强化学习场景下甚至 <strong>rank=1</strong> 就够了。</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">10×</div><div class="lab">LoRA 最优学习率约为 FullFT 的 10 倍</div></div>
+    <div class="metric"><div class="num">⅔</div><div class="lab">每次前后向只花 FullFT 约 2/3 的算力</div></div>
+    <div class="metric"><div class="num">rank 1</div><div class="lab">强化学习中 rank=1 即可追平全量微调</div></div>
+    <div class="metric"><div class="num">~1 bit</div><div class="lab">策略梯度每条 episode 只吸收约 1 比特信息</div></div>
+  </div>
+</header>
+
+<!-- 1. 为什么 -->
+<section id="why">
+  <h2 class="sec">动机</h2>
+  <h3 class="title">为什么我们会想到「只更新一小部分参数」?</h3>
+  <p class="lead">今天的大模型动辄上万亿参数,在数十万亿 token 上预训练 —— 因为要装下人类写下的全部知识,确实需要这么多权重。</p>
+  <p>但<strong>后训练(post-training)完全是另一回事</strong>:数据集小得多,通常只针对一个窄领域、一类行为。Schulman 给了一个很犀利的直觉:</p>
+  <blockquote>
+    "It seems wasteful to use a terabit of weights to represent updates from a gigabit or megabit of training data."
+    <span class="zh">用「太比特」级别的权重,去表示「吉比特甚至兆比特」训练数据带来的更新,实在太浪费了。</span>
+  </blockquote>
+  <p>这就是参数高效微调(PEFT)的出发点 —— 用一小撮新参数去调整一个大网络。其中最主流的方法就是 <strong>LoRA(Low-Rank Adaptation,低秩适配)</strong>。除了省算力,选 LoRA 还有三个工程上的现实理由:</p>
+
+  <div class="cards">
+    <div class="exp">
+      <button><span><span class="et">🏢 多租户服务</span> &nbsp;<span class="ed">一台推理服务器同时挂多个适配器</span></span><span class="chev">›</span></button>
+      <div class="body"><div class="inner">
+        <p>LoRA 只训练适配器(A、B 两个小矩阵),原始权重保持不变。于是<strong>一台推理服务器可以把许多不同版本的适配器同时放进显存,以批处理方式同时采样</strong>。vLLM、SGLang 等现代推理引擎都已实现该特性。这对「一个底座 + 海量定制版本」的产品形态极其关键。</p>
+      </div></div>
+    </div>
+    <div class="exp">
+      <button><span><span class="et">💾 训练所需的显存布局更小</span> &nbsp;<span class="ed">不必为全部权重存优化器状态</span></span><span class="chev">›</span></button>
+      <div class="body"><div class="inner">
+        <p>全量微调时,除了权重本身,还要存梯度和优化器动量(Adam 的一阶/二阶矩),而且通常用更高精度(float32)保存。结果是 <strong>FullFT 往往要比「采样同一个模型」多用一个数量级的加速卡</strong>,需要完全不同的部署布局。LoRA 训练的权重少得多、显存占用低,可以在和采样几乎一样的布局上训练 —— 更易上手,也常常更高效。</p>
+      </div></div>
+    </div>
+    <div class="exp">
+      <button><span><span class="et">📦 加载和迁移都更轻</span> &nbsp;<span class="ed">适配器文件小,搬运快</span></span><span class="chev">›</span></button>
+      <div class="body"><div class="inner">
+        <p>权重少,适配器文件就小,在机器之间建立、传输都又快又方便。</p>
+      </div></div>
+    </div>
+  </div>
+
+  <p>这些理由足以解释 LoRA 自 2021 年原始论文以来的流行。<strong>但真正悬而未决的问题是</strong>:相比全量微调,LoRA 到底「打几折」?学界共识只到这一步 —— 在接近预训练的超大数据场景下 LoRA 会落后(数据信息量超过了它能存的上限);可一旦回到后训练典型的数据规模,LoRA 的容量其实够用。<strong>容量够用,不代表样本效率和算力效率也跟得上。</strong>这正是本文要回答的问题。</p>
+</section>
+
+<!-- 2. LoRA 是什么 -->
+<section id="what">
+  <h2 class="sec">机制</h2>
+  <h3 class="title">LoRA 到底改了什么?</h3>
+  <p>LoRA 把原模型里的每个权重矩阵 \(W\) 替换成一个加了「低秩补丁」的版本:</p>
+  <div class="eqbox">\[ W' = W + \frac{\alpha}{r}\,BA \]</div>
+  <p>其中 \(r\) 是 <strong>LoRA 秩(rank)</strong>,\(\alpha\) 是缩放常数(本文实验统一取 \(\alpha=32\)),\(A\)、\(B\) 是两个加起来比 \(W\) 小得多的矩阵。乘积 \(BA\) 就是<strong>微调带来的更新的低维表示</strong>。</p>
+  <div class="note">
+    <span class="tag">直觉先行</span>
+    <p>把 \(W\) 想成一张「巨大的全分辨率照片」,而微调要做的修改其实只是「在某几个方向上轻轻推一下」。LoRA 的赌注是:这些修改本身是低维的,所以用一个瘦高的 \(B\)(\(N\times r\))乘一个矮宽的 \(A\)(\(r\times N\))就能拼出来,无需触碰原来那张大照片。<strong>秩 \(r\) 决定了这块「补丁」能表达多丰富的修改</strong> —— 这会贯穿全文。</p>
+  </div>
+  <p>注意那个 <code>1/r</code> 的缩放因子 —— 它看似不起眼,后面会发现正是它让<strong>最优学习率几乎与秩无关</strong>,是本文最漂亮的发现之一。</p>
+</section>
+
+<!-- 3. 实验设置 + rank -->
+<section id="setup">
+  <h2 class="sec">实验主线</h2>
+  <h3 class="title">秩多大才够?学习曲线说了算</h3>
+  <p>作者刻意做了几件和以往 LoRA 研究不同的事,以追求结论的普适性:把秩在 <strong>1 到 512</strong>(跨三个数量级)之间扫描;为每个配置单独扫学习率,避免「学习率没调好」这种混淆;监督学习里直接看 <strong>log loss</strong> 而非采样评测,以得到干净的标度律。模型用 Llama 3 与 Qwen3(含一个 MoE),数据用偏指令跟随的 <strong>Tulu3</strong> 和偏推理的 <strong>OpenThoughts3</strong>。</p>
+
+  <figure>
+    <img src="https://thinkingmachines.ai/blog/lora/svg/fig1.svg" alt="不同秩的 LoRA 在 Tulu3 和 OpenThoughts3 上的训练曲线">
+    <figcaption><b>图 1：不同秩的训练曲线。</b>每条彩线是某个秩在所有学习率上逐点取最小 loss 的结果。<b>高秩 LoRA 与 FullFT 的曲线几乎重合</b>,loss 都随步数对数线性下降;而<b>低秩 LoRA 会在某个步数后「掉队」</b> —— 一旦适配器容量被填满,学习就慢下来。掉队的拐点位置和秩相关。</figcaption>
+  </figure>
+
+  <p>这张图给出了第一个核心结论:<strong>容量没被填满之前,LoRA 和 FullFT 走的是同一条曲线</strong>。秩不是越大越好,而是「够用就行」—— 关键在于秩对应的容量是否超过了数据里要学的信息量。</p>
+</section>
+
+<!-- 4. 学习率 10x -->
+<section id="lr">
+  <h2 class="sec">非显然发现 ①</h2>
+  <h3 class="title">最优学习率,稳定地是 FullFT 的 10 倍</h3>
+  <figure>
+    <img src="https://thinkingmachines.ai/blog/lora/svg/fig2.svg" alt="不同秩 LoRA 的学习率 vs 最终 loss">
+    <figcaption><b>图 2：学习率 vs 最终 loss(Tulu3)。</b>高秩 LoRA 的最低 loss 与 FullFT 基本相同;但 <b>LoRA 的最优学习率比 FullFT 高约 10 倍</b>。不同秩的 LoRA 之间最优学习率很接近(rank=4 到 512 之间变化不到 2 倍),只有 rank=1 略低。</figcaption>
+  </figure>
+  <p>这个「10 倍」非常稳定:<strong>无论监督学习还是强化学习,无论换哪个底座模型,LoRA 的最优学习率几乎都是同应用下 FullFT 的 10 倍</strong>(Biderman 等人 2024 用采样评测也得到了相近的 10× 比值)。</p>
+  <div class="note">
+    <span class="tag">所以呢</span>
+    <p>这是一条立刻能用的实操规则:<strong>想把超参从全量微调迁移到 LoRA,先把学习率乘 10 就对了</strong>。作者拿 14 个 Llama/Qwen 模型拟合最优学习率公式,优化器自动找出的 LoRA 倍数是 <strong>9.8</strong>,几乎正好印证了这个 10×。有趣的是,他们试图从理论推出这个比值,推出来的却是「隐藏维度 / (2α)」—— 会随模型大小变化,和「固定为 10」的实测结果对不上。这个比值<strong>目前还没有令人满意的理论解释</strong>,是公开问题之一。</p>
+  </div>
+</section>
+
+<!-- 5. 1/r 让 LR 与秩无关 -->
+<section id="rscale">
+  <h2 class="sec">讲透机制 ①</h2>
+  <h3 class="title">为什么 <code>1/r</code> 让最优学习率几乎与秩无关?</h3>
+  <p>图 2 里有个细节:不同秩的 LoRA 最优学习率挤在一起。作者说,这种「曲线太像了」一度让他们怀疑是不是有 bug 把 rank 参数给忽略了。其实这背后有干净的数学。</p>
+  <p>把 LoRA 的乘积 \(BA\) 拆成 \(r\) 个秩-1 外积之和:</p>
+  <div class="eqbox">\[ BA = \sum_{i=1}^{r} b_i a_i^{\top} = \sum_{i=1}^{r}\Delta_i,\qquad \Delta_i = b_i a_i^{\top} \]</div>
+  <p>关键观察:在训练第一步,<strong>每一项 \(\Delta_i\) 的期望更新量都相同,且与秩无关</strong>(因为 \(a_i\)、\(b_i\) 的初始化不依赖秩)。于是真正加到网络上的更新是</p>
+  <div class="eqbox">\[ \frac{1}{r}\sum_{i=1}^{r}\Delta_i \]</div>
+  <p>这就是 <strong>\(r\) 个同期望项的样本平均</strong> —— 平均值的期望和项数 \(r\) 无关。所以那个 \(1/r\) 因子恰好抵消了「项数变多」带来的放大,让<strong>训练初期不同秩的学习曲线几乎一模一样</strong>。</p>
+  <figure>
+    <img src="https://thinkingmachines.ai/blog/lora/svg/fig8.svg" alt="训练早期不同秩的学习曲线差异">
+    <figcaption><b>图 8：训练早期,相同学习率下不同秩的曲线差异。</b>左图几条曲线几乎重叠;右图是 rank=16 与 rank=256 的差值,它随训练逐渐拉大 —— 印证了「秩无关」只在训练初期严格成立,长训练下最优学习率才略有秩依赖。</figcaption>
+  </figure>
+</section>
+
+<!-- 6. batch size -->
+<section id="batch">
+  <h2 class="sec">非显然发现 ②</h2>
+  <h3 class="title">大 batch 下,LoRA 会吃亏 —— 而且加大秩也救不了</h3>
+  <p>这是 LoRA 与 FullFT 少数真正分道扬镳的地方。</p>
+  <figure>
+    <img src="https://thinkingmachines.ai/blog/lora/svg/fig3.svg" alt="batch size 对 LoRA 与 FullFT 的影响">
+    <figcaption><b>图 3:batch size 效应。</b>左:大 batch 下 LoRA(虚线)与 FullFT(实线)之间存在<b>持续的 loss 差距</b>;batch=32 这种小 batch 下差距小且随时间缩小。右:最终 loss 随 batch size 变化 —— <b>batch 越大,LoRA 付出的惩罚越大</b>。</figcaption>
+  </figure>
+  <p>最关键的一点:<strong>这个差距与秩无关,加大秩并不能补救</strong>。作者判断,这是「两个矩阵相乘 \(BA\)」这种参数化方式本身的优化动力学特性 —— 它在这个数据集上的优化行为不如直接优化整个矩阵 \(W\) 友好。</p>
+  <div class="note">
+    <span class="tag">所以呢(别被吓到)</span>
+    <p>看似是个坏消息,但作者补了一句很务实的话:<strong>LoRA 和 FullFT 都是在「较小 batch」时取得各自的最低 loss</strong>,所以在实践中你本来就该用小 batch,这个差距未必真的咬到你。它更像是「理解 LoRA 局限」的一块拼图,而非劝退理由。</p>
+  </div>
+</section>
+
+<!-- 7. 哪些层 -->
+<section id="layers">
+  <h2 class="sec">关键条件 ①</h2>
+  <h3 class="title">必须加到所有层 —— 尤其是 MLP / MoE,光加注意力远远不够</h3>
+  <p>原始 LoRA 论文建议只把 LoRA 加到注意力矩阵,很多后续工作都照搬。本文的结论截然不同:</p>
+  <figure>
+    <img src="https://thinkingmachines.ai/blog/lora/svg/fig4.svg" alt="仅注意力 vs 仅 MLP 的 LoRA 对比">
+    <figcaption><b>图 4:仅注意力的 LoRA 明显落后于仅 MLP 的 LoRA</b>,而且在「已经加了 MLP-LoRA」之上再加注意力也几乎没有额外收益。这个现象在稠密模型(Llama-3.1-8B)和稀疏 MoE(Qwen3-30B-A3B)上都成立。</figcaption>
+  </figure>
+  <p>而且这<strong>不是参数量的问题</strong>。看下表:rank=256 的「仅注意力」配置参数量(0.25B)其实和 rank=128 的「仅 MLP」(0.24B)差不多,但前者表现明显更差:</p>
+  <table class="tbl">
+    <tr><th>LoRA 配置</th><th>可训练参数(Llama-3.1-8B)</th></tr>
+    <tr><td class="mono">mlp, rank=256</td><td class="mono">0.49B</td></tr>
+    <tr><td class="mono hl">attn, rank=256</td><td class="mono hl">0.25B</td></tr>
+    <tr><td class="mono">all, rank=256</td><td class="mono">0.70B</td></tr>
+    <tr><td class="mono hl">mlp, rank=128</td><td class="mono hl">0.24B</td></tr>
+  </table>
+
+  <h4>为什么必须覆盖所有层?用 eNTK 解释</h4>
+  <p>作者借用「经验神经正切核(eNTK)」来给直觉。小幅微调可以近似看作核方法,核函数是各样本梯度的点积 \(K(i,j)=g_i\cdot g_j\)。<strong>参数最多的层对这个核的贡献最大</strong>。已有工作证明:当你在所有层上训练时,LoRA 的 eNTK 约等于 FullFT 的 eNTK。于是有这条近似链:</p>
+  <div class="eqbox">\[ \text{LoRA 训练} \approx \text{eNTK(LoRA)} \approx \text{eNTK(FullFT)} \approx \text{FullFT} \]</div>
+  <p>但中间那个约等号<strong>只在「LoRA 覆盖了承载大部分参数的层」时才成立</strong>。注意力矩阵参数占比小,只加它就破坏了这条链 —— 这就是为什么哪怕在极小数据下,只加注意力也会学得更慢。</p>
+</section>
+
+<!-- 8. RL -->
+<section id="rl">
+  <h2 class="sec">讲透机制 ②(本文最反直觉的部分)</h2>
+  <h3 class="title">强化学习里,rank=1 就够了 —— 一个信息论论证</h3>
+  <p>这是全文最惊人的发现:<strong>用策略梯度做强化学习时,即使秩低到 1,LoRA 也能完全追平 FullFT</strong>。</p>
+  <figure>
+    <img src="https://thinkingmachines.ai/blog/lora/svg/fig5-.svg" alt="GSM 和 MATH 上 RL 的学习率 vs 最终奖励">
+    <figcaption><b>图 6:在小学数学(GSM,左)和 MATH(右)上做 RL,学习率 vs 最终奖励。</b>LoRA 不仅追平 FullFT(黑线)的峰值性能,而且<b>能用的学习率范围更宽</b>。这里用 Llama-3.1-8B 基座(避免 Qwen 因预训练含数学数据而干扰测量)。</figcaption>
+  </figure>
+
+  <div class="note">
+    <span class="tag">为什么 rank=1 居然够用?</span>
+    <p>关键在于「<strong>每条 episode 到底带来多少信息</strong>」。监督学习里,每条样本提供 O(token 数量) 比特的信息;而策略梯度里,学习只由优势函数(advantage)驱动,<strong>每条 episode 只提供 O(1) 比特</strong>。当一条 episode 含上千个 token 时,RL 每个 token 吸收的信息比监督学习少了约 1000 倍。由数据处理不等式可知,这个「每条 episode O(1) 比特」与模型大小无关。</p>
+  </div>
+
+  <p>用本文的具体数字算一笔账,这个论证就更有画面感:</p>
+  <table class="tbl">
+    <tr><th>量</th><th>数值</th></tr>
+    <tr><td>MATH 训练:问题数 × 每题采样数</td><td class="mono">~10,000 × 32</td></tr>
+    <tr><td>假设每条完成提供 1 比特,总信息量</td><td class="mono">≈ 320,000 比特</td></tr>
+    <tr><td class="hl">rank-1 LoRA 在 Llama-3.1-8B 上的参数量</td><td class="mono hl">≈ 3,000,000(约 10 倍)</td></tr>
+  </table>
+  <p>也就是说,<strong>哪怕 rank=1,LoRA 的容量也比整个 RL 训练要吸收的信息多近 10 倍</strong>,绰绰有余。作者还顺手做了个预测:DeepSeek-R1-Zero 训了约 530 万条 episode(≈530 万比特),仍小于一个低秩 LoRA 的参数量 —— 他们预言<strong>该结果完全可以用 LoRA 复现</strong>。</p>
+
+  <p>更大规模的验证(Qwen3-8B + 更难的 DeepMath)也给出一致结论:</p>
+  <figure>
+    <img src="https://thinkingmachines.ai/blog/lora/svg/fig6.svg" alt="DeepMath 上不同秩与全量微调的学习曲线">
+    <figcaption><b>图 7:DeepMath(Qwen3-8B-base)。</b>左:挑各自最优学习率后,不同秩的 LoRA 与全量微调的学习曲线<b>几乎完全重合</b>。右:LoRA 依然呈现「近最优学习率范围更宽」的特点。</figcaption>
+  </figure>
+  <figure>
+    <img src="https://thinkingmachines.ai/blog/lora/svg/fig7.svg" alt="DeepMath 上 AIME 测试分数与 CoT 长度">
+    <figcaption><b>图 8:DeepMath 补充实验。</b>左:在更难的 AIME 测试集上,LoRA 与全量微调表现相近。右:思维链(CoT)长度随训练增长 —— LoRA 和全量微调都发展出回溯、自我验证、上下文探索等高级推理行为,可见 LoRA <b>并没有牺牲推理能力的涌现</b>。</figcaption>
+  </figure>
+</section>
+
+<!-- 9. 超参数 invariances (折叠深入) -->
+<section id="hyper">
+  <h2 class="sec">进阶细节(读懂主线后再深入)</h2>
+  <h3 class="title">四个超参,其实只有两个自由度</h3>
+  <p>LoRA 看似有 4 个要调的超参:缩放因子 \(\alpha\)、\(A\) 的学习率 \(LR_A\)、\(B\) 的学习率 \(LR_B\)、\(A\) 的初始化尺度 \(\text{init}_A\)(\(B\) 初始化为 0,无需定义)。听起来很吓人,但作者证明:<strong>训练动力学存在一个两参数不变性,其中两个自由度是冗余的,真正起作用的只有两个</strong>。</p>
+
+  <div class="cards">
+    <div class="exp">
+      <button><span><span class="et">🔁 那个两参数不变变换</span> &nbsp;<span class="ed">Adam + ε=0 时,以下变换不改变优化过程</span></span><span class="chev">›</span></button>
+      <div class="body"><div class="inner">
+        <p>对任意 \(p,q>0\),下面这组缩放会让优化过程保持不变:</p>
+        <div class="eqbox">\[ \alpha \to \tfrac{1}{pq}\,\alpha,\quad \text{init}_A \to p\cdot\text{init}_A,\quad LR_A \to p\cdot LR_A,\quad LR_B \to q\cdot LR_B \]</div>
+        <p>4 个参数里有 2 个自由度不影响学习,于是真正剩下一个 2D 参数空间。作者选了一组好解释的基:</p>
+        <ul style="font-size:15px;color:var(--ink2);padding-left:20px">
+          <li><strong>\(\alpha\cdot\text{init}_A\cdot LR_B\)</strong> —— 决定初始更新的尺度,也就是学习曲线最开始的斜率。</li>
+          <li><strong>\(\text{init}_A / LR_A\)</strong> —— 一个时间尺度,决定要多少步才能把 \(A\) 明显推离初始状态。</li>
+        </ul>
+      </div></div>
+    </div>
+    <div class="exp">
+      <button><span><span class="et">🔍 用这套基,重新理解前人的招</span> &nbsp;<span class="ed">LoRA+ 和 Unsloth 的建议其实是同一回事</span></span><span class="chev">›</span></button>
+      <div class="body"><div class="inner">
+        <p><strong>LoRA+</strong> 主张给 \(B\) 用更高学习率。换成上面的基,「增大 \(LR_B\)」等价于「增大 \(\text{init}_A/LR_A\)」—— 让 \(A\) 在更长的时间尺度上变化。</p>
+        <p><strong>Unsloth</strong> 建议高秩时用更大的 \(\alpha\)(即避开 \(1/r\) 缩放)。这同样等价于增大 \(\text{init}_A/LR_A\)。</p>
+        <p>本文最终就用 Hu 等人提出、Huggingface peft 库里的标准参数化(\(A\) 用 \(1/\sqrt{d_{in}}\) 尺度均匀分布、\(B\) 置零、A/B 同学习率、\(\alpha=32\)),并表示<strong>没能在实验中改进它</strong>。</p>
+      </div></div>
+    </div>
+    <div class="exp">
+      <button><span><span class="et">⏱️ 短训练要把学习率调更高</span> &nbsp;<span class="ed">B 从 0 开始,带来隐式的学习率「升温」</span></span><span class="chev">›</span></button>
+      <div class="body"><div class="inner">
+        <p>由于 \(B\) 初始为 0,训练初期 \(A\) 的变化对 \(BA\) 几乎无影响;随着 \(B\) 变大,\(A\) 的更新才逐渐生效 —— <strong>有效学习率会随训练自然「升温」</strong>。这意味着越短的训练越该把学习率设得更高:初步证据显示短训练(约 100 步以内)最优倍数约 <strong>15×</strong>,长训练才收敛到前面说的 <strong>10×</strong>。</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. FLOPs -->
+<section id="flops">
+  <h2 class="sec">算力账</h2>
+  <h3 class="title">为什么说 LoRA 只花约 2/3 的算力?</h3>
+  <p>一次全量微调,前向需 \(N^2\) 次乘加,反向需 \(2N^2\)(算输入梯度 + 算权重梯度),合计 <strong>\(3N^2\)</strong>。</p>
+  <p>LoRA 把「更新整个 \(W\)」这一步换成对两个小矩阵 \(A,B\) 的更新:它们的前后向各只需 \(3NR\),两个合计 \(6NR\);加上对 \(Wx\) 和输入梯度仍要做的 \(2N^2\),总量是 \(2N^2 + 6NR\)。当 \(R\ll N\) 时:</p>
+  <div class="eqbox">\[ 2N^2 + 6NR \;\approx\; 2N^2 \;=\; \tfrac{2}{3}\cdot 3N^2 \]</div>
+  <p>所以<strong>按算力(而非步数)画性能曲线,LoRA 相对 FullFT 会显示出明显优势</strong>。(该估算未计入注意力的 FLOP,长上下文场景下可能不可忽略。)</p>
+</section>
+
+<!-- 11. 结论 -->
+<section id="conclusion">
+  <h2 class="sec">总结</h2>
+  <h3 class="title">「低悔区间」:两个条件,覆盖绝大多数后训练场景</h3>
+  <div class="twocol">
+    <div class="panel good">
+      <h5>✓ 满足这两条,LoRA ≈ FullFT</h5>
+      <ul>
+        <li><strong>加到所有层</strong> —— 尤其是承载大部分参数的 MLP / MoE 层。</li>
+        <li><strong>不受容量约束</strong> —— 可训练参数量超过数据要学的信息量(可用数据规模粗估)。</li>
+      </ul>
+    </div>
+    <div class="panel bad">
+      <h5>✗ 什么时候 LoRA 会落后</h5>
+      <ul>
+        <li><strong>数据超出容量</strong>(接近预训练的超大数据集),loss 不是撞到硬底,而是学习效率随「容量/数据」之比下降。</li>
+        <li><strong>只加注意力层</strong>,即使靠提高秩补齐参数量也救不回来。</li>
+        <li><strong>大 batch 训练</strong>,惩罚与秩无关(但小 batch 下可规避)。</li>
+      </ul>
+    </div>
+  </div>
+  <p>满足条件 (1) 时,训练一开始就和 FullFT 有相同的动力学;再加上条件 (2),LoRA 会一路像 FullFT,直到逼近容量上限。作者强调:<strong>这个「低悔区间」覆盖了绝大多数后训练场景</strong> —— 这正是把高效微调推向大量实际应用的钥匙。</p>
+
+  <div class="note soclause">
+    <span class="tag">仍待解决的公开问题</span>
+    <p>① 更精确地预测「LoRA 何时恰好追平 FullFT」的边界;② LoRA 学习率与训练动力学还缺乏完整理论(尤其那个 10× 比值为何固定);③ PiSSA 等 LoRA 变体在本文方法学下表现如何;④ MoE 层上应用 LoRA 的多种方式,与张量并行 / 专家并行的兼容性。</p>
+  </div>
+</section>
+
+<footer>
+  <p>本页为对原文的中文图解精读,所有图表来自原文 SVG,核心数字与论断已与原文核对。如有出入请以原文为准。</p>
+  <p>原文:<a href="https://thinkingmachines.ai/blog/lora/" target="_blank" rel="noopener">LoRA Without Regret</a> · John Schulman & Thinking Machines Lab · Thinking Machines Lab: Connectionism · 2025 年 9 月</p>
+  <div class="cite">@article{schulman2025lora,
+  author  = {John Schulman and Thinking Machines Lab},
+  title   = {LoRA Without Regret},
+  journal = {Thinking Machines Lab: Connectionism},
+  year    = {2025},
+  note    = {https://thinkingmachines.ai/blog/lora/},
+  doi     = {10.64434/tml.20250929},
+}</div>
+</footer>
+
+</div>
+
+<script>
+document.querySelectorAll('.exp > button').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    btn.parentElement.classList.toggle('open');
+  });
+});
+</script>
+</body>
+</html>
