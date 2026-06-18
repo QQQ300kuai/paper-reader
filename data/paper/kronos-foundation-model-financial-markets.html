@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kronos：金融市场语言的基础模型</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+  :root {
+    --bg: #faf6ed;
+    --bg-card: #f4ead7;
+    --bg-deep: #eadfc8;
+    --border: #ddd0b3;
+    --text: #2c2517;
+    --text-muted: #7a6a50;
+    --accent: #8b5e3c;
+    --accent-light: #c9956a;
+    --code-bg: #2b2520;
+    --code-text: #f0e6d3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+  }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-light); }
+  a:hover { border-bottom-color: var(--accent); }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250,246,237,0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; gap: 2rem;
+    height: 52px;
+  }
+  nav .brand { font-weight: 700; font-size: 1rem; color: var(--text); border: none; }
+  nav .nav-links { display: flex; gap: 1.5rem; flex: 1; }
+  nav .nav-links a { font-size: 0.85rem; color: var(--text-muted); border: none; white-space: nowrap; }
+  nav .nav-links a:hover { color: var(--accent); }
+  nav .source-link {
+    font-size: 0.82rem; color: var(--accent);
+    border: 1px solid var(--accent-light); border-radius: 4px;
+    padding: 3px 10px; white-space: nowrap;
+  }
+  nav .source-link:hover { background: var(--bg-card); }
+
+  /* LAYOUT */
+  .page { max-width: 860px; margin: 0 auto; padding: 3rem 2rem 5rem; }
+  section { margin-bottom: 4rem; }
+  h1 { font-size: 2rem; font-weight: 700; line-height: 1.3; margin-bottom: 0.5rem; }
+  h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 1.25rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border); }
+  h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--accent); }
+  p { margin-bottom: 1rem; }
+
+  /* TLDR */
+  .tldr {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+  }
+  .tldr-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; margin-bottom: 0.6rem; }
+  .tldr p { margin-bottom: 0.5rem; }
+  .tldr p:last-child { margin-bottom: 0; }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin: 1.5rem 0; }
+  .metric {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 1.25rem; text-align: center;
+  }
+  .metric .num { font-size: 2rem; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .metric .unit { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem; }
+  .metric .desc { font-size: 0.82rem; margin-top: 0.4rem; color: var(--text-muted); }
+
+  /* FIGURE */
+  .figure {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 1.25rem; margin: 1.75rem 0;
+  }
+  .figure .img-wrap {
+    display: flex; justify-content: center; align-items: center;
+    background: #fff; border-radius: 4px; overflow: hidden;
+    min-height: 120px;
+  }
+  .figure img {
+    display: block;
+    max-width: 100%;
+    max-height: 380px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  /* 宽图（流程图/架构图）允许更高 */
+  .figure.wide img { max-height: 480px; }
+  /* 多子图（实验结果）允许更高 */
+  .figure.tall img { max-height: 520px; }
+  /* 小图（折线图/单图）限更窄居中 */
+  .figure.narrow img { max-height: 300px; }
+  .figure-cap {
+    font-size: 0.82rem; color: var(--text-muted); margin-top: 0.75rem;
+    padding-top: 0.75rem; border-top: 1px solid var(--border);
+  }
+  .figure-cap strong { color: var(--text); }
+
+  /* OHLCVA demo */
+  .kline-demo {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 1.5rem; margin: 1.5rem 0; overflow: hidden;
+  }
+  .kline-canvas { display: flex; align-items: flex-end; gap: 16px; height: 120px; padding: 0 1rem; justify-content: center; }
+  .kline-bar { display: flex; flex-direction: column; align-items: center; }
+  .kline-wick { width: 2px; background: var(--text-muted); }
+  .kline-body { width: 18px; border-radius: 2px; }
+  .kline-label { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+  .kline-annotation { font-size: 0.8rem; color: var(--text-muted); text-align: center; margin-top: 1rem; }
+
+  /* CALLOUT */
+  .callout {
+    background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+    padding: 1.1rem 1.4rem; margin: 1.25rem 0;
+    display: flex; gap: 0.75rem;
+  }
+  .callout-icon { font-size: 1.1rem; flex-shrink: 0; }
+  .callout-body { font-size: 0.92rem; }
+  .callout-body strong { color: var(--accent); }
+
+  /* PROBLEM GRID */
+  .problem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.25rem 0; }
+  .prob-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 1.1rem 1.25rem;
+  }
+  .prob-card h4 { font-size: 0.88rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--accent); }
+  .prob-card p { font-size: 0.86rem; margin: 0; color: var(--text-muted); }
+
+  /* FORMULA BOX */
+  .formula-box {
+    background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+    padding: 1.25rem 1.5rem; margin: 1.25rem 0;
+    overflow-x: auto;
+  }
+  .formula-box .katex-display { margin: 0.5rem 0; }
+  .formula-explain { font-size: 0.84rem; color: var(--text-muted); margin-top: 0.75rem; }
+  .symbol-table {
+    display: grid; grid-template-columns: auto 1fr;
+    gap: 0.2rem 0.75rem; margin-top: 0.75rem;
+    padding-top: 0.6rem; border-top: 1px dashed var(--border);
+    font-size: 0.8rem;
+  }
+  .symbol-table .sym { font-family: 'JetBrains Mono', monospace; color: var(--accent); white-space: nowrap; align-self: start; padding-top: 1px; }
+  .symbol-table .sym-desc { color: var(--text-muted); }
+
+  /* TWO-STAGE */
+  .stage-flow { display: flex; gap: 0; margin: 1.5rem 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .stage-item { flex: 1; padding: 1.25rem 1.4rem; }
+  .stage-item:first-child { background: var(--bg-card); border-right: 1px solid var(--border); }
+  .stage-item:last-child { background: var(--bg-deep); }
+  .stage-num { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; margin-bottom: 0.4rem; }
+  .stage-title { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .stage-desc { font-size: 0.86rem; color: var(--text-muted); }
+
+  /* EXPAND CARDS */
+  .expand-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin: 1.25rem 0; }
+  .expand-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .expand-header {
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    user-select: none;
+  }
+  .expand-header:hover { background: var(--bg-deep); }
+  .expand-header h4 { font-size: 0.9rem; font-weight: 600; margin: 0; }
+  .expand-header .arrow { font-size: 0.9rem; color: var(--text-muted); transition: transform 0.25s; }
+  .expand-content {
+    max-height: 0; overflow: hidden;
+    transition: max-height 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+    padding: 0 1.25rem;
+  }
+  .expand-content.open {
+    max-height: 600px; opacity: 1;
+    padding: 0 1.25rem 1.25rem;
+  }
+  .expand-content p { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .expand-content p:last-child { margin-bottom: 0; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.88rem; }
+  th { background: var(--bg-deep); padding: 0.6rem 0.9rem; text-align: left; font-weight: 600; border: 1px solid var(--border); }
+  td { padding: 0.55rem 0.9rem; border: 1px solid var(--border); color: var(--text-muted); }
+  tr:nth-child(even) td { background: var(--bg-card); }
+  td strong { color: var(--text); }
+
+  /* COMPARE TABLE */
+  .compare-table { margin: 1.25rem 0; }
+  .compare-table table { font-size: 0.83rem; }
+  .compare-table td.highlight { color: var(--accent); font-weight: 600; }
+  .compare-table td.dim { color: #bbb; }
+
+  /* STEP FLOW */
+  .step-flow { display: flex; flex-direction: column; gap: 0; margin: 1.25rem 0; }
+  .step-item {
+    display: flex; gap: 1rem; align-items: flex-start;
+    padding: 1rem 1.25rem;
+    background: var(--bg-card); border: 1px solid var(--border);
+  }
+  .step-item:not(:last-child) { border-bottom: none; }
+  .step-item:first-child { border-radius: 8px 8px 0 0; }
+  .step-item:last-child { border-radius: 0 0 8px 8px; }
+  .step-num {
+    width: 28px; height: 28px; flex-shrink: 0;
+    background: var(--accent); color: white;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 700; margin-top: 1px;
+  }
+  .step-body h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.3rem; }
+  .step-body p { font-size: 0.85rem; color: var(--text-muted); margin: 0; }
+
+  /* VOCAB COMPARISON */
+  .vocab-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.25rem 0; }
+  .vocab-box {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 1.1rem 1.25rem;
+  }
+  .vocab-box h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; }
+  .vocab-box .size { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+  .vocab-box p { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.3rem; margin-bottom: 0; }
+
+  /* QUOTE */
+  .quote {
+    border-left: 3px solid var(--accent-light);
+    padding: 0.75rem 1.25rem; margin: 1.25rem 0;
+    background: var(--bg-card); border-radius: 0 6px 6px 0;
+    font-style: italic; font-size: 0.9rem; color: var(--text-muted);
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border); padding: 2rem;
+    text-align: center; font-size: 0.82rem; color: var(--text-muted);
+  }
+  footer a { color: var(--accent); }
+
+  @media (max-width: 880px) {
+    .metrics { grid-template-columns: 1fr; }
+    .problem-grid { grid-template-columns: 1fr; }
+    .expand-grid { grid-template-columns: 1fr; }
+    .vocab-compare { grid-template-columns: 1fr; }
+    .stage-flow { flex-direction: column; }
+    .stage-item:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+    nav .nav-links { display: none; }
+    h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="brand">Kronos</a>
+  <div class="nav-links">
+    <a href="#bg">背景</a>
+    <a href="#why-fail">通用模型为何失效</a>
+    <a href="#framework">核心框架</a>
+    <a href="#tokenizer">K线分词器</a>
+    <a href="#pretrain">自回归预训练</a>
+    <a href="#results">实验结果</a>
+    <a href="#scaling">推理缩放</a>
+  </div>
+  <a href="https://arxiv.org/abs/2508.02739" target="_blank" class="source-link">原文 ↗</a>
+</nav>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <section>
+    <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.6rem;">2025 年 8 月 &nbsp;·&nbsp; arXiv:2508.02739 &nbsp;·&nbsp; 量化金融 / 机器学习</p>
+    <h1>Kronos：金融市场语言的基础模型</h1>
+    <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">Yu Shi, Zongliang Fu, Shuo Chen, Bohan Zhao, Wei Xu, Changshui Zhang, Jian Li</p>
+
+    <div class="tldr">
+      <div class="tldr-label">30 秒速览</div>
+      <p>通用时间序列基础模型（TSFM）在金融 K 线数据上表现差强人意，根源在于 K 线数据的统计特性（低信噪比、非平稳、OHLCVA 多维耦合）与它们的预训练假设严重不匹配，且金融数据在这些模型的训练语料中占比不足 1%。</p>
+      <p>Kronos 的思路是：<strong>先把 K 线序列「翻译」成离散 token，再用大规模自回归预训练让模型学会「金融市场的语言」</strong>。训练数据来自全球 45 家交易所超 120 亿条 K 线记录，模型尺寸最大达 4.99 亿参数。在价格预测、波动率预测、合成数据生成、回测仿真等五项任务上全面领先。</p>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="num">+93%</div>
+        <div class="unit">RankIC 提升</div>
+        <div class="desc">价格序列预测，相比领先 TSFM</div>
+      </div>
+      <div class="metric">
+        <div class="num">−9%</div>
+        <div class="unit">MAE 降低</div>
+        <div class="desc">波动率预测误差</div>
+      </div>
+      <div class="metric">
+        <div class="num">+22%</div>
+        <div class="unit">保真度提升</div>
+        <div class="desc">合成 K 线数据生成</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BACKGROUND -->
+  <section id="bg">
+    <h2>背景：什么是 K 线，为什么它很特殊</h2>
+
+    <p>如果你看过股票行情图，就见过 K 线（蜡烛图）。每一根 K 线代表某个时间段内的完整价格信息——它不是一个数字，而是一个六维向量：</p>
+
+    <div class="kline-demo">
+      <svg width="100%" height="200" viewBox="0 0 520 200" xmlns="http://www.w3.org/2000/svg" style="max-width:520px;display:block;margin:0 auto;">
+        <!-- Grid lines -->
+        <line x1="60" y1="20" x2="460" y2="20" stroke="#ddd0b3" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="60" y1="60" x2="460" y2="60" stroke="#ddd0b3" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="60" y1="100" x2="460" y2="100" stroke="#ddd0b3" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="60" y1="140" x2="460" y2="140" stroke="#ddd0b3" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="60" y1="180" x2="460" y2="180" stroke="#ddd0b3" stroke-width="1" stroke-dasharray="4,4"/>
+
+        <!-- K-line 1 (bearish) -->
+        <!-- wick top -->
+        <line x1="120" y1="28" x2="120" y2="58" stroke="#7a6a50" stroke-width="2"/>
+        <!-- body (open > close = bearish) -->
+        <rect x="110" y="58" width="20" height="50" fill="#c9956a" rx="2"/>
+        <!-- wick bottom -->
+        <line x1="120" y1="108" x2="120" y2="148" stroke="#7a6a50" stroke-width="2"/>
+
+        <!-- Annotations for K-line 1 -->
+        <text x="145" y="32" fill="#8b5e3c" font-size="11" font-family="'Noto Sans SC',sans-serif">High（最高价）</text>
+        <line x1="122" y1="30" x2="143" y2="30" stroke="#8b5e3c" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <text x="145" y="67" fill="#8b5e3c" font-size="11" font-family="'Noto Sans SC',sans-serif">Open（开盘价）</text>
+        <line x1="130" y1="65" x2="143" y2="65" stroke="#8b5e3c" stroke-width="1.5"/>
+
+        <text x="145" y="102" fill="#8b5e3c" font-size="11" font-family="'Noto Sans SC',sans-serif">Close（收盘价）</text>
+        <line x1="130" y1="100" x2="143" y2="100" stroke="#8b5e3c" stroke-width="1.5"/>
+
+        <text x="145" y="143" fill="#8b5e3c" font-size="11" font-family="'Noto Sans SC',sans-serif">Low（最低价）</text>
+        <line x1="122" y1="148" x2="143" y2="148" stroke="#8b5e3c" stroke-width="1.5"/>
+
+        <!-- K-line 2 (bullish, green) -->
+        <line x1="220" y1="45" x2="220" y2="72" stroke="#7a6a50" stroke-width="2"/>
+        <rect x="210" y="72" width="20" height="55" fill="#a8b897" rx="2" opacity="0.8"/>
+        <line x1="220" y1="127" x2="220" y2="162" stroke="#7a6a50" stroke-width="2"/>
+
+        <!-- K-line 3 (bearish small) -->
+        <line x1="290" y1="55" x2="290" y2="73" stroke="#7a6a50" stroke-width="2"/>
+        <rect x="280" y="73" width="20" height="38" fill="#c9956a" rx="2"/>
+        <line x1="290" y1="111" x2="290" y2="138" stroke="#7a6a50" stroke-width="2"/>
+
+        <!-- K-line 4 (bullish big) -->
+        <line x1="360" y1="38" x2="360" y2="60" stroke="#7a6a50" stroke-width="2"/>
+        <rect x="350" y="60" width="20" height="68" fill="#a8b897" rx="2" opacity="0.8"/>
+        <line x1="360" y1="128" x2="360" y2="160" stroke="#7a6a50" stroke-width="2"/>
+
+        <!-- K-line 5 (bearish) -->
+        <line x1="430" y1="50" x2="430" y2="70" stroke="#7a6a50" stroke-width="2"/>
+        <rect x="420" y="70" width="20" height="44" fill="#c9956a" rx="2"/>
+        <line x1="430" y1="114" x2="430" y2="150" stroke="#7a6a50" stroke-width="2"/>
+
+        <!-- Arrow marker -->
+        <defs>
+          <marker id="arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#8b5e3c"/>
+          </marker>
+        </defs>
+
+        <!-- Bottom label: Volume bars -->
+        <rect x="108" y="185" width="24" height="12" fill="#c9956a" opacity="0.5" rx="1"/>
+        <rect x="208" y="182" width="24" height="15" fill="#a8b897" opacity="0.5" rx="1"/>
+        <rect x="278" y="187" width="24" height="10" fill="#c9956a" opacity="0.5" rx="1"/>
+        <rect x="348" y="180" width="24" height="17" fill="#a8b897" opacity="0.5" rx="1"/>
+        <rect x="418" y="185" width="24" height="12" fill="#c9956a" opacity="0.5" rx="1"/>
+        <text x="160" y="197" fill="#7a6a50" font-size="10" font-family="'Noto Sans SC',sans-serif">↑ Volume（成交量）</text>
+      </svg>
+      <p style="font-size:0.82rem;color:var(--text-muted);text-align:center;margin-top:0.75rem;">
+        一根 K 线 = <strong>O（开盘）+ H（最高）+ L（最低）+ C（收盘）+ V（成交量）+ A（成交额）</strong>，共 6 维
+      </p>
+    </div>
+
+    <p>每根 K 线之间有强约束：\(L \leq O,C \leq H\)，这是数学上的保证。而跨时间步之间，各维度又相互纠缠——今天的收盘决定明天的开盘，成交量放大往往预示着价格异动。这种<strong>维内约束 + 跨步依赖</strong>的双重结构，是 K 线有别于普通时间序列的根本。</p>
+
+    <div class="callout">
+      <span class="callout-icon">💡</span>
+      <div class="callout-body">
+        一个常见误解是「金融预测就是时间序列预测」。但 K 线数据比一般时间序列难得多：它每个时间步是多维向量（而非标量），各维度之间有物理约束，整体极低信噪比，且统计特性会随市场状态漂移。通用 TSFM 的假设压根对不上这张 spec。
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY FAIL -->
+  <section id="why-fail">
+    <h2>通用时间序列基础模型为何在 K 线上失效</h2>
+
+    <p>近年涌现了一批强大的时间序列基础模型（TSFM）：TimeMOE、Moirai、MOMENT、Chronos、Timer、TimesFM。它们在众多领域表现优异，但一碰到金融 K 线数据就露出短板。原因是结构性的，不是调参能解决的：</p>
+
+    <div class="problem-grid">
+      <div class="prob-card">
+        <h4>🔇 极低信噪比</h4>
+        <p>金融价格变动中，真实的可预测信号微乎其微。通用模型在信噪比较高的传感器、气象等数据上建立的归纳偏置，在金融数据上反而成了噪声放大器。</p>
+      </div>
+      <div class="prob-card">
+        <h4>📉 强非平稳性</h4>
+        <p>市场的统计特性（均值、方差、自相关结构）会随时间剧烈变化。一段「牛市」和「熊市」的 K 线序列，本质上来自不同的分布。</p>
+      </div>
+      <div class="prob-card">
+        <h4>🔗 OHLCVA 多维耦合</h4>
+        <p>K 线的六个维度不是独立通道，它们之间有精确的物理含义和内在约束。把 OHLCVA 当作 6 个独立时间序列来处理，会丢失这些约束。</p>
+      </div>
+      <div class="prob-card">
+        <h4>📊 金融数据严重欠采样</h4>
+        <p>主流 TSFM 的预训练语料来自医疗、气象、能源、IoT 等领域——金融数据占比不到 1%。模型从未真正见过 K 线序列的统计规律，泛化自然差。</p>
+      </div>
+    </div>
+
+    <p>除此之外，通用 TSFM 的任务设计也只覆盖「预测」这一个场景，完全不考虑金融实践中同样重要的<strong>波动率预测</strong>和<strong>合成数据生成</strong>（用于模型训练、策略回测）。</p>
+
+    <div class="callout">
+      <span class="callout-icon">🎯</span>
+      <div class="callout-body">
+        <strong>Kronos 的出发点</strong>：不是修补通用模型，而是从头设计一个为 K 线数据「量身定制」的基础模型——专用分词器 + 大规模金融语料 + 覆盖多任务的统一框架。
+      </div>
+    </div>
+  </section>
+
+  <!-- FRAMEWORK -->
+  <section id="framework">
+    <h2>核心框架：两阶段设计</h2>
+
+    <p>Kronos 把整个问题拆成两个相对独立的阶段，这个分法参照了视觉生成领域（如 VQ-VAE + GPT）的成功经验，但针对金融 K 线做了大量专项改造：</p>
+
+    <div class="stage-flow">
+      <div class="stage-item">
+        <div class="stage-num">第一阶段</div>
+        <div class="stage-title">K 线分词器</div>
+        <div class="stage-desc">把每根 K 线的连续 OHLCVA 向量，用 Transformer 自编码器 + BSQ 量化，转换成一对离散 token（粗粒度 + 细粒度）。这是在建立「金融字母表」。</div>
+      </div>
+      <div class="stage-item">
+        <div class="stage-num">第二阶段</div>
+        <div class="stage-title">自回归预训练</div>
+        <div class="stage-desc">把 token 序列喂给 decoder-only Transformer，让它学会根据历史 token 预测下一个 token。这是在学习「金融语法」——K 线序列的内在时序规律。</div>
+      </div>
+    </div>
+
+    <p>为什么要先离散化，而不是直接在连续空间做预测？这个问题值得想清楚：</p>
+
+    <div class="expand-grid">
+      <div class="expand-card">
+        <div class="expand-header" onclick="toggle(this)">
+          <h4>为什么要离散化</h4>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="expand-content">
+          <p>连续空间预测面临一个根本困难：输出分布是多峰的（价格明天可能涨也可能跌），但回归损失（MSE/MAE）会把这种不确定性「平均掉」，倾向于预测均值。</p>
+          <p>离散化之后，模型输出的是每个 token 的概率分布——天然支持多峰，天然支持采样（可以生成多种可能的未来），天然支持自回归建模（就像语言模型生成文字一样）。</p>
+          <p>另一个好处是，一旦 K 线被表示为 token 序列，整个 NLP 领域积累的大量 Transformer 训练技巧都可以直接复用。</p>
+        </div>
+      </div>
+      <div class="expand-card">
+        <div class="expand-header" onclick="toggle(this)">
+          <h4>为什么选 BSQ（二进制球面量化）</h4>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="expand-content">
+          <p>最常见的替代是 VQ-VAE：维护一个 codebook，用 L2 最近邻找最接近的码字，梯度用 straight-through estimator 绕过量化操作。</p>
+          <p>BSQ 更优雅：把隐向量投影到单位超球面上，然后对每个维度取符号（+1 或 −1），用 k 个 bit 表示一个 K 线向量。每个 bit 天然独立，码本大小恰好是 \(2^k\)，梯度直接对 Bernoulli 分布估计，比 codebook 训练稳定得多。</p>
+        </div>
+      </div>
+      <div class="expand-card">
+        <div class="expand-header" onclick="toggle(this)">
+          <h4>为什么用自回归而非 BERT 风格</h4>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="expand-content">
+          <p>BERT 风格（mask + reconstruct）在学「上下文理解」方面很强，但生成能力弱——它不能自然地「续写」一段序列。</p>
+          <p>金融任务恰好需要生成能力：预测未来 N 步 K 线、生成合成数据，本质上都是「给定历史，生成未来」。自回归模型可以直接执行这类任务，无需额外的 decoder 或条件生成框架。</p>
+        </div>
+      </div>
+      <div class="expand-card">
+        <div class="expand-header" onclick="toggle(this)">
+          <h4>与通用 TSFM 的根本区别</h4>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="expand-content">
+          <p>通用 TSFM 的典型路线是：对各渠道归一化后做 patch-level 的连续嵌入，然后用 Transformer 编码，最后线性解码出预测值。</p>
+          <p>Kronos 的路线更接近语言模型：离散 token → 自回归 next-token prediction。这条路线的代价是需要一个高质量的分词器，但一旦分词器到位，后续的预训练框架可以直接复用 LLM 的全套工程积累。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="figure wide">
+      <div class="img-wrap"><img src="https://ar5iv.labs.arxiv.org/html/2508.02739/assets/img/Overview.png" alt="Kronos 两阶段框架总览图"></div>
+      <div class="figure-cap"><strong>图 1：Kronos 两阶段框架。</strong> 左侧：K 线分词器把连续 OHLCVA 序列编码成层次化离散 token（粗 + 细）；右侧：decoder-only Transformer 在这些 token 上做自回归预训练，先预测粗粒度 token，再条件预测细粒度 token。（Figure 2 from original paper）</div>
+    </div>
+  </section>
+
+  <!-- TOKENIZER -->
+  <section id="tokenizer">
+    <h2>第一阶段：K 线分词器</h2>
+
+    <p>分词器的目标是：把每根 K 线（一个 6 维连续向量）映射成一对紧凑的离散 token，同时保证：① 解码后能高保真重建原始 K 线；② token 的分布适合序列建模。</p>
+
+    <h3>整体结构：Transformer 自编码器 + BSQ</h3>
+
+    <div class="step-flow">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>编码</h4>
+          <p>把 OHLCVA 向量（加上归一化处理）输入一个轻量 Transformer 编码器，得到连续的隐向量 \(\mathbf{z} \in \mathbb{R}^d\)。编码器捕捉同一根 K 线内各维度的相互关系。</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>BSQ 量化：得到 k 位二进制码</h4>
+          <p>把 \(\mathbf{z}\) 归一化到单位球面，然后对每个维度取符号，得到一个 \(k\) 位的二进制码 \(\mathbf{b} \in \{0,1\}^k\)。这个码就是 K 线的「数字指纹」，词表大小为 \(2^k\)。</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h4>层次化分解：coarse + fine 两个子 token</h4>
+          <p>把 k 位码等分为前 \(k/2\) 位（粗粒度 \(\mathbf{b}^c\)）和后 \(k/2\) 位（细粒度 \(\mathbf{b}^f\)）。两者各自对应一个词表大小 \(2^{k/2}\) 的子 token。</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h4>双重重建目标</h4>
+          <p>仅用粗 token 解码一次，用粗 + 细 token 一起解码一次，分别计算重建损失。这强制粗 token 先捕捉 K 线的主体形态，细 token 只需补充残差——类似于图像压缩里的「粗略描述 + 误差修正」。</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>为什么要分成 coarse + fine 两层</h3>
+
+    <p>这里有一个关键的工程权衡，值得展开说：</p>
+
+    <div class="vocab-compare">
+      <div class="vocab-box">
+        <h4>直接用 k 位码（不分层）</h4>
+        <div class="size">\(2^k\) 个 token</div>
+        <p>k=16 时词表大小 65536，自回归预测时 softmax 层计算量极大；k 越大信息越丰富，但词表爆炸。</p>
+      </div>
+      <div class="vocab-box">
+        <h4>层次化 coarse + fine</h4>
+        <div class="size">两个 \(2^{k/2}\) 词表</div>
+        <p>k=16 时每个子词表 256，总参数大幅减少；先预测 coarse（主形态）再预测 fine（细节），还让信息有了自然的语义层次。</p>
+      </div>
+    </div>
+
+    <p>直觉上可以类比音乐：「粗粒度 token」代表「这段旋律的大调/小调、节拍」，「细粒度 token」代表「具体的音符和力度」。先锁定整体风格，再填充细节，这比什么都同时预测要容易得多。</p>
+
+    <div class="formula-box">
+      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0.75rem;">分词器的训练目标：双重重建损失 + BSQ 正则化</p>
+      \[\mathcal{L}_{\text{tokenizer}} = \mathcal{L}_{\text{coarse}} + \mathcal{L}_{\text{fine}} + \lambda \mathcal{L}_{\text{quant}}\]
+      <div class="formula-explain">
+        <p style="margin:0 0 0.25rem;">\(\mathcal{L}_{\text{coarse}}\)：只用粗 token 重建 K 线的损失（强迫粗 token 捕捉主要形态）</p>
+        <p style="margin:0 0 0.25rem;">\(\mathcal{L}_{\text{fine}}\)：用粗 + 细 token 完整重建的损失</p>
+        <p style="margin:0;">\(\mathcal{L}_{\text{quant}}\)：BSQ 量化正则化，防止 codebook 退化</p>
+        <div class="symbol-table">
+          <span class="sym">\(\mathcal{L}\)</span><span class="sym-desc">Loss，损失函数，训练时最小化的目标值</span>
+          <span class="sym">\(\lambda\)</span><span class="sym-desc">超参数权重，控制量化正则化项的强度</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="figure wide">
+      <div class="img-wrap"><img src="https://ar5iv.labs.arxiv.org/html/2508.02739/assets/img/Tokenizer.png" alt="K 线分词器架构图"></div>
+      <div class="figure-cap"><strong>图 2：K 线分词器架构。</strong> Transformer 编码器将 OHLCVA 向量映射为连续隐向量，BSQ 层将其量化为 k 位二进制码，再分解为粗/细两个子 token。双重解码器分别从「仅粗 token」和「粗 + 细 token」重建原始 K 线。（Figure 3 from original paper）</div>
+    </div>
+  </section>
+
+  <!-- PRETRAIN -->
+  <section id="pretrain">
+    <h2>第二阶段：层次化自回归预训练</h2>
+
+    <p>分词器解决了「K 线怎么变成 token」的问题；第二阶段要解决「token 序列的时序规律怎么学」。</p>
+
+    <h3>模型结构：因果 Transformer</h3>
+
+    <p>和 GPT 系列一样，Kronos 使用 decoder-only Transformer + 因果注意力（只能看到当前时刻之前的历史）。给定历史 K 线的 token 序列 \(\mathbf{b}_{&lt;t}\)，模型需要预测下一根 K 线 \(\mathbf{b}_t\) 的粗和细子 token。</p>
+
+    <h3>层次化预测：先 coarse，再 fine</h3>
+
+    <p>预测不是同时输出两个子 token，而是分两步——这正好对应了分词器里的层次化设计：</p>
+
+    <div class="formula-box">
+      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0.75rem;">概率分解：先预测粗粒度，再条件预测细粒度</p>
+      \[p(\mathbf{b}_t \mid \mathbf{b}_{&lt;t}) = \underbrace{p(\mathbf{b}_t^c \mid \mathbf{b}_{&lt;t})}_{\text{coarse}} \cdot \underbrace{p(\mathbf{b}_t^f \mid \mathbf{b}_{&lt;t}, \mathbf{b}_t^c)}_{\text{fine} \mid \text{coarse}}\]
+      <div class="formula-explain">
+        <p style="margin:0 0 0.3rem;">粗粒度预测：对历史序列表示做线性投影 + softmax，输出 \(2^{k/2}\) 个 coarse token 上的概率分布</p>
+        <p style="margin:0;">细粒度预测：用预测出的 coarse token 作为 query、历史表示作为 key/value，交叉注意力后预测 fine token 分布</p>
+        <div class="symbol-table">
+          <span class="sym">\(\mathbf{b}_t\)</span><span class="sym-desc">第 \(t\) 根 K 线对应的完整 token（k 位二进制码）</span>
+          <span class="sym">\(\mathbf{b}_{&lt;t}\)</span><span class="sym-desc">第 \(t\) 步之前所有历史 K 线的 token 序列（条件信息）</span>
+          <span class="sym">\(\mathbf{b}_t^c\)</span><span class="sym-desc">第 \(t\) 步的粗粒度子 token（coarse，前 k/2 位）</span>
+          <span class="sym">\(\mathbf{b}_t^f\)</span><span class="sym-desc">第 \(t\) 步的细粒度子 token（fine，后 k/2 位）</span>
+          <span class="sym">\(p(\cdot \mid \cdot)\)</span><span class="sym-desc">条件概率，竖线右边是已知条件，左边是要预测的量</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <span class="callout-icon">🔍</span>
+      <div class="callout-body">
+        <p style="margin:0 0 0.5rem;"><strong>为什么细粒度要用预测的粗 token 而非真实的粗 token？</strong></p>
+        <p style="margin:0;">如果用真实的粗 token（teacher-forcing），训练时模型总能看到「正确答案的粗形态」，但推理时只有预测值——这种<strong>训练-推理分布差异（exposure bias）</strong>会导致性能下降。Kronos 在训练时也用预测出的粗 token 作为条件，提前让模型习惯「自己预测的输入可能有误」，从而更鲁棒。</p>
+      </div>
+    </div>
+
+    <h3>训练目标：最大化序列似然</h3>
+
+    <div class="formula-box">
+      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0.75rem;">自回归预训练损失：最大化历史条件下预测 token 序列的对数似然</p>
+      \[\mathcal{L}_{\text{ar}} = -\mathbb{E}\left[\sum_t \left( \log p(\mathbf{b}_t^c \mid \mathbf{b}_{&lt;t}) + \log p(\mathbf{b}_t^f \mid \mathbf{b}_{&lt;t}, \mathbf{b}_t^c) \right)\right]\]
+      <div class="formula-explain">
+        <p style="margin:0;">每一步同时学「粗 token 预测」和「细 token 预测」，两者合起来使得整体 K 线预测概率最大</p>
+        <div class="symbol-table">
+          <span class="sym">\(\mathbb{E}[\cdot]\)</span><span class="sym-desc">期望（Expectation），在所有训练序列上取平均</span>
+          <span class="sym">\(\sum_t\)</span><span class="sym-desc">对序列中每一个时间步 t 求和</span>
+          <span class="sym">\(\log p(\cdot)\)</span><span class="sym-desc">对数概率；概率越高，log 值越接近 0；加负号后最小化 = 最大化预测概率</span>
+          <span class="sym">\(\mathbf{b}_t^c, \mathbf{b}_t^f\)</span><span class="sym-desc">同上：第 t 步的粗 / 细子 token</span>
+        </div>
+      </div>
+    </div>
+
+    <h3>预训练数据规模</h3>
+
+    <p>Kronos 训练数据的规模在金融 AI 领域是前所未有的：</p>
+
+    <table>
+      <thead><tr><th>维度</th><th>规模</th></tr></thead>
+      <tbody>
+        <tr><td>总 K 线条数</td><td><strong>超 120 亿条</strong></td></tr>
+        <tr><td>覆盖交易所数</td><td><strong>45+ 家</strong>（全球主要交易所）</td></tr>
+        <tr><td>时间粒度</td><td><strong>7 种</strong>（1分钟、5分钟、15分钟、30分钟、小时、日、周）</td></tr>
+        <tr><td>资产类别</td><td>A 股、美股、港股、加密货币、期货、外汇等</td></tr>
+      </tbody>
+    </table>
+
+    <p>数据处理中做了重要的<strong>再平衡（rebalancing）</strong>：加密货币、期货、外汇的数据本来比股票少，但它们提供了独特的统计特性。为避免模型被股票数据主导，过采样了这些市场的数据。</p>
+
+    <h3>模型规格</h3>
+
+    <table>
+      <thead><tr><th>版本</th><th>层数</th><th>d_model</th><th>参数量</th></tr></thead>
+      <tbody>
+        <tr><td>Kronos-Small</td><td>8</td><td>512</td><td>24.7M</td></tr>
+        <tr><td>Kronos-Base</td><td>12</td><td>832</td><td>102.3M</td></tr>
+        <tr><td>Kronos-Large</td><td>18</td><td>1,664</td><td><strong>499.2M</strong></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results">
+    <h2>实验结果</h2>
+
+    <p>Kronos 在五类金融任务上统一评测，对比了 25 个以上的 baseline，涵盖：通用 TSFM（TimeMOE、Moirai、MOMENT、Chronos、Timer、TimesFM）、传统深度学习模型（iTransformer、TimesNet）、计量经济学模型（GARCH、ARCH）。</p>
+
+    <div class="figure narrow">
+      <div class="img-wrap"><img src="https://ar5iv.labs.arxiv.org/html/2508.02739/assets/x1.png" alt="Kronos 综合性能雷达图"></div>
+      <div class="figure-cap"><strong>图 3：综合性能雷达图。</strong> 蓝色系为 Kronos 的三个规格，其余为各类 baseline。Kronos 在价格预测、收益率预测、波动率预测、合成数据生成、回测仿真五个维度上全面领先。（Figure 1 from original paper）</div>
+    </div>
+
+    <div class="figure tall">
+      <div class="img-wrap"><img src="https://ar5iv.labs.arxiv.org/html/2508.02739/assets/x2.png" alt="五项任务详细实验结果"></div>
+      <div class="figure-cap"><strong>图 4：五项任务详细结果。</strong> (a)(b)(c) 分别是价格序列、收益率、波动率预测；(d) 是合成数据生成的保真度与可用性；(e) 是 A 股投资回测（信息比 IR = 1.64）。（Figure 4 from original paper）</div>
+    </div>
+
+    <h3>合成数据生成</h3>
+
+    <p>这是 Kronos 相比所有通用 TSFM 最独特的能力。评测指标包括：</p>
+    <ul style="margin:0.75rem 0 0.75rem 1.5rem;font-size:0.92rem;">
+      <li style="margin-bottom:0.4rem;"><strong>保真度（Fidelity）</strong>：合成数据的统计分布与真实 K 线数据有多接近（用 t-SNE 可视化和 KDE 估计衡量）</li>
+      <li style="margin-bottom:0.4rem;"><strong>可用性（Usefulness，TSTR）</strong>：用合成数据训练预测模型，再在真实数据上测试——合成数据越好，下游任务性能越高</li>
+    </ul>
+
+    <div class="figure tall">
+      <div class="img-wrap"><img src="https://ar5iv.labs.arxiv.org/html/2508.02739/assets/x3.png" alt="合成数据保真度可视化"></div>
+      <div class="figure-cap"><strong>图 5：合成数据质量可视化（上交所 15 分钟数据）。</strong> 上行：t-SNE 降维，红点为真实数据，蓝点为合成数据；下行：核密度估计（KDE），各统计维度的分布对比。Kronos 生成的合成数据在分布上与真实数据高度一致。（Figure 5 from original paper）</div>
+    </div>
+
+    <h3>消融实验：离散 vs 连续建模</h3>
+
+    <p>论文做了一个关键消融：把 Kronos 换成连续空间建模（直接预测连续值），以及并行预测 coarse + fine（不分层次）。结果支持了设计选择：</p>
+
+    <div class="callout">
+      <span class="callout-icon">✅</span>
+      <div class="callout-body">
+        <strong>离散顺序建模（Kronos 现有设计）显著优于</strong>：① 连续空间建模（直接预测 OHLCVA 连续值）；② 离散但并行预测（coarse 和 fine 同时预测，无条件依赖）。层次化顺序预测是关键。
+      </div>
+    </div>
+
+    <h3>词表大小的影响</h3>
+
+    <div class="figure narrow">
+      <div class="img-wrap"><img src="https://ar5iv.labs.arxiv.org/html/2508.02739/assets/x4.png" alt="词表大小对性能的影响"></div>
+      <div class="figure-cap"><strong>图 6：词表大小影响分析。</strong> 横轴为词表大小（即 \(2^k\) 的 k 值），纵轴为重建质量和下游预测性能。词表越大，量化误差越小，下游性能越好，但计算成本也相应增加。（Figure 6 from original paper）</div>
+    </div>
+  </section>
+
+  <!-- SCALING -->
+  <section id="scaling">
+    <h2>有趣发现：推理时缩放（Test-Time Scaling）</h2>
+
+    <p>Kronos 的自回归生成框架带来了一个通用 TSFM 没有的能力：<strong>用采样换精度</strong>。</p>
+
+    <p>具体做法是：给定同一段历史 K 线，生成 N 条不同的未来轨迹（用温度采样引入随机性），然后对 N 条预测结果取集成（平均 logits 或多数投票）。</p>
+
+    <div class="figure narrow">
+      <div class="img-wrap"><img src="https://ar5iv.labs.arxiv.org/html/2508.02739/assets/x5.png" alt="推理采样数量对预测性能的影响"></div>
+      <div class="figure-cap"><strong>图 7：推理样本数量 N 的影响。</strong> 随着 N 增大，IC 和 RankIC 均单调提升，标准差（阴影部分）也在收窄。这提供了一个「花推理成本换预测精度」的平滑权衡。（Figure 7 from original paper）</div>
+    </div>
+
+    <div class="callout">
+      <span class="callout-icon">🧪</span>
+      <div class="callout-body">
+        <strong>这意味着什么</strong>：Kronos 的行为更接近语言模型而非传统预测器。它对「未来」有概率建模，能表达不确定性。如果只做单次预测，它就是一个精度还不错的预测器；如果做多次采样集成，精度还能继续提升——代价是推理成本线性增加。这对于高价值的投资决策场景（计算成本相对信号价值微不足道）非常有吸引力。
+      </div>
+    </div>
+
+    <h3>任务相关的推理超参数</h3>
+
+    <p>不同任务对「探索多样性」的需求不同，需要调整温度和采样策略：</p>
+
+    <table>
+      <thead><tr><th>任务</th><th>温度</th><th>top-p</th><th>采样次数</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>价格序列预测</td><td>0.6</td><td>0.90</td><td>10</td><td>偏低温，集成减方差</td></tr>
+        <tr><td>波动率预测</td><td>0.9</td><td>—</td><td>1</td><td>需要多样性捕捉尾部风险</td></tr>
+        <tr><td>合成数据生成</td><td>1.0</td><td>—</td><td>—</td><td>最大多样性，还原真实分布</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- LIMITATIONS -->
+  <section id="limits">
+    <h2>局限与展望</h2>
+
+    <p>Kronos 在当前版本下也有值得注意的边界：</p>
+
+    <div class="problem-grid">
+      <div class="prob-card">
+        <h4>⚠️ 纯价格序列，无基本面</h4>
+        <p>Kronos 的输入只有 OHLCVA，不包含新闻、财报、宏观指标等基本面信息。在事件驱动型市场拐点上，这类信息往往比技术形态更关键。</p>
+      </div>
+      <div class="prob-card">
+        <h4>⚠️ 市场制度变化</h4>
+        <p>极端市场事件（如 2008 年金融危机、新冠冲击）往往导致统计规律根本性改变。预训练模型在这类「分布外」事件上的泛化能力存疑。</p>
+      </div>
+      <div class="prob-card">
+        <h4>⚠️ 推理延迟</h4>
+        <p>自回归生成逐 token 推理，比直接回归慢得多。对于需要毫秒级响应的高频交易场景，推理速度是瓶颈。</p>
+      </div>
+      <div class="prob-card">
+        <h4>💡 未来方向</h4>
+        <p>多模态融合（K 线 + 新闻文本）、细粒度市场状态条件生成、更大规模的 scaling、与强化学习策略的结合，都是自然的延伸方向。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <div style="border-top:1px solid var(--border);padding-top:2rem;margin-top:2rem;">
+    <p style="font-size:0.84rem;color:var(--text-muted);">
+      原文：<a href="https://arxiv.org/abs/2508.02739" target="_blank">Kronos: A Foundation Model for the Language of Financial Markets</a> · Yu Shi et al. · arXiv 2025<br>
+      代码与模型：<a href="https://github.com/shiyu-coder/Kronos" target="_blank">github.com/shiyu-coder/Kronos</a>
+    </p>
+  </div>
+
+</div>
+
+<footer>
+  原文：<a href="https://arxiv.org/abs/2508.02739" target="_blank">Kronos: A Foundation Model for the Language of Financial Markets</a> · Yu Shi, Zongliang Fu, Shuo Chen, Bohan Zhao, Wei Xu, Changshui Zhang, Jian Li · arXiv:2508.02739
+</footer>
+
+<script>
+function toggle(header) {
+  var content = header.nextElementSibling;
+  var arrow = header.querySelector('.arrow');
+  var isOpen = content.classList.contains('open');
+  content.classList.toggle('open', !isOpen);
+  arrow.style.transform = isOpen ? '' : 'rotate(180deg)';
+}
+</script>
+</body>
+</html>
