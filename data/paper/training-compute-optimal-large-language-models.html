@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training Compute-Optimal Large Language Models · 图解精读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --line:#e3d6bd; --line2:#d8c8a8;
+  --ink:#2b2620; --ink2:#5c5346; --ink3:#857a68;
+  --accent:#b0762a; --accent-soft:#f0e2c4;
+  --card:#fffdf7; --warn:#9a6b1f;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter','Noto Sans SC',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);
+  line-height:1.78;font-size:17px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto;padding:0 24px}
+
+.topbar{position:sticky;top:0;z-index:50;background:rgba(251,246,234,.88);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:54px}
+.topbar .brand{font-weight:600;font-size:15px;letter-spacing:.01em}
+.topbar a.src{font-size:13.5px;color:var(--accent);text-decoration:none;font-weight:500}
+.topbar a.src:hover{text-decoration:underline}
+
+.hero{padding:64px 0 36px}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:18px}
+h1{font-size:40px;line-height:1.18;margin:0 0 10px;font-weight:700;letter-spacing:-.015em}
+h1 .en{display:block;font-size:19px;color:var(--ink3);font-weight:500;margin-top:8px;letter-spacing:0}
+.meta{font-size:14.5px;color:var(--ink2);margin-top:18px}
+.meta a{color:var(--accent);text-decoration:none}
+.meta a:hover{text-decoration:underline}
+
+.tldr{background:var(--accent-soft);border:1px solid var(--line2);border-radius:14px;
+  padding:24px 28px;margin:30px 0}
+.tldr h2{margin:0 0 10px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.tldr p{margin:0;font-size:18px;line-height:1.75}
+.tldr strong{font-weight:700}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 16px;text-align:center}
+.metric .num{font-size:26px;font-weight:700;color:var(--accent);line-height:1.1;font-family:var(--mono)}
+.metric .lab{font-size:13px;color:var(--ink2);margin-top:8px;line-height:1.45}
+
+section{padding:30px 0;border-top:1px solid var(--line)}
+h2.sec{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 6px}
+h3.title{font-size:26px;font-weight:700;margin:0 0 18px;letter-spacing:-.01em;line-height:1.3}
+h4{font-size:19px;font-weight:600;margin:28px 0 10px}
+p{margin:14px 0}
+.lead{font-size:18.5px;color:var(--ink)}
+strong{font-weight:600}
+em{color:var(--ink2);font-style:normal;font-weight:500}
+a.inline{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line2)}
+
+figure{margin:28px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;overflow:hidden}
+figure img{width:100%;height:auto;display:block;border-radius:6px;background:#fff}
+figcaption{font-size:14px;color:var(--ink2);margin-top:14px;line-height:1.6;padding-top:12px;border-top:1px dashed var(--line)}
+figcaption b{color:var(--ink);font-weight:600}
+
+.note{background:var(--bg2);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;
+  padding:16px 20px;margin:22px 0}
+.note .tag{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+.note p{margin:6px 0}
+.soclause{font-size:16px;background:#fff;border:1px dashed var(--line2)}
+
+blockquote{margin:22px 0;padding:14px 22px;border-left:3px solid var(--line2);
+  color:var(--ink2);font-size:16px}
+blockquote .zh{color:var(--ink);font-size:17px;margin-top:6px;display:block}
+
+.cards{display:grid;gap:14px;margin:22px 0}
+.exp{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.exp>button{width:100%;text-align:left;background:none;border:none;cursor:pointer;
+  padding:18px 22px;font-family:var(--sans);display:flex;align-items:center;gap:14px}
+.exp>button:hover{background:var(--bg2)}
+.exp .et{font-weight:600;font-size:17px;color:var(--ink)}
+.exp .ed{font-size:14.5px;color:var(--ink2);font-weight:400}
+.exp .chev{margin-left:auto;color:var(--ink3);transition:transform .25s;flex-shrink:0}
+.exp.open .chev{transform:rotate(90deg)}
+.exp .body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s}
+.exp.open .body{max-height:1600px;opacity:1}
+.exp .body .inner{padding:0 22px 20px;border-top:1px solid var(--line)}
+.exp .body .inner p:first-child{margin-top:14px}
+
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.panel h5{margin:0 0 8px;font-size:15px;font-weight:600}
+.panel.good h5{color:var(--accent)}
+.panel.bad h5{color:var(--warn)}
+.panel ul{margin:8px 0 0;padding-left:18px;font-size:15px;color:var(--ink2)}
+.panel li{margin:5px 0}
+
+.tbl{width:100%;border-collapse:collapse;margin:18px 0;font-size:15px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tbl th,.tbl td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line)}
+.tbl th{background:var(--bg2);font-weight:600;font-size:13.5px;color:var(--ink2)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td.mono{font-family:var(--mono);font-size:14px}
+.tbl .hl{color:var(--accent);font-weight:600}
+.tbl-scroll{overflow-x:auto}
+
+.eqbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 18px;margin:18px 0;overflow-x:auto}
+
+code{font-family:var(--mono);font-size:14px;background:var(--bg2);padding:2px 6px;border-radius:5px}
+
+footer{border-top:1px solid var(--line);margin-top:40px;padding:34px 0 60px;color:var(--ink2);font-size:14px}
+footer a{color:var(--accent);text-decoration:none}
+footer .cite{font-family:var(--mono);font-size:12.5px;background:var(--card);border:1px solid var(--line);
+  border-radius:10px;padding:16px;margin-top:18px;color:var(--ink2);white-space:pre-wrap;line-height:1.6;overflow-x:auto}
+
+@media (max-width:880px){
+  body{font-size:16px}
+  h1{font-size:30px}
+  h3.title{font-size:22px}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .twocol{grid-template-columns:1fr}
+  .hero{padding:44px 0 24px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <span class="brand">Training Compute-Optimal Large Language Models · 图解精读</span>
+  <a class="src" href="https://arxiv.org/abs/2203.15556" target="_blank" rel="noopener">阅读原文 ↗</a>
+</div></div>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">DeepMind · Hoffmann et al. 2022 · 精读</div>
+  <h1>训练计算最优的大语言模型
+    <span class="en">Training Compute-Optimal Large Language Models（Chinchilla）</span>
+  </h1>
+  <div class="meta">
+    Jordan Hoffmann, Sebastian Borgeaud, Arthur Mensch 等,DeepMind · 2022 年 3 月 ·
+    <a href="https://arxiv.org/abs/2203.15556" target="_blank" rel="noopener">arxiv.org/abs/2203.15556</a>
+  </div>
+
+  <div class="tldr">
+    <h2>30 秒抓住核心</h2>
+    <p>2020 年 OpenAI 的 scaling laws 论文告诉整个行业:算力预算增加时,<strong>该优先把模型做大</strong>,数据可以慢慢加。于是 GPT-3、Gopher、MT-NLG 等一众模型越堆越大,却始终只用大约 3000 亿 token 训练。这篇论文用三种互相独立的方法重新测量,发现这个建议是错的:<strong>模型参数量 N 和训练数据量 D 应该以几乎相同的速率增长</strong>。作者据此反向设计了 <strong>Chinchilla</strong>——参数量只有 <strong>700 亿</strong>,却用和 2800 亿参数的 Gopher 完全相同的算力,喂了 <strong>1.4 万亿</strong> token 训练。结果 Chinchilla 在几乎所有下游任务上全面超越 Gopher、GPT-3、Jurassic-1、MT-NLG 530B——用四分之一的参数,打赢了当时最大的几个模型。</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">70B</div><div class="lab">Chinchilla 参数量(Gopher 的 1/4)</div></div>
+    <div class="metric"><div class="num">1.4T</div><div class="lab">训练 token 数(Gopher 的 4.7 倍)</div></div>
+    <div class="metric"><div class="num">3 种</div><div class="lab">独立拟合方法,结论互相印证</div></div>
+    <div class="metric"><div class="num">67.6%</div><div class="lab">MMLU 准确率,超 Gopher 7.6 个百分点</div></div>
+  </div>
+</header>
+
+<!-- 1. 问题定义 -->
+<section id="why">
+  <h2 class="sec">问题</h2>
+  <h3 class="title">给定一笔算力预算,钱该怎么分:模型大小 vs 数据量</h3>
+  <p class="lead">训练一次大模型往往只有一次机会——算力贵、周期长,不可能反复试错。所以在开工之前必须回答一个问题:<strong>给定固定的 FLOPs 预算 \(C\),应该训练一个多大的模型(参数量 \(N\)),用多少数据(训练 token 数 \(D\))?</strong> 这两个量并不是独立的——算力大致满足 \(C \approx 6ND\)(每个 token 每个参数大约需要 6 次浮点运算),所以 \(N\) 和 \(D\) 是同一笔预算里的「跷跷板」:模型做得越大,能喂的数据就越少;反之亦然。</p>
+  <p>2020 年,OpenAI 的 Kaplan et al. 给出过一份影响深远的答案。他们的建议被后续几乎所有大模型采纳,结果是下面这张表——2020～2022 年间训练的几个最大的稠密 Transformer,参数量从 1750 亿到 5300 亿一路飙升,但训练数据量却几乎钉在 <strong>3000 亿 token</strong> 左右不动:</p>
+
+  <table class="tbl">
+    <tr><th>模型</th><th>参数量</th><th>训练 token 数</th></tr>
+    <tr><td>LaMDA</td><td>1370 亿</td><td>1680 亿</td></tr>
+    <tr><td>GPT-3</td><td>1750 亿</td><td>3000 亿</td></tr>
+    <tr><td>Jurassic-1</td><td>1780 亿</td><td>3000 亿</td></tr>
+    <tr><td>Gopher</td><td>2800 亿</td><td>3000 亿</td></tr>
+    <tr><td>MT-NLG 530B</td><td>5300 亿</td><td>2700 亿</td></tr>
+    <tr><td class="hl">Chinchilla（本文）</td><td class="hl">700 亿</td><td class="hl">1.4 万亿</td></tr>
+  </table>
+  <p style="font-size:14.5px;color:var(--ink2);margin-top:-8px">表 1(原文 Table 1):除 LaMDA 外,几乎所有大模型都训练了约 3000 亿 token,而 Chinchilla 用远小的参数量换来了远多的数据量。</p>
+
+  <div class="note">
+    <span class="tag">直觉先行</span>
+    <p>如果模型越堆越大、数据却不跟着涨,会发生什么?模型的「容量」远超它见过的数据能填满的信息量——本文的核心论断正是:<strong>这些模型都「吃太少」了(significantly undertrained)</strong>,同样的算力如果分一部分给数据,换来的性能提升比继续堆参数更大。</p>
+  </div>
+</section>
+
+<!-- 2. Kaplan局限 -->
+<section id="kaplan">
+  <h2 class="sec">已有方案的问题</h2>
+  <h3 class="title">为什么 Kaplan et al. (2020) 会得出「优先堆参数」的结论</h3>
+  <p>要理解 Chinchilla 的贡献,得先理解它推翻的是什么。Kaplan et al. 用小规模实验拟合出一套幂律,估计在算力预算增加 10 倍时,<strong>模型规模应该增大约 5.5 倍,而训练 token 数只需增大约 1.8 倍</strong>——模型远比数据涨得快。这个结论看起来很有说服力,而且是同一批作者写出的、后来被广泛引用的经典论文(参见本站另一篇精读:<a class="inline" href="scaling-laws-for-neural-language-models.html">Scaling Laws for Neural Language Models</a>)。但本文作者复现分析后,发现这个结论背后有两个方法上的隐患。</p>
+
+  <div class="cards">
+    <div class="exp">
+      <button type="button">
+        <span class="et">隐患一:学习率调度长度没有跟着训练步数调整</span>
+        <span class="chev">▸</span>
+      </button>
+      <div class="body"><div class="inner">
+        <p>Kaplan et al. 对所有模型都使用<strong>同一条固定的 cosine 学习率调度</strong>(调度长度固定对应到 130B token),不管这次实际训练了多少 token。但本文实验发现:<strong>只有当 cosine 调度的衰减终点和实际训练步数基本吻合时,模型才能达到它本该达到的最低 loss</strong>。如果训练步数远小于调度设定的终点(\(D' \ll 130\)B),中途读到的 loss 会系统性地偏高——模型的学习率还没降到该降的水平,还在「粗调」阶段,并没有真正收敛到这个数据量下能达到的最优 loss。</p>
+        <p>后果是:凡是训练 token 数较少的实验,它们的 loss 都被低估的调度拖累,看起来「表现更差」。这会让人误以为「少喂数据的模型天然更差」,进而得出「应该多堆参数、少喂数据」的结论——但这其实是调度设置的假象,不是模型真实能力的差异。</p>
+      </div></div>
+    </div>
+
+    <div class="exp">
+      <button type="button">
+        <span class="et">隐患二:小模型没有被训练到能公平比较的程度</span>
+        <span class="chev">▸</span>
+      </button>
+      <div class="body"><div class="inner">
+        <p>与学习率调度问题相关联,固定调度长度的做法还让不同规模模型之间的比较变得不公平:同一条调度曲线套在不同大小的模型上,对某些模型是「刚好训练完」,对另一些模型却是「训练远未结束就被迫读数」。这种不一致的训练进度混进了幂律拟合的数据里,进一步放大了「模型规模应该涨得比数据快」这个结论的偏差。</p>
+        <p>本文的应对方式很直接:让每次实验的 cosine 调度长度都跟这次实验实际训练的 token 数匹配(衰减到大约 1/10,终点对齐训练终点),确保每个模型都被训练到「这个数据量下它能达到的最优状态」,再拿这些真正可比的 loss 去拟合幂律。</p>
+      </div></div>
+    </div>
+  </div>
+
+  <p>解决了这两个问题后,重新拟合出来的幂律指数就发生了质变——模型规模和数据量的增长速度几乎相等,而不是模型远快于数据。这也是为什么这篇论文标题强调「compute-optimal」:它要更精确地回答「最优」到底是什么,而不是想当然地延续此前的直觉。</p>
+</section>
+
+<!-- 3. 三种方法 -->
+<section id="methods">
+  <h2 class="sec">本文方法</h2>
+  <h3 class="title">三种独立方法,同一个答案:参数量和数据量应该同步增长</h3>
+  <p class="lead">本文没有只用一种拟合方式给出漂亮曲线,而是设计了<strong>三种彼此独立、假设不同、数据来源也不完全重叠</strong>的方法,分别拟合「给定算力,最优的 N 和 D 是多少」。三种方法背后的实验规模很大——作者一共训练了<strong>超过 400 个模型</strong>,参数量从 7000 万到超过 160 亿,训练数据量从 50 亿到 5000 亿 token 不等。</p>
+
+  <h4>方法一:固定模型大小,改变训练步数</h4>
+  <p>思路最直接:选定一批模型(7000 万到 100 亿+参数),每个模型分别训练 4 种不同长度(用不同的 cosine 调度终点对齐)。这样每个模型都能画出一条「loss vs 训练 FLOPs」曲线。把所有曲线叠在一起,取每个 FLOPs 水平上的<strong>最低 loss 包络线</strong>,就能读出:在任意给定的算力下,哪个模型规模、配多少训练 token,是最划算的组合。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2203.15556/assets/x2.png" alt="Figure 2: 训练曲线包络线,提取最优模型规模与训练token数">
+    <figcaption><b>图 2:训练曲线包络线。</b>左图是全部训练曲线(70M 到 10B 参数,每个模型 4 种调度长度);从每个 FLOPs 水平下最低的 loss 点连成包络线,即可反推出中图「最优模型规模」和右图「最优训练 token 数」随算力增长的曲线。绿色标记是用 Gopher 的算力预算(\(5.76\times10^{23}\) FLOPs)反推出的最优配置。</figcaption>
+  </figure>
+
+  <p>拟合结果:\(N_{opt}\propto C^{0.50}\),\(D_{opt}\propto C^{0.50}\)——两个指数几乎完全相等。</p>
+
+  <h4>方法二:IsoFLOP profiles——固定算力,扫描模型大小</h4>
+  <p>第二种方法换了个角度:先固定一个 FLOPs 总预算,在这个预算内扫描一系列不同的模型规模(每个规模对应一个不同的训练 token 数,使总算力保持不变)。作者一共选了 <strong>9 档 FLOPs 预算</strong>(从 \(6\times10^{18}\) 到 \(3\times10^{21}\)),模型规模最大扫到 160 亿参数。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2203.15556/assets/x3.png" alt="Figure 3: IsoFLOP曲线,loss出现明显谷值">
+    <figcaption><b>图 3:IsoFLOP 曲线。</b>左图:每一条曲线对应一档固定的算力预算,横轴是模型规模,可以看到 loss 呈现清晰的「谷形」——算力固定时,模型太小或太大都不是最优,中间存在一个最佳规模。用抛物线拟合每条曲线找到谷底,再把谷底位置对 FLOPs 拟合幂律,就得到中图和右图的最优模型规模、最优 token 数曲线。绿色同样是 Gopher 算力预算下的预测点。</figcaption>
+  </figure>
+
+  <div class="note">
+    <span class="tag">直觉解释:为什么会有「谷」</span>
+    <p>算力固定时,模型越大,能分到的训练 token 就越少(因为 \(C\approx 6ND\) 是常数)。模型太小,天花板低,再怎么训练也到不了低 loss;模型太大,天花板很高,但训练数据太少,根本喂不到那个高度——两头都吃亏,中间才是最优规模。这正是「compute-optimal frontier(计算最优边界)」这个概念最直观的来源。</p>
+  </div>
+
+  <p>拟合结果:\(N_{opt}\propto C^{0.49}\),\(D_{opt}\propto C^{0.51}\)——同样几乎相等,与方法一的结果高度吻合。</p>
+
+  <h4>方法三:直接拟合一个参数化的 loss 函数</h4>
+  <p>第三种方法不再依赖「找包络线」或「找谷底」这类几何操作,而是直接假设 loss 服从一个统一的解析形式,把方法一、二产生的所有训练数据拿来联合拟合:</p>
+
+  <div class="eqbox">\[ \hat{L}(N,D) \triangleq E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}} \]</div>
+
+  <p>三项分别对应经典的风险分解:\(E\) 是理想生成过程的固有熵(自然语言文本本身的不可约损失);\(A/N^{\alpha}\) 是「模型容量不够大」带来的额外损失;\(B/D^{\beta}\) 是「没训练到收敛、只见过有限数据」带来的额外损失。作者用 Huber loss + L-BFGS 算法,在方法一、二产生的所有训练曲线上联合估计 \((A,B,E,\alpha,\beta)\) 这五个参数。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2203.15556/assets/x4.png" alt="Figure 4: 参数化拟合的等高线图与IsoFLOP切片">
+    <figcaption><b>图 4:参数化拟合结果。</b>左图是拟合出的 loss 等高线图(横纵轴分别是模型规模和数据量的对数坐标),蓝色曲线是「有效边界」——在双对数坐标下呈一条直线,连接每条等 loss 轮廓线上算力最省的那个点。右图是把这个拟合结果切成一条条 IsoFLOP 切片,和方法二实测的谷值曲线对比,吻合度很高。</figcaption>
+  </figure>
+
+  <p>拟合出 \(\alpha\approx0.34\)、\(\beta\approx0.28\),代入后推出 \(N_{opt}\propto C^{0.46}\),\(D_{opt}\propto C^{0.54}\)——依然几乎相等,和方法一、二的结论方向完全一致。</p>
+
+  <div class="note">
+    <span class="tag">为什么「三种独立方法算出同一个答案」比「一条漂亮曲线」更可信</span>
+    <p>这是全文方法论上最值得学习的一点。方法一靠「同一模型不同训练步数的包络线」,方法二靠「固定算力扫模型规模的谷值」,方法三靠「直接对全部数据做参数化回归」——三者的实验设计、数据切片方式、拟合的数学形式完全不同,却独立算出了几乎一样的答案(\(N\) 和 \(D\) 的指数都在 0.46～0.54 之间,彼此的置信区间有大量重叠)。如果只有一种方法给出结果,很难排除是这种方法本身的偏差(比如方法特有的插值、平滑、假设的函数形式)造成的假象;但三种方法互相独立却收敛到同一个答案,这种「三角验证」大大提高了结论本身的可信度——这正是本文之所以能理直气壮地推翻此前被广泛采信的 Kaplan et al. 结论的底气所在。</p>
+  </div>
+
+  <table class="tbl">
+    <tr><th>方法</th><th>\(N_{opt}\propto C^{a}\) 中的 a</th><th>\(D_{opt}\propto C^{b}\) 中的 b</th></tr>
+    <tr><td>方法一:固定模型改变训练步数</td><td class="mono">0.50</td><td class="mono">0.50</td></tr>
+    <tr><td>方法二:IsoFLOP profiles</td><td class="mono">0.49</td><td class="mono">0.51</td></tr>
+    <tr><td>方法三:参数化 loss 拟合</td><td class="mono">0.46</td><td class="mono">0.54</td></tr>
+    <tr><td>对比:Kaplan et al. (2020)</td><td class="mono">0.73</td><td class="mono">0.27</td></tr>
+  </table>
+  <p style="font-size:14.5px;color:var(--ink2);margin-top:-8px">表 2(原文 Table 2)节选:三种方法的 \(a,b\) 都接近 0.5:0.5,而 Kaplan et al. 的结果是 0.73:0.27——模型远比数据涨得快,方向截然不同。</p>
+
+  <p>把三种方法的预测曲线叠在同一张图上,和 Kaplan et al. 的预测对比,差异一目了然:</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2203.15556/assets/x1.png" alt="Figure 1: 三种方法预测叠加对比Kaplan et al.预测">
+    <figcaption><b>图 1:三种方法的预测叠加图。</b>本文三种方法(实线簇)彼此高度重合,而且都指向同一个方向:<strong>当前的大模型规模明显偏大,应该更小、训练更久</strong>。虚线是 Kaplan et al. (2020) 的预测,方向相反——随算力增长,建议的模型规模比本文估计的大得多。</figcaption>
+  </figure>
+</section>
+
+<!-- 4. Chinchilla本身 -->
+<section id="chinchilla">
+  <h2 class="sec">验证实验</h2>
+  <h3 class="title">Chinchilla:把预测直接付诸实践</h3>
+  <p class="lead">三种方法一致预测:按 Gopher 的算力预算(\(5.76\times10^{23}\) FLOPs)反推,最优模型规模应该落在 <strong>400 亿到 700 亿参数</strong>之间——远小于 Gopher 实际的 2800 亿。作者选择区间上限,训练了一个 <strong>700 亿参数、1.4 万亿 token</strong> 的模型,命名为 <strong>Chinchilla</strong>,直接拿它和 Gopher 头对头比较,检验预测是否成立。</p>
+
+  <table class="tbl">
+    <tr><th></th><th>Gopher</th><th>Chinchilla</th></tr>
+    <tr><td>参数量</td><td>2800 亿</td><td class="hl">700 亿</td></tr>
+    <tr><td>层数</td><td>80</td><td>80</td></tr>
+    <tr><td>注意力头数</td><td>128</td><td>64</td></tr>
+    <tr><td>\(d_{model}\)</td><td>16,384</td><td>8,192</td></tr>
+    <tr><td>最大学习率</td><td class="mono">4×10⁻⁵</td><td class="mono">1×10⁻⁴</td></tr>
+    <tr><td>Batch Size</td><td>3M → 6M token</td><td>1.5M → 3M token</td></tr>
+    <tr><td>训练 token 数</td><td>3000 亿</td><td class="hl">1.4 万亿</td></tr>
+    <tr><td>训练算力</td><td colspan="2" style="text-align:center">两者相同,\(5.76\times10^{23}\) FLOPs</td></tr>
+  </table>
+  <p style="font-size:14.5px;color:var(--ink2);margin-top:-8px">表 4(原文 Table 4)节选:两者用完全相同的训练数据集(MassiveText)、几乎一致的架构与代码库,唯一的核心差异就是「参数量 vs 数据量」的配比,这保证了对比的公平性。</p>
+
+  <p>结果验证了预测:Chinchilla <strong>在几乎所有评测任务上超越 Gopher</strong>,同时也超越了 GPT-3(1750 亿)、Jurassic-1(1780 亿)、MT-NLG 530B(5300 亿)——这几个模型参数量都远大于 Chinchilla。</p>
+
+  <table class="tbl">
+    <tr><th>评测</th><th>Gopher (280B)</th><th>Chinchilla (70B)</th></tr>
+    <tr><td>MMLU(57 任务平均,5-shot）</td><td>60.0%</td><td class="hl">67.6%</td></tr>
+    <tr><td>BIG-bench(62 任务平均）</td><td>54.4%</td><td class="hl">65.1%</td></tr>
+    <tr><td>LAMBADA(零样本）</td><td>74.5%</td><td class="hl">77.4%</td></tr>
+    <tr><td>RACE-h</td><td>71.6%</td><td class="hl">82.3%</td></tr>
+    <tr><td>RACE-m</td><td>75.1%</td><td class="hl">86.8%</td></tr>
+    <tr><td>Natural Questions(5-shot）</td><td>24.5%</td><td class="hl">31.5%</td></tr>
+    <tr><td>TriviaQA(无过滤）</td><td>63.6%</td><td class="hl">73.2%</td></tr>
+    <tr><td>WikiText-103 困惑度(越低越好）</td><td>7.75</td><td class="hl">7.16</td></tr>
+  </table>
+  <p style="font-size:14.5px;color:var(--ink2);margin-top:-8px">数字来自原文 Section 4.2 及附录评测表(Table 6/7/A6/A7)。MMLU 上 Chinchilla 甚至超过了论文写作时专家对「2023 年 6 月 MMLU 水平」的预测(63.4%)。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2203.15556/assets/x6.png" alt="Figure 6: MMLU逐任务对比">
+    <figcaption><b>图 6:MMLU 逐任务对比。</b>在构成 MMLU 的 57 个学科子任务中,Chinchilla 在其中 51 个上超越 Gopher,只有极少数任务上落后——不是靠某几个任务「开挂」拉高平均分,而是几乎全面胜出。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2203.15556/assets/x7.png" alt="Figure 7: BIG-bench 62项任务对比">
+    <figcaption><b>图 7:BIG-bench 62 项任务对比。</b>同样地,在覆盖面更广、更强调推理与常识的 BIG-bench 上,Chinchilla 相对 Gopher 的提升幅度(+10.7 个百分点)比 MMLU 上更大,说明这种「参数换数据」的配置对推理类任务尤其有效。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2203.15556/assets/x5.png" alt="Figure 5: The Pile评测集上bits-per-byte的改进幅度">
+    <figcaption><b>图 5:The Pile 评测。</b>在 The Pile 的各个语言建模子集上,均以 bits-per-byte(bpb,越低越好)衡量 Chinchilla 相对 Gopher 的改进幅度——所有子集上 Chinchilla 都优于 Gopher,没有例外,说明性能提升是普遍性的,不是挑了几个任务展示的结果。</figcaption>
+  </figure>
+</section>
+
+<!-- 5. 有意思的点：推理成本 -->
+<section id="inference">
+  <h2 class="sec">额外的启示</h2>
+  <h3 class="title">「参数换数据」还带来一个免费的红利:推理更便宜</h3>
+  <p>论文特别强调了一点容易被忽略但极具实用价值的收益:<strong>预训练只发生一次,但推理和微调会被反复使用</strong>。Chinchilla 参数量只有 Gopher 的四分之一,这意味着它在下游微调和推理阶段的显存占用、计算成本也随之大幅下降——一个更小但更强的模型,不仅训练时算力用得更划算,<strong>部署之后每一次调用都更省钱</strong>。这是「计算最优」这个概念里,论文没有在主线论证中反复强调、却在结论部分特别点出的隐藏收益:堆参数换来的边际性能提升,可能还不如它在推理成本上带来的边际负担划算。</p>
+
+  <div class="note">
+    <span class="tag">所以呢</span>
+    <p>这也是为什么这篇论文的影响远超学术圈:它给「模型该怎么设计」提供了一个同时兼顾训练效果与部署成本的量化答案,而不是「越大越好」的单一维度直觉。后续 LLaMA 系列等模型明确引用 Chinchilla 的结论,转向用远超此前惯例的数据量去训练相对更小的模型,正是看中了这种「训练更优 + 部署更省」的双重收益。</p>
+  </div>
+</section>
+
+<!-- 6. 结论与边界 -->
+<section id="conclusion">
+  <h2 class="sec">实验结论与边界</h2>
+  <h3 class="title">一句话总结,以及作者自己标注的局限</h3>
+  <p class="lead">全文最核心的一句话:<strong>在给定算力预算下,模型参数量和训练数据量应该以近乎相同的速率增长(约 \(N\propto C^{0.5}\),\(D\propto C^{0.5}\)),而不是像此前普遍认为的那样让模型规模涨得远快于数据</strong>。Chinchilla 用四分之一的参数、四倍以上的数据,在几乎所有下游任务上反超了 Gopher 等更大的模型,验证了这个重新拟合出的规律。</p>
+
+  <div class="twocol">
+    <div class="panel good">
+      <h5>✓ 论文自身的验证</h5>
+      <ul>
+        <li>三种方法论、假设、数据切片方式都不同,却独立得出方向一致的指数(\(a,b\) 都接近 0.5)。</li>
+        <li>用预测直接指导训练了一个真实的 700 亿参数模型,而不是止于曲线拟合——Chinchilla 的实测表现验证了预测。</li>
+      </ul>
+    </div>
+    <div class="panel bad">
+      <h5>✗ 作者自己承认的局限</h5>
+      <ul>
+        <li>由于训练大模型成本高昂,大规模下真正可比的训练只有 Chinchilla 和 Gopher 两组,中间尺度缺少直接验证。</li>
+        <li>假设最优边界严格服从幂律,但作者也观察到在极高算力区域 \(\log(N_{opt})\) 存在一定的凹曲率,幂律外推到更极端的规模是否依然准确尚不确定。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note soclause">
+    <span class="tag">历史脉络:这篇论文推翻了什么,又留下了什么</span>
+    <p>这篇论文的意义不在于又造出一个更强的模型,而在于它<strong>用严谨的三角验证,推翻了一个已经被整个行业采信、并据此训练出一系列旗舰模型的「最优实践」</strong>——Kaplan et al. (2020) 提出的「优先堆参数」建议。它给出的教训很朴素但影响深远:大模型不等于好模型,<strong>参数量和数据量的配比才是决定训练是否划算的关键</strong>。这个结论直接改变了后续大模型的训练哲学——LLaMA、Llama 2 等一系列模型都明确参照 Chinchilla 的配比重新设计训练数据规模,「compute-optimal」也从此成为大模型训练报告里几乎必提的概念。</p>
+  </div>
+</section>
+
+<footer>
+  <p>本页为对原文的中文图解精读,图表均来自 ar5iv 提供的论文原图,核心数字已与原文逐一核对。如有出入请以原文为准。</p>
+  <p>原文:<a href="https://arxiv.org/abs/2203.15556" target="_blank" rel="noopener">Training Compute-Optimal Large Language Models</a> · Jordan Hoffmann, Sebastian Borgeaud, Arthur Mensch, Elena Buchatskaya, Trevor Cai, Eliza Rutherford, Diego de Las Casas, Lisa Anne Hendricks, Johannes Welbl, Aidan Clark, Tom Hennigan, Eric Noland, Katie Millican, George van den Driessche, Bogdan Damoc, Aurelia Guy, Simon Osindero, Karen Simonyan, Erich Elsen, Jack W. Rae, Oriol Vinyals, Laurent Sifre · DeepMind · 2022 年 3 月</p>
+  <p>延伸阅读:本站另有对被本文修正的前作的精读 —— <a href="scaling-laws-for-neural-language-models.html">Scaling Laws for Neural Language Models（Kaplan et al. 2020）</a></p>
+  <div class="cite">@article{hoffmann2022training,
+  author  = {Hoffmann, Jordan and Borgeaud, Sebastian and Mensch, Arthur and Buchatskaya, Elena and Cai, Trevor and Rutherford, Eliza and de Las Casas, Diego and Hendricks, Lisa Anne and Welbl, Johannes and Clark, Aidan and Hennigan, Tom and Noland, Eric and Millican, Katie and van den Driessche, George and Damoc, Bogdan and Guy, Aurelia and Osindero, Simon and Simonyan, Karen and Elsen, Erich and Rae, Jack W. and Vinyals, Oriol and Sifre, Laurent},
+  title   = {Training Compute-Optimal Large Language Models},
+  journal = {arXiv preprint arXiv:2203.15556},
+  year    = {2022},
+}</div>
+</footer>
+
+</div>
+
+<script>
+document.querySelectorAll('.exp > button').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    btn.parentElement.classList.toggle('open');
+  });
+});
+</script>
+</body>
+</html>
