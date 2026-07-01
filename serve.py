@@ -401,7 +401,14 @@ function renderPager(total,per){{
   }};
   const dot=()=>{{const s=document.createElement('span');s.className='ellipsis';s.textContent='…';pager.appendChild(s);}};
   mk('‹',page-1,{{disabled:page<=1}});
-  const nums=new Set([1,pages,page-1,page,page+1]);
+  const nums=new Set();
+  if(pages<10){{
+    for(let i=1;i<=pages;i++)nums.add(i);
+  }}else{{
+    for(let i=1;i<=3;i++)nums.add(i);
+    for(let i=pages-2;i<=pages;i++)nums.add(i);
+    for(let i=page-1;i<=page+1;i++)nums.add(i);
+  }}
   let prev=0;
   for(let i=1;i<=pages;i++){{
     if(!nums.has(i))continue;
