@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VikingMem：把「记忆」当数据库来管——字节跳动的 LLM 记忆管理系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body)"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg2:#f4ead7;
+    --bg3:#e8dcc7;
+    --line:#ddccae;
+    --ink:#3a3127;
+    --ink2:#6b5f4d;
+    --ink3:#8a7d68;
+    --accent:#b06a2c;
+    --accent-soft:#f0e0c8;
+    --code-bg:#2f2a22;
+    --code-ink:#ede3d0;
+    --good:#5c7a4f;
+    --maxw:880px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Inter","Noto Sans SC",system-ui,sans-serif;
+    line-height:1.85;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  header.top{
+    position:sticky;top:0;z-index:50;
+    background:rgba(251,246,234,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-inner{
+    max-width:var(--maxw);margin:0 auto;padding:12px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{font-weight:700;font-size:15px;letter-spacing:.02em;}
+  .brand .dot{color:var(--accent);}
+  .src-link{font-size:14px;font-weight:600;white-space:nowrap;}
+
+  nav.toc{
+    max-width:var(--maxw);margin:0 auto;padding:0 24px;
+    display:flex;flex-wrap:wrap;gap:6px 18px;
+    font-size:13.5px;padding-bottom:10px;
+  }
+  nav.toc a{color:var(--ink3);font-weight:500;}
+  nav.toc a:hover{color:var(--accent);text-decoration:none;}
+
+  main{max-width:var(--maxw);margin:0 auto;padding:0 24px 80px;}
+
+  .hero{padding:54px 0 26px;}
+  .kicker{
+    display:inline-block;font-size:12.5px;font-weight:600;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--accent);
+    background:var(--accent-soft);padding:4px 12px;border-radius:20px;margin-bottom:18px;
+  }
+  h1{font-size:38px;line-height:1.28;margin:0 0 14px;font-weight:700;letter-spacing:-0.01em;}
+  .subtitle{font-size:18px;color:var(--ink2);margin:0 0 6px;}
+  .paper-meta{font-size:14px;color:var(--ink3);margin-top:10px;}
+  .paper-meta em{font-style:normal;color:var(--ink2);}
+
+  .tldr{
+    background:var(--bg2);border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;margin:26px 0 8px;
+  }
+  .tldr h3{margin:0 0 10px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);}
+  .tldr p{margin:0 0 8px;font-size:16.5px;}
+  .tldr p:last-child{margin-bottom:0;}
+
+  section{padding:44px 0;border-top:1px solid var(--line);}
+  section:first-of-type{border-top:none;}
+  h2{font-size:26px;margin:0 0 20px;font-weight:700;letter-spacing:-.005em;}
+  h2 .num{color:var(--accent3,var(--accent));opacity:.55;font-weight:700;margin-right:8px;}
+  h3{font-size:19px;margin:32px 0 12px;font-weight:700;}
+  p{margin:0 0 16px;}
+  ul,ol{margin:0 0 16px;padding-left:22px;}
+  li{margin-bottom:8px;}
+  .lead{font-size:19px;color:var(--ink2);}
+
+  .callout{
+    background:var(--accent-soft);border-left:3px solid var(--accent);
+    border-radius:8px;padding:16px 20px;margin:20px 0;font-size:16px;
+  }
+  .callout b{color:var(--ink);}
+
+  blockquote{
+    margin:22px 0;padding:14px 22px;border-left:3px solid var(--accent);
+    background:var(--bg2);border-radius:0 8px 8px 0;font-size:16px;color:var(--ink2);
+  }
+  blockquote .en{display:block;font-family:"JetBrains Mono",monospace;font-size:13.5px;color:var(--ink3);margin-top:8px;}
+
+  figure{margin:28px 0;text-align:center;}
+  figure img{max-width:100%;border-radius:10px;border:1px solid var(--line);background:#fff;}
+  figcaption{font-size:14px;color:var(--ink3);margin-top:10px;line-height:1.6;text-align:left;padding:0 4px;}
+  figcaption b{color:var(--ink2);}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0;}
+  @media (max-width:880px){.grid2{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;cursor:pointer;
+  }
+  .card .chead{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+  .card h4{margin:0;font-size:16px;font-weight:700;}
+  .card .tag{font-size:12px;color:var(--ink3);font-weight:500;}
+  .card .arrow{font-size:14px;color:var(--accent);transition:transform .2s ease;flex:none;}
+  .card.open .arrow{transform:rotate(90deg);}
+  .card .body{
+    max-height:0;overflow:hidden;opacity:0;
+    transition:max-height .3s ease,opacity .25s ease,margin-top .3s ease;
+    font-size:15px;color:var(--ink2);
+  }
+  .card.open .body{max-height:900px;opacity:1;margin-top:14px;}
+  .card .body img{max-width:100%;border-radius:8px;border:1px solid var(--line);margin:8px 0;}
+  .card .body p{margin:0 0 10px;font-size:15px;}
+  .card .body p:last-child{margin-bottom:0;}
+  .mini-diagram{
+    background:var(--bg);border:1px solid var(--line);border-radius:8px;
+    padding:14px;font-family:"JetBrains Mono",monospace;font-size:12.5px;
+    color:var(--ink2);margin:10px 0;white-space:pre;overflow-x:auto;line-height:1.7;
+  }
+
+  table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14.5px;}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;}
+  th{background:var(--bg2);font-weight:700;color:var(--ink2);font-size:13px;text-transform:uppercase;letter-spacing:.03em;}
+  td.num{font-family:"JetBrains Mono",monospace;}
+  tr.best td{font-weight:700;color:var(--accent);}
+  .tablewrap{overflow-x:auto;}
+
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0;}
+  @media (max-width:880px){.metrics{grid-template-columns:repeat(2,1fr);}}
+  .metric{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 14px;text-align:center;}
+  .metric .num{font-size:26px;font-weight:700;color:var(--accent);font-family:"JetBrains Mono",monospace;}
+  .metric .lbl{font-size:12.5px;color:var(--ink3);margin-top:6px;line-height:1.4;}
+
+  code, .mono{font-family:"JetBrains Mono",monospace;}
+  .inline-code{background:var(--bg3);padding:1px 6px;border-radius:4px;font-size:.92em;}
+  pre.code{
+    background:var(--code-bg);color:var(--code-ink);border-radius:10px;
+    padding:18px 20px;overflow-x:auto;font-size:13.5px;line-height:1.7;margin:20px 0;
+  }
+
+  .flow{display:flex;flex-direction:column;gap:0;margin:24px 0;}
+  .flow-step{
+    background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+    padding:14px 18px;position:relative;
+  }
+  .flow-step + .flow-step{margin-top:22px;}
+  .flow-step + .flow-step::before{
+    content:"↓";position:absolute;top:-24px;left:18px;color:var(--accent);font-size:16px;font-weight:700;
+  }
+  .flow-step .ftitle{font-weight:700;font-size:15px;margin-bottom:4px;}
+  .flow-step .fdesc{font-size:14.5px;color:var(--ink2);}
+
+  .decision{
+    display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0;
+  }
+  @media (max-width:880px){.decision{grid-template-columns:1fr;}}
+  .decision .col{border-radius:12px;padding:18px 20px;border:1px solid var(--line);}
+  .decision .col.pain{background:#f2e3d6;}
+  .decision .col.sol{background:#e9eddf;}
+  .decision .col h4{margin:0 0 10px;font-size:15px;}
+
+  footer{
+    border-top:1px solid var(--line);padding:36px 24px 60px;
+    max-width:var(--maxw);margin:0 auto;font-size:14px;color:var(--ink3);
+  }
+  footer a{color:var(--ink2);font-weight:600;}
+
+  .backtotop{position:fixed;bottom:24px;right:24px;background:var(--accent);color:#fff;
+    width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:18px;opacity:0;pointer-events:none;transition:opacity .25s ease;box-shadow:0 4px 14px rgba(0,0,0,.15);
+    z-index:40;}
+  .backtotop.show{opacity:1;pointer-events:auto;}
+  .backtotop:hover{text-decoration:none;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><span class="dot">◆</span> VikingMem 精读</div>
+    <a class="src-link" href="https://arxiv.org/abs/2605.29640" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+  <nav class="toc">
+    <a href="#why">为什么需要它</a>
+    <a href="#existing">已有方案卡在哪</a>
+    <a href="#core">核心思想</a>
+    <a href="#method">VikingMem 怎么做</a>
+    <a href="#interesting">巧妙之处</a>
+    <a href="#exp">实验结论</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero">
+  <span class="kicker">论文精读 · VLDB 2026</span>
+  <h1>VikingMem：把 LLM 的「记忆」当成一个可以被数据库管理的东西</h1>
+  <p class="subtitle">字节跳动提出的记忆管理系统——用「事件 + 实体」两种数据结构，让 AI 应用真正记住用户，而不是每次都靠塞长上下文硬扛。</p>
+  <p class="paper-meta">
+    <em>VikingMem: A Memory Base Management System for Stateful LLM-based Applications</em><br>
+    Jiajie Fu, Junwen Chen, Mengzhao Wang, Aoxiang He, Maojia Sheng, Xiangyu Ke, Yifan Zhu, Yunjun Gao（字节跳动 / 浙江大学）· 已被 VLDB 2026 接收
+  </p>
+
+  <div class="tldr">
+    <h3>TL;DR</h3>
+    <p>大模型的上下文窗口再长也是「用完即焚」的——它记不住三个月前的对话。现有的记忆方案要么把历史全塞进 prompt（贵且会被噪音干扰），要么各家自己发明一套零散的记忆格式（换个场景就要重新设计一遍）。</p>
+    <p>VikingMem 的做法是：把记忆拆成两种基本单元——<b>事件（Event）</b>，像日志一样记录发生过什么；<b>实体（Entity）</b>，像数据库里的物化视图一样，从事件流里持续聚合出「用户画像」「Agent 的操作手册」这类会不断演化的状态。两者之间用可配置的「算子」（SUM、LLM_MERGE……）连接，一套引擎就能同时服务聊天陪伴、搜索推荐、Agent 记忆等完全不同的场景。</p>
+    <p>效果上，它在 LOCOMO / LongMemEval 两个长期记忆基准上全面超过 Mem0、Zep、Mirix 等主流方案，检索延迟只有零点几秒（对比 Mirix 的 25 秒+），存储成本还降低了 83%。目前已经在字节跳动内部规模化落地，单个租户每天能产生 10 亿 token 级别的记忆数据。</p>
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="num">01</span>为什么大模型需要一套「记忆管理系统」</h2>
+  <p class="lead">先想清楚：这不是「上下文不够长」的问题，而是「状态没有被好好管理」的问题。</p>
+  <p>设想一个陪伴学生几个月的写作辅导 AI：它要记住学生写过的草稿、反复出现的语病、上次布置的练习。理想情况下它应该越用越懂这个学生。但现实中常见的翻车场景是：它会重复问几周前问过的问题，或者自相矛盾地推翻自己之前给出的修改建议。</p>
+  <p>论文指出一个容易被忽略的判断：<b>这些问题的根源不是模型推理能力不够，而是「长期状态」在应用层被管理得太随意</b>——散落在日志、缓存、各种临时的业务逻辑补丁里，没有一个统一的记忆机制兜底。上下文窗口是短暂的、有边界的；但用户的状态是持续演化的。用一个"转瞬即逝"的东西去承载一个"持续存在"的东西，结构上就是错配的。</p>
+  <div class="callout">
+    <b>所以呢：</b>把历史消息原样塞进更长的上下文窗口，只是把问题往后拖延，而不是解决问题——Gemini 已经把上下文拉到 200 万 token，但这既治不好"矛盾、重复、失忆"的病根，还会带来两个新麻烦：一是模型在超长上下文里容易被无关信息干扰、注意力被"稀释"（论文称为 over-squashing）；二是每次都要重新处理全部历史，token 成本会随对话变长而线性甚至更快地增长，这在生产环境是不可持续的。真正的解法是在应用层之下，做一层专门的、有生命周期意识的记忆基础设施。
+  </div>
+</section>
+
+<section id="existing">
+  <h2><span class="num">02</span>已有方案怎么做的，卡在哪</h2>
+  <p>在 VikingMem 之前，工业界已经有几类记忆方案在用。它们各有巧思，但都在某个维度上顾此失彼。点开下面的卡片看每种方案具体怎么做、卡在哪。</p>
+
+  <div class="card" onclick="this.classList.toggle('open')">
+    <div class="chead">
+      <h4>Mem0 / Mem0-graph —— 提取「事实」，靠增删改查维护</h4>
+      <span class="arrow">▸</span>
+    </div>
+    <div class="body">
+      <div class="mini-diagram">对话 → LLM 抽取候选事实 → ADD / UPDATE / DELETE / NOOP → 向量库
+Mem0-graph：在事实之上再叠一层知识图谱，支持关系型查询</div>
+      <p>Mem0 从对话里抽取一条条简短的「事实」，每来一条新信息就判断是新增、更新还是覆盖旧记忆，检索时做语义搜索。这套机制轻量、延迟低（p50 仅 0.15s），但记忆单元本身比较碎片化。</p>
+      <p><b>卡在哪：</b>面对需要多跳推理（比如"根据我提到的两件事推出第三个结论"）或时间推理的问题时，孤立的事实条目很难拼出完整链条，实测得分明显落后。Mem0-graph 加了图结构后关系查询变强了一些，但依然是"事实碎片 + 关系"，没有解决"如何持续演化出一个连贯状态"的问题。</p>
+    </div>
+  </div>
+
+  <div class="card" onclick="this.classList.toggle('open')">
+    <div class="chead">
+      <h4>Zep —— 时序知识图谱，分层存细节和摘要</h4>
+      <span class="arrow">▸</span>
+    </div>
+    <div class="body">
+      <div class="mini-diagram">对话 → 情景记忆层 + 语义记忆层 + 社区记忆层（都带时间戳）
+                → 混合检索 + 重排</div>
+      <p>Zep 用一个带时间信号的知识图谱，同时保留细粒度的情景记忆和高层摘要，在深层记忆检索上表现不错，是本文实验里最强的基线之一。</p>
+      <p><b>卡在哪：</b>动态构建和维护知识图谱本身开销很大——论文指出，在生产环境里持续涌入新记忆时，图谱的构建延迟会显著抬高，与高并发写入的业务场景（论文举例：单租户日均 10 亿+ token）直接冲突。实测 Zep 的 p95 检索延迟在 0.63s～5.45s 之间，比 VikingMem 慢了一个数量级以上。</p>
+    </div>
+  </div>
+
+  <div class="card" onclick="this.classList.toggle('open')">
+    <div class="chead">
+      <h4>Mirix / Memobase —— 模块化记忆，但和场景强绑定</h4>
+      <span class="arrow">▸</span>
+    </div>
+    <div class="body">
+      <div class="mini-diagram">对话 → 拆分到 6 类专用记忆模块（各自独立的存储/更新逻辑）
+                → 跨模块混合检索</div>
+      <p>Mirix 把记忆切成六种专门的模块，各自处理不同类型的信息，在效果上是本文实验中第二强的基线（LOCOMO 上 78.66%）。Memobase 则专门针对对话场景的用户画像做了深度优化。</p>
+      <p><b>卡在哪：</b>两个问题。第一，效果上 Mirix 的多模块架构虽然全面，但不如 VikingMem 更「一体化」的设计整合得好，存在持续的性能差距。第二，也是更根本的问题——Memobase 这类方案是为"对话式用户画像"这一种场景量身定制的模式，没法直接套用到 Agent 的操作手册（SOP）、教育场景的知识点掌握程度这类完全不同的状态结构上。换个场景，就得重新设计一遍记忆格式。而 Mirix 的延迟代价也很高：p50 高达 10.9 秒，p95 达到 25.76 秒，对交互式应用来说基本不可用，甚至在 LongMemEval 上直接超时 24 小时未完成评测。</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>所以呢：</b>三类方案分别在「碎片化 vs 连贯性」「效果 vs 延迟」「专用 vs 通用」三条轴上各占一端，没有谁能同时满足。这正是 VikingMem 想要补的洞——一个统一的、可配置的记忆范式，而不是又造一个专用轮子。
+  </div>
+</section>
+
+<section id="core">
+  <h2><span class="num">03</span>核心思想：把记忆当成「日志 + 物化视图」</h2>
+  <p class="lead">VikingMem 最值得记住的一句话是：<b>记忆系统不该是一堆场景专属的 prompt，而应该是一个小巧、可复用的"事件-实体代数"</b>。</p>
+  <p>先说一个容易被忽略的观察：论文指出，市面上大多数记忆系统本质上都只有一种数据抽象——「短生命周期的事件级记忆」。它们所谓不同的"记忆类型"，往往不是真的引入了新结构，而是换了一套抽取 prompt，或者把业务逻辑硬编码进 prompt 里。结果是：每接入一个新场景，就要重新写一遍 prompt 工程；记忆系统本身从来没有提供过一个稳定、可复用的接口。</p>
+
+  <h3>两种基本单元：Event 与 Entity</h3>
+  <p>VikingMem 把记忆一分为二：</p>
+  <ul>
+    <li><b>Event（事件）</b>：离散的、带时间戳的、一次性的记录，就像日志的一行——"用户在 3 月 5 日提到自己在学 Python"。它是从原始对话流里<b>有选择地</b>抽出来的，不是简单的"最近 N 条消息"窗口。</li>
+    <li><b>Entity（实体）</b>：持续存在、会不断演化的状态，比如一份用户画像，或者一个 Agent 积累的"某工具怎么用最好"的经验总结。它不是事件的简单堆叠，而是通过明确的聚合规则从事件流中<b>提炼</b>出来的。</li>
+  </ul>
+  <p>连接两者的是<b>算子（Operator）</b>：每当一条相关事件被写入，系统就用一个预先定义好的算子（比如求和、取最大值，或者调用 LLM 做语义合并）去更新对应的实体字段。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2605.29640/assets/x1.png" alt="Event 和 Entity 的定义 schema，以及内置算子列表">
+    <figcaption><b>图 1（原文 Figure 1）</b>：Event 的 schema 定义了 EventType / Description / Properties；Entity 的 schema 额外多了 AggregateExpression，指定"哪种事件的哪个字段、用哪个算子"来更新自己。右侧列出了内置算子：统计类（SUM / MAX / AVG / COUNT）和 LLM 类（LLM_MERGE / TIME_COMPRESS）。</figcaption>
+  </figure>
+
+  <h3>把这套关系写成一条 SQL，你就秒懂了</h3>
+  <p>论文给出了一个非常直白的类比：把事件存储看成一张不断追加的日志表，把实体存储看成这张日志表上的<b>物化视图</b>。两者的关系可以写成一条查询：</p>
+  \[
+  \texttt{entity} := \mathrm{SELECT}\ \mathsf{OP}(\texttt{event.content})\ \mathrm{FROM}\ \texttt{Events}\ \mathrm{WHERE}\ \mathrm{filters}(\texttt{event})\ \mathrm{GROUP\ BY}\ \mathrm{keys}(\texttt{event})
+  \]
+  <p>这个式子想表达的感觉是：实体不是凭空维护的一份文档，而是"对事件表按某种 key 分组、用某种算子聚合"的结果——和数据库里"从明细表算出汇总视图"是完全一样的逻辑。<span class="mono">keys</span> 决定按什么粒度分组（按用户？按用户-助手对？按话题？），<span class="mono">filters</span> 决定哪些事件够格参与聚合（比如只看某个时间窗口内的），<span class="mono">OP</span> 从一个固定的算子库里选。</p>
+  <div class="callout">
+    <b>所以呢：</b>这个"物化视图"的类比不是修辞，而是真正的架构收益——业务方要接入一个新场景时，只需要换 <span class="mono">keys</span>、<span class="mono">filters</span> 和算子，核心记忆引擎完全不用动。同一个 <span class="mono">LLM_MERGE</span> 算子，按"用户-天"分组就能产出周期性快照，按"用户"分组就能实现终身增量画像。换句话说，VikingMem 把记忆设计从"一个场景写一套 prompt"升级成了"配置一张 schema 表"，这也是它能同时服务聊天陪伴、搜索推荐、Agent 记忆五大类场景、而不用重新造轮子的根本原因。
+  </div>
+</section>
+
+<section id="method">
+  <h2><span class="num">04</span>VikingMem 具体怎么做</h2>
+  <p>整个系统构建在字节自研的向量数据库 VikingDB 之上，VikingDB 负责持久化存储和底层检索，VikingMem 在其上实现记忆特有的逻辑。核心流水线分三个阶段：<b>抽取 → 管理 → 检索</b>。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2605.29640/assets/x2.png" alt="VikingMem 整体流水线示意图">
+    <figcaption><b>图 2（原文 Figure 2）</b>：VikingMem 的整体流水线。原始会话先经过「记忆抽取」模块变成结构化的事件和实体更新，再由「记忆管理」模块去重、聚合、压缩，最后「记忆检索」模块根据查询召回最相关的记忆片段送回给 LLM。</figcaption>
+  </figure>
+
+  <h3>4.1 记忆抽取：怎么把一堆聊天记录变成结构化记忆</h3>
+  <p>系统以「会话」为单位处理输入——论文发现，攒够 20 条消息左右再触发一次抽取，效果最稳定。这也自然划出了「短期记忆」（当前活跃会话里的原始上下文）和「长期记忆」（转换沉淀后的结构化记忆）的边界，避免 LLM 的上下文被无限堆积拖垮。</p>
+
+  <h4 style="margin-top:26px;font-size:16px;">① 一遍抽取，而不是抽 N 次</h4>
+  <p>先说一个直觉：如果你要同时提取"用户画像""待办事项""情绪状态"三种记忆类型，最朴素的做法是写三套 prompt，把同一段对话喂给 LLM 三次——这正是 Memobase、Mirix 等既有系统的做法。问题很明显：<b>处理成本随记忆类型数量线性增长</b>，抽 N 种类型就要付 N 倍的 token 账单。</p>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2605.29640/assets/x3.png" alt="传统多次抽取范式 vs VikingMem 一遍抽取范式对比">
+    <figcaption><b>图 3（原文 Figure 3）</b>：左边是传统的多遍抽取——每种记忆类型单独起一次 LLM 调用；右边是 VikingMem 的一遍抽取——把所有 Event / Entity 的 schema 编译进同一个 prompt，LLM 一次推理就把所有类型的记忆都吐出来。</figcaption>
+  </figure>
+  <p>VikingMem 的解法很直接：既然 Event 和 Entity 的 schema 都是结构化、可配置的（§核心思想部分定义的那套），那就把它们全部编译进<b>同一个</b> prompt，让 LLM 借助上下文学习能力，一次推理里把"新增了哪些事件""哪些实体字段需要更新"一起输出。这不是什么复杂的新模型能力，而是"把 schema 设计好，一次问完"的工程巧思。</p>
+
+  <h4 style="margin-top:26px;font-size:16px;">② 实体更新怎么做到不用二次调用 LLM</h4>
+  <p>一遍抽取解决了"抽取"的成本问题，但还有一个隐藏成本：如果某个实体字段是文本类型（比如"该工具的失败案例总结"），常规做法是把新抽到的事件和旧的实体文本一起喂回 LLM，让它合成一版新文本——这又是一次额外的 LLM 调用，对实时对话场景（用户只关心"记住我刚说的偏好"这种轻量更新）来说延迟和成本都不划算。</p>
+  <p>VikingMem 的做法借鉴了代码编辑工具 Roocode 的思路：让抽取阶段直接吐出一份"补丁"，格式类似 <span class="inline-code">&lt;&lt;&lt;&lt; SEARCH ... ==== ... &gt;&gt;&gt;&gt; REPLACE</span>，然后用<b>编辑距离近似匹配</b>在旧实体文本里定位最接近 SEARCH 内容的片段，直接替换成 REPLACE 内容——整个过程不需要再调用一次 LLM。用编辑距离而不是精确字符串匹配，是为了容忍 LLM 输出补丁时的小误差（比如漏了个标点也能匹配上）。</p>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2605.29640/assets/x4.png" alt="EUA 无需 LLM 的实体更新流程图">
+    <figcaption><b>图 4（原文 Figure 4）</b>：Faster Entity Update 流程——抽取阶段直接产出字段级补丁，EUA 算法用近似字符串匹配把补丁"打"到旧实体上，跳过了第二次 LLM 调用。</figcaption>
+  </figure>
+
+  <div class="card" onclick="this.classList.toggle('open')">
+    <div class="chead"><h4>展开看 Algorithm 1：EUA 的伪代码</h4><span class="arrow">▸</span></div>
+    <div class="body">
+      <p>输入：实体 schema \( \mathcal{S} \)、旧实体 \( E^{old} \)、逐字段的补丁集合 \( \{p_f\} \)；输出：新实体 \( E^{new} \)。</p>
+      <pre class="code">E_new ← E_old
+for each field f in schema S:
+    (s, r) ← ParsePatch(p_f)      # s = SEARCH内容, r = REPLACE内容
+    if s is empty:
+        continue                   # 该字段无需更新
+    (i, j) ← BestApproxSpan(E_old[f], s)   # 用最小编辑距离定位匹配区间
+    E_new[f] ← E_old[f][0:i] + r + E_old[f][j:]   # 拼接替换
+return E_new</pre>
+      <p>核心动作只有一步：在旧字段文本里找到和 SEARCH 内容编辑距离最小的一段，把它换成 REPLACE 的内容。这把"实体维护"从一次 LLM 推理，降级成了一个确定性的、几乎零延迟的字符串操作。为了控制 prompt 长度，系统在生成补丁前，只会用近似最近邻（ANN）检索出最相关的 top-5 候选实体放进上下文，而不是把所有存量实体都塞进去。</p>
+    </div>
+  </div>
+
+  <h4 style="margin-top:26px;font-size:16px;">③ 智能记忆切分：解决"话题被打断"问题</h4>
+  <p>真实对话经常是这样的：正聊着递归算法（话题 A），突然被一个游戏算法的问题打断（话题 B），过一会儿又绕回递归（话题 A 继续）。这时候如果按消息级存储，记忆会碎成一堆片段；如果按会话级整段存储，又会把话题 B 的无关内容也塞进对递归的记忆里，造成噪音；按顺序切分话题的方案，则没法把两段不连续的话题 A 重新拼到一起。</p>
+  <p>VikingMem 用两阶段的方法解决这个问题：</p>
+  <ol>
+    <li><b>语义显著性过滤</b>：先让 LLM 判断哪些片段是有信息量的，把开场寒暄之类的"水词"直接剪掉。</li>
+    <li><b>事件中心的切分</b>：LLM 输出每个连贯话题在原文中的起止坐标（一组区间），而不是直接输出切分好的文本——这种"坐标映射"格式既精确又省 token，还能把话题 A 的两段不连续内容（A1 和 A2）合并成同一条完整记忆，同时排除掉中间话题 B 的干扰。</li>
+  </ol>
+  <div class="callout"><b>所以呢：</b>这个模块在消融实验里是影响最大的单项——去掉它，LOCOMO 上的整体得分从 88.83 掉到 83.51（下降 5.32 分），是所有组件里降幅最大的，说明"如何切分原始数据流"比想象中更关键，而且这一步是离线做的，不会拖慢在线检索延迟。</div>
+
+  <h3>4.2 记忆管理：去重、演化、辅助索引</h3>
+  <p>抽取出来的新记忆先经过<b>去重</b>：同一会话内高度相似的记忆会用 LLM 判定后合并，避免冗余。</p>
+  <p>接着是实体演化的核心——<b>算子体系</b>。统计类算子（SUM/MAX/AVG/COUNT）不调用 LLM，直接做数值计算（比如学生练习正确率），既省 token，又避开了 LLM 不擅长精确算术这个已知弱点。LLM 类算子里，<span class="inline-code">LLM_MERGE</span> 负责处理需要语义理解的合并去冲突；<span class="inline-code">TIME_COMPRESS</span> 则实现了论文强调的"渐进式压缩"机制：</p>
+  <div class="callout">
+    <b>直觉先行：</b><span class="inline-code">TIME_COMPRESS</span> 想模拟的是人类记忆的规律——最近发生的事记得很清楚，很久以前的事只留个大概印象。具体做法是把相关事件按话题组织成时间线，最近的记忆保持高保真原样存储；一旦某条时间线"沉寂"了一段时间没有新事件进来，就触发一次"惰性合并"，把这段时间线压缩成一份摘要（比如周报/月报），并给被压缩的原始事件打上过期时间（TTL）。摘要保留了关键信息之后，原始细粒度事件就可以被安全清理，除非后续检索又重新激活了这条时间线。
+  </div>
+  <p>此外，系统还维护了一个<b>关键词图谱</b>：默认的稠密+稀疏混合检索对"你还记得我的昵称吗？"这类问题效果不好，因为查询和记忆内容在语义向量上相似度很低。关键词图谱把每个关键词的向量表示为"包含它的所有记忆片段向量的平均值"，作为检索的辅助路径。</p>
+
+  <h3>4.3 记忆检索：多路召回 + 快速重排</h3>
+  <p>检索时，主路径是稠密语义匹配 + 稀疏词匹配的混合检索，并叠加两个额外先验——"新不新"和"重不重要"，用一个加权公式融合成最终得分：</p>
+  \[
+  S_{\text{final}}=(1-w_{\text{time}}-w_{\text{busi}})\cdot S_{\text{origin}}+w_{\text{time}}\cdot S_{\text{time}}+w_{\text{busi}}\cdot S_{\text{busi}}
+  \]
+  <p>这个式子想表达的是一个可调的三方权衡：原始检索相关性（\(S_{origin}\)）、时间新鲜度（\(S_{time}\)，超过设定的新鲜窗口后按"先快后慢"的曲线指数衰减）、业务重要性（\(S_{busi}\)，可以按记忆类型整体设权重，也可以在 schema 里给单条记忆标注专属权重）。三者按可配置的权重 \(w_{time}, w_{busi}\) 加权求和。论文的一个实践发现值得注意：把主路径和关键词图谱路径的结果直接合并排序，效果反而不如"两条路径各自独立排序、按比例分配名额（主路径分配更多）、再合并"——这是个反直觉但被实验验证的工程细节。</p>
+  <p>重排环节则借鉴了 ColBERT 的<b>后期交互（late interaction）</b>思路——直觉是：不需要在检索时把 query 和每条候选记忆都拼在一起塞给一个大模型重新算一遍相关性（这就是 cross-encoder 重排慢的原因，p99 能到秒级），而是提前把每条记忆的多个向量算好存起来，检索时只需要做向量间的高效比对。VikingMem 在抽取阶段就预计算好 ColBERT 向量，并用量化和 token-merge 压缩存储体积，让重排在几十毫秒内完成。</p>
+</section>
+
+<section id="interesting">
+  <h2><span class="num">05</span>几个值得单独拎出来的巧妙设计</h2>
+
+  <h3>把记忆工程从「写 prompt」升级成「配 schema」</h3>
+  <p>这是全文最大的架构洞察（见第 3 节的 SQL 类比）：多数记忆系统的"多种记忆类型"其实只是"多套 prompt"的委婉说法，本质上没有摆脱"一种场景一套硬编码逻辑"的老路。VikingMem 把这套逻辑收敛成"事件表 + 分组聚合规则"，让新增场景变成配置问题而不是重新开发问题。</p>
+
+  <h3>EUA：用工程手段规避 LLM 的弱点，而不是硬吃它</h3>
+  <p>很多系统遇到"实体状态要更新"就默认丢给 LLM 处理，因为这是最省事的做法。VikingMem 反过来想：LLM 真正需要做判断的地方只是"哪段内容要被替换成什么"，而"把替换动作落地"是一个纯粹的字符串操作，没必要让 LLM 重复劳动。这个思路的价值不只是省钱（从 $0.11 降到 $0.07），更在于把一个不确定性来源（LLM 生成完整新实体，可能引入幻觉或格式错误）替换成了确定性操作（编辑距离匹配+拼接），可靠性反而更高。</p>
+
+  <h3>不同场景用算子的方式差异巨大，印证了「通用范式」的价值</h3>
+  <p>论文分析了 100+ 客户应用的真实 schema 配置，发现三类场景的算子使用模式截然不同：</p>
+  <div class="tablewrap">
+    <table>
+      <tr><th>场景</th><th>SUM</th><th>MAX</th><th>AVG</th><th>COUNT</th><th>LLM_MERGE</th><th>TIME_COMPRESS</th></tr>
+      <tr><td>教育</td><td class="num">85%</td><td class="num">90%</td><td class="num">96%</td><td class="num">88%</td><td class="num">91%</td><td class="num">26%</td></tr>
+      <tr><td>Agent 记忆</td><td class="num">73%</td><td class="num">96%</td><td class="num">98%</td><td class="num">64%</td><td class="num">98%</td><td class="num">42%</td></tr>
+      <tr><td>社交陪伴</td><td class="num">24%</td><td class="num">16%</td><td class="num">32%</td><td class="num">11%</td><td class="num">100%</td><td class="num">72%</td></tr>
+    </table>
+  </div>
+  <p>教育和 Agent 记忆场景重度依赖统计聚合类算子（追踪正确率、执行次数这类可量化状态），而社交陪伴场景几乎不用数值聚合，却几乎 100% 依赖语义合并和时间压缩（因为"用户性格""相处模式"这类状态本质上是文本性的、模糊的）。</p>
+  <div class="callout"><b>所以呢：</b>这组数据反过来验证了"通用算子库"这个设计决策的必要性——如果只针对某一种场景优化算子集合，另外两类场景会完全用不上。这也是"专用系统难以迁移"这个判断的一个正面佐证。</div>
+
+  <h3>实际部署案例：Agent 怎么从"失败经验"里学习</h3>
+  <p>论文用字节内部一个 Agent 平台的真实场景说明 Event-Entity 模型如何落地：Agent 每次调用工具的完整轨迹往往冗长嘈杂，系统会把每次工具调用抽取成一条精简的 Event（用了什么工具、任务目标是什么、成不成功），再持续演化出该工具的 Entity——一份"活的"经验档案，记录这个工具适合做什么、有哪些已知失败案例、下次调用时该注意什么。</p>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2605.29640/assets/x5.png" alt="Agent Memory 应用案例：从工具调用日志到经验实体">
+    <figcaption><b>图 5（原文 Figure 5）</b>：原始的工具调用日志被抽取成一条条 Event，再持续聚合演化出该工具的"经验实体"，供 Agent 未来决策时参考，从而避免重复踩坑。</figcaption>
+  </figure>
+</section>
+
+<section id="exp">
+  <h2><span class="num">06</span>实验结论：效果和延迟两头都要</h2>
+  <p>论文在 LOCOMO（10 段长对话，单段 1000+ 消息）和 LongMemEval（500 段平均 11.5 万 token 的对话）两个长期记忆基准上，对比了 Mem0、Mem0-graph、Zep、RAG、Mirix、Full-Context、OpenClaw、Claude 原生记忆共 8 个基线。</p>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">88.83%</div><div class="lbl">LOCOMO 总分（GPT-4o-mini），全场最高</div></div>
+    <div class="metric"><div class="num">75.80%</div><div class="lbl">LongMemEval 总分（GPT-4o），领先第二名 Zep 5.4 分</div></div>
+    <div class="metric"><div class="num">0.39s</div><div class="lbl">LOCOMO 上 p95 检索延迟，对比 Mirix 的 25.76s</div></div>
+    <div class="metric"><div class="num">83.18%</div><div class="lbl">相比原始 RAG 的存储空间降幅（约 6:1 压缩比）</div></div>
+  </div>
+
+  <p>几个值得记住的细节：</p>
+  <ul>
+    <li><b>效果</b>：Mirix 是最强的竞争对手（LOCOMO 上 85.38%），但它复杂的六模块架构不如 VikingMem 的一体化设计整合得好；Full-Context（把全部历史硬塞进 prompt）在 LOCOMO 这种相对较短的场景下依然是个不弱的基线，但一旦对话变长（LongMemEval），或者需要精确筛掉无关上下文时，就明显落后了——这也印证了"记忆需要显式组织和检索，而不是无脑堆上下文"的判断。</li>
+    <li><b>延迟</b>：VikingMem 的 p50 延迟在 0.20～0.25 秒，和轻量级的 Mem0、Zep 同一量级，但效果远超它们；而效果上能打的 Mirix，延迟却慢了近百倍，说明"效果和延迟不可兼得"在 VikingMem 这里被打破了。</li>
+    <li><b>抽取成本</b>：一遍抽取范式把提取成本从 $0.35 降到 $0.11（3.2 倍），叠加 EUA 后进一步降到 $0.07，同时几乎不损失质量（LLM Judge 分数从 88.86 到 88.77，几乎持平）。</li>
+    <li><b>消融实验</b>：智能记忆切分（-5.32 分）和多向量重排（-3.64 分）是最关键的两个组件；实体记忆和关键词图谱各自贡献约 1.9 分左右的提升，其中关键词图谱会带来约 106ms 的额外延迟，是几个模块里最"贵"的。</li>
+    <li><b>F1 指标交叉验证</b>：为避免 LLM-as-a-Judge 打分本身的偏差，论文额外用了更客观的 token 级 F1 分数复核，VikingMem 依然以 54.98% 领先 Full-Context 的 53.03%，结论一致。</li>
+  </ul>
+
+  <div class="callout">
+    <b>如果你是怀疑者，可能会卡在这里：</b>这些基线大多是通用记忆系统，而 VikingMem 是在自家 VikingDB 上做的深度工程优化（预计算向量、量化压缩、ANN 候选集裁剪），延迟优势里有多少是算法设计的功劳、有多少是底层数据库工程的功劳，论文没有做严格拆分。另外，实验设定里"time-weighting 默认关闭"（因为两个数据集都是事实型问答，不太吃时效性），这意味着 VikingMem 强调的"时间衰减/业务加权"这个特性本身，并没有在主实验里被直接验证效果，而是作为消融之外的一个"能力介绍"存在。
+  </div>
+
+  <h3>再挑两个更细节的漏洞</h3>
+  <p>如果你愿意再较真一点，原文里还有两处值得留意的地方：</p>
+  <ul>
+    <li><b>数据来源不统一，可能悄悄放大差距。</b>Table 1 里带 † 标记的分数是"引用自已发表论文的评测结果"，没有 † 的则是作者自己重新跑出来的。这意味着同一张表里混杂了两种测试条件——各基线论文发表时用的模型版本、prompt 设置未必和本文完全一致，而 VikingMem 和自测的基线是在完全统一的环境下跑的。换句话说，表面上"最公平"的横向对比，实际上一部分数字是"各自最优状态"、一部分是"统一环境下的现测成绩"，这种混用会让差距的可信度打一点折扣。</li>
+    <li><b>原文里有一处自相矛盾，暴露了论文成文过程的痕迹。</b>Table 1 的图注写道"Memobase 在 LOCOMO 上的检索延迟是我们自己测的"——但翻遍 §5.1.3 列出的八个基线（Mem0、Mem0-graph、Zep、RAG、Mirix、Full-Context、OpenClaw、Claude 原生记忆），根本没有 Memobase 这一项，实际的表格里也确实没有 Memobase 这一行。Memobase 只在引言和 Related Work 里作为"专用于对话画像、难以迁移到其他场景"的反面案例出现过。这大概率是论文迭代过程中留下的一处残留引用（早期草稿可能对比过 Memobase，后来撤下了却忘了改图注），本身不影响核心结论，但提醒我们：读技术论文时，图表脚注和正文列表如果对不上，值得多留一个心眼，可能是版本迭代留下的疏漏而非有意隐瞒。</li>
+  </ul>
+  <p>消融实验（表 4）也只在 LOCOMO 一个数据集、GPT-4o-mini 一个模型上做的——各组件的贡献度是否能在 LongMemEval 那种更长、信息更稀疏的场景下保持同样的排序（比如智能记忆切分是不是依然是最重要的一项），论文没有给出交叉验证。这不代表结论是错的，只是"目前只在一种设定下被验证过"。</p>
+</section>
+
+</main>
+
+<footer>
+  <p>原文：<i>VikingMem: A Memory Base Management System for Stateful LLM-based Applications</i> · Jiajie Fu et al. · <a href="https://arxiv.org/abs/2605.29640" target="_blank" rel="noopener">arXiv:2605.29640</a> · VLDB 2026</p>
+  <p>本页为 AI 辅助生成的中文精读笔记，核心数字、图表均来自原论文，仅供学习参考，请以原文为准。</p>
+</footer>
+
+<a href="#" class="backtotop" id="backtotop">↑</a>
+
+<script>
+  var backtotop = document.getElementById('backtotop');
+  window.addEventListener('scroll', function(){
+    if(window.scrollY > 600){ backtotop.classList.add('show'); } else { backtotop.classList.remove('show'); }
+  });
+  backtotop.addEventListener('click', function(e){ e.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); });
+</script>
+
+</body>
+</html>
