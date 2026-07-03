@@ -56,6 +56,8 @@ MIGRATIONS_DIR = Path(__file__).parent / "db"
 # Categories in this whitelist track read status; others have no read feature.
 # Order matters: the first one present becomes the default tab.
 READ_CATEGORIES = ["paper"]
+# Categories in this whitelist get a managed sub-category filter row.
+SUBCATEGORY_CATEGORIES = ["paper"]
 
 _DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
@@ -172,6 +174,60 @@ def get_or_create_added(keys_mtimes: dict) -> dict:
             added[key] = backfill
     return added
 
+def get_categories() -> list:
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT id, name FROM category ORDER BY sort_order, id"
+        ).fetchall()
+    return [{"id": r["id"], "name": r["name"]} for r in rows]
+
+
+def get_category_assignments() -> dict:
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT key, category_id FROM read_status WHERE category_id IS NOT NULL"
+        ).fetchall()
+    return {r["key"]: r["category_id"] for r in rows}
+
+
+def set_category(key: str, category_id):
+    now = datetime.now(TZ_CN).isoformat(timespec="seconds")
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO read_status (key, read, updated_at, category_id) VALUES (%s, 0, %s, %s) "
+            "ON CONFLICT(key) DO UPDATE SET category_id=EXCLUDED.category_id, updated_at=EXCLUDED.updated_at",
+            (key, now, category_id),
+        )
+
+
+def create_category(name: str) -> dict:
+    with db() as conn:
+        row = conn.execute(
+            "INSERT INTO category (name, sort_order) "
+            "VALUES (%s, COALESCE((SELECT MAX(sort_order) FROM category), 0) + 1) "
+            "ON CONFLICT (name) DO NOTHING RETURNING id, name",
+            (name,),
+        ).fetchone()
+        if row is None:
+            row = conn.execute(
+                "SELECT id, name FROM category WHERE name = %s", (name,)
+            ).fetchone()
+    return {"id": row["id"], "name": row["name"]}
+
+
+def rename_category(category_id: int, name: str):
+    with db() as conn:
+        conn.execute("UPDATE category SET name=%s WHERE id=%s", (name, category_id))
+
+
+def delete_category(category_id: int):
+    with db() as conn:
+        conn.execute(
+            "UPDATE read_status SET category_id=NULL WHERE category_id=%s", (category_id,)
+        )
+        conn.execute("DELETE FROM category WHERE id=%s", (category_id,))
+
+
 LOGO_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" '
     'fill="none" stroke="#0366d6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '
@@ -202,24 +258,66 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if self.path != "/api/read":
+        handlers = {
+            "/api/read": self._api_read,
+            "/api/category": self._api_category,
+            "/api/categories": self._api_categories_create,
+            "/api/categories/rename": self._api_categories_rename,
+            "/api/categories/delete": self._api_categories_delete,
+        }
+        handler = handlers.get(self.path)
+        if handler is None:
             self.send_error(404)
             return
         try:
             length = int(self.headers.get("Content-Length", 0))
             payload = json.loads(self.rfile.read(length) or b"{}")
-            key = payload["key"]
-            read = bool(payload["read"])
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, TypeError):
             self.send_error(400, "bad request")
             return
-        set_read(key, read)
-        body = json.dumps({"key": key, "read": read}).encode("utf-8")
+        try:
+            result = handler(payload)
+        except (KeyError, TypeError, ValueError):
+            self.send_error(400, "bad request")
+            return
+        body = json.dumps(result).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def _api_read(self, payload):
+        key = payload["key"]
+        read = bool(payload["read"])
+        set_read(key, read)
+        return {"key": key, "read": read}
+
+    def _api_category(self, payload):
+        key = payload["key"]
+        category_id = payload.get("category_id")
+        category_id = int(category_id) if category_id not in (None, "") else None
+        set_category(key, category_id)
+        return {"key": key, "category_id": category_id}
+
+    def _api_categories_create(self, payload):
+        name = str(payload["name"]).strip()
+        if not name:
+            raise ValueError("empty name")
+        return create_category(name)
+
+    def _api_categories_rename(self, payload):
+        category_id = int(payload["id"])
+        name = str(payload["name"]).strip()
+        if not name:
+            raise ValueError("empty name")
+        rename_category(category_id, name)
+        return {"id": category_id, "name": name}
+
+    def _api_categories_delete(self, payload):
+        category_id = int(payload["id"])
+        delete_category(category_id)
+        return {"id": category_id}
 
     def log_message(self, format, *args):
         log.info("%s - %s", self.address_string(), format % args)
@@ -274,21 +372,36 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         entries.sort(key=lambda e: added_ts(e[1], e[2]), reverse=True)
 
+        subcats = get_categories()
+        subcat_assignments = get_category_assignments()
+        subcat_name_by_id = {c["id"]: c["name"] for c in subcats}
+
         def esc(s: str) -> str:
             return html_lib.escape(s, quote=True)
 
         def render_item(name, href, mtime, title, cat):
             is_read = href in read_keys
             show_rd = cat in READ_CATEGORIES
+            show_subcat = cat in SUBCATEGORY_CATEGORIES
             ts = added_ts(href, mtime)  # added time: stable sort/display key
             rd_html = (
                 f'<input type="checkbox" class="rd" data-key="{esc(href)}"'
                 f'{" checked" if is_read else ""} title="标记已读">'
                 if show_rd else ""
             )
+            subcat_id = subcat_assignments.get(href)
+            subcat_name = subcat_name_by_id.get(subcat_id, "")
+            subcat_html = ""
+            if show_subcat:
+                opts = '<option value="">未分类</option>' + "".join(
+                    f'<option value="{c["id"]}"{" selected" if c["id"] == subcat_id else ""}>{esc(c["name"])}</option>'
+                    for c in subcats
+                )
+                subcat_html = f'<select class="catsel" data-key="{esc(href)}">{opts}</select>'
             return (
                 f'<li data-name="{esc((name + " " + title).lower())}" data-mtime="{ts:.0f}"'
                 f' data-cat="{esc(cat)}"'
+                f' data-subcat="{subcat_id if subcat_id is not None else ""}"'
                 f' data-read="{1 if is_read else 0}"'
                 f'{" class=\"read\"" if is_read else ""}>'
                 f'<div class="meta">'
@@ -296,6 +409,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 f'{("<span class=\"title\">" + esc(title) + "</span>") if title else ""}'
                 f'</div>'
                 f'<time>{datetime.fromtimestamp(ts, TZ_CN).strftime("%Y-%m-%d %H:%M")}</time>'
+                f'{subcat_html}'
                 f'{rd_html}'
                 f'</li>'
             )
@@ -310,6 +424,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 for c in categories
             )
         )
+
+        subcat_btns = (
+            '<button class="subtab active" data-subcat="">全部</button>'
+            + "".join(
+                f'<button class="subtab" data-subcat="{c["id"]}">{esc(c["name"])}</button>'
+                for c in subcats
+            )
+            + '<button class="subtab" data-subcat="none">未分类</button>'
+            + '<button class="subtab gear" id="catGear" type="button" title="管理分类">⚙</button>'
+        )
+        subcat_manage_rows = "".join(
+            f'<li data-id="{c["id"]}"><span>{esc(c["name"])}</span>'
+            f'<button class="rename" data-id="{c["id"]}">改名</button>'
+            f'<button class="del" data-id="{c["id"]}">删除</button></li>'
+            for c in subcats
+        )
+        subcats_json = json.dumps([c for c in categories if c in SUBCATEGORY_CATEGORIES]).replace("</", "<\\/")
 
         placeholder = "搜索..." if len(categories) > 1 else "搜索论文..."
 
@@ -326,6 +457,22 @@ h1 .brand svg{{flex:none}}
 .tab{{padding:5px 14px;font-size:14px;border:1px solid #ddd;border-radius:20px;background:#fff;color:#555;cursor:pointer;outline:none;transition:all .15s}}
 .tab:hover{{border-color:#0366d6;color:#0366d6}}
 .tab.active{{background:#0366d6;color:#fff;border-color:#0366d6}}
+.subtabs{{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}}
+.subtabs.hide{{display:none}}
+.subtab{{padding:3px 12px;font-size:13px;border:1px solid #e2e2e2;border-radius:16px;background:#fafafa;color:#666;cursor:pointer;outline:none;transition:all .15s}}
+.subtab:hover{{border-color:#0366d6;color:#0366d6}}
+.subtab.active{{background:#e8f0fe;color:#0366d6;border-color:#0366d6}}
+.subtab.gear{{margin-left:auto;color:#999}}
+li .catsel{{flex:none;font-size:12px;padding:2px 6px;border:1px solid #ddd;border-radius:5px;background:#fff;color:#555;outline:none;cursor:pointer}}
+#catManage{{display:none;border:1px solid #eee;border-radius:8px;padding:12px 14px;margin-bottom:10px;background:#fafafa}}
+#catManage.show{{display:block}}
+#catManage ul{{margin-bottom:10px}}
+#catManage li{{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eee}}
+#catManage li span{{flex:1;font-size:14px}}
+#catManage button{{font-size:12px;padding:3px 10px;border:1px solid #ddd;border-radius:5px;background:#fff;color:#555;cursor:pointer}}
+#catManage button:hover{{border-color:#0366d6;color:#0366d6}}
+#catAdd{{font-size:13px;padding:5px 12px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#555;cursor:pointer}}
+#catAdd:hover{{border-color:#0366d6;color:#0366d6}}
 .toolbar{{display:flex;gap:8px;margin-bottom:8px}}
 #q{{flex:1;padding:10px 14px;font-size:15px;border:1px solid #ddd;border-radius:6px;box-sizing:border-box;outline:none}}
 #q:focus{{border-color:#0366d6}}
@@ -353,6 +500,11 @@ a:hover{{text-decoration:underline}}
 <body>
 <h1><span class="brand">{LOGO_SVG}Paper Reader</span><span id="count">{len(entries)} 篇</span></h1>
 <div class="tabs" id="tabs">{tab_btns}</div>
+<div class="subtabs{" hide" if default_cat not in SUBCATEGORY_CATEGORIES else ""}" id="subtabs">{subcat_btns}</div>
+<div id="catManage">
+  <ul id="catList">{subcat_manage_rows}</ul>
+  <button id="catAdd" type="button">+ 新增分类</button>
+</div>
 <div class="toolbar">
   <input id="q" type="search" placeholder="{placeholder}" autofocus>
   <select id="sort">
@@ -377,15 +529,59 @@ const q=document.getElementById('q'),sort=document.getElementById('sort'),
       size=document.getElementById('size'),pager=document.getElementById('pager'),
       list=document.getElementById('list'),empty=document.getElementById('empty'),
       count=document.getElementById('count'),tabs=document.getElementById('tabs'),
+      subtabs=document.getElementById('subtabs'),catManage=document.getElementById('catManage'),
+      catList=document.getElementById('catList'),catAdd=document.getElementById('catAdd'),
       items=[...list.querySelectorAll('li')];
-let page=1,activeCat='{default_cat}';
+const SUBCAT_CATS={subcats_json};
+let page=1,activeCat='{default_cat}',activeSubcat='';
+function updateSubtabsVisibility(){{
+  subtabs.classList.toggle('hide',!SUBCAT_CATS.includes(activeCat));
+}}
+updateSubtabsVisibility();
 tabs.addEventListener('click',e=>{{
   const btn=e.target.closest('.tab');
   if(!btn)return;
   tabs.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   activeCat=btn.dataset.cat;
+  activeSubcat='';
+  subtabs.querySelectorAll('.subtab').forEach(b=>b.classList.remove('active'));
+  subtabs.querySelector('.subtab[data-subcat=""]')?.classList.add('active');
+  updateSubtabsVisibility();
   page=1;apply();
+}});
+subtabs.addEventListener('click',e=>{{
+  const gear=e.target.closest('#catGear');
+  if(gear){{catManage.classList.toggle('show');return;}}
+  const btn=e.target.closest('.subtab');
+  if(!btn)return;
+  subtabs.querySelectorAll('.subtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  activeSubcat=btn.dataset.subcat;
+  page=1;apply();
+}});
+catAdd.addEventListener('click',async()=>{{
+  const name=prompt('新分类名称:');
+  if(!name)return;
+  const r=await fetch('/api/categories',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+    body:JSON.stringify({{name}})}});
+  if(r.ok)location.reload();else alert('创建失败');
+}});
+catList.addEventListener('click',async e=>{{
+  const id=e.target.dataset.id;
+  if(!id)return;
+  if(e.target.classList.contains('rename')){{
+    const name=prompt('新名称:');
+    if(!name)return;
+    const r=await fetch('/api/categories/rename',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+      body:JSON.stringify({{id,name}})}});
+    if(r.ok)location.reload();else alert('改名失败');
+  }}else if(e.target.classList.contains('del')){{
+    if(!confirm('删除该分类？其下论文会变为未分类。'))return;
+    const r=await fetch('/api/categories/delete',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+      body:JSON.stringify({{id}})}});
+    if(r.ok)location.reload();else alert('删除失败');
+  }}
 }});
 function renderPager(total,per){{
   pager.innerHTML='';
@@ -422,6 +618,7 @@ function apply(){{
   const kw=q.value.trim().toLowerCase();
   const filtered=items.filter(li=>
     (!activeCat||li.dataset.cat===activeCat)&&
+    (!activeSubcat||(activeSubcat==='none'?!li.dataset.subcat:li.dataset.subcat===activeSubcat))&&
     (!kw||li.dataset.name.includes(kw))
   );
   const [k,d]=sort.value.split('-'),asc=d==='asc';
@@ -445,17 +642,33 @@ function apply(){{
 }}
 list.addEventListener('change',async e=>{{
   const cb=e.target.closest('.rd');
-  if(!cb)return;
-  const li=cb.closest('li'),read=cb.checked;
-  li.classList.toggle('read',read);
-  li.dataset.read=read?'1':'0';
-  try{{
-    const r=await fetch('/api/read',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-      body:JSON.stringify({{key:cb.dataset.key,read}})}});
-    if(!r.ok)throw new Error(r.status);
-  }}catch(err){{
-    cb.checked=!read;li.classList.toggle('read',!read);li.dataset.read=!read?'1':'0';
-    alert('保存失败: '+err);
+  if(cb){{
+    const li=cb.closest('li'),read=cb.checked;
+    li.classList.toggle('read',read);
+    li.dataset.read=read?'1':'0';
+    try{{
+      const r=await fetch('/api/read',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+        body:JSON.stringify({{key:cb.dataset.key,read}})}});
+      if(!r.ok)throw new Error(r.status);
+    }}catch(err){{
+      cb.checked=!read;li.classList.toggle('read',!read);li.dataset.read=!read?'1':'0';
+      alert('保存失败: '+err);
+    }}
+    return;
+  }}
+  const sel=e.target.closest('.catsel');
+  if(sel){{
+    const li=sel.closest('li'),prev=li.dataset.subcat,category_id=sel.value;
+    li.dataset.subcat=category_id;
+    try{{
+      const r=await fetch('/api/category',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+        body:JSON.stringify({{key:sel.dataset.key,category_id:category_id||null}})}});
+      if(!r.ok)throw new Error(r.status);
+      apply();
+    }}catch(err){{
+      sel.value=prev;li.dataset.subcat=prev;
+      alert('保存失败: '+err);
+    }}
   }}
 }});
 q.addEventListener('input',()=>{{page=1;apply();}});
