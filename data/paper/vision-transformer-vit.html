@@ -1,0 +1,626 @@
+<title>An Image is Worth 16x16 Words：Vision Transformer 如何用纯 Transformer 打败 CNN</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg2:#f4ead7;
+    --bg3:#e8dcc7;
+    --line:#ddceae;
+    --ink:#3a3226;
+    --ink-soft:#6b5f4c;
+    --accent:#a8622a;
+    --accent-soft:#c98a4f;
+    --accent-bg:#f0dfc4;
+    --card:#fffdf7;
+    --code-bg:#efe4cc;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#211d17;
+      --bg2:#2a251d;
+      --bg3:#352e23;
+      --line:#4a4032;
+      --ink:#eee3cc;
+      --ink-soft:#b8a988;
+      --accent:#e0975a;
+      --accent-soft:#c98a4f;
+      --accent-bg:#3a2f20;
+      --card:#282218;
+      --code-bg:#332b1e;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#211d17; --bg2:#2a251d; --bg3:#352e23; --line:#4a4032;
+    --ink:#eee3cc; --ink-soft:#b8a988; --accent:#e0975a; --accent-soft:#c98a4f;
+    --accent-bg:#3a2f20; --card:#282218; --code-bg:#332b1e;
+  }
+  :root[data-theme="light"]{
+    --bg:#fbf6ea; --bg2:#f4ead7; --bg3:#e8dcc7; --line:#ddceae;
+    --ink:#3a3226; --ink-soft:#6b5f4c; --accent:#a8622a; --accent-soft:#c98a4f;
+    --accent-bg:#f0dfc4; --card:#fffdf7; --code-bg:#efe4cc;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Inter","Noto Sans SC",sans-serif;
+    line-height:1.75; font-size:17px;
+  }
+  ::selection{ background:var(--accent-bg); }
+
+  .wrap{ max-width:820px; margin:0 auto; padding:0 24px; }
+
+  header.top{
+    position:sticky; top:0; z-index:50;
+    background:color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .navbar{
+    max-width:820px; margin:0 auto; padding:12px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    flex-wrap:wrap;
+  }
+  .navbar .brand{ font-weight:700; font-size:14px; color:var(--ink-soft); white-space:nowrap;}
+  .navlinks{ display:flex; gap:14px; flex-wrap:wrap; font-size:13.5px; }
+  .navlinks a{ color:var(--ink-soft); text-decoration:none; padding:4px 2px; border-bottom:2px solid transparent; }
+  .navlinks a:hover{ color:var(--accent); border-color:var(--accent-soft); }
+  .navlinks a.source{ color:var(--accent); font-weight:600; }
+
+  .hero{ padding:56px 0 20px; }
+  .kicker{ font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:700; margin-bottom:14px;}
+  h1.title{ font-size:2.1rem; line-height:1.28; margin:0 0 14px; font-weight:800; }
+  .subtitle{ font-size:1.08rem; color:var(--ink-soft); margin:0 0 22px; }
+  .meta-row{ display:flex; gap:10px; flex-wrap:wrap; font-size:13px; color:var(--ink-soft); margin-bottom:28px; }
+  .meta-row span{ background:var(--bg2); border:1px solid var(--line); border-radius:20px; padding:4px 12px; }
+
+  .tldr{
+    background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent);
+    border-radius:10px; padding:22px 24px; margin:0 0 12px;
+  }
+  .tldr h3{ margin:0 0 10px; font-size:14px; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); }
+  .tldr p{ margin:0 0 10px; font-size:1.02rem; }
+  .tldr p:last-child{ margin-bottom:0; }
+
+  section{ padding:46px 0; border-top:1px solid var(--line); }
+  section:first-of-type{ border-top:none; }
+  h2.sec-title{ font-size:1.55rem; margin:0 0 8px; font-weight:800; display:flex; align-items:baseline; gap:10px;}
+  h2.sec-title .num{ color:var(--accent-soft); font-family:"JetBrains Mono",monospace; font-size:1rem; font-weight:600;}
+  .sec-lede{ color:var(--ink-soft); font-size:.98rem; margin:0 0 24px; }
+  h3.sub-title{ font-size:1.18rem; margin:32px 0 10px; font-weight:700; }
+
+  p{ margin:0 0 16px; }
+  strong{ font-weight:700; color:var(--ink); }
+  a{ color:var(--accent); }
+
+  figure.paper-fig{ margin:24px 0; text-align:center; }
+  figure.paper-fig img{ max-width:100%; border-radius:8px; border:1px solid var(--line); background:#fff; }
+  figcaption{ font-size:13px; color:var(--ink-soft); margin-top:10px; text-align:left; line-height:1.6; }
+  figcaption .fig-tag{ font-family:"JetBrains Mono",monospace; color:var(--accent); font-weight:600; margin-right:6px;}
+
+  .callout{
+    background:var(--bg2); border:1px solid var(--line); border-radius:10px;
+    padding:16px 20px; margin:20px 0; font-size:.96rem;
+  }
+  .callout.think{ border-left:4px solid var(--accent-soft); }
+  .callout .lbl{ font-weight:700; color:var(--accent); display:block; margin-bottom:6px; font-size:13px; text-transform:uppercase; letter-spacing:.04em;}
+
+  blockquote{
+    margin:20px 0; padding:14px 20px; background:var(--bg2);
+    border-left:4px solid var(--accent); border-radius:0 8px 8px 0;
+    font-style:italic; color:var(--ink-soft); font-size:.98rem;
+  }
+
+  .eqn{
+    background:var(--code-bg); border:1px solid var(--line); border-radius:8px;
+    padding:16px 20px; margin:16px 0; overflow-x:auto;
+  }
+
+  code, .mono{ font-family:"JetBrains Mono",monospace; font-size:.88em; }
+  code{ background:var(--code-bg); padding:1px 6px; border-radius:4px; }
+
+  /* expandable cards */
+  .card-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:20px 0; }
+  @media (max-width:880px){ .card-grid{ grid-template-columns:1fr; } }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    overflow:hidden; transition:border-color .2s;
+  }
+  .card.wide{ grid-column:1 / -1; }
+  .card-head{
+    padding:16px 18px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:12px;
+    user-select:none;
+  }
+  .card-head:hover{ background:var(--bg2); }
+  .card-head .name{ font-weight:700; font-size:1rem; }
+  .card-head .oneline{ font-size:13px; color:var(--ink-soft); font-weight:400; margin-top:3px; }
+  .card-head .chevron{ font-size:14px; color:var(--accent-soft); transition:transform .25s; flex-shrink:0; }
+  .card.open .chevron{ transform:rotate(180deg); }
+  .card-body{ max-height:0; opacity:0; overflow:hidden; transition:max-height .35s ease, opacity .3s ease; }
+  .card.open .card-body{ max-height:900px; opacity:1; }
+  .card-body-inner{ padding:0 18px 20px; font-size:.95rem; color:var(--ink-soft); }
+  .card-body-inner p{ margin:0 0 10px; }
+  .card-body-inner svg{ width:100%; max-width:340px; display:block; margin:6px auto 14px; }
+
+  .metric-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:22px 0; }
+  @media (max-width:880px){ .metric-row{ grid-template-columns:repeat(2,1fr); } }
+  .metric{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 14px; text-align:center; }
+  .metric .num{ font-size:1.6rem; font-weight:800; color:var(--accent); font-family:"JetBrains Mono",monospace; }
+  .metric .lbl{ font-size:12.5px; color:var(--ink-soft); margin-top:4px; }
+
+  table.cmp{ width:100%; border-collapse:collapse; margin:20px 0; font-size:.92rem; }
+  table.cmp th, table.cmp td{ border:1px solid var(--line); padding:9px 12px; text-align:left; }
+  table.cmp th{ background:var(--bg2); font-weight:700; }
+  table.cmp td.hi{ color:var(--accent); font-weight:700; }
+  .table-scroll{ overflow-x:auto; }
+
+  .pipeline{ display:flex; flex-wrap:wrap; gap:10px; margin:24px 0; align-items:stretch; }
+  .pnode{ flex:1 1 130px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; text-align:center; position:relative; }
+  .pnode .pn-icon{ font-size:1.4rem; margin-bottom:6px; }
+  .pnode .pn-title{ font-weight:700; font-size:.9rem; margin-bottom:4px; }
+  .pnode .pn-desc{ font-size:12px; color:var(--ink-soft); line-height:1.5; }
+  .parrow{ align-self:center; color:var(--accent-soft); font-size:1.2rem; flex:0 0 auto; }
+  @media (max-width:880px){ .pipeline{ flex-direction:column; } .parrow{ transform:rotate(90deg); } }
+
+  /* variant naming picker */
+  .picker{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin:20px 0; }
+  .picker-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .picker-row:last-of-type{ margin-bottom:0; }
+  .picker-label{ font-size:13px; color:var(--ink-soft); width:76px; flex:0 0 auto; }
+  .picker-btn{
+    font-family:"JetBrains Mono",monospace; font-size:13px; padding:6px 14px; border-radius:20px;
+    border:1px solid var(--line); background:var(--bg2); color:var(--ink-soft); cursor:pointer;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .picker-btn:hover{ border-color:var(--accent-soft); }
+  .picker-btn.active{ background:var(--accent); border-color:var(--accent); color:#fffdf7; font-weight:600; }
+  .picker-result{ margin-top:18px; padding-top:16px; border-top:1px dashed var(--line); }
+  .pr-name{ font-family:"JetBrains Mono",monospace; font-size:1.3rem; font-weight:700; color:var(--accent); margin-bottom:12px; }
+  .pr-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media (max-width:880px){ .pr-grid{ grid-template-columns:repeat(2,1fr); } }
+  .pr-item{ background:var(--bg2); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .pr-item .pv{ font-family:"JetBrains Mono",monospace; font-weight:700; font-size:1.05rem; }
+  .pr-item .pl{ font-size:11.5px; color:var(--ink-soft); margin-top:2px; }
+  .picker-note{ font-size:12.5px; color:var(--ink-soft); margin-top:12px; }
+
+  .footnote-src{ font-size:12px; color:var(--ink-soft); margin-top:6px; }
+
+  footer{
+    border-top:1px solid var(--line); padding:36px 0 60px; margin-top:20px;
+    font-size:13.5px; color:var(--ink-soft);
+  }
+  footer a{ color:var(--accent); }
+
+  .toc-hint{ font-size:13px; color:var(--ink-soft); }
+</style>
+
+<header class="top">
+  <div class="navbar">
+    <span class="brand">Vision Transformer（ViT）导读</span>
+    <div class="navlinks">
+      <a href="#problem">问题</a>
+      <a href="#prior">已有方案</a>
+      <a href="#method">ViT 方法</a>
+      <a href="#insights">有意思的发现</a>
+      <a href="#results">实验结论</a>
+      <a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noopener" class="source">原文 ↗</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section class="hero" style="border-top:none;">
+    <div class="kicker">论文导读 · ICLR 2021</div>
+    <h1 class="title">An Image is Worth 16x16 Words<br>——一张图相当于 16×16 个"单词"</h1>
+    <p class="subtitle">Vision Transformer（ViT）如何证明：不需要卷积，一个标准 Transformer 直接怼图像也能打败最强的 CNN。</p>
+    <div class="meta-row">
+      <span>Google Research / Brain</span>
+      <span>Dosovitskiy et al., 2020</span>
+      <span>ICLR 2021</span>
+      <span><a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noopener">arXiv:2010.11929 ↗</a></span>
+    </div>
+
+    <div class="tldr">
+      <h3>30 秒 TL;DR</h3>
+      <p>把一张图切成一堆 16×16 的小方块（patch），像对待句子里的单词一样，把这些方块拉直、编码成向量序列，直接扔给一个**原封不动的 NLP Transformer** 去做分类——不额外设计任何"这是一张图片"的卷积结构。</p>
+      <p>这样一个"对图像一无所知"的模型，在小数据集上确实打不过 CNN；但只要预训练数据量冲到 **1400 万到 3 亿张图**，它就反超了当时最强的 CNN（BiT、Noisy Student），而且预训练所需的算力还更少。</p>
+      <p><strong>所以呢：</strong>CNN 里那些"图像应该具备平移不变性、局部性"的先验假设，本质上是一种能减少训练数据需求的"抄近道"；数据量足够大时，模型完全可以自己从数据里学出更好的规律，不需要人类预先设计。这也是后来"规模先于架构"这一整套 scaling 叙事在视觉领域的起点。</p>
+    </div>
+  </section>
+
+  <section id="problem">
+    <h2 class="sec-title"><span class="num">01</span> 为什么要把 Transformer 搬到视觉里</h2>
+    <p>2020 年的背景是：Transformer 已经统治了 NLP——用海量文本预训练一个模型，再微调到具体任务上，模型越堆越大（上千亿参数），性能还没有见顶的迹象。但在计算机视觉领域，卷积神经网络（CNN）依然是绝对的主流。之前也有人尝试把自注意力（self-attention）搬进视觉，但都做得别别扭扭：</p>
+    <p>直接的想法是让图像里的每个像素都相互"看一眼"（即对每个像素做全局自注意力），但这样计算量是像素数的平方——一张普通分辨率的图片像素动辄几十万，平方级的计算根本跑不动。于是过去的工作要么让自注意力只在小范围局部像素间计算，要么用各种精巧但复杂的近似方案压缩计算量，代价是这些方案很难在现有硬件（GPU/TPU）上高效实现。</p>
+    <div class="callout think">
+      <span class="lbl">作者的赌注</span>
+      既然复杂的定制注意力机制难以真正落地增效，那不如反过来：把图像"降维"成一个足够短的序列，然后用一个跟 NLP 里几乎完全一样的标准 Transformer 去处理它。这样做的好处是 NLP 那套已经被打磨得非常成熟、高效的 Transformer 实现可以直接拿来用，不需要为视觉重新发明轮子。
+    </div>
+    <p>怎么把图像变成一个"足够短"的序列？论文的答案朴素到近乎粗暴：<strong>把图切成一个个固定大小（比如 16×16 像素）的方块，每个方块当成一个"词"</strong>。一张 224×224 的图切成 16×16 的块，只有 14×14 = 196 个块，序列长度一下从几十万像素降到几百，Transformer 就能吃得动了。</p>
+  </section>
+
+  <section id="prior">
+    <h2 class="sec-title"><span class="num">02</span> 已有方案：都在想办法"喂得动"自注意力</h2>
+    <p class="sec-lede">在 ViT 之前，把自注意力用到图像上的尝试大致分两派：要么改造注意力本身让它算得动，要么把 Transformer 接在 CNN 后面打辅助。下面挑三种和 ViT 关系最密切的方案，点开看细节。</p>
+
+    <div class="card-grid">
+      <div class="card" data-card>
+        <div class="card-head" onclick="toggleCard(this)">
+          <div>
+            <div class="name">局部自注意力（Image Transformer 等）</div>
+            <div class="oneline">让每个像素只关注它周围的小邻域</div>
+          </div>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="card-body"><div class="card-body-inner">
+          <p><strong>怎么做：</strong>不再让每个像素和全图所有像素做注意力，而是划定一个局部窗口，每个 query 像素只和窗口内的像素交互——本质上是用局部自注意力模块替换掉卷积层。</p>
+          <p><strong>卡在哪：</strong>局部窗口的形状和大小需要精心设计，且这类"专用注意力模式"很难在 GPU/TPU 上高效并行，工程实现复杂，扩展到大模型很吃力。</p>
+        </div></div>
+      </div>
+
+      <div class="card" data-card>
+        <div class="card-head" onclick="toggleCard(this)">
+          <div>
+            <div class="name">Sparse Transformer</div>
+            <div class="oneline">用稀疏模式近似全局注意力</div>
+          </div>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="card-body"><div class="card-body-inner">
+          <p><strong>怎么做：</strong>不计算完整的像素两两注意力矩阵，而是设计稀疏的注意力连接模式（比如按行、按列、按固定间隔采样），用可扩展的近似去逼近全局自注意力的效果。</p>
+          <p><strong>卡在哪：</strong>同样属于"精心设计的专用注意力"，虽然理论上更省算力，但工程实现门槛高，也未能在真正大规模的图像识别任务上验证出对 CNN 的优势。</p>
+        </div></div>
+      </div>
+
+      <div class="card" data-card>
+        <div class="card-head" onclick="toggleCard(this)">
+          <div>
+            <div class="name">按轴分解注意力（Axial Attention）</div>
+            <div class="oneline">把 2D 注意力拆成两次 1D 注意力</div>
+          </div>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="card-body"><div class="card-body-inner">
+          <p><strong>怎么做：</strong>把图像的二维自注意力拆解成先沿行方向、再沿列方向分别做一维自注意力的组合，在极端情况下只沿单个坐标轴计算，从而把平方复杂度降下来。</p>
+          <p><strong>卡在哪：</strong>依然是一种为图像"量身定制"的注意力结构，复杂度换来的收益需要专门的底层实现才能兑现，通用性和可扩展性有限。</p>
+        </div></div>
+      </div>
+
+      <div class="card" data-card>
+        <div class="card-head" onclick="toggleCard(this)">
+          <div>
+            <div class="name">iGPT：把图像当像素序列生成</div>
+            <div class="oneline">降低分辨率和色彩空间后直接建模像素</div>
+          </div>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="card-body"><div class="card-body-inner">
+          <p><strong>怎么做：</strong>先把图像分辨率和色彩空间都降低，再把降维后的像素序列丢给 Transformer 做无监督的生成式建模（类似 GPT 预测下一个像素），之后再微调或线性探测出分类能力。</p>
+          <p><strong>卡在哪：</strong>在 ImageNet 上最好也只做到 72% 左右的准确率，离监督训练的 CNN 差距明显——生成式像素级建模的信号密度和效率都不如直接做分类任务。</p>
+        </div></div>
+      </div>
+
+      <div class="card wide" data-card>
+        <div class="card-head" onclick="toggleCard(this)">
+          <div>
+            <div class="name">和 ViT 最接近的方案：2×2 patch + 全自注意力</div>
+            <div class="oneline">已经在用 patch 的思路，但只能处理很小的图</div>
+          </div>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="card-body"><div class="card-body-inner">
+          <p>有一篇工作已经采用了和 ViT 几乎一样的思路：把图像切成 2×2 像素的小块，在这些块上做完整的自注意力。这在结构上非常接近 ViT，但由于 patch 只有 2×2 像素，模型只能处理很小分辨率的图像，无法扩展到常见的中等分辨率图片（比如 224×224）。</p>
+          <p>ViT 的差异在于：用更大的 patch（16×16 或更大）把序列长度压到可控范围，从而能处理正常分辨率的图片；更关键的是，ViT 真正验证了"大规模预训练能让一个几乎不含图像先验的纯 Transformer 反超最强 CNN"——这是之前的工作没有做到、也没有去验证的结论。</p>
+        </div></div>
+      </div>
+    </div>
+
+    <p>看完这几种方案会发现一个共同点：大家都在"给自注意力打补丁"让它算得动，而没人认真问过——如果先把图像压缩成一个够短的序列，是不是直接用最朴素的标准 Transformer 就够了？这正是 ViT 选择的路径。</p>
+  </section>
+
+  <section id="method">
+    <h2 class="sec-title"><span class="num">03</span> ViT 怎么做：图像当句子读</h2>
+    <p class="sec-lede">这是全文的核心，也是最值得慢慢读的部分。ViT 的设计原则是"尽量贴近原始 Transformer"——目的是让 NLP 里已经打磨成熟、能高效扩展的 Transformer 实现可以近乎原样搬过来用。</p>
+
+    <figure class="paper-fig">
+      <img src="https://ar5iv.labs.arxiv.org/html/2010.11929/assets/x1.png" alt="ViT 模型总览图：图像切块、线性embedding、加位置编码、送入Transformer编码器">
+      <figcaption><span class="fig-tag">Figure 1（原文）</span>模型总览：把图像切成固定大小的方块，逐块线性embedding，加上位置编码，再把整条向量序列送进标准 Transformer 编码器。为了分类，额外拼接一个可学习的"分类 token"（灵感来自 BERT 的 [CLS] token）。</figcaption>
+    </figure>
+
+    <p>把这张图拆成一条流水线来看：</p>
+
+    <div class="pipeline">
+      <div class="pnode">
+        <div class="pn-icon">🔲</div>
+        <div class="pn-title">1. 切块</div>
+        <div class="pn-desc">把 H×W×C 的图像切成 N 个 P×P 的小方块（patch）</div>
+      </div>
+      <div class="parrow">→</div>
+      <div class="pnode">
+        <div class="pn-icon">📐</div>
+        <div class="pn-title">2. 拉直+线性投影</div>
+        <div class="pn-desc">每个 patch 拉成一维向量，乘一个可学习矩阵 E 映射到统一维度 D</div>
+      </div>
+      <div class="parrow">→</div>
+      <div class="pnode">
+        <div class="pn-icon">🏷️</div>
+        <div class="pn-title">3. 加分类 token</div>
+        <div class="pn-desc">序列最前面拼一个可学习的 [class] 向量，专门用来汇总全局信息</div>
+      </div>
+      <div class="parrow">→</div>
+      <div class="pnode">
+        <div class="pn-icon">📍</div>
+        <div class="pn-title">4. 加位置编码</div>
+        <div class="pn-desc">每个位置加一个可学习的1D位置向量，告诉模型patch原本在哪</div>
+      </div>
+      <div class="parrow">→</div>
+      <div class="pnode">
+        <div class="pn-icon">🔁</div>
+        <div class="pn-title">5. 标准Transformer</div>
+        <div class="pn-desc">若干层"自注意力+MLP"交替堆叠，和NLP里的Transformer完全一样</div>
+      </div>
+      <div class="parrow">→</div>
+      <div class="pnode">
+        <div class="pn-icon">🎯</div>
+        <div class="pn-title">6. 分类头</div>
+        <div class="pn-desc">取出 [class] token 最终的输出向量，接一个线性层做分类</div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">先搞懂命名：ViT-L/16 到底是什么意思</h3>
+    <p>后文会反复出现 ViT-B/32、ViT-L/16、ViT-H/14 这类写法，规则很简单：前面的字母（Base / Large / Huge）决定模型堆多深、多宽，后面的数字是 patch 的边长（像素）。<strong>patch 越小，一张图切出的块就越多，序列越长，计算量也越大</strong>——这也是为什么同一档模型会有 /32、/16、/14 好几个版本。点下面的按钮组合看看：</p>
+
+    <div class="picker">
+      <div class="picker-row">
+        <span class="picker-label">模型规格</span>
+        <button class="picker-btn active" data-size="B" onclick="updateVariant(this)">Base</button>
+        <button class="picker-btn" data-size="L" onclick="updateVariant(this)">Large</button>
+        <button class="picker-btn" data-size="H" onclick="updateVariant(this)">Huge</button>
+      </div>
+      <div class="picker-row">
+        <span class="picker-label">Patch 大小</span>
+        <button class="picker-btn active" data-patch="32" onclick="updateVariant(this)">32×32</button>
+        <button class="picker-btn" data-patch="16" onclick="updateVariant(this)">16×16</button>
+        <button class="picker-btn" data-patch="14" onclick="updateVariant(this)">14×14</button>
+      </div>
+      <div class="picker-result">
+        <div class="pr-name" id="variantName">ViT-B/32</div>
+        <div class="pr-grid">
+          <div class="pr-item"><div class="pv" id="prLayers">12</div><div class="pl">Transformer 层数 L</div></div>
+          <div class="pr-item"><div class="pv" id="prHidden">768</div><div class="pl">隐藏维度 D</div></div>
+          <div class="pr-item"><div class="pv" id="prHeads">12</div><div class="pl">注意力头数</div></div>
+          <div class="pr-item"><div class="pv" id="prParams">86M</div><div class="pl">参数量</div></div>
+          <div class="pr-item"><div class="pv" id="prPatches">49</div><div class="pl">224×224 图切出的 patch 数</div></div>
+          <div class="pr-item"><div class="pv" id="prSeq">50</div><div class="pl">送入 Transformer 的序列长度（含分类 token）</div></div>
+        </div>
+        <p class="picker-note" id="variantNote">patch 变小 → 序列变长 → 自注意力的计算量随之上升，这就是为什么 /14 版本通常比 /32 版本更慢、更贵。论文实际报告的组合里，Huge 只跑了 /14 一种 patch 大小。</p>
+      </div>
+    </div>
+
+    <h3 class="sub-title">直觉：为什么"切块当单词"是合理的</h3>
+    <p>NLP 里的 Transformer 吃的是一串离散的词向量。图像天生是连续的像素网格，没有现成的"词"。ViT 的做法是人为造词：把图切成不重叠的小方块，每个方块拉直成一个向量，再线性投影到和词向量一样的维度——这样每个方块就扮演了"一个词"的角色，一张图就变成了一句由 196 个（或更多）"词"组成的话。</p>
+    <p>这一步看似简单，但正是它解决了"自注意力对像素数平方级增长"的老大难问题：像素数是几十万，而 patch 数只有几百，序列长度骤降之后，标准 Transformer 的自注意力就完全跑得动了。</p>
+
+    <div class="eqn">
+      \[
+      \mathbf{z}_{0} = [\mathbf{x}_{\text{class}};\; \mathbf{x}^{1}_{p}\mathbf{E};\; \mathbf{x}^{2}_{p}\mathbf{E};\; \cdots;\; \mathbf{x}^{N}_{p}\mathbf{E}] + \mathbf{E}_{pos}
+      \]
+    </div>
+    <p>这个式子在说什么：把分类 token \(\mathbf{x}_{\text{class}}\) 和 N 个经过线性投影 \(\mathbf{E}\) 的 patch 向量拼在一起，再整体加上位置编码 \(\mathbf{E}_{pos}\)，得到送入 Transformer 的初始序列 \(\mathbf{z}_0\)。这就是流水线里第 2～4 步的数学写法。</p>
+
+    <div class="eqn">
+      \[
+      \mathbf{z'}_{\ell} = \operatorname{MSA}(\operatorname{LN}(\mathbf{z}_{\ell-1})) + \mathbf{z}_{\ell-1}, \qquad
+      \mathbf{z}_{\ell} = \operatorname{MLP}(\operatorname{LN}(\mathbf{z'}_{\ell})) + \mathbf{z'}_{\ell}
+      \]
+    </div>
+    <p>这两行是 Transformer 编码器里重复 L 次的一层：先做多头自注意力（MSA），再做一个两层的 MLP，每一步之前先做 LayerNorm（LN），每一步之后都留一条残差连接直接跳过去。这和 NLP 里标准 Transformer 的写法一模一样——ViT 没有为视觉做任何结构上的定制。</p>
+    <p>最后，模型只取出分类 token 在最后一层的输出 \(\mathbf{y} = \operatorname{LN}(\mathbf{z}_{L}^{0})\) 去做分类。为什么只用这一个 token 而不是全部 patch 的输出？因为分类 token 在层层自注意力中会不断"打听"其他所有 patch 的信息，最终它的状态相当于对整张图的一个汇总表示——这个设计直接借用自 BERT 的 [CLS] token。</p>
+
+    <h3 class="sub-title">最反直觉的一点：位置编码不是"2D"的，而是最普通的 1D</h3>
+    <p>读到这里一个自然的疑问是：图像明明是二维的，为什么不用能表达行列关系的 2D 位置编码，反而用了处理一维文本序列时的普通 1D 位置编码？作者确实试过更精细的 2D 编码方案，但发现效果并没有明显提升，索性用回了最简单的 1D 版本。</p>
+    <div class="callout">
+      <span class="lbl">所以呢</span>
+      后面第 5 节会看到，模型其实是自己从数据里学出了"哪些 patch 在图像上更接近"这种二维空间关系，根本不需要人为编码进去。这是整篇论文态度的一个缩影：能让模型自己学的，就不要手工设计。
+    </div>
+
+    <h3 class="sub-title">ViT 到底放弃了什么：归纳偏置的取舍</h3>
+    <p>这是理解 ViT 优劣势的关键。CNN 之所以好用，是因为卷积核天生带着几条对图像很合理的假设（即"归纳偏置"，inductive bias）：<strong>局部性</strong>（一个像素只需要看周围一小圈就能提取有用特征）、<strong>平移不变性</strong>（一只猫不管出现在图像哪个位置，识别方式都一样）、<strong>二维邻域结构</strong>（这些假设从第一层卷积开始就贯穿模型始终）。</p>
+    <p>ViT 里，这些假设几乎全部被拿掉了：只有 MLP 层还保留局部性和平移不变性，而自注意力层从第一层开始就是全局的——任意两个 patch 之间无论距离多远都可以直接交互，模型不会因为"这两个 patch 隔得远"而对它们的关系做任何预设。图像的二维结构只在两个地方被"手工"用到：一开始把图切成 patch 的步骤，以及微调时对位置编码做的 2D 插值（用于适配不同分辨率）。除此之外，模型必须完全靠训练数据自己学会"哪些像素该放在一起看"。</p>
+    <div class="callout think">
+      <span class="lbl">如果你是怀疑者，会在这里卡住</span>
+      放弃这些对图像明显成立的先验假设，直觉上应该会让模型更难训练、更容易在小数据上过拟合——这正是论文后面第 4.3 节要正面回应的问题：数据不够时 ViT 确实打不过 CNN，但数据一旦跨过某个规模，劣势就翻转成优势。这不是一个无条件的胜利，而是一个"用先验换数据"的权衡。
+    </div>
+
+    <h3 class="sub-title">Hybrid 变体与更高分辨率微调</h3>
+    <p>论文还试了一个折中方案：不直接切原始图像的 patch，而是先过一个 CNN，把 CNN 输出的特征图当作"patch 序列"喂给 Transformer（相当于用 CNN 的浅层特征替代原始像素）。这个 Hybrid 版本在模型较小时确实比纯 ViT 略好，但模型越做越大，这个差距会消失——说明卷积带来的局部先验在小模型/小算力下有用，但不是决定性因素。</p>
+    <p>另外，实践中通常先在大数据集上预训练，再迁移到具体任务上微调，而微调时提高输入图像分辨率往往更有效。分辨率变了，patch 数量 N 也跟着变，原来训练好的位置编码就对不上了——ViT 的解法是对预训练好的位置编码做 2D 插值，按 patch 在原图中的相对位置重新映射一遍，这是整个模型里唯二用到"图像是二维的"这一先验的地方。</p>
+  </section>
+
+  <section id="insights">
+    <h2 class="sec-title"><span class="num">04</span> 有意思的发现</h2>
+    <p class="sec-lede">方法讲完了，下面几个实验现象比方法本身更值得记住——它们回答了"为什么归纳偏置的取舍最终划算"这个问题。</p>
+
+    <h3 class="sub-title">数据规模才是真正的开关</h3>
+    <figure class="paper-fig">
+      <img src="https://ar5iv.labs.arxiv.org/html/2010.11929/assets/x3.png" alt="不同规模预训练数据下ViT与BiT ResNet在ImageNet上的迁移准确率对比">
+      <figcaption><span class="fig-tag">Figure 3（原文）</span>在小数据集上预训练时，大型 ViT 的表现比 BiT ResNet（阴影区域）差；但预训练数据一旦变大，ViT 反而后来居上，且越大的 ViT 变体优势越明显。</figcaption>
+    </figure>
+    <p>这张图是整篇论文的证据核心：在只有 130 万张图的 ImageNet 上预训练，ViT-Large 甚至打不过 ViT-Base，说明模型越大越缺数据"喂"就越容易欠拟合／过拟合到不该学的地方；换成 1400 万张图的 ImageNet-21k，大小模型表现拉平；只有冲到 3 亿张图的 JFT-300M，更大的模型才真正开始展现优势。也就是说，"更大的模型"这件事本身不产生价值，只有配上足够的数据它才兑现。</p>
+
+    <h3 class="sub-title">同样的算力，ViT 换到更好的效果</h3>
+    <figure class="paper-fig">
+      <img src="https://ar5iv.labs.arxiv.org/html/2010.11929/assets/x4.png" alt="不同架构在相同预训练算力下的迁移性能对比：ViT、ResNet、Hybrid">
+      <figcaption><span class="fig-tag">Figure 5（原文）</span>横轴是预训练所消耗的算力，纵轴是迁移后的性能。在同样的算力预算下，Vision Transformer 全面优于 ResNet；Hybrid 在模型较小时略占优，但这个优势在模型变大后消失。</figcaption>
+    </figure>
+    <p>控制算力这个变量后，ViT 比 ResNet 用大约 2～4 倍更少的算力就能达到相同的迁移性能。更值得注意的是曲线在图右侧还没有走平——也就是说在论文尝试的范围内，ViT 还没有触到自己的性能天花板，继续加大规模应该还能继续涨点，这也是后续一系列更大 ViT 变体（以及其他领域 scaling law 研究）的动机来源之一。</p>
+
+    <div class="card-grid">
+      <div class="card wide" data-card>
+        <div class="card-head" onclick="toggleCard(this)">
+          <div>
+            <div class="name">反直觉现象：Hybrid 只在小模型时占优</div>
+            <div class="oneline">卷积先验的作用，为什么会随模型变大而"失效"？</div>
+          </div>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="card-body"><div class="card-body-inner">
+          <p><strong>现象：</strong>Figure 5 里，把 CNN 特征图接到 Transformer 前面的 Hybrid 模型，在算力预算较小（也就是模型较小）时，性能比同等算力的纯 ViT 略好；但随着算力预算增大，这个优势逐渐缩小，到大模型规模时两者基本重合，Hybrid 不再有明显优势。</p>
+          <p><strong>为什么这反直觉：</strong>直觉上，卷积自带的局部性和平移不变性应该是"永远有用"的先验知识——不管模型多大，让 CNN 先帮忙提取一遍局部特征，怎么想都不应该是坏事。但实验结果说明这个先验的价值是有"有效期"的。</p>
+          <p><strong>论文没有展开的推测，但可以这样理解：</strong>模型和数据都还小的时候，Transformer 自己从头学习"哪些像素该放在一起看"的成本很高、样本很不够，这时候 CNN 提前把这部分先验"喂"给它，相当于抄了近道；但当模型足够大、预训练数据足够多（对应 JFT-300M 这个量级）时，Transformer 有足够的容量和数据自己学会等价甚至更好的空间归纳方式，卷积先验提供的"近道"就不再比自己学到的路径更好，甚至可能因为限制了模型的自由度而略微拖后腿。</p>
+          <p><strong>所以呢：</strong>这与前面「数据规模是真正的开关」的结论完全一致——归纳偏置的价值本质上是用来弥补数据不足的一种"补丁"，数据一旦补齐，补丁就不再是必需品。这也解释了为什么后续更大规模的视觉模型逐渐都转向了更纯粹的 Transformer 结构，而不是继续在架构里保留卷积。</p>
+        </div></div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">打开模型内部：它到底学到了什么</h3>
+    <p>光看最终准确率还不够有说服力，论文进一步检查了模型内部的表示，来验证"模型是不是真的自己学会了图像的结构"。</p>
+    <figure class="paper-fig">
+      <img src="https://ar5iv.labs.arxiv.org/html/2010.11929/assets/x6.png" alt="Figure 7: 左图为初始patch embedding的主成分滤波器；中图为位置编码的余弦相似度网格；右图为不同网络深度下各注意力头的平均注意距离">
+      <figcaption><span class="fig-tag">Figure 7（原文）</span>左：初始 patch 线性投影权重的主成分，看起来很像经典图像处理里手工设计的边缘/纹理滤波器。中：位置编码两两之间的余弦相似度——同一行/列的 patch 编码明显更接近。右：不同层、不同注意力头的"平均注意距离"，可以类比 CNN 里的感受野大小。</figcaption>
+    </figure>
+    <p>三个子图分别回应三个问题：</p>
+    <p><strong>① 第一层学到了什么？</strong>左图显示，patch 线性投影层学出来的滤波器，形态上很接近经典图像处理里手工设计的边缘和纹理检测器——这说明即便没有人为规定卷积核该长什么样，模型第一层也会自发收敛到类似的、对底层视觉信号有意义的基函数。</p>
+    <p><strong>② 位置编码真的学会了"空间"吗？</strong>中图直接回答了前面留下的疑问——虽然用的是最朴素的 1D 位置编码，模型却自己学出了行列结构：同一行、同一列的 patch 位置编码明显更相似，且距离越近相似度越高。这印证了前文的判断：不需要手工设计 2D 编码，模型能从数据里自己重建出图像的二维拓扑关系。</p>
+    <p><strong>③ 自注意力真的在"看全局"吗？</strong>右图统计了"注意距离"（attention distance）——每个注意力头平均在多远的范围内整合信息，可以类比 CNN 里的感受野。结果发现：在最底层，已经有一部分注意力头会关注几乎整张图，说明模型从一开始就有能力做全局信息整合，这是 CNN 结构做不到的（CNN 的感受野需要靠堆叠很多层才能慢慢扩大）；同时也有一部分头在底层保持很小的关注范围，行为很像 CNN 早期层，且这种局部化模式在有 CNN 前置的 Hybrid 模型里不那么明显——暗示这类头起到了和卷积层类似的作用。整体上，注意距离随网络深度增加而增大。</p>
+    <figure class="paper-fig">
+      <img src="https://ar5iv.labs.arxiv.org/html/2010.11929/assets/x5.png" alt="Figure 6: 从分类token到输入图像空间的注意力可视化示例">
+      <figcaption><span class="fig-tag">Figure 6（原文）</span>把分类 token 的注意力权重映射回原图空间，可以看到模型确实把注意力集中在了图像中语义相关的物体区域，而不是随机散布或只关注背景。</figcaption>
+    </figure>
+    <p>把这几张图连起来看，能讲出一条完整的推理链：模型第一层学会了合理的底层视觉特征 → 自己从位置编码里重建出图像的空间结构 → 用全局自注意力有选择地聚焦在语义相关的区域。这条链解释了"一个几乎不带图像先验的模型，为什么最终能学出和 CNN 类似甚至更好的视觉理解能力"。</p>
+
+    <h3 class="sub-title">自监督预训练：初步但值得关注</h3>
+    <p>论文顺带做了一个小实验：仿照 BERT 的掩码语言建模，遮住部分 patch 让模型去预测（掩码 patch 预测）。用这种自监督方式预训练的 ViT-B/16，在 ImageNet 上做到了 79.9% 的准确率，比从零训练提升了 2 个百分点，但仍然比同等规模的监督预训练低了大约 4 个百分点。这说明自监督方向有潜力，但论文自己也承认这只是初步探索，还没有解决差距问题。</p>
+  </section>
+
+  <section id="results">
+    <h2 class="sec-title"><span class="num">05</span> 实验结论：一句话版本</h2>
+    <p class="sec-lede">读者来这里是想快速看结果，而不是逐表核对数字，所以只挑最核心的几个指标。</p>
+    <div class="metric-row">
+      <div class="metric"><div class="num">88.55%</div><div class="lbl">ImageNet Top-1（ViT-H/14）</div></div>
+      <div class="metric"><div class="num">94.55%</div><div class="lbl">CIFAR-100</div></div>
+      <div class="metric"><div class="num">77.63%</div><div class="lbl">VTAB（19 项任务平均）</div></div>
+      <div class="metric"><div class="num">2.5k</div><div class="lbl">TPUv3-核-天（预训练成本）</div></div>
+    </div>
+    <p>作为对照，同期最强的 BiT-L（大号 ResNet）在 ImageNet 上是 87.54%，但预训练花了约 9.9k TPUv3-核-天；也就是说 ViT-H/14 不仅在多数榜单上追平或反超了当时最强的 CNN（BiT-L、Noisy Student），预训练所需的算力还只是对方的四分之一左右。即便是用完全公开的 ImageNet-21k（而非 Google 内部的 3 亿图 JFT-300M）预训练，规模小一号的 ViT-L/16 也能在多数任务上取得有竞争力的成绩，且用一台 8 核 TPUv3 大约 30 天就能训练完成——这大幅降低了复现和使用这类模型的门槛。</p>
+
+    <p>完整横评（原文 Table 2）如下，粗体是每行最优：</p>
+    <div class="table-scroll">
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th>数据集</th>
+            <th>ViT-H/14<br><span class="mono" style="font-weight:400;">(JFT)</span></th>
+            <th>ViT-L/16<br><span class="mono" style="font-weight:400;">(JFT)</span></th>
+            <th>ViT-L/16<br><span class="mono" style="font-weight:400;">(I21k)</span></th>
+            <th>BiT-L<br><span class="mono" style="font-weight:400;">(R152x4)</span></th>
+            <th>Noisy Student<br><span class="mono" style="font-weight:400;">(EffNet-L2)</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ImageNet</td>
+            <td class="hi">88.55</td><td>87.76</td><td>85.30</td><td>87.54</td><td>88.4 / 88.5*</td>
+          </tr>
+          <tr>
+            <td>ImageNet ReaL</td>
+            <td class="hi">90.72</td><td>90.54</td><td>88.62</td><td>90.54</td><td>90.55</td>
+          </tr>
+          <tr>
+            <td>CIFAR-10</td>
+            <td class="hi">99.50</td><td>99.42</td><td>99.15</td><td>99.37</td><td>—</td>
+          </tr>
+          <tr>
+            <td>CIFAR-100</td>
+            <td class="hi">94.55</td><td>93.90</td><td>93.25</td><td>93.51</td><td>—</td>
+          </tr>
+          <tr>
+            <td>Oxford-IIIT Pets</td>
+            <td class="hi">97.56</td><td>97.32</td><td>94.67</td><td>96.62</td><td>—</td>
+          </tr>
+          <tr>
+            <td>Oxford Flowers-102</td>
+            <td>99.68</td><td class="hi">99.74</td><td>99.61</td><td>99.63</td><td>—</td>
+          </tr>
+          <tr>
+            <td>VTAB（19 项任务）</td>
+            <td class="hi">77.63</td><td>76.28</td><td>72.72</td><td>76.29</td><td>—</td>
+          </tr>
+          <tr>
+            <td>预训练成本（TPUv3-核-天）</td>
+            <td>2.5k</td><td>0.68k</td><td class="hi">0.23k</td><td>9.9k</td><td>12.3k</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--ink-soft);margin-top:-8px;">* Noisy Student 一栏 88.5% 为后续报告中的改进结果。可以看到最后一行才是真正的"胜负手"：ViT 在几乎全面持平或反超的同时，预训练成本只是对手的零头。</p>
+    <p><strong>局限性（论文自己提到的）：</strong>这些结果都建立在图像分类任务上，检测、分割等任务是否同样适用还有待验证；自监督预训练虽然比从零训练有提升，但和监督预训练相比仍有明显差距；此外，实验中 ViT 的性能曲线在最大规模下依然没有走平，说明当时的实验还没有摸到这条路径的天花板，这既是局限也是伏笔。</p>
+  </section>
+
+  <section>
+    <h2 class="sec-title"><span class="num">06</span> 结语</h2>
+    <p>ViT 的结论可以浓缩成一句话：<strong>把图像切成 patch 序列，交给一个几乎不做任何视觉定制的标准 Transformer，只要预训练数据足够多，它就能匹配甚至超越经过多年打磨的 CNN 架构，而且更省算力。</strong> 这个结论之所以重要，不是因为它多发明了一种新的网络结构——恰恰相反，它证明了"少设计、多学习"在有足够数据支撑时是可行的，这为后续视觉领域向"大模型 + 大数据"的范式转移打开了大门，也是 CLIP、多模态大模型等后续工作能够统一用 Transformer 处理图像和文本的重要前提。</p>
+    <p>论文本身也很坦诚地列出了尚未解决的问题：能否把 ViT 用到检测、分割这类更复杂的视觉任务上；自监督预训练如何缩小与监督预训练的差距；以及继续扩大规模是否还能继续带来收益。这些问题在论文发表后的几年里，很大程度上都得到了后续工作的回应。</p>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>原文：Alexey Dosovitskiy et al., <em>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</em>, ICLR 2021 · <a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noopener">arXiv:2010.11929 ↗</a></p>
+    <p>代码与预训练模型：<a href="https://github.com/google-research/vision_transformer" target="_blank" rel="noopener">github.com/google-research/vision_transformer ↗</a></p>
+    <p class="toc-hint">本页由论文原文整理生成，用于辅助阅读理解，核心数字与图表均取自原论文（图片来自 ar5iv HTML 版）。</p>
+  </div>
+</footer>
+
+<script>
+function toggleCard(headEl){
+  var card = headEl.parentElement;
+  card.classList.toggle('open');
+}
+
+var VARIANT_SIZES = {
+  B: { name:'Base',  layers:12, hidden:768,  heads:12, params:'86M' },
+  L: { name:'Large', layers:24, hidden:1024, heads:16, params:'307M' },
+  H: { name:'Huge',  layers:32, hidden:1280, heads:16, params:'632M' }
+};
+var currentSize = 'B';
+var currentPatch = 32;
+
+function updateVariant(btn){
+  var row = btn.parentElement;
+  var buttons = row.querySelectorAll('.picker-btn');
+  buttons.forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+
+  if (btn.dataset.size) currentSize = btn.dataset.size;
+  if (btn.dataset.patch) currentPatch = parseInt(btn.dataset.patch, 10);
+
+  var cfg = VARIANT_SIZES[currentSize];
+  var patches = Math.round((224 / currentPatch) * (224 / currentPatch));
+  var seqLen = patches + 1;
+
+  document.getElementById('variantName').textContent = 'ViT-' + currentSize + '/' + currentPatch;
+  document.getElementById('prLayers').textContent = cfg.layers;
+  document.getElementById('prHidden').textContent = cfg.hidden;
+  document.getElementById('prHeads').textContent = cfg.heads;
+  document.getElementById('prParams').textContent = cfg.params;
+  document.getElementById('prPatches').textContent = patches;
+  document.getElementById('prSeq').textContent = seqLen;
+
+  var note = document.getElementById('variantNote');
+  if (currentSize === 'H' && currentPatch !== 14){
+    note.textContent = '注意：论文里 Huge 规格实际只跑过 /14 这一种 patch 大小，这里的其他组合仅用于说明命名规则和序列长度的计算方式，并非论文报告的真实配置。';
+  } else {
+    note.textContent = 'patch 变小 → 序列变长 → 自注意力的计算量随之上升，这就是为什么 /14 版本通常比 /32 版本更慢、更贵。论文实际报告的组合里，Huge 只跑了 /14 一种 patch 大小。';
+  }
+}
+</script>
