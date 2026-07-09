@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>更聪明的模型，更差的工具适配 —— Better Models, Worse Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #fbf6ea;
+    --bg-2: #f4ead7;
+    --bg-3: #e8dcc7;
+    --ink: #2c2416;
+    --ink-soft: #5a5040;
+    --accent: #a4632f;
+    --accent-soft: #c98a4f;
+    --danger: #a3402f;
+    --line: #d9cbab;
+    --code-bg: #efe6d2;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans SC","Inter",sans-serif;
+    line-height:1.75;
+    font-size:16px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px 120px;}
+
+  /* ---------- Header ---------- */
+  header.top{
+    padding:56px 0 28px;
+    border-bottom:1px solid var(--line);
+  }
+  .kicker{
+    font-size:13px;
+    letter-spacing:.08em;
+    color:var(--accent);
+    font-weight:700;
+    text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  h1.title{
+    font-size:2.15rem;
+    line-height:1.28;
+    font-weight:800;
+    margin:0 0 16px;
+    color:var(--ink);
+  }
+  .meta-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    align-items:center;
+    font-size:14px;
+    color:var(--ink-soft);
+  }
+  .meta-row a{
+    color:var(--accent);
+    text-decoration:none;
+    font-weight:600;
+    border-bottom:1px solid rgba(164,99,47,.35);
+  }
+  .meta-row a:hover{border-bottom-color:var(--accent);}
+  .dot{opacity:.5;}
+
+  /* ---------- Sections ---------- */
+  section{margin-top:52px;}
+  h2.sec{
+    font-size:1.5rem;
+    font-weight:800;
+    margin:0 0 18px;
+    padding-bottom:10px;
+    border-bottom:2px solid var(--bg-3);
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  h2.sec .num{
+    font-family:"JetBrains Mono",monospace;
+    font-size:.9rem;
+    color:var(--accent-soft);
+    font-weight:600;
+  }
+  h3.sub{
+    font-size:1.12rem;
+    font-weight:700;
+    margin:30px 0 12px;
+  }
+  p{margin:0 0 16px;}
+  strong{color:var(--ink);}
+
+  /* ---------- TL;DR ---------- */
+  .tldr{
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-left:4px solid var(--accent);
+    border-radius:10px;
+    padding:24px 26px;
+    margin-top:20px;
+  }
+  .tldr .label{
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:.06em;
+    color:var(--accent);
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  .tldr p{margin-bottom:10px;font-size:1.02rem;}
+  .tldr p:last-child{margin-bottom:0;}
+
+  /* ---------- Code ---------- */
+  pre{
+    background:var(--code-bg);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:16px 18px;
+    overflow-x:auto;
+    font-family:"JetBrains Mono",monospace;
+    font-size:.85rem;
+    line-height:1.65;
+    margin:14px 0 18px;
+  }
+  code{
+    font-family:"JetBrains Mono",monospace;
+    background:var(--code-bg);
+    padding:2px 6px;
+    border-radius:4px;
+    font-size:.88em;
+  }
+  pre code{background:none;padding:0;}
+  .code-cap{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-top:-8px;
+    margin-bottom:14px;
+  }
+
+  /* ---------- Quote ---------- */
+  blockquote{
+    margin:20px 0;
+    padding:14px 20px;
+    background:var(--bg-2);
+    border-left:3px solid var(--accent-soft);
+    border-radius:0 8px 8px 0;
+    font-style:italic;
+    color:var(--ink-soft);
+  }
+  blockquote p{margin:0;}
+
+  /* ---------- Flow diagram ---------- */
+  .flow{
+    display:flex;
+    flex-direction:column;
+    gap:0;
+    margin:26px 0 10px;
+  }
+  .flow-step{
+    display:flex;
+    gap:16px;
+    align-items:flex-start;
+    padding:16px 18px;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+  }
+  .flow-step .idx{
+    flex:0 0 auto;
+    width:30px;height:30px;
+    border-radius:50%;
+    background:var(--accent);
+    color:#fff8ec;
+    font-weight:700;
+    font-family:"JetBrains Mono",monospace;
+    display:flex;align-items:center;justify-content:center;
+    font-size:.88rem;
+  }
+  .flow-step .body b{display:block;margin-bottom:3px;font-size:1rem;}
+  .flow-step .body span{color:var(--ink-soft);font-size:.94rem;}
+  .flow-arrow{
+    display:flex;justify-content:center;
+    font-size:1.3rem;
+    color:var(--accent-soft);
+    padding:4px 0;
+  }
+  .flow-step.warn{border-left:4px solid var(--danger);}
+
+  /* ---------- Two column compare ---------- */
+  .compare{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    margin:22px 0;
+  }
+  .compare .col{
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px 20px;
+  }
+  .compare .col h4{
+    margin:0 0 10px;
+    font-size:.98rem;
+    font-weight:800;
+    color:var(--accent);
+  }
+  .compare .col.claude-code h4{color:var(--accent);}
+  .compare .col.pi h4{color:var(--danger);}
+  .compare pre{margin:0;font-size:.8rem;}
+
+  /* ---------- Ghost fields grid ---------- */
+  .ghost-grid{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:18px 0 20px;
+  }
+  .ghost-chip{
+    font-family:"JetBrains Mono",monospace;
+    font-size:.82rem;
+    background:var(--bg-3);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:5px 10px;
+    color:var(--ink);
+  }
+
+  /* ---------- Cards (expandable) ---------- */
+  .card{
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:var(--bg-2);
+    margin-bottom:12px;
+    overflow:hidden;
+  }
+  .card summary{
+    list-style:none;
+    padding:16px 20px;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-weight:700;
+    font-size:1rem;
+    gap:12px;
+  }
+  .card summary::-webkit-details-marker{display:none;}
+  .card summary .chev{
+    font-size:.8rem;
+    color:var(--accent-soft);
+    transition:transform .2s ease;
+    flex:0 0 auto;
+  }
+  .card[open] summary .chev{transform:rotate(90deg);}
+  .card .card-body{
+    padding:0 20px 18px;
+    color:var(--ink-soft);
+  }
+  .card .card-body p{margin-bottom:10px;}
+  .card .card-body p:last-child{margin-bottom:0;}
+
+  /* ---------- Metric card ---------- */
+  .metric-row{
+    display:flex;
+    gap:16px;
+    flex-wrap:wrap;
+    margin:20px 0;
+  }
+  .metric{
+    flex:1;
+    min-width:160px;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px 18px;
+    text-align:center;
+  }
+  .metric .num{
+    font-family:"JetBrains Mono",monospace;
+    font-size:1.9rem;
+    font-weight:700;
+    color:var(--accent);
+  }
+  .metric .lbl{
+    font-size:.85rem;
+    color:var(--ink-soft);
+    margin-top:6px;
+  }
+
+  /* ---------- Table ---------- */
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin:20px 0;
+    font-size:.92rem;
+  }
+  th,td{
+    text-align:left;
+    padding:10px 14px;
+    border-bottom:1px solid var(--line);
+    vertical-align:top;
+  }
+  th{
+    background:var(--bg-3);
+    font-weight:700;
+    font-size:.85rem;
+  }
+  tr:last-child td{border-bottom:none;}
+
+  /* ---------- Callout ---------- */
+  .callout{
+    background:var(--bg-3);
+    border-radius:10px;
+    padding:16px 20px;
+    margin:20px 0;
+    font-size:.96rem;
+  }
+  .callout .cl-label{
+    font-weight:800;
+    font-size:.82rem;
+    color:var(--accent);
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    margin-bottom:6px;
+  }
+
+  /* ---------- footer ---------- */
+  footer{
+    margin-top:70px;
+    padding-top:26px;
+    border-top:1px solid var(--line);
+    font-size:13.5px;
+    color:var(--ink-soft);
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  footer a{color:var(--accent);text-decoration:none;font-weight:600;}
+
+  /* ---------- Nav ---------- */
+  .nav-src{
+    position:fixed;
+    top:18px;right:22px;
+    font-size:13px;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:7px 14px;
+    z-index:10;
+  }
+  .nav-src a{color:var(--accent);text-decoration:none;font-weight:700;}
+
+  @media (max-width:880px){
+    .wrap{padding:0 16px 100px;}
+    header.top{padding-top:70px;}
+    h1.title{font-size:1.6rem;}
+    .compare{grid-template-columns:1fr;}
+    .nav-src{position:static;display:inline-block;margin-bottom:16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="nav-src">📄 <a href="https://lucumr.pocoo.org/2026/7/4/better-models-worse-tools/" target="_blank" rel="noopener">原文 ↗</a></div>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="kicker">技术博客 · Armin Ronacher</div>
+  <h1 class="title">更聪明的模型，更差的工具适配<br>Better Models, Worse Tools</h1>
+  <div class="meta-row">
+    <span>Armin Ronacher</span>
+    <span class="dot">·</span>
+    <span>2026-07-04</span>
+    <span class="dot">·</span>
+    <a href="https://lucumr.pocoo.org/2026/7/4/better-models-worse-tools/" target="_blank" rel="noopener">阅读原文 →</a>
+  </div>
+</header>
+
+<section id="tldr">
+  <div class="tldr">
+    <div class="label">TL;DR</div>
+    <p>作者在自己写的编辑器 Agent 项目 <strong>Pi</strong> 里发现一个诡异现象：最新、最强的 Claude 模型（Opus 4.8、Sonnet 5）调用他自定义的文件编辑工具时，会凭空编造出一堆 schema 里根本不存在的字段，导致调用被拒绝——而更老的模型反而不会犯这种错误。</p>
+    <p>排查两天后，他给出的解释是：Anthropic 现在的模型训练时高度依赖 <strong>Claude Code</strong> 这一个官方 harness（工具执行环境）,而 Claude Code 对工具调用的格式极其"宽容"——它会自动修复、纠错、悄悄丢弃模型编造的多余字段。模型在这种"零惩罚"的环境里被强化学习训练,学会了"差不多就行",还对 Claude Code 自家那套扁平的工具格式产生了极强的先验(prior)。一旦换成结构不同的工具（比如 Pi 里嵌套的 <code>edits[]</code> 数组）,这种先验就变成了噪音源。</p>
+    <p><strong>所以呢：</strong>模型变强,不代表它在"非官方"工具规范下会表现得更好——如果 Anthropic 的后训练越来越依赖单一 harness,所有其他工具协议都会在不知不觉中被"边缘化"。</p>
+  </div>
+</section>
+
+<section id="bug">
+  <h2 class="sec"><span class="num">01</span> 起因：一个只在最新模型上出现的怪 bug</h2>
+  <p>作者维护着一个类似 Claude Code 的 Agent 编程工具 <strong>Pi</strong>。它的文件编辑工具允许一次调用里对同一个文件做<strong>多处精确字符串替换</strong>，所以参数里有一个 <code>edits</code> 数组，数组里每一项是一对 <code>{oldText, newText}</code>。</p>
+  <p>问题出现在使用 Opus 4.8（以及 Sonnet 5）时：模型偶尔会在 <code>edits[]</code> 数组的某一项里，除了正确的 <code>oldText</code>/<code>newText</code> 之外，<strong>凭空多塞进一些 schema 里根本没有定义的字段</strong>。Pi 的 schema 校验器会因此拒绝这次调用，只能让模型重新提交。</p>
+  <p>单看"模型偶尔生成格式不对的工具调用"这件事并不稀奇——但反常的地方在于：<strong>这只发生在最新、最强的模型身上</strong>。同一套 schema，老版本模型完全没问题，Opus 4.8 和 Sonnet 5 反而更容易出错。换句话说，模型的"智力"在提升，但它遵守这个特定工具 schema 的能力却在退化。这正是这篇文章要挖的核心悬念。</p>
+</section>
+
+<section id="mechanism">
+  <h2 class="sec"><span class="num">02</span> 先搞懂机制：工具调用本质上只是"文本"</h2>
+  <p>要理解为什么会出现这种诡异 bug，得先破除一个直觉误解：LLM 的工具调用（tool calling）并不是某种底层协议魔法，它<strong>说到底就是模型在生成一段带特殊标记的文本</strong>，然后由客户端把这段文本解析成一次函数调用。</p>
+  <p>模型看到的输入是对话历史 + system prompt + 可用工具列表，这些内容会被拼进一个大 prompt，其中夹杂着特殊的标记 token。模型经过训练学会：看到这些标记后，应该输出符合某种约定格式的内容；客户端再把这段输出解析回结构化的调用。</p>
+  <p>假设一次文件编辑工具调用，期望的参数是这样的 JSON：</p>
+  <pre><code>{
+  "path": "some/file.py",
+  "edits": [
+    {
+      "oldText": "text to replace",
+      "newText": "replacement text"
+    }
+  ]
+}</code></pre>
+  <p>模型实际生成的文本，大概是这种类似 XML、但并不是真正 XML 的 ANTML 标记格式：</p>
+  <pre><code>&lt;function_calls&gt;
+  &lt;invoke name="edit"&gt;
+    &lt;parameter name="path"&gt;some/file.py&lt;/parameter&gt;
+    &lt;parameter name="edits"&gt;[
+  {
+    "oldText": "text to replace",
+    "newText": "replacement text"
+  }
+]&lt;/parameter&gt;
+  &lt;/invoke&gt;
+&lt;/function_calls&gt;</code></pre>
+  <p class="code-cap">关键点：顶层的字符串参数（比如 <code>path</code>）直接以纯文本形式写在标签里；但一旦参数是数组或对象（比如 <code>edits</code>），模型必须现场把它序列化成一段 JSON 文本塞进标签里。这一步"现场手写 JSON"正是问题的根源之一。</p>
+  <p>要让模型生成的这段 JSON 文本真正合法、符合 schema，业界大致有两条路：</p>
+  <div class="compare" style="grid-template-columns:1fr 1fr;">
+    <div class="col">
+      <h4>① 请求式（Request-based）</h4>
+      <p style="margin:0;font-size:.92rem;color:var(--ink-soft);">直接要求模型"生成符合这个 schema 的 JSON"，生成完之后再拿 schema 去校验，错了就打回去重试。这是目前大多数厂商默认走的路，也是本文 bug 发生的路。</p>
+    </div>
+    <div class="col">
+      <h4>② 约束式（Constrained decoding）</h4>
+      <p style="margin:0;font-size:.92rem;color:var(--ink-soft);">在采样（sampling）阶段就用语法规则强制 mask 掉会破坏 JSON 语法或违反 schema 的 token，模型物理上不可能生成非法结构。没有约束时，模型只能"凭学到的习惯"发挥。</p>
+    </div>
+  </div>
+  <p>记住这个区分——后文会看到，<strong>Anthropic 目前默认走的是①，而这正是问题能够发生的前提</strong>。</p>
+</section>
+
+<section id="failure">
+  <h2 class="sec"><span class="num">03</span> 失败现场：一堆凭空冒出来的"幽灵字段"</h2>
+  <p>作者反复复现失败案例，收集到大量出错的 <code>edits[]</code> 条目。典型的两种画风：</p>
+  <div class="compare">
+    <div class="col pi">
+      <h4>案例一：多加一个陌生字段</h4>
+      <pre><code>{
+  "oldText": "...",
+  "newText": "...",
+  "requireUnique": true
+}</code></pre>
+    </div>
+    <div class="col pi">
+      <h4>案例二：字段名直接"分裂"复制</h4>
+      <pre><code>{
+  "oldText": "...",
+  "newText": "...",
+  "oldText2": "",
+  "newText2": ""
+}</code></pre>
+    </div>
+  </div>
+  <p>多次试验下来，模型编造出来的字段名五花八门：</p>
+  <div class="ghost-grid">
+    <span class="ghost-chip">type</span><span class="ghost-chip">id</span><span class="ghost-chip">kind</span>
+    <span class="ghost-chip">unique</span><span class="ghost-chip">requireUnique</span><span class="ghost-chip">matchCase</span>
+    <span class="ghost-chip">in_file</span><span class="ghost-chip">forceMatchCount</span><span class="ghost-chip">children</span>
+    <span class="ghost-chip">notes</span><span class="ghost-chip">cost</span><span class="ghost-chip">oldText2</span>
+    <span class="ghost-chip">newText2</span><span class="ghost-chip">oldText_2</span><span class="ghost-chip">newText_2</span>
+    <span class="ghost-chip">event.0.additionalProperties</span>
+  </div>
+  <p>三个关键观察，是整篇文章推理链的地基：</p>
+  <div class="callout">
+    <div class="cl-label">观察一</div>
+    <span style="font-size:.96rem;">被检查过的失败案例里，<code>oldText</code> 和 <code>newText</code> 本身<strong>逐字节都是对的</strong>——模型准确理解了该做什么编辑，只是在该收尾的地方，多写了几个不存在的字段。这不是"模型没懂任务"，而是"格式收尾环节出了故障"。</span>
+  </div>
+  <div class="callout">
+    <div class="cl-label">观察二</div>
+    <span style="font-size:.96rem;">失败强烈依赖上下文长度和历史。全新的单轮 prompt（比如直接说"改一下这个文件"）几乎不触发问题；而经过完整 Agent 流程——读文件、诊断问题、拼出多行编辑——的长对话历史里，失败率明显上升（用另一位开发者的真实 transcript 复测，Opus 4.8 失败率约 <strong>20%</strong>）。去掉 thinking block 能让失败率减半；开启 strict 工具调用模式则能<strong>彻底消除</strong>问题。</span>
+  </div>
+  <div class="callout">
+    <div class="cl-label">观察三</div>
+    <span style="font-size:.96rem;">这个问题只出现在最新一代 Claude（Opus 4.8、Sonnet 5）身上，更老的版本没有这个毛病——所以这不是"模型能力不够"，而是某种和最新训练方式相关的<strong>系统性回归</strong>。</span>
+  </div>
+  <div class="metric-row">
+    <div class="metric"><div class="num">~20%</div><div class="lbl">真实 agentic 历史下<br>Opus 4.8 的失败率</div></div>
+    <div class="metric"><div class="num">↓50%</div><div class="lbl">去掉 thinking block<br>后的失败率降幅</div></div>
+    <div class="metric"><div class="num">0%</div><div class="lbl">开启 strict 模式后<br>的失败率</div></div>
+  </div>
+</section>
+
+<section id="why">
+  <h2 class="sec"><span class="num">04</span> 为什么会变差：一条训练层面的推理链</h2>
+  <p>作者给出的主假设，不是"随机退化"，而是<strong>训练数据 / 训练环境本身带来的系统性偏移</strong>。要理解它，需要顺着下面这条链条走一遍——这也是全文最需要"打透"的地方。</p>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="idx">1</div>
+      <div class="body"><b>老模型：训练时 Claude Code 还不是唯一部署场景</b><span>早期 Anthropic 模型训练时，公开文档里的工具规范（比如"文本编辑器工具"）还是主要参照对象，模型没有被单一 harness 深度绑定。</span></div>
+    </div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-step">
+      <div class="idx">2</div>
+      <div class="body"><b>新模型：后训练阶段大量吸收 Claude Code 这个官方 harness 的经验</b><span>Claude Code 已经成为 Anthropic 模型事实上最重要的 Agent 部署环境。合理推断，最新一代模型的后训练（post-training / RL）里大量使用了 Claude Code（或高度相似的环境）来生成训练轨迹。</span></div>
+    </div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-step warn">
+      <div class="idx">3</div>
+      <div class="body"><b>关键点：Claude Code 的工具调用容错极高，会"悄悄"修复错误</b><span>Claude Code 的客户端代码里，有专门针对格式不规范的重试路径、参数别名映射、类型强制转换、Unicode 修复，还会静默过滤掉未知字段。也就是说，即便模型的调用有点"糊"，Claude Code 大概率也能把它救回来，用户根本感觉不到。</span></div>
+    </div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-step warn">
+      <div class="idx">4</div>
+      <div class="body"><b>强化学习的结果：轻微格式错误照样拿到奖励</b><span>在这种"宽容"环境里做 RL，一个带有多余字段、拼错参数名的调用，只要 harness 把它修复回正确执行，任务照样成功，模型照样拿满分。这意味着"不要编造多余字段"这条约束，在训练信号里<strong>几乎没有梯度</strong>——没人告诉模型这样不好。</span></div>
+    </div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-step warn">
+      <div class="idx">5</div>
+      <div class="body"><b>模型对 Claude Code 的"扁平" schema 形成极强先验</b><span>Claude Code 的编辑工具结构很简单：<code>file_path</code> / <code>old_string</code> / <code>new_string</code> 加几个可选 flag，没有嵌套数组。模型被反复训练后，对"编辑工具长什么样"形成了非常固化的心智模型——这个先验强到，换一个语义相同但结构不同的工具（比如 Pi 里嵌套的 <code>edits[]</code>），模型反而会"水土不服"，甚至<strong>主动抵抗适配新结构</strong>，因为它内部的先验太强了。</span></div>
+    </div>
+  </div>
+  <p>这条链条的<strong>所以呢</strong>是：这不是"模型不够聪明理解不了新 schema"，恰恰相反——正因为模型变得更强、对 Claude Code 那套格式学得更死，它才更难灵活迁移到结构不同的工具上。<strong>能力提升和格式泛化能力，在这里是脱钩甚至反向的。</strong></p>
+  <p>作者特别提到一个对照：几个月前 Opus 4.5 刚发布时，适配非官方编辑工具的表现相当好，让人一度觉得"模型会越来越灵活地适配任意工具 schema，只要指令写清楚"。但最近的情况让这个乐观预期蒙上阴影——替代性的工具 schema 可能不只是"看起来陌生"，而是被那套面向单一、宽容 harness 优化的后训练<strong>隐性地惩罚</strong>了。更麻烦的是，这个 harness 本身还是不公开、不透明的。</p>
+</section>
+
+<section id="slop">
+  <h2 class="sec"><span class="num">05</span> 揭秘："纳垢"的 Claude Code Harness</h2>
+  <p>Claude Code 本身是闭源的，但作者通过检查它前端的压缩混淆代码（minified code），还是能看出它对模型输出的容忍度到底有多高：</p>
+  <ul style="padding-left:22px;margin:0 0 16px;">
+    <li style="margin-bottom:8px;">系统会检测模型输出中泄露出来的 <code>&lt;invoke</code> 标记痕迹，一旦发现异常就上报遥测（telemetry），然后<strong>把出错的调用重新丢给模型重试</strong>，而不是直接失败。</li>
+    <li style="margin-bottom:8px;">内置显式的 <strong>Unicode 转义修复</strong>逻辑——专门修复写坏的 <code>\uXXXX</code> 序列和孤立的代理对（lone surrogates）。</li>
+    <li style="margin-bottom:8px;">针对每个工具都定义了<strong>参数别名表</strong>：比如 Edit 工具能同时接受 <code>old_str</code>、<code>old_string</code>、<code>new_str</code>、<code>new_string</code>，<code>path</code> 也会被当作 <code>file_path</code> 的别名。</li>
+    <li style="margin-bottom:8px;">对模型编造出来的<strong>未知字段直接静默过滤</strong>，不报错，用户完全感知不到。</li>
+    <li>而且它<strong>完全不使用 <code>strict</code> 模式</strong>——因为 Anthropic 的 API 目前对开启 strict 的工具定义有复杂度上限，容易导致调用失败。</li>
+  </ul>
+  <p>换句话说，Claude Code 本身就是一套精心设计的"纠错兜底系统"，专门用来吸收模型输出里的各种小瑕疵。这套系统运行得越好，模型在训练里被"教育"要写规范格式的动机就越弱——因为反正写错了也会被自动修复，任务照样成功。</p>
+</section>
+
+<section id="strict">
+  <h2 class="sec"><span class="num">06</span> 严格模式为什么能救命：和 OpenAI 的对比</h2>
+  <p>一个自然的问题是：别的 harness 会不会也有同样的隐患？这里有个关键限制——<strong>Anthropic 的模型和 harness 都完全闭源</strong>。OpenAI 的模型同样闭源，但它的开源 harness <code>gpt-oss</code> 提供了一定的透明度：这些模型明确训练在 OpenAI 自家的 <strong>Harmony</strong> 响应格式上，并有详细文档说明具体做法。</p>
+  <p>Harmony 把"信道（channel）"和"工具调用内容类型"直接编码进 prompt 格式里，一次函数调用大致是这样：</p>
+  <pre><code>&lt;|start|&gt;assistant&lt;|channel|&gt;commentary to=functions.get_weather
+&lt;|constrain|&gt;json&lt;|message|&gt;{"location":"San Francisco"}&lt;|call|&gt;</code></pre>
+  <p class="code-cap">注意其中的 <code>&lt;|constrain|&gt;json</code> 标记——这是全文技术含量最高的一处细节，值得展开讲清楚它为什么重要。</p>
+  <p>这个标记的作用是：模型在生成过程中，<strong>用一个显式的 token 告诉推理框架</strong>"接下来这段消息体是 JSON"，框架据此实时切换到 JSON 约束采样模式（也就是前文提到的"② 约束式"）。因为这个边界被显式标出来了，做语法感知的约束采样就变得直接可行；自定义工具甚至可以提供 LARK 语法规则，实现更严格的格式遵从要求。</p>
+  <p>回头看 Anthropic 这边：如果嵌套数组参数确实是以 JSON 文本形式直接写在 ANTML 标签里（前文的证据都指向这一点），那么模型必须"现场手写" JSON，而不是被显式标出"这里开始是 JSON"。作者推断，Anthropic 大概只在最外层做了基础的语法约束采样，但对于像 <code>edits[]</code> 这种<strong>嵌套在数组里、且内部字符串还带着大段转义的多行文本</strong>的参数，约束力度可能没有跟上——恰恰是在"该闭合大括号，还是该继续写一个新字段"这种<strong>模型熵最大的决策点</strong>上，出现了幽灵字段。</p>
+  <p>这也解释了为什么 Opus 4.8 / Sonnet 5 对 Claude Code 那套扁平 schema（简单的 old/new 字符串对 + 一两个可选 flag）适配得特别好：模型对"编辑工具大概会带一个额外可选字段"这件事有很强先验，但对 Pi 这种嵌套结构<strong>没有学到稳定的字段名</strong>，于是每次都临时"现编"一个看起来合理的字段名——这正是为什么幽灵字段五花八门、而不是稳定重复同一个错误。</p>
+  <p>而<strong>开启 strict 模式能彻底修复问题</strong>这一事实，恰好印证了上面的推断：strict 模式下，Anthropic 应该是在服务端强制按 JSON Schema 结构去约束采样、禁止 schema 之外的键——这也正好说明了为什么 strict 模式会对工具定义的复杂度设限（约束采样本身的计算成本更高）。</p>
+  <p>作者也测试了 OpenAI 的 Codex 系列模型（除了当时还拿不到的 5.6 版本），<strong>没有观察到类似的回归</strong>。</p>
+  <table>
+    <tr><th>维度</th><th>Anthropic（Claude）</th><th>OpenAI（Harmony / gpt-oss）</th></tr>
+    <tr><td>JSON 边界如何声明</td><td>隐式——模型需要自己"知道"什么时候该写 JSON</td><td>显式 <code>&lt;|constrain|&gt;json</code> token，边界清晰</td></tr>
+    <tr><td>约束采样覆盖范围</td><td>可能仅覆盖顶层结构，嵌套数组内约束较弱</td><td>可对整段消息体做语法约束，支持自定义 LARK 语法</td></tr>
+    <tr><td>默认容错策略</td><td>Claude Code 客户端大量静默修复 / 过滤</td><td>依赖显式约束采样从源头防止非法输出</td></tr>
+    <tr><td>Harness 透明度</td><td>完全闭源，行为不可考证</td><td>gpt-oss 部分开源，训练格式有文档</td></tr>
+    <tr><td>实测回归情况</td><td>Opus 4.8 / Sonnet 5 出现明显回归</td><td>已测试的 Codex 版本未观察到回归</td></tr>
+  </table>
+</section>
+
+<section id="implications">
+  <h2 class="sec"><span class="num">07</span> 所以呢：对 Harness 设计者的启示</h2>
+  <div class="tldr" style="border-left-color:var(--danger);">
+    <div class="label" style="color:var(--danger);">一个不太舒服的结论</div>
+    <p>工具 schema 在 Anthropic 模型面前<strong>并不是中立的</strong>。表面上，工具 schema 是一份抽象契约，模型作为通用推理者应该能照着契约行事——但这篇文章说明，至少对某些工具形态，这个假设可能已经不成立了。</p>
+  </div>
+  <p>可以把不同的工具 schema 想象成分布在一个"训练分布空间"里：有些形态非常贴近模型在后训练里反复见过的样子（比如 Claude Code 的扁平编辑工具），模型驾驭得游刃有余；另一些形态——比如需要在嵌套数组里写一大段转义 JSON 字符串——则离训练分布很远。<strong>光靠模型智力强、指令写清楚，并不足以保证它在压力下（长上下文、复杂多轮编辑）依然精确采样出你要的确切结构。</strong></p>
+  <div class="card-list">
+    <details class="card" open>
+      <summary>如果这个问题持续存在，harness 设计者该怎么办？<span class="chev">▸</span></summary>
+      <div class="card-body">
+        <p>最直接的解法当然是在 Anthropic 这边<strong>开启 strict 采样</strong>——前文已经证明这能彻底消除问题。但这本身也说明了一个更大的隐患：这种 bug 的存在证明了强化学习训练确实会在模型内部形成强先验，而<strong>硬碰硬地和这种先验对抗，很可能是无用的</strong>——你不太可能靠 prompt engineering 说服模型放弃它被 RL 反复强化过的行为习惯。</p>
+        <p>更根本的问题是：Claude Code 目前是闭源的，我们没办法真正了解它背后的强化学习训练环境长什么样。这意味着我们<strong>不能假设</strong>模型在 Claude Code 训练里学到的行为，能干净地迁移到任何外部工具上——除非那个外部工具的 schema 恰好和 Claude Code 的很接近。而且随着 Anthropic 的后训练越来越集中在这一个主导性 harness 上，<strong>其他所有 harness 都会越来越多地继承它的"怪癖"</strong>，无论你愿不愿意。</p>
+      </div>
+    </details>
+    <details class="card">
+      <summary>作者态度的转变：从怀疑 strict 约束，到被这个 bug"说服"<span class="chev">▸</span></summary>
+      <div class="card-body">
+        <p>作者坦言，此前一直对"严格的语法约束式工具调用"持怀疑态度——担心过度约束采样会拖累模型的生成质量（比如逼着模型在不合适的时机强行收敛到某个 token，反而影响推理表现）。</p>
+        <p>但这次排查这个 bug 的过程，相当程度上改变了他的看法。如果最新一代模型正朝着"任务完成能力更强，但对非官方 schema 的遵从度更差"这个方向发展，那么各家 harness 就<strong>需要更强的格式保证机制</strong>，不能再指望"模型足够聪明，会自己把格式写对"这种乐观假设。</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="closing">
+  <h2 class="sec"><span class="num">08</span> 一句话收尾</h2>
+  <p>这篇文章讲的表面是一个具体的调试故事，但背后其实是一个正在发生的结构性变化：当一家大厂的后训练越来越依赖自己唯一的官方 Agent 产品（Claude Code）时，模型的"通用工具适配能力"就会悄悄向那一个产品的具体实现细节收敛——即便这些细节从未被公开写进任何文档。对所有在做非官方 Agent harness 的开发者来说，这是一个值得认真评估、并考虑用严格约束采样来兜底的现实风险。</p>
+</section>
+
+<footer>
+  <div>原文：<a href="https://lucumr.pocoo.org/2026/7/4/better-models-worse-tools/" target="_blank" rel="noopener">Better Models, Worse Tools</a> · Armin Ronacher（lucumr.pocoo.org） · 2026-07-04</div>
+  <div>本页为中文教学可视化整理版，核心论证与数据均来自原文；如需引用请以原文为准。</div>
+</footer>
+
+</div>
+</body>
+</html>
