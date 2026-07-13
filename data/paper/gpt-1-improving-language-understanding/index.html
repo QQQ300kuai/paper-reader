@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPT-1 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+/* series nav */
+.seriesnav {
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.seriesnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 28px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a {
+  color: var(--ink-soft); text-decoration: none; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid transparent;
+}
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2);
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 16px;
+}
+h1 {
+  font-size: 44px; line-height: 1.15; margin: 0 0 18px;
+  font-weight: 700; letter-spacing: -0.02em;
+}
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr {
+  background: var(--bg-2);
+  border-left: 3px solid var(--accent);
+  padding: 22px 26px;
+  border-radius: 4px;
+  margin: 32px 0;
+}
+.tldr-label {
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 10px;
+}
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 {
+  font-size: 28px; margin: 0 0 8px; font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 .num {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent); font-size: 16px; font-weight: 500;
+  margin-right: 12px; vertical-align: middle;
+}
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img {
+  display: block; max-width: 100%; height: auto; margin: 0 auto;
+  background: white; padding: 16px; border-radius: 6px;
+  border: 1px solid var(--line);
+}
+figcaption {
+  text-align: center; font-size: 13px; color: var(--ink-mute);
+  margin-top: 12px; padding: 0 20px;
+}
+
+/* equations */
+.eq {
+  background: var(--code-bg);
+  padding: 18px 22px;
+  border-radius: 6px;
+  margin: 18px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.eq .label { float: right; color: var(--ink-mute); font-size: 12px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+details.exp[open] { background: var(--bg); }
+details.exp > summary {
+  cursor: pointer;
+  padding: 16px 22px;
+  font-weight: 600;
+  font-size: 15px;
+  list-style: none;
+  display: flex; align-items: center; gap: 12px;
+  user-select: none;
+}
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+';
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag {
+  font-size: 11px; color: var(--ink-mute); font-weight: 500;
+  background: var(--bg-3); padding: 2px 8px; border-radius: 999px;
+  margin-left: auto;
+}
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp {
+  width: 100%; border-collapse: collapse; font-size: 14px;
+  background: var(--bg-2); border-radius: 6px; overflow: hidden;
+}
+table.cmp th, table.cmp td {
+  padding: 12px 14px; text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric {
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 20px;
+}
+.metric .num {
+  font-size: 32px; font-weight: 700; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; line-height: 1;
+}
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* note */
+.note {
+  background: var(--bg-3);
+  padding: 14px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 18px 0;
+  border-left: 3px solid var(--accent-soft);
+}
+.note strong { color: var(--ink); }
+
+/* ==== custom diagram: decoder stack ==== */
+.decoder-diagram {
+  display: flex; align-items: center; gap: 20px; margin: 28px 0;
+  padding: 24px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+  flex-wrap: wrap; justify-content: center;
+}
+.decoder-stack {
+  display: flex; flex-direction: column-reverse; gap: 6px; width: 220px;
+}
+.decoder-block {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; font-size: 12.5px; text-align: center; color: var(--ink-soft);
+}
+.decoder-block.attn { border-color: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.decoder-block.emb { border-style: dashed; }
+.decoder-repeat {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  font-family: 'JetBrains Mono', monospace; color: var(--ink-mute); font-size: 13px;
+}
+.decoder-repeat .brace {
+  width: 14px; height: 190px; border: 2px solid var(--accent-soft);
+  border-left: none; border-radius: 0 8px 8px 0;
+}
+.decoder-outputs {
+  display: flex; flex-direction: column; gap: 14px;
+}
+.decoder-output {
+  padding: 10px 16px; border-radius: 6px; font-size: 13px; text-align: center;
+  border: 1px dashed var(--accent-soft); color: var(--ink-soft); background: var(--bg);
+}
+.decoder-output b { color: var(--accent); }
+
+/* ==== custom diagram: task transforms ==== */
+.task-flow { margin: 20px 0; }
+.task-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 16px 18px; margin-bottom: 10px;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+}
+.task-row .task-name {
+  font-weight: 600; font-size: 13px; color: var(--ink); width: 92px; flex: none;
+}
+.seqchips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.chip {
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  padding: 4px 9px; border-radius: 5px; background: var(--bg);
+  border: 1px solid var(--line); color: var(--ink-soft); white-space: nowrap;
+}
+.chip.tag { border-style: dashed; color: var(--accent); }
+.chip.arrow { border: none; background: none; padding: 0 2px; color: var(--ink-mute); }
+.chip.model { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+.chip.head { background: var(--accent-soft); color: var(--bg); border-color: var(--accent-soft); font-weight: 600; }
+.task-branch { display: flex; flex-direction: column; gap: 6px; }
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 36px 0 60px;
+  font-size: 13px; color: var(--ink-mute);
+  text-align: center;
+}
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .decoder-diagram { flex-direction: column; }
+  .decoder-repeat .brace { display: none; }
+  .task-row .task-name { width: auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="seriesnav">
+  <div class="seriesnav-inner">
+    <span class="lbl">系列 · Transformer 三部曲</span>
+    <a href="../attention-is-all-you-need/index.html">01 Attention Is All You Need</a>
+    <a class="current" href="index.html">02 GPT-1</a>
+    <a href="../bert-deep-bidirectional-transformers/index.html">03 BERT</a>
+  </div>
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">GPT-1 <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://www.mikecaptain.com/resources/pdf/GPT-1.pdf" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">OpenAI · 2018 · Preprint / Work in Progress</div>
+  <h1>
+    先"读"完一个图书馆，再学做具体的题
+    <span class="en">Improving Language Understanding by Generative Pre-Training</span>
+  </h1>
+  <div class="authors">Alec Radford, Karthik Narasimhan, Tim Salimans, Ilya Sutskever · OpenAI</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>2018 年之前，做一个 NLP 任务通常意味着为它单独设计一套模型架构，再用（相对稀缺的）标注数据从头训练。GPT-1 提出了一条不同的路：先在海量无标注文本上用最朴素的目标——<strong>预测下一个词</strong>——训练一个大 Transformer，再针对具体任务只加一个很薄的输出层做微调。</p>
+    <p>它最巧妙的地方不在训练目标本身（语言模型这个目标早就有），而在于<strong>怎么把结构迥异的任务（分类、句子对、多选题）都塞进同一个模型、不改架构</strong>——办法是把所有输入都改造成一段连续 token 序列。</p>
+    <p>结果：12 个任务里 9 个刷新当时的 SOTA，而且证明了这套"生成式预训练 + 判别式微调"的范式本身是有效的——这条思路一年后被 BERT 沿用并推向双向，再往后就是整条 GPT 系列。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>标注数据稀缺，但文本本身不稀缺</h2>
+  <p class="section-lede">深度学习在监督任务上效果很好，但需要大量人工标注数据；而具体到某个 NLP 任务（比如"文本蕴含"或"语义相似度"），标注样本往往只有几千条，远不足以训好一个大模型。与此同时，互联网上有海量没有标注的原始文本。能不能先用这些无标注文本学到一些通用的语言能力，再用少量标注数据"稍微调整"一下去解决具体任务？</p>
+
+  <p>这个想法当时并不新——word2vec、GloVe 这些词向量方法早就在做类似的事，但它们只能提供<strong>词级别</strong>的信息。研究者也尝试过更高层的句子级别表示（比如 skip-thought vectors），但论文指出，实践中这条路一直没有共识，主要卡在两个问题上：</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">不确定用什么目标预训练</div>
+      <div class="card-body">语言建模、机器翻译、篇章连贯性预测……不同的无监督目标，学到的表示对不同下游任务的适配程度差异很大，没有一个明显更优。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">不确定怎么把表示迁移过去</div>
+      <div class="card-body">已有方法要么要为每个任务专门修改模型架构，要么要设计复杂的训练方案、加各种辅助目标——迁移这一步本身没有统一做法。</div>
+    </div>
+  </div>
+
+  <p>GPT-1 对这两个问题分别给出一个具体、朴素的答案：<strong>用标准语言模型目标</strong>预训练，<strong>用输入格式变换</strong>迁移——不改模型，只改怎么喂数据。</p>
+</section>
+
+<!-- ============ 已有方案 ============ -->
+<section>
+  <h2><span class="num">02</span>和 ELMo 这类方法的分野</h2>
+  <p class="section-lede">论文点名"最接近的一条工作路线"是先用语言模型目标预训练网络、再在目标任务上加监督微调——这正是 ELMo 系方法在做的事，但用的骨干网络不同，带来了本质差异。</p>
+
+  <details class="exp">
+    <summary>基于 LSTM 的预训练（ELMo 等）：能捕捉短程依赖<span class="exp-tag">同期最相关工作</span></summary>
+    <div class="exp-body">
+      <p>论文原话指出：这类方法虽然预训练阶段确实能捕捉到一些语言学信息，但由于用的是 LSTM，<strong>预测能力被限制在短程范围内</strong>（restricts their prediction ability to a short range）。</p>
+      <p>数据集选择上也体现了同样的局限：ELMo 用的 1B Word Benchmark 语料规模不小，但是<strong>按句子打乱</strong>的——每句话之间没有连续性，模型学不到跨句子的长程结构。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>GPT-1 的选择：Transformer + 保留长程连续文本的语料</summary>
+    <div class="exp-body">
+      <p>论文的应对很直接：换成 Transformer 作为骨干网络，因为它可以捕捉更长程的语言结构；同时刻意选择 <strong>BooksCorpus</strong>（7000 多本未出版书籍）作为预训练语料——它包含大段连续文本，能让语言模型学习基于长距离上下文做条件预测，这一点在按句子打乱的语料里是学不到的。</p>
+      <p>骨干网络（Transformer vs LSTM）和语料选择（连续文本 vs 打乱句子）这两个选择是配套的：光换模型不换数据，或者光换数据不换模型，都发挥不出"长程依赖"这个优势。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============ 核心方法 ============ -->
+<section>
+  <h2><span class="num">03</span>两阶段:先"通读"，再"做题"</h2>
+  <p class="section-lede">GPT-1 的方法分成清晰的两步：无监督预训练一个语言模型，再有监督地微调到具体任务。理解这两步各自在做什么，是读懂后面"任务输入变换"设计的前提。</p>
+
+  <h3>阶段一：无监督预训练——只用"预测下一个词"</h3>
+  <p>给定一段无标注文本的 token 序列，训练目标是标准的语言模型极大似然：用前面最多 <em>k</em> 个 token 预测下一个 token，一路滑过整段语料。</p>
+  <div class="eq">L₁(U) = Σᵢ log P(uᵢ | u<sub>i−k</sub>, …, u<sub>i−1</sub>; Θ)</div>
+  <p>直觉很朴素：如果一个模型能在海量文本上稳定地把"下一个词是什么"猜对，它就必须在内部学会语法、常识、部分事实性知识——这些能力后面会被证明对几乎所有下游任务都有用。</p>
+
+  <p>承担这个任务的是一个 <strong>12 层 Transformer decoder</strong>。这里有一个和 Attention Is All You Need 原始 decoder 的关键区别：GPT-1 的 decoder <strong>没有 encoder-decoder attention</strong>——因为根本没有 encoder。每一层只有「带掩码的多头自注意力 + 前馈网络」这一套结构，比原始 decoder 少了中间那层跨注意力。</p>
+
+  <div class="decoder-diagram">
+    <div class="decoder-repeat"><div class="brace"></div>×12</div>
+    <div class="decoder-stack">
+      <div class="decoder-block">Feed Forward</div>
+      <div class="decoder-block attn">Masked Multi Self-Attention</div>
+      <div class="decoder-block emb">Text + Position Embedding</div>
+    </div>
+    <div class="decoder-outputs">
+      <div class="decoder-output"><b>预训练</b>：Text Prediction<br><span style="font-size:12px">（语言模型输出头，预测下一个词）</span></div>
+      <div class="decoder-output"><b>微调</b>：Task Classifier<br><span style="font-size:12px">（换成任务专属的小输出层）</span></div>
+    </div>
+  </div>
+  <p style="text-align:center;font-size:13px;color:var(--ink-mute);margin-top:-14px">Figure 1 左半部分（原论文，此处按原图布局重绘）· 12 层 Transformer decoder，每层只有掩码自注意力和前馈网络两个子层。同一个主干，预训练时接语言模型头，微调时切换成任务分类头。</p>
+
+  <h3>阶段二：有监督微调——加一层线性输出，外加一个"小尾巴"</h3>
+  <p>微调时，把预训练模型最后一层在最后一个 token 位置的激活 <em>h<sub>l</sub><sup>m</sup></em> 取出来，过一个新的线性层加 softmax 得到任务标签的概率：</p>
+  <div class="eq">P(y | x¹, …, xᵐ) = softmax(h<sub>l</sub><sup>m</sup> · W<sub>y</sub>)</div>
+  <p>微调阶段唯一新增的参数，就是这个 <em>W<sub>y</sub></em> 和几个特殊分隔符 token 的 embedding——Transformer 主体完全复用预训练权重。</p>
+
+  <p>论文还发现一个不算复杂但很实用的技巧：微调时把语言模型损失作为<strong>辅助目标</strong>一起加进总损失，能加速收敛、提升泛化：</p>
+  <div class="eq">L₃(C) = L₂(C) + λ · L₁(C)&nbsp;&nbsp;&nbsp;(λ = 0.5)</div>
+  <p>直觉：微调数据往往比预训练数据小得多，如果完全丢掉语言模型目标，模型可能在少量任务数据上过快地"忘记"预训练学到的语言能力；保留一小部分语言模型损失相当于一边学新任务、一边继续巩固旧能力。</p>
+
+  <h3>怎么让一个模型吃下四种不同结构的任务</h3>
+  <p>这是全文最有巧思的部分：<strong>不改 Transformer 架构，把所有任务的输入都改造成一段连续 token 序列 + 特殊分隔符</strong>，让同一个模型主体统一处理。四类任务的具体拼法：</p>
+
+  <div class="task-flow">
+    <div class="task-row">
+      <div class="task-name">文本分类</div>
+      <div class="seqchips">
+        <span class="chip tag">Start</span><span class="chip">Text</span><span class="chip tag">Extract</span>
+        <span class="chip arrow">→</span><span class="chip model">Transformer</span>
+        <span class="chip arrow">→</span><span class="chip head">Linear</span>
+      </div>
+    </div>
+    <div class="task-row">
+      <div class="task-name">文本蕴含</div>
+      <div class="seqchips">
+        <span class="chip tag">Start</span><span class="chip">Premise</span><span class="chip tag">Delim</span><span class="chip">Hypothesis</span><span class="chip tag">Extract</span>
+        <span class="chip arrow">→</span><span class="chip model">Transformer</span>
+        <span class="chip arrow">→</span><span class="chip head">Linear</span>
+      </div>
+    </div>
+    <div class="task-row">
+      <div class="task-name">语义相似度</div>
+      <div class="task-branch">
+        <div class="seqchips">
+          <span class="chip tag">Start</span><span class="chip">Text1</span><span class="chip tag">Delim</span><span class="chip">Text2</span><span class="chip tag">Extract</span>
+          <span class="chip arrow">→</span><span class="chip model">Transformer</span>
+        </div>
+        <div class="seqchips">
+          <span class="chip tag">Start</span><span class="chip">Text2</span><span class="chip tag">Delim</span><span class="chip">Text1</span><span class="chip tag">Extract</span>
+          <span class="chip arrow">→</span><span class="chip model">Transformer</span>
+        </div>
+        <div class="seqchips"><span class="chip arrow">两路输出 ⊕ 相加 →</span><span class="chip head">Linear</span></div>
+      </div>
+    </div>
+    <div class="task-row">
+      <div class="task-name">多选题</div>
+      <div class="task-branch">
+        <div class="seqchips">
+          <span class="chip tag">Start</span><span class="chip">Context</span><span class="chip tag">Delim</span><span class="chip">Answer 1</span><span class="chip tag">Extract</span>
+          <span class="chip arrow">→</span><span class="chip model">Transformer</span><span class="chip arrow">→</span><span class="chip head">Linear</span>
+        </div>
+        <div class="seqchips">
+          <span class="chip tag">Start</span><span class="chip">Context</span><span class="chip tag">Delim</span><span class="chip">Answer 2</span><span class="chip tag">Extract</span>
+          <span class="chip arrow">→</span><span class="chip model">Transformer</span><span class="chip arrow">→</span><span class="chip head">Linear</span>
+        </div>
+        <div class="seqchips"><span class="chip arrow">……每个候选独立过一遍，N 个 Linear 输出 →</span><span class="chip head">Softmax</span></div>
+      </div>
+    </div>
+  </div>
+  <p style="text-align:center;font-size:13px;color:var(--ink-mute);margin-top:-8px">Figure 1 右半部分（原论文，此处按原图布局重绘）· 四种任务的输入-输出改造方式，橙色为随机初始化的特殊 token 和输出头，蓝色是完全复用的预训练 Transformer。</p>
+
+  <p>语义相似度任务因为"A 和 B 谁在前面"不该影响判断结果，所以刻意跑两个方向再相加，让结果天然对称。多选题（比如阅读理解选择题）则是把每个候选答案分别接到 context 后面独立过一遍模型，取每个候选的打分后再统一做 softmax，选分数最高的那个。</p>
+  <p>四种任务背后是同一个模板：<strong>模型主干永远不变，变的只是"怎么拼 token 序列"和"最后接哪种小尺寸的头"</strong>。这也是为什么微调阶段只需要"几个 epoch"就能收敛——真正需要学习的新参数极少。</p>
+</section>
+
+<!-- ============ 有意思的点 ============ -->
+<section>
+  <h2><span class="num">04</span>几个值得单独说的细节</h2>
+
+  <h3>预训练比什么都重要：去掉它掉 14.8 分</h3>
+  <p>论文的消融实验里，最戏剧性的一条：把预训练整个去掉、只用相同架构从头有监督训练，12 个任务平均分从 74.7 掉到 <strong>59.9</strong>——下降 14.8 个百分点，在几乎所有任务上都有明显下滑。这条数字比任何"架构选择"的消融都更有说服力：真正的收益大头来自"读过海量文本"这件事本身，架构只是承载这份收益的载体。</p>
+
+  <h3>换成 LSTM，掉 5.6 分——但不是全面崩盘</h3>
+  <p>把 Transformer 换成同等条件训练的 LSTM，平均分从 74.7 掉到 69.1，下降 5.6 个百分点，且 LSTM 只在一个数据集（MRPC）上反超了 Transformer，其余全面落后。这是"为什么选 Transformer 而不是当时更成熟的 LSTM"最直接的实证支撑——但差距明显小于"去掉预训练"那条，说明架构选择重要，但不如"预训练这件事本身"重要。</p>
+
+  <h3>辅助语言模型损失：一个反直觉的平均分陷阱</h3>
+  <p>去掉微调时的辅助语言模型损失后，平均分不降反升（74.7 → 75.0）。但论文特别提醒不要只看这个平均数——细分下去会发现，辅助损失在 NLI 类任务和 QQP 这种<strong>大数据集</strong>任务上确实有帮助，但在小数据集任务上没有帮助、甚至轻微拖累，两种效果混在平均分里互相抵消了。</p>
+  <div class="note">
+    <strong>所以呢</strong>：这提醒读论文时要警惕"一个总分掩盖了两种相反趋势"的陷阱——辅助语言模型损失更像是一个和任务规模相关的正则化手段，而不是一个无条件有效的技巧。
+  </div>
+
+  <h3>层数迁移实验：每一层都在打工，不只是底层 embedding</h3>
+  <p>作者还做了一个实验：只迁移预训练模型的前若干层到下游任务，观察效果随迁移层数的变化。在 RACE 和 MultiNLI 上，迁移的层数越多效果越好，MultiNLI 上全部迁移相比只迁移 embedding 层能带来最多 9% 的提升——说明预训练学到的不只是底层的词法信息，<strong>每一层</strong>都装载了对下游任务有用的东西。</p>
+
+  <h3>零样本能力：预训练本身就在"顺便"学会做任务</h3>
+  <p>一个很有意思的探索：作者设计了一套完全不需要微调的启发式方法，直接用预训练模型的语言模型概率去做任务——比如用"给整句加个 very，看模型更倾向 positive 还是 negative"来做情感分类，或者比较不同候选答案接在上下文后面的平均对数概率来做阅读理解。这些零样本方法的效果在整个预训练过程中<strong>持续、稳定地上升</strong>，说明生成式语言模型为了把"预测下一个词"这件事做好，会在过程中自然地学会一系列和下游任务相关的能力——这不是刻意设计出来的，是训练目标的副产品。</p>
+</section>
+
+<!-- ============ 实验结论 ============ -->
+<section>
+  <h2><span class="num">05</span>结果</h2>
+  <p class="section-lede">覆盖自然语言推理、问答/常识推理、语义相似度、文本分类四大类共 12 个数据集，9 个刷新当时 SOTA。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="num">72.8</span></div>
+      <div class="lbl">GLUE 综合得分<br><span style="color:var(--ink-mute)">此前最好：68.9</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">+8.9<span class="unit">pt</span></span></div>
+      <div class="lbl">Story Cloze 常识推理<br><span style="color:var(--ink-mute)">86.5 vs 此前 77.6</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">45.4</span></div>
+      <div class="lbl">CoLA 语言可接受性判断<br><span style="color:var(--ink-mute)">此前最好：35.0</span></div>
+    </div>
+  </div>
+
+  <p>CoLA 这项"判断一句话是否符合语法"的任务提升尤其大（35.0 → 45.4），论文认为这说明模型确实学到了某种内在的语言学偏置，而不只是任务表层的模式匹配。唯一的例外是 RTE（文本蕴含，只有 2490 条训练样本），GPT-1 只有 56.0%，反而不如一个专门做 multi-task 训练的 BiLSTM 基线（61.7%）——论文坦承在这种极小数据集上，或许 multi-task 训练能有帮助，但当时没有进一步探索。</p>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">06</span>它留下的两条遗产</h2>
+  <p>GPT-1 没有提出新的模型架构（Transformer decoder 是现成的），也没有提出特别复杂的训练技巧。它真正确立的是两件事：<strong>生成式预训练 + 判别式微调这条范式本身是可行的</strong>，以及<strong>用输入格式变换统一处理不同任务，比为每个任务设计专属架构更省力也更有效</strong>。</p>
+
+  <p>第一条遗产被 BERT 直接继承并推向"双向"；第二条遗产——"不改模型、改输入格式"——在后续的 GPT-2/GPT-3 里演化成了更彻底的 prompt 范式：连微调都不需要了，直接把任务描述写进输入文本里。</p>
+
+  <div class="note">
+    <strong>系列导读</strong>：这是「Transformer 三部曲」的第二篇。建议先读 <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a> 了解 Transformer 本身的架构，再回来看本篇——GPT-1 只用了 decoder 那一半；下一篇 <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a> 则用了 encoder 那一半，并把预训练目标从"单向预测下一个词"换成了"双向填空"。两篇合起来能看出同一个架构分叉出的两条设计路线。
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://www.mikecaptain.com/resources/pdf/GPT-1.pdf" target="_blank" rel="noopener">Improving Language Understanding by Generative Pre-Training</a> · Radford, Narasimhan, Salimans, Sutskever · OpenAI, 2018（Preprint / Work in Progress，无 arXiv 版本）</p>
+  <p>Figure 1 的架构示意图和任务输入变换图为本页按原论文描述重绘（原文无可直接引用的在线图源）</p>
+</footer>
+
+</body>
+</html>

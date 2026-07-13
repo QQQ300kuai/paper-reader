@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BERT · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+/* series nav */
+.seriesnav {
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.seriesnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 28px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a {
+  color: var(--ink-soft); text-decoration: none; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid transparent;
+}
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2);
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 16px;
+}
+h1 {
+  font-size: 44px; line-height: 1.15; margin: 0 0 18px;
+  font-weight: 700; letter-spacing: -0.02em;
+}
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr {
+  background: var(--bg-2);
+  border-left: 3px solid var(--accent);
+  padding: 22px 26px;
+  border-radius: 4px;
+  margin: 32px 0;
+}
+.tldr-label {
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 10px;
+}
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 {
+  font-size: 28px; margin: 0 0 8px; font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 .num {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent); font-size: 16px; font-weight: 500;
+  margin-right: 12px; vertical-align: middle;
+}
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img {
+  display: block; max-width: 100%; height: auto; margin: 0 auto;
+  background: white; padding: 16px; border-radius: 6px;
+  border: 1px solid var(--line);
+}
+figure.compact img { padding: 8px; }
+figcaption {
+  text-align: center; font-size: 13px; color: var(--ink-mute);
+  margin-top: 12px; padding: 0 20px;
+}
+.fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+.fig-row figure { margin: 0; }
+
+/* equations */
+.eq {
+  background: var(--code-bg);
+  padding: 18px 22px;
+  border-radius: 6px;
+  margin: 18px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.eq .label { float: right; color: var(--ink-mute); font-size: 12px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+details.exp[open] { background: var(--bg); }
+details.exp > summary {
+  cursor: pointer;
+  padding: 16px 22px;
+  font-weight: 600;
+  font-size: 15px;
+  list-style: none;
+  display: flex; align-items: center; gap: 12px;
+  user-select: none;
+}
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+';
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag {
+  font-size: 11px; color: var(--ink-mute); font-weight: 500;
+  background: var(--bg-3); padding: 2px 8px; border-radius: 999px;
+  margin-left: auto;
+}
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp {
+  width: 100%; border-collapse: collapse; font-size: 14px;
+  background: var(--bg-2); border-radius: 6px; overflow: hidden;
+}
+table.cmp th, table.cmp td {
+  padding: 12px 14px; text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric {
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 20px;
+}
+.metric .num {
+  font-size: 32px; font-weight: 700; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; line-height: 1;
+}
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* stepper */
+.stepper { margin: 24px 0; }
+.step-tabs {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  background: var(--bg-2); padding: 4px; border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.step-tab {
+  flex: 1; padding: 10px 14px; border: none;
+  background: transparent; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--ink-soft); border-radius: 5px;
+  transition: all 0.2s;
+}
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+
+/* role cards */
+.role-card {
+  display: grid; grid-template-columns: 90px 1fr;
+  gap: 18px; padding: 18px 20px;
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; margin: 12px 0;
+}
+.role-card .glyph {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--accent); font-weight: 600;
+  text-align: center;
+  background: var(--bg); border: 1px dashed var(--accent-soft);
+  border-radius: 6px; padding: 10px 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.role-card h4 { margin: 0 0 6px; color: var(--ink); font-size: 15px; }
+.role-card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+/* mask demo */
+.mask-demo {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0;
+  padding: 20px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+}
+.tok {
+  font-family: 'JetBrains Mono', monospace; font-size: 13.5px;
+  padding: 6px 10px; border-radius: 5px; background: var(--bg);
+  border: 1px solid var(--line); color: var(--ink-soft);
+}
+.tok.masked { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+.tok.random { background: var(--accent-soft); color: var(--bg); border-color: var(--accent-soft); font-weight: 600; }
+.tok.kept { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.mask-legend { display: flex; gap: 18px; margin-top: 14px; font-size: 12.5px; color: var(--ink-mute); flex-wrap: wrap; }
+.mask-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mask-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* note */
+.note {
+  background: var(--bg-3);
+  padding: 14px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 18px 0;
+  border-left: 3px solid var(--accent-soft);
+}
+.note strong { color: var(--ink); }
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 36px 0 60px;
+  font-size: 13px; color: var(--ink-mute);
+  text-align: center;
+}
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .fig-row { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .role-card { grid-template-columns: 1fr; }
+  .step-tabs { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<div class="seriesnav">
+  <div class="seriesnav-inner">
+    <span class="lbl">系列 · Transformer 三部曲</span>
+    <a href="../attention-is-all-you-need/index.html">01 Attention Is All You Need</a>
+    <a href="../gpt-1-improving-language-understanding/index.html">02 GPT-1</a>
+    <a class="current" href="index.html">03 BERT</a>
+  </div>
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">BERT <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/1810.04805" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">NAACL 2019 · Devlin, Chang, Lee, Toutanova · Google AI Language</div>
+  <h1>
+    让每个词一开始就看到整句话
+    <span class="en">BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</span>
+  </h1>
+  <div class="authors">Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova · Google AI Language</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>Transformer 论文证明了注意力可以替代 RNN，但怎么用它做"预训练"这件事，GPT-1 和 ELMo 都没有做到位——GPT-1 只能从左往右看，ELMo 只是把两个单向模型的输出拼在一起。</p>
+    <p>BERT 的答案是一个听起来简单却反直觉的训练目标：<strong>随机挖掉句子里 15% 的词，让模型用左右两边的上下文一起把它猜回来</strong>（Masked Language Model）。这个小改动让模型第一次能在<strong>每一层</strong>都同时利用双向上下文，而不是训练完再拼接。</p>
+    <p>结果：同一个预训练模型，只在顶部换一层小小的输出头，就在 11 项 NLP 任务上刷新 SOTA——从句子分类到抽取式问答，GLUE 平均分从 72.8 跳到 82.1（BERT-LARGE）。它把"预训练 + 微调"正式确立为 NLP 的标准范式。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>为什么"双向"这么重要</h2>
+  <p class="section-lede">Transformer 发表一年后，大家很快意识到它不止能做翻译——它的 encoder 和 decoder 都可以单独拿出来，在海量无标注文本上先"预训练"一个通用表示，再迁移到具体任务。问题是：怎么预训练？</p>
+
+  <p>设想一个句子填空任务：<em>「我去银行取＿＿」</em>——空格可能是"钱"，也可能是"水"（如果后面接的是"河边的银行"）。人理解这句话时，会同时看前后文。但 2018 年之前主流的语言模型预训练，都只能看一边。</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">标准语言模型：只能从左往右</div>
+      <div class="card-body">用「预测下一个词」做训练目标，天然只能看到当前词之前的内容——为了不让模型"作弊偷看答案"。这对生成任务没问题，但对理解任务是浪费了一半信息。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">双向 LM 直接训练会"泄题"</div>
+      <div class="card-body">如果简单粗暴地让每个词同时看到左右上下文再预测自己，模型只需要复制输入就能"预测对"自己——因为多层网络里，某个词的信息会绕一圈从其他路径"看到自己"。这就是论文里说的<em>"see itself"</em>问题。</div>
+    </div>
+  </div>
+
+  <p>这个矛盾——<strong>想要双向上下文，又不能让模型看到答案本身</strong>——就是 BERT 要解决的核心问题。它的解法后面会看到：与其预测「下一个词」，不如随机挖掉一些词，只让模型猜挖掉的部分。</p>
+</section>
+
+<!-- ============ 已有方案 ============ -->
+<section>
+  <h2><span class="num">02</span>已有方案卡在哪</h2>
+  <p class="section-lede">BERT 论文把 2018 年之前的预训练路线分成两类，点名讨论了其中最接近的两个工作——理解它们卡在哪，才能看懂 BERT 每个设计选择的用意。</p>
+
+  <details class="exp">
+    <summary>GPT-1：单向 Transformer，微调友好但看不到右边<span class="exp-tag">fine-tuning-based</span></summary>
+    <div class="exp-body">
+      <p>GPT-1（本系列上一篇）用标准语言模型目标预训练一个 12 层 Transformer decoder，微调时只需换一个小的输出层——这个"预训练结构和微调结构几乎一样"的思路后来被 BERT 继承。</p>
+      <p><strong>它做对了什么</strong>：证明了"生成式预训练 + 判别式微调"这条路线本身是有效的，9/12 个任务刷新 SOTA。架构简单统一，几乎不用为每个任务重新设计模型。</p>
+      <p><strong>它卡在哪</strong>：训练目标是标准从左到右的语言模型，每个位置只能看到它之前的 token。论文原话说这种单向性对句子级任务是次优的（sub-optimal），对 token 级任务（比如问答，需要综合前后文才能定位答案）则是"灾难性的"（could be devastating）——因为把两个方向的上下文都纳入进来在这些任务里至关重要。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>ELMo：双向了，但只是"拼接"而非"融合"<span class="exp-tag">feature-based</span></summary>
+    <div class="exp-body">
+      <p>ELMo 分别训练一个从左到右的 LSTM 语言模型和一个从右到左的 LSTM 语言模型，然后把两者在每一层的隐状态拼接起来，作为下游任务模型的额外特征输入（feature-based）。</p>
+      <p><strong>它做对了什么</strong>：第一次把"双向"信息引入了预训练表示，在多项任务上比纯单向表示更好。</p>
+      <p><strong>它卡在哪</strong>：两个 LSTM 是<strong>独立训练</strong>的——从左到右的模型在预测第 <em>i</em> 个词时完全不知道从右到左那个模型在想什么，两者只是在最后一步把输出向量拼在一起。这是"浅层拼接"（shallow concatenation），不是一个真正在每一层都联合建模双向上下文的表示。而且 ELMo 是 feature-based：下游任务还要专门设计模型架构去消费这份特征，不像 GPT 那样可以直接复用整个预训练网络。</p>
+    </div>
+  </details>
+
+  <p>两条路线合在一起暴露了同一个缺口：<strong>要么双向但只是表面拼接（ELMo），要么深度融合但只能单向（GPT）</strong>。BERT 的目标就是同时拿到"深度"和"双向"——用一个新的训练目标绕开"双向会泄题"的障碍。</p>
+</section>
+
+<!-- ============ 核心方法 ============ -->
+<section>
+  <h2><span class="num">03</span>BERT 怎么做到"深度双向"</h2>
+  <p class="section-lede">BERT 本身的 Transformer encoder 结构和 Attention Is All You Need 里的 encoder 完全一样，真正的创新在训练目标上——两个精心设计的自监督任务，加上一个统一的输入表示。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1810.04805/assets/x3.png" alt="BERT / GPT / ELMo architecture comparison">
+    <figcaption>Figure 3（原论文）· 三种预训练架构的直接对比。BERT 用双向 Transformer（每层都能看左右两边），OpenAI GPT 用单向 Transformer（每层只能看左边），ELMo 把独立训练的从左到右、从右到左 LSTM 拼在一起。箭头方向就是"某个位置的表示能从哪些方向吸收信息"。</figcaption>
+  </figure>
+
+  <h3>核心机制一：Masked Language Model（MLM）</h3>
+  <p>思路很直接：不再要求模型预测"下一个词"，而是<strong>随机挖掉输入里 15% 的 token，让模型综合左右上下文把被挖掉的词猜回来</strong>。因为要预测的词已经从输入里被抹掉了，模型不管看多少层、绕多少路径，都不可能"偷看到答案"——双向和不泄题这两个要求终于可以同时满足。</p>
+
+  <p>但直接把这 15% 全部换成一个占位符 <code>[MASK]</code> 会带来一个新问题：<strong>预训练时输入里到处是 <code>[MASK]</code>，微调阶段的真实输入却从来不会出现这个符号</strong>——两个阶段看到的数据长得不一样。BERT 用一个三段式的处理来缓解这个不匹配：</p>
+
+  <div class="mask-demo">
+    <span class="tok">我</span><span class="tok">今天</span><span class="tok masked">[MASK]</span><span class="tok">银行</span><span class="tok">取</span><span class="tok random">水果</span><span class="tok">。</span><span class="tok kept">谢谢</span><span class="tok">你</span><span class="tok">。</span>
+  </div>
+  <div class="mask-legend">
+    <span><i style="background:var(--accent)"></i>80% 换成 [MASK]（原词"去"）</span>
+    <span><i style="background:var(--accent-soft)"></i>10% 换成随机词（原词"钱"→"水果"）</span>
+    <span><i style="border:1px solid var(--accent)"></i>10% 保持原词不变（"谢谢"）</span>
+  </div>
+
+  <p>对被选中的这 15% token，<strong>80% 的情况换成 <code>[MASK]</code>，10% 换成一个随机词，10% 保持原样不变</strong>——但这三种情况全部都要求模型预测出原词。这个设计解决了两个问题：</p>
+  <ul>
+    <li><strong>为什么不 100% 换成 [MASK]</strong>：那样微调阶段完全见不到 <code>[MASK]</code>，输入分布错位更严重。</li>
+    <li><strong>为什么要留 10% 不换、10% 换随机词</strong>：如果被选中预测的位置只会被改变，模型可以"偷懒"——只在输入是 <code>[MASK]</code> 时才认真维护这个位置的表示，其他时候摆烂。掺入"看起来没变化"的情况，逼着模型对<strong>每一个</strong>位置都保持一份靠谱的上下文表示，不知道哪个词最后会被拿去考它。</li>
+  </ul>
+
+  <h3>核心机制二：Next Sentence Prediction（NSP）</h3>
+  <p>很多下游任务（问答、自然语言推理）需要理解<strong>两句话之间的关系</strong>，而这种关系是 MLM 这种词级别的目标学不到的。BERT 额外加了一个句子对二分类任务：</p>
+  <p>构造训练样本时，50% 的情况句子 B 真的是句子 A 语料里的下一句（标 <code>IsNext</code>），另外 50% 句子 B 是从语料库里随机抽来的句子（标 <code>NotNext</code>）。模型看 <code>[CLS]</code> 位置的最终表示去做这个二分类。预训练完成后，这个任务本身能做到 97%–98% 的准确率——它不难，但作者发现它能给需要句子关系推理的下游任务带来实打实的提升。</p>
+
+  <h3>输入表示：三层 embedding 相加</h3>
+  <p>为了让同一个模型既能处理单句也能处理句子对，BERT 把每个 token 的输入表示设计成三部分相加：</p>
+
+  <figure class="compact">
+    <img src="https://ar5iv.labs.arxiv.org/html/1810.04805/assets/x2.png" alt="BERT input representation">
+    <figcaption>Figure 2（原论文）· 输入表示 = Token Embedding + Segment Embedding + Position Embedding。<code>[CLS]</code> 放在最前面，<code>[SEP]</code> 分隔两个句子。</figcaption>
+  </figure>
+
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">Token Embedding</div>
+      <div class="card-body">用 WordPiece 分词（3 万词表），把每个子词映射成向量——和普通 Transformer 一样。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Segment Embedding</div>
+      <div class="card-body">只有两种取值：这个 token 属于句子 A 还是句子 B。让模型分清句子边界，配合 NSP 任务使用。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Position Embedding</div>
+      <div class="card-body">标记 token 在序列里的绝对位置，和原始 Transformer 一样是必需的（否则打乱顺序模型分不出来）。</div>
+    </div>
+  </div>
+
+  <p><code>[CLS]</code> 这个特殊 token 放在每个输入序列最前面，它最后一层的隐状态会被当作整句话（或整个句子对）的聚合表示，直接接一个分类头就能做句子级任务。<code>[SEP]</code> 用来在句子对之间画一条明确的边界线。</p>
+
+  <h3>预训练 → 微调：结构几乎不变，只换"头"</h3>
+  <p>BERT 沿用了 GPT-1 开创的思路——预训练和微调阶段用几乎同一套参数，微调时只需要在顶部接一个针对具体任务的小输出层，整个 Transformer 主体直接复用。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1810.04805/assets/x1.png" alt="BERT pre-training and fine-tuning overview">
+    <figcaption>Figure 1（原论文）· 左边是预训练阶段（MLM + NSP 两个自监督任务），右边是微调阶段——同一个 BERT 主体，接上不同任务的输出层，用标注数据整体微调。</figcaption>
+  </figure>
+
+  <p>具体到下游任务，输入输出的改造方式取决于任务类型：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1810.04805/assets/x4.png" alt="BERT fine-tuning on different tasks">
+    <figcaption>Figure 4（原论文）· 四类任务的微调方式。(a)(b) 句子对/单句分类（如 GLUE）：用 <code>[CLS]</code> 的表示接 softmax；(c) 抽取式问答（SQuAD）：为每个 token 预测"是不是答案起点/终点"；(d) 序列标注（如命名实体识别）：每个 token 位置各自接一个分类头。</figcaption>
+  </figure>
+
+  <p>四类任务的共同点：<strong>没有为任何任务重新设计 Transformer 内部结构</strong>，差异只体现在输入怎么拼、以及顶部那层薄薄的输出头怎么接。这正是"预训练模型学到的是通用表示，怎么用交给微调阶段"这一范式在 BERT 上的体现。</p>
+</section>
+
+<!-- ============ 有意思的点 ============ -->
+<section>
+  <h2><span class="num">04</span>几个反直觉的细节</h2>
+  <p class="section-lede">这些细节解释了为什么 BERT 的设计选择不是随意的，以及消融实验里最值得记住的两条结论。</p>
+
+  <h3>去掉双向性，SQuAD 直接崩盘</h3>
+  <p>论文做了一组关键消融：把 BERT 换成一个只能从左到右看的版本（相当于用同样的数据和规模训一个类 GPT 模型），SQuAD 的 F1 从 88.5 <strong>骤降到 77.8</strong>。就算在这个单向模型上外挂一个随机初始化的 BiLSTM 输出头去"补救"，也只能爬到 84.9，依然明显弱于原生的双向预训练。这组数字是"深度双向到底值不值得"这个问题最直接的实证回答。</p>
+
+  <h3>NSP 不是万能的，但对句子关系类任务确实有用</h3>
+  <p>去掉 NSP 后，需要判断句子间关系的任务掉分更明显：QNLI 从 88.4 掉到 84.9，SQuAD F1 从 88.5 掉到 87.9，MNLI 从 84.4 掉到 83.9。这条消融也解释了为什么后续工作（如 RoBERTa）会重新审视 NSP 是否是必需品——它的收益因任务而异，不是均匀分布的。</p>
+
+  <h3>模型越大，即使数据集越小，效果依然越好</h3>
+  <p>这是论文里最反直觉、也最有前瞻性的一条发现：即使在一个只有约 3600 条标注样本的小任务（MRPC）上测试迁移效果，把模型从 3 层放大到 24 层，MNLI 准确率依然从 77.9% 一路涨到 86.6%，没有出现"小任务上大模型过拟合"的现象。</p>
+  <div class="note">
+    <strong>所以呢</strong>：这条结论意味着"预训练规模"和"下游任务数据规模"某种程度上是解耦的——只要预训练本身做得足够充分，模型的容量可以远超具体任务所需的标注数据量而不会白白浪费，甚至持续受益。这为后来 GPT-2/GPT-3 一路把模型做到几百亿、几千亿参数提供了最早的实证信心。
+  </div>
+
+  <h3><code>[CLS]</code> 的分类能力是"意外获得"的</h3>
+  <p>一个容易被忽略的事实：预训练阶段并没有对 <code>[CLS]</code> 设计任何直接、强的监督信号——它只是通过 NSP 这个相对粗糙的任务间接受到训练。但微调时直接在它上面接一个分类头，效果却很好。这说明 <code>[CLS]</code> 在预训练里学到的更像是一种"整句话都汇聚于此"的通用位置角色，而不是专门为分类精心设计出来的向量——具体怎么用，是微调阶段"临时赋予"它的意义。</p>
+</section>
+
+<!-- ============ 实验结论 ============ -->
+<section>
+  <h2><span class="num">05</span>结果</h2>
+  <p class="section-lede">BERT 在 11 项 NLP 任务上刷新了当时的 SOTA，覆盖句子分类、句子对判断、抽取式问答、常识推理。挑几个最有代表性的数字：</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="num">82.1</span></div>
+      <div class="lbl">GLUE 平均分（BERT-LARGE）<br><span style="color:var(--ink-mute)">此前最好系统：72.8~75.1</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">90.9</span></div>
+      <div class="lbl">SQuAD v1.1 单模型 F1<br><span style="color:var(--ink-mute)">集成后 92.2</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">86.3<span class="unit">%</span></span></div>
+      <div class="lbl">SWAG 准确率<br><span style="color:var(--ink-mute)">相比 ELMo+ESIM 基线 +27.1pt</span></div>
+    </div>
+  </div>
+
+  <p>SQuAD v2.0（需要判断问题是否无法作答）上 BERT-LARGE 单模型 F1 达到 83.1，相比之前 SOTA 提升 5.1 分。作者也强调了一个朴素但重要的现象：BERT-BASE 特意设计成和 GPT-1 同等参数规模（约 1.1 亿），这样两者在 GLUE 等任务上的对比才是"公平"的架构/目标对比，而不是规模差异掩盖了方法差异。</p>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">06</span>它改变了什么</h2>
+  <p>把这三篇论文放在一起看，是一条很清晰的演化链：Transformer 提供了一个高度并行、易扩展的架构；GPT-1 证明了"无监督预训练 + 判别式微调"这条范式本身可行，但受限于单向建模；BERT 用 MLM 这个巧妙的自监督目标，第一次把"深度"和"双向"同时做到，让同一个预训练模型几乎不用改动就能覆盖从句子分类到抽取式问答的几乎所有任务类型。</p>
+
+  <p>BERT 之后，"预训练一个大 Transformer，再用少量任务数据微调"正式取代了"为每个任务设计专属架构"，成为 NLP 领域此后数年的默认工作方式——直到更大规模的生成式模型（GPT-2/3 及之后）把这条范式又向前推了一大步。</p>
+
+  <div class="note">
+    <strong>系列导读</strong>：这是「Transformer 三部曲」的第三篇。如果还没看过，建议按顺序读 <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a>（架构起点）→ <a href="../gpt-1-improving-language-understanding/index.html">GPT-1</a>（decoder-only + 生成式预训练）→ 本篇（encoder-only + 双向预训练），能更清楚地看到同一个架构分叉出的两条路线。
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/1810.04805" target="_blank" rel="noopener">BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding · arXiv:1810.04805</a> · Devlin et al., NAACL 2019</p>
+  <p>论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/1810.04805" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有</p>
+</footer>
+
+</body>
+</html>

@@ -34,6 +34,24 @@ body {
 .container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
 code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
 
+/* series nav */
+.seriesnav {
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.seriesnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 28px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a {
+  color: var(--ink-soft); text-decoration: none; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid transparent;
+}
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+
 /* nav */
 .topnav {
   position: sticky; top: 0; z-index: 50;
@@ -285,6 +303,15 @@ footer a { color: var(--ink-soft); }
 </style>
 </head>
 <body>
+
+<div class="seriesnav">
+  <div class="seriesnav-inner">
+    <span class="lbl">系列 · Transformer 三部曲</span>
+    <a class="current" href="index.html">01 Attention Is All You Need</a>
+    <a href="../gpt-1-improving-language-understanding/index.html">02 GPT-1</a>
+    <a href="../bert-deep-bidirectional-transformers/index.html">03 BERT</a>
+  </div>
+</div>
 
 <nav class="topnav">
   <div class="topnav-inner">
@@ -577,7 +604,7 @@ footer a { color: var(--ink-soft); }
   <p>2017 年这篇论文落地后的两年里，BERT、GPT、T5 陆续出现，再之后是 GPT-3、ChatGPT，再之后是今天你在用的几乎所有大模型。Transformer 没有"解决" NLP，但它给整个领域提供了同一个底座，让后续工作可以专注在数据、规模和训练目标上。</p>
 
   <div class="note">
-    <strong>读后建议</strong>：如果你想再深入一层，下一篇推荐读 <a href="https://arxiv.org/abs/1810.04805" target="_blank" rel="noopener">BERT (Devlin et al., 2018)</a> 看 encoder-only 的应用，以及 <a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf" target="_blank" rel="noopener">GPT-1 (Radford et al., 2018)</a> 看 decoder-only 怎么用同一个架构做生成式预训练——这三篇是后续所有大模型故事的开端。
+    <strong>系列导读</strong>：这是「Transformer 三部曲」的第一篇。下一篇推荐读 <a href="../gpt-1-improving-language-understanding/index.html">GPT-1 (Radford et al., 2018)</a> 看 decoder-only 怎么用同一个架构做生成式预训练，再读 <a href="../bert-deep-bidirectional-transformers/index.html">BERT (Devlin et al., 2018)</a> 看 encoder-only 怎么把预训练目标换成双向——这三篇是后续所有大模型故事的开端。
   </div>
 </section>
 
