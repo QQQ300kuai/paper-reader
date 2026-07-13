@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LRAT：检索模型不该只学人类的点击，该学 Agent 怎么用搜索结果</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body)"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg2:#f4ead7;
+    --bg3:#e8dcc7;
+    --line:#ddccae;
+    --ink:#3a3127;
+    --ink2:#6b5f4d;
+    --ink3:#8a7d68;
+    --accent:#b06a2c;
+    --accent-soft:#f0e0c8;
+    --code-bg:#2f2a22;
+    --code-ink:#ede3d0;
+    --good:#5c7a4f;
+    --maxw:880px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Inter","Noto Sans SC",system-ui,sans-serif;
+    line-height:1.85;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  header.top{
+    position:sticky;top:0;z-index:50;
+    background:rgba(251,246,234,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-inner{
+    max-width:var(--maxw);margin:0 auto;padding:12px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{font-weight:700;font-size:15px;letter-spacing:.02em;}
+  .brand .dot{color:var(--accent);}
+  .src-link{font-size:14px;font-weight:600;white-space:nowrap;}
+
+  nav.toc{
+    max-width:var(--maxw);margin:0 auto;padding:0 24px;
+    display:flex;flex-wrap:wrap;gap:6px 18px;
+    font-size:13.5px;padding-bottom:10px;
+  }
+  nav.toc a{color:var(--ink3);font-weight:500;}
+  nav.toc a:hover{color:var(--accent);text-decoration:none;}
+
+  main{max-width:var(--maxw);margin:0 auto;padding:0 24px 80px;}
+
+  .hero{padding:54px 0 26px;}
+  .kicker{
+    display:inline-block;font-size:12.5px;font-weight:600;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--accent);
+    background:var(--accent-soft);padding:4px 12px;border-radius:20px;margin-bottom:18px;
+  }
+  h1{font-size:36px;line-height:1.28;margin:0 0 14px;font-weight:700;letter-spacing:-0.01em;}
+  .subtitle{font-size:18px;color:var(--ink2);margin:0 0 6px;}
+  .paper-meta{font-size:14px;color:var(--ink3);margin-top:10px;}
+  .paper-meta em{font-style:normal;color:var(--ink2);}
+
+  .tldr{
+    background:var(--bg2);border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;margin:26px 0 8px;
+  }
+  .tldr h3{margin:0 0 10px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);}
+  .tldr p{margin:0 0 8px;font-size:16.5px;}
+  .tldr p:last-child{margin-bottom:0;}
+
+  section{padding:44px 0;border-top:1px solid var(--line);}
+  section:first-of-type{border-top:none;}
+  h2{font-size:25px;margin:0 0 20px;font-weight:700;letter-spacing:-.005em;}
+  h2 .num{color:var(--accent);opacity:.55;font-weight:700;margin-right:8px;}
+  h3{font-size:19px;margin:32px 0 12px;font-weight:700;}
+  p{margin:0 0 16px;}
+  ul,ol{margin:0 0 16px;padding-left:22px;}
+  li{margin-bottom:8px;}
+  .lead{font-size:19px;color:var(--ink2);}
+
+  .callout{
+    background:var(--accent-soft);border-left:3px solid var(--accent);
+    border-radius:8px;padding:16px 20px;margin:20px 0;font-size:16px;
+  }
+  .callout b{color:var(--ink);}
+
+  blockquote{
+    margin:22px 0;padding:14px 22px;border-left:3px solid var(--accent);
+    background:var(--bg2);border-radius:0 8px 8px 0;font-size:16px;color:var(--ink2);
+  }
+  blockquote .en{display:block;font-family:"JetBrains Mono",monospace;font-size:13.5px;color:var(--ink3);margin-top:8px;}
+
+  figure{margin:28px 0;text-align:center;}
+  figure img{max-width:100%;border-radius:10px;border:1px solid var(--line);background:#fff;}
+  figcaption{font-size:14px;color:var(--ink3);margin-top:10px;line-height:1.6;text-align:left;padding:0 4px;}
+  figcaption b{color:var(--ink2);}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0;}
+  @media (max-width:880px){.grid2{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;cursor:pointer;
+  }
+  .card .chead{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+  .card h4{margin:0;font-size:16px;font-weight:700;}
+  .card .tag{font-size:12px;color:var(--ink3);font-weight:500;}
+  .card .arrow{font-size:14px;color:var(--accent);transition:transform .2s ease;flex:none;}
+  .card.open .arrow{transform:rotate(90deg);}
+  .card .body{
+    max-height:0;overflow:hidden;opacity:0;
+    transition:max-height .35s ease,opacity .25s ease,margin-top .3s ease;
+    font-size:15px;color:var(--ink2);
+  }
+  .card.open .body{max-height:1200px;opacity:1;margin-top:14px;}
+  .card .body img{max-width:100%;border-radius:8px;border:1px solid var(--line);margin:8px 0;}
+  .card .body p{margin:0 0 10px;font-size:15px;}
+  .card .body p:last-child{margin-bottom:0;}
+
+  table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;}
+  th{background:var(--bg2);font-weight:700;color:var(--ink2);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;}
+  td.num{font-family:"JetBrains Mono",monospace;}
+  tr.best td{font-weight:700;color:var(--accent);}
+  .tablewrap{overflow-x:auto;}
+
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0;}
+  @media (max-width:880px){.metrics{grid-template-columns:repeat(2,1fr);}}
+  .metric{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 14px;text-align:center;}
+  .metric .num{font-size:24px;font-weight:700;color:var(--accent);font-family:"JetBrains Mono",monospace;}
+  .metric .lbl{font-size:12.5px;color:var(--ink3);margin-top:6px;line-height:1.4;}
+
+  code, .mono{font-family:"JetBrains Mono",monospace;}
+  .inline-code{background:var(--bg3);padding:1px 6px;border-radius:4px;font-size:.92em;}
+
+  .decision{
+    display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0;
+  }
+  @media (max-width:880px){.decision{grid-template-columns:1fr;}}
+  .decision .col{border-radius:12px;padding:18px 20px;border:1px solid var(--line);}
+  .decision .col.pain{background:#f2e3d6;}
+  .decision .col.sol{background:#e9eddf;}
+  .decision .col h4{margin:0 0 10px;font-size:15px;}
+
+  footer{
+    border-top:1px solid var(--line);padding:36px 24px 60px;
+    max-width:var(--maxw);margin:0 auto;font-size:14px;color:var(--ink3);
+  }
+  footer a{color:var(--ink2);font-weight:600;}
+
+  .backtotop{position:fixed;bottom:24px;right:24px;background:var(--accent);color:#fff;
+    width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:18px;opacity:0;pointer-events:none;transition:opacity .25s ease;box-shadow:0 4px 14px rgba(0,0,0,.15);
+    z-index:40;}
+  .backtotop.show{opacity:1;pointer-events:auto;}
+  .backtotop:hover{text-decoration:none;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><span class="dot">◆</span> LRAT 精读</div>
+    <a class="src-link" href="https://arxiv.org/abs/2604.04949" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+  <nav class="toc">
+    <a href="#why">为什么检索要重新训练</a>
+    <a href="#signals">从轨迹里挖出的三条线索</a>
+    <a href="#method">LRAT 怎么做</a>
+    <a href="#exp">效果如何</a>
+    <a href="#flywheel">能不能自我进化</a>
+    <a href="#critique">值得怀疑的地方</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero">
+  <span class="kicker">论文精读 · arXiv 2026</span>
+  <h1>LRAT：检索模型不该只学人类怎么点击，该学 Agent 怎么用搜索结果</h1>
+  <p class="subtitle">中国人民大学团队提出的新训练范式——把 Deep Research Agent 自己跑出来的搜索轨迹，直接变成检索模型的监督信号，而不是继续沿用为人类设计的点击日志。</p>
+  <p class="paper-meta">
+    <em>Learning to Retrieve from Agent Trajectories</em><br>
+    Yuqi Zhou, Sunhao Dai, Changle Qu, Liang Pang, Jun Xu, Ji-Rong Wen（中国人民大学高瓴人工智能学院 / 中国科学院计算技术研究所）
+  </p>
+
+  <div class="tldr">
+    <h3>TL;DR</h3>
+    <p>今天几乎所有检索模型都是拿人类的点击、停留时长训出来的，但真正在用搜索的，越来越多是 LLM Agent——它们不像人类那样"看一眼标题就点"，而是先读摘要、判断要不要展开全文、读完之后接着推理。这套人类习惯训出来的检索模型，天然不适配 Agent 的使用方式。</p>
+    <p>作者的做法很直接：既然 Agent 在执行任务时会留下大量"搜索 → 浏览 → 推理"的轨迹，那就直接把这些轨迹当成训练数据。他们发现三条关键线索——<b>Agent 会不会去浏览一篇文档，几乎决定了任务能不能做成；没被浏览的文档大概率是真的被判定无用（不像人类点击那样受制于"排名靠前才被看到"的偏差）；浏览之后 Agent 想得越久，说明这篇文档越有用</b>。把这三条线索串起来，就成了 LRAT 框架：挖正负样本、用 LLM 过滤噪声、再用推理长度给样本加权，训练出的检索器让 6 种不同规模（4B～358B）的 Agent，成功率平均提升 20%~30%，证据召回率提升最高 37.9%。</p>
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="num">01</span>问题：检索系统的"用户"正在从人类变成 Agent</h2>
+  <p class="lead">先弄清楚一件容易被忽略的事：检索模型不是凭空产生的，它是被一套特定的训练数据"塑形"出来的，而这套数据默认的使用者是人。</p>
+  <p>过去二十年，学习排序（learning-to-rank）这条技术路线走得很顺：把用户的点击、停留时长这些行为日志收集起来，当作"这篇文档有没有用"的弱监督信号，模型越用越准，形成了一个良性循环——这也是搜索引擎能持续进化的核心机制。</p>
+  <p>但现在情况变了。越来越多的检索请求不是人类敲进搜索框的，而是 LLM 驱动的 Deep Research Agent 在解决复杂问题过程中，自己生成的中间查询。这类 Agent 会反复"思考 → 发起搜索 → 挑文档浏览 → 继续思考"，检索在这里不再是一次性的终点，而是嵌入在多轮推理循环里的一个工具调用。</p>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.04949/assets/x2.png" alt="检索系统的服务对象从人类转向 Agent 的示意图">
+    <figcaption><b>图 1（原文 Figure 2）</b>：左边是传统范式——人类产生点击日志，训练检索器，再服务人类；右边是作者提出的目标范式——用 Agent 自己的轨迹训练检索器，再反过来服务 Agent。今天大部分实际部署的检索器，仍然停留在左边这条链路上，却被拿去服务右边的使用场景。</figcaption>
+  </figure>
+  <p>问题是，今天的搜索 Agent 用的检索器，几乎清一色是这些"为人类训练"的通用模型——Qwen3-Embedding 这类稠密检索器，或者 Google/Bing 这样的外部搜索 API。它们编码了一整套关于人类怎么发起查询、怎么浏览结果的隐含假设。而 Agent 发起查询的动机完全不同：人类查询是为了满足一个当下的信息需求，Agent 的中间查询则是为了推进解题过程中的某个子目标——这决定了两者的"相关性模式"本质上不一样。</p>
+  <div class="callout">
+    <b>所以呢：</b>这不是"检索模型不够强"的问题，而是"训练检索模型的数据从一开始就没对齐使用场景"的结构性错配。既然人类点击日志曾经支撑起一整套 learning-to-rank 体系，那 Agent 时代是不是也该有一套对应的"点击日志"？作者的答案是：Agent 自己跑出来的执行轨迹，天然就是这份数据——它是每次调用 Agent 时的副产品，不需要额外标注，规模会随着 Agent 的使用自然增长。这也是本文最核心的立论：把"从人类交互日志学检索"这条老路，替换成"从 Agent 轨迹学检索"的新范式。
+  </div>
+</section>
+
+<section id="signals">
+  <h2><span class="num">02</span>从轨迹里挖出的三条线索</h2>
+  <p>光有"用轨迹训练"这个想法还不够，得先搞清楚：轨迹里的哪些行为，真正能反映一篇文档有没有用？作者用 Tongyi-DeepResearch-30B 这个开源 Deep Research Agent，配上 BM25 和三种不同规模的 Qwen3-Embedding 检索器，在 InfoSeekQA 上跑出 3.4 万条完整轨迹，做了一次系统性的行为分析。三条发现分别对应训练信号里的正样本、负样本、样本权重。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.04949/assets/x3.png" alt="Agent 轨迹的四项行为分析：动作转移概率、准确率-证据数量关系、浏览排名位置分布、浏览后推理长度对比">
+    <figcaption><b>图 2（原文 Figure 4）</b>：四组统计支撑接下来的三条线索。(a) 成功/失败轨迹里 [Search]→[Browse] 的转移概率；(b) 任务准确率随浏览到的证据文档数量单调上升；(c) Agent 浏览行为在排名位置上的分布（虚线为均匀分布 y=0.1），对比人类点击的位置集中现象；(d) 浏览后推理长度，按轨迹正确性和文档是否为证据文档分组对比。</figcaption>
+  </figure>
+
+  <h3>线索一：浏览不是"有帮助"，而是"必要条件"</h3>
+  <p>作者先比较了成功和失败的轨迹在行为上的差异。表格统计显示，失败轨迹的浏览/搜索比例（B/S）明显更低——也就是说，Agent 在跑不通任务的时候，往往是反复发起搜索，却很少真正点开文档去读，说明它认为搜索结果的摘要不够有用，不值得深入。图 2(a) 印证了这一点：成功轨迹从"搜索"转移到"浏览"的概率明显更高，失败轨迹则更容易困在"搜索又搜索"的死循环里。</p>
+  <p>更关键的是图 2(b)：任务的准确率随着 Agent 浏览到的证据文档数量单调上升，而且一旦 Agent 一篇证据文档都没浏览过，准确率直接归零。</p>
+  <div class="callout"><b>所以呢：</b>浏览行为不只是"和成功有相关性"，而是成功的必要条件——没有浏览就没有成功。这意味着可以放心地把"被 Agent 浏览过的文档"当作正样本的候选池，这比人类点击日志里那种"点了但没细看"的弱信号要可靠得多。</div>
+
+  <h3>线索二：没被浏览的文档，是靠谱的负样本</h3>
+  <p>确定了浏览文档可以当正样本后，下一个问题是：没被浏览的文档能不能当负样本？这在人类点击日志里一直是个大麻烦——用户点击天然受"位置偏差"影响，排名靠前的结果更容易被点开，不是因为它更相关，只是因为它更显眼。所以传统 learning-to-rank 得用"skip-above"这类保守策略小心翼翼地绕开这个偏差，否则会把"没被看到"误判成"不相关"。</p>
+  <p>但图 2(c) 显示，Agent 的浏览行为在排名位置上分布得相当均匀，不像人类点击那样明显堆积在前几位。这说明 Agent 会主动评估靠后的候选结果，而不是单纯依赖排名顺序做决策——换句话说，一篇文档没被浏览，大概率是 Agent 认真看过摘要之后主动放弃了它，而不是压根没注意到它。</p>
+  <div class="callout"><b>所以呢：</b>和人类点击不同，Agent 的"未浏览"信号不需要做位置偏差矫正——同一次搜索返回的候选集里，凡是没被浏览的文档，都可以直接当作可靠的负样本使用。这一步省掉了传统 learning-to-rank 里最麻烦的负采样工程。</div>
+
+  <h3>线索三：浏览后想得越久，文档越有用</h3>
+  <p>浏览行为本身仍然是个粗粒度的信号——Agent 可能读了摘要觉得像那么回事就点进去，读完发现文不对题。这时候，Agent 紧跟在浏览动作之后生成的推理文字（也就是它"读完这篇文档在想什么"），提供了更细粒度的判断依据。</p>
+  <p>图 2(d) 显示，最终答对的轨迹，其浏览后的推理长度显著长于答错的轨迹；同时，包含标准答案证据的文档，浏览后引发的推理也明显比无关文档更长。作者观察到一个具体模式：在失败轨迹里，Agent 经常读了几句就断定这篇文档没用，直接放弃；而在成功轨迹里，Agent 会更深入地分析和整合读到的内容。</p>
+  <div class="callout"><b>所以呢：</b>浏览后的推理长度，可以当作一个连续的"相关性强度"信号——不只是"有用/没用"的二元判断，而是"有多有用"的程度刻画。这条线索后面直接变成了 LRAT 里给正样本加权的依据。</div>
+</section>
+
+<section id="method">
+  <h2><span class="num">03</span>LRAT：把三条线索变成训练信号</h2>
+  <p>三条线索分别对应"谁是正样本""谁是负样本""正样本该给多大权重"，LRAT 就是把它们串成一条流水线：先挖粗粒度的监督信号，再用 LLM 过滤噪声，最后按推理长度加权训练。</p>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.04949/assets/x4.png" alt="LRAT 整体框架：从 Search-Browse 转移挖信号、LLM 过滤、推理长度估计权重、加权对比学习"
+    >
+    <figcaption><b>图 3（原文 Figure 5）</b>：LRAT 的四个阶段。(a) 从 [Search]→[Browse] 转移里挖出粗粒度的正负样本；(b) 用 LLM 判断浏览后的推理是否真的用到了这篇文档，过滤掉"浏览了但没用上"的假阳性；(c) 用推理长度估计相关性强度；(d) 用得到的权重做加权对比学习，拉近正样本、推开负样本。</figcaption>
+  </figure>
+
+  <h3>第一步：从 Search→Browse 的转移里挖粗粒度监督</h3>
+  <p>某一轮搜索 <code>t</code> 发起查询 <code>q_t</code>，返回候选集 <code>D_t</code>；如果 Agent 紧接着浏览了其中某篇文档 <code>d_{t+1}</code>，就把它当作朴素正样本（依据线索一），同一候选集里所有没被浏览的文档，都当作朴素负样本（依据线索二）：</p>
+  \[
+  \mathcal{N}_{t}=\mathcal{D}_{t}\setminus\{d_{t+1}\}
+  \]
+  <p>这一步不需要任何额外标注，纯粹是从轨迹的行为序列里"顺手"读出来的监督信号。</p>
+
+  <h3>第二步：用 LLM 过滤掉"浏览了但没用上"的假阳性</h3>
+  <p>浏览动作仍然是基于粗糙摘要做出的决策，Agent 完全可能点进去之后才发现文档没用。这一步用 Qwen3-30B-A3B-Thinking 作为裁判模型，读取浏览后紧跟着的那段推理文字，判断 Agent 是否真的用这篇文档的内容推进了任务，据此把每个候选正样本标记为「相关」或「不相关」。</p>
+  <p>作者在 BrowseComp-Plus 的人工标注证据集上验证了这个过滤器的可靠性：它能保留 97.2% 的真实证据文档（几乎不误杀好样本），同时过滤掉了一部分被浏览但非证据的文档，只保留其中 74.8%——说明它确实在剔除明显噪声，而不是简单地"什么都留下"。</p>
+
+  <h3>第三步：把"想了多久"变成一个连续的相关性权重</h3>
+  <p>这一步想解决的问题是：线索三里"推理越长文档越有用"只是个定性判断，怎么把它变成一个能喂进损失函数的具体数字？作者借用了人类搜索里"停留时长"衡量相关性强度的经典思路，并观察到浏览后的推理长度也呈现出类似的指数衰减分布（右侧长尾很快趋近于零）：</p>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.04949/assets/x5.png" alt="浏览后推理长度的分布，呈现明显的指数衰减形状">
+    <figcaption><b>图 4（原文 Figure 6）</b>：浏览后推理长度（token 数）的分布，绝大多数集中在较短区间，但存在明显长尾。这个形状是设计权重公式的经验依据。</figcaption>
+  </figure>
+  <p>直觉是这样的：Agent 每多想一段，带来的"新增判断信息"是边际递减的——刚开始读、刚开始想的时候，每一步都在快速确认"这篇文档到底有没有用"，但想得越久，能榨出的新增信心越来越少，最终趋于饱和。作者用一个指数衰减函数刻画这种"边际新增关注度"：</p>
+  \[
+  g(x)=\exp\left(-\frac{\ln 2}{\beta}x\right)
+  \]
+  <p>其中 <code>β</code> 是"半衰期"——推理长度达到 <code>β</code> 时，边际关注度已经衰减到一半。把这个边际收益从 0 累加到实际观察到的推理长度 <code>l</code>，就得到一个从 0 出发、逐渐趋于饱和的"累计相关性": </p>
+  \[
+  u(l)=\int_{0}^{l}g(x)\,dx=\frac{\beta}{\ln 2}\left(1-\exp\left(-\frac{\ln 2}{\beta}l\right)\right)
+  \]
+  <p>在数据集上做归一化后，最终用来训练的相关性强度权重是：</p>
+  \[
+  w=\frac{1}{\mu_{\text{raw}}}\left(1-\exp\left(-\frac{\ln 2\cdot l}{\beta}\right)\right)
+  \]
+  <p><code>β</code> 取全体轨迹推理长度的中位数，<code>μ_raw</code> 是归一化前所有权重的均值（保证 <code>E[w]≈1</code>，不破坏训练稳定性）。直白地说：这个公式做的事情就是"推理越长，权重越高，但涨到一定程度就涨不动了"——避免个别异常长的推理把权重拉爆。</p>
+
+  <h3>第四步：用权重做加权对比学习</h3>
+  <p>最后，LRAT 用一个标准的双塔稠密检索器（query 和文档各自编码成向量，用相似度打分），在标准 InfoNCE 对比损失的基础上，给每个正样本乘上第三步算出的权重 <code>w_i</code>：</p>
+  \[
+  \mathcal{L}=-\frac{1}{N}\sum_{i=1}^{N}w_{i}\cdot\log\frac{\exp(s(q_{i},d_{i}^{+})/\tau)}{\exp(s(q_{i},d_{i}^{+})/\tau)+\sum_{d^{-}\in\mathcal{N}_{i}}\exp(s(q_{i},d^{-})/\tau)}
+  \]
+  <p>负样本集合 <code>N_i</code> 由两部分拼成：同一次检索里没被浏览的文档（第一步挖出来的），再加上同一个 batch 里其他查询配对的文档（常规的 in-batch negative）。权重 <code>w_i</code> 相当于放大了"深度推理文档"在梯度里的话语权——推理越长的正样本，拉近它和 query 的力度就越大。</p>
+  <div class="callout"><b>所以呢：</b>整个 LRAT 没有引入任何新的模型结构，训练目标依然是最常见的对比学习；它的巧思全部在"怎么从现成的 Agent 轨迹里，不花一分钱标注成本地挖出高质量的正负样本和权重"。作者用这套流程在 Tongyi-DeepResearch-30B 生成的轨迹上跑出 26,482 条有效轨迹、91,713 条训练样本对，规模完全由 Agent 调用量自然产生。</div>
+</section>
+
+<section id="exp">
+  <h2><span class="num">04</span>效果如何：6 种 Agent、4B 到 358B 参数都在涨</h2>
+  <p>作者在两个基准上评测：域内的 InfoSeek-Eval（300 条多跳问答，和训练数据完全不重叠），以及域外的 BrowseComp-Plus（830 条需要多步推理和证据聚合的高难度问题）。检索骨干用了两种——Qwen3-Embedding-0.6B 和 Multilingual-E5-Large-Instruct，分别接入 6 种 Agent：从 4B 的 AgentCPM-Explore 到 358B 的 GLM-4.7。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.04949/assets/x1.png" alt="LRAT 在六种 Agent 骨干上的成功率提升，InfoSeek-Eval 和 BrowseComp-Plus 双基准">
+    <figcaption><b>图 5（原文 Figure 1）</b>：以 Qwen3-Embedding-0.6B 为检索器时，LRAT 在六种 Agent 骨干上的提升。左：InfoSeek-Eval 上的任务成功率，平均提升 28.6%；右：BrowseComp-Plus 上的证据召回率，平均提升 27.5%。从 4B 到 358B 的 Agent 都在涨，说明检索质量是即便是超大模型也绕不开的瓶颈。</figcaption>
+  </figure>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">7~38%</div><div class="lbl">证据召回率相对提升区间（BrowseComp-Plus）</div></div>
+    <div class="metric"><div class="num">↑38.2%</div><div class="lbl">最大成功率相对提升（AgentCPM-4B，域内）</div></div>
+    <div class="metric"><div class="num">↓30%</div><div class="lbl">最大执行步数下降（InfoSeek-Eval）</div></div>
+    <div class="metric"><div class="num">91,713</div><div class="lbl">从 26,482 条轨迹里挖出的训练样本对，零人工标注</div></div>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Agent 骨干</th><th>检索器</th><th>域内成功率</th><th>域外成功率</th><th>域外证据召回率</th></tr>
+      <tr><td>AgentCPM-Explore (4B)</td><td>Qwen3-Emb</td><td class="num">40.3 → 55.7</td><td class="num">13.5 → 15.8</td><td class="num">23.2 → 32.0</td></tr>
+      <tr><td>WebExplore (8B)</td><td>Qwen3-Emb</td><td class="num">52.0 → 68.7</td><td class="num">21.0 → 27.2</td><td class="num">47.7 → 55.9</td></tr>
+      <tr><td>Tongyi-DeepResearch (30B)</td><td>Qwen3-Emb</td><td class="num">52.7 → 68.0</td><td class="num">17.8 → 23.7</td><td class="num">49.2 → 60.7</td></tr>
+      <tr><td>GPT-OSS (120B)</td><td>Qwen3-Emb</td><td class="num">40.0 → 47.0</td><td class="num">9.0 → 12.1</td><td class="num">43.7 → 56.4</td></tr>
+      <tr><td>MiniMax-M2.1 (229B)</td><td>Qwen3-Emb</td><td class="num">58.7 → 78.3</td><td class="num">38.2 → 48.3</td><td class="num">57.2 → 69.2</td></tr>
+      <tr class="best"><td>GLM-4.7 (358B)</td><td>Qwen3-Emb</td><td class="num">67.7 → 82.0</td><td class="num">43.9 → 54.6</td><td class="num">66.6 → 77.8</td></tr>
+    </table>
+  </div>
+  <p>三个层面的结论比较稳：<b>证据检索质量</b>确实在提高（域外召回率全线上涨）；<b>端到端任务成功率</b>随之提升，且在 120B~358B 这种已经很强的通用 Agent 上依然有效——说明即便模型推理能力已经很强，检索质量仍然是硬瓶颈；<b>执行效率</b>也在变好，InfoSeek-Eval 上平均执行步数最多降了约 30%，意味着 Agent 用更少的搜索/浏览动作就能凑齐信息。</p>
+
+  <h3>消融实验：三个组件缺一不可</h3>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.04949/assets/x6.png" alt="消融实验：Base、+Naive、+Filter、+Reweight 逐步叠加的成功率对比">
+    <figcaption><b>图 6（原文 Figure 7）</b>：在 BrowseComp-Plus 上逐步叠加 LRAT 的三个组件。仅用"浏览=正样本、未浏览=负样本"的朴素挖掘（+Naive）就已经有明显提升；加入 LLM 过滤（+Filter）进一步去噪；加入推理长度加权（+Reweight）带来最后一步提升。三个模型（GPT-OSS、MiniMax-M2.1、GLM-4.7）上趋势一致。</figcaption>
+  </figure>
+  <p>"+Naive"这一步本身就带来了大部分收益，反过来验证了线索二的判断——Agent 的未浏览文档确实不受位置偏差困扰，可以直接当负样本用；"+Filter"和"+Reweight"是在此基础上继续做精修，说明浏览信号虽然强，但确实存在噪声，值得用推理内容再筛一遍、按强度再分个等级。</p>
+</section>
+
+<section id="flywheel">
+  <h2><span class="num">05</span>能不能形成持续自我进化的"数据飞轮"</h2>
+  <p>人类点击日志之所以强大，是因为它能支撑一个持续迭代的闭环：越多人用搜索引擎，点击数据越多，模型越准，体验越好，再吸引更多人用。作者想验证：Agent 轨迹能不能撑起同样的闭环？</p>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.04949/assets/x8.png" alt="数据飞轮的迭代更新示意图：Agent 产生数据，更新检索器，检索器再服务下一轮 Agent">
+    <figcaption><b>图 7（原文 Figure 9a）</b>：飞轮的运转方式——Agent（参数冻结）持续产生交互数据，检索器基于新数据不断更新，下一轮迭代里 Agent 用的是更新后的检索器。</figcaption>
+  </figure>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.04949/assets/x9.png" alt="数据飞轮模拟结果：Agent 成功率和检索器召回率随迭代轮数上升">
+    <figcaption><b>图 8（原文 Figure 9b）</b>：跑 5 轮迭代模拟，每轮用 Tongyi-DeepResearch 采样 1 万条新查询更新检索器。左图是 Agent 成功率，右图是检索器召回率，两者都随迭代轮数稳步上升。</figcaption>
+  </figure>
+  <p>但真实部署里有个现实问题：用户的真实提问是开放式的，Agent 也不总能给出正确答案——那些"跑错了"的轨迹，还能不能当训练数据用？作者专门做了对比：</p>
+  <div class="tablewrap">
+    <table>
+      <tr><th>训练数据</th><th>GPT-OSS</th><th>MiniMax-M2.1</th><th>GLM-4.7</th></tr>
+      <tr><td>Base（不用 LRAT）</td><td class="num">9.0</td><td class="num">38.2</td><td class="num">43.9</td></tr>
+      <tr><td>LRAT（只用答错的轨迹）</td><td class="num">10.7</td><td class="num">43.6</td><td class="num">50.6</td></tr>
+      <tr class="best"><td>LRAT（只用答对的轨迹）</td><td class="num">11.8</td><td class="num">45.3</td><td class="num">52.6</td></tr>
+    </table>
+  </div>
+  <div class="callout"><b>所以呢：</b>即便是最终答错的轨迹，用它训练出来的检索器依然明显优于完全不用 LRAT 的基线——只是提升幅度比用答对的轨迹小一些。这说明 Agent 中途"选不选浏览某篇文档""浏览后有没有认真琢磨"这些行为判断，本身就承载着有效信息，跟它最后有没有蒙对答案是两回事。实际落地时，即使拿不到最终答案是否正确这个标签（多数真实用户查询场景都是这样），依然可以把所有轨迹囫囵放进去训练，不需要先筛出"正确"的那一部分。</div>
+
+  <h3>规模化：数据越多、Agent 越大，收益还在不在</h3>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2604.04949/assets/x7.png" alt="训练数据规模和检索 top-K 的鲁棒性分析">
+    <figcaption><b>图 9（原文 Figure 8）</b>：(a) 训练数据从 0 扩到 3 万条轨迹时，三种 Agent 的成功率持续上升，没有出现提前饱和；(b) 不同 top-K 检索预算下，LRAT 训练出的检索器全程优于基线——但 K 也不是越大越好（比如 GLM-4.7 在 K 过大时反而下降，可能是噪声增多、Agent 有效处理的信息量有限所致）。</figcaption>
+  </figure>
+</section>
+
+<section id="critique">
+  <h2><span class="num">06</span>如果你是怀疑者，可能会卡在这里</h2>
+  <p>论文本身没有专门写 limitations 小节，但通读下来，有几个地方值得多留一个心眼：</p>
+  <ul>
+    <li><b>裁判模型和生成模型的边界不够干净。</b>整套流程里，判断"轨迹最终答案对不对"、判断"浏览后的推理是否真的用上了文档"，都用的是同一个 Qwen3-30B-A3B-Thinking 模型。也就是说，正负样本的挖掘质量，本质上是被这一个模型的判断力上限锁死的——如果它本身有系统性偏好（比如更容易被"看起来在认真分析"的长推理唬住，而不是真的判断内容相关性），这种偏差会被直接编码进训练数据里，而论文没有用另一个独立的裁判模型做交叉验证。</li>
+    <li><b>训练轨迹的来源比较单一。</b>用来生成 91,713 条训练样本的轨迹，全部来自 Tongyi-DeepResearch-30B 这一个强 Agent。强 Agent 的"浏览决策"和"推理深度"本身质量就比较高，这套线索（尤其是线索二"未浏览=可靠负样本"）是否在一个能力更弱、决策更随意的 Agent 身上依然成立，论文没有验证——如果换一个经常瞎猜、跳过浏览就直接回答的弱 Agent 去生成轨迹，"未浏览"可能真的只是"没来得及看"，而不是"认真评估后放弃"，负样本的可靠性假设就会动摇。</li>
+    <li><b>评测场景仍然局限在 QA 型 deep research 任务。</b>两个基准都是能自动判定对错的问答类任务，方法是否能迁移到更开放、没有标准答案的信息搜集场景（比如竞品调研、文献综述），论文没有涉及，作者自己也用"early step"来定位这项工作。</li>
+    <li><b>K 值调优的直觉不算意外，但缺深入分析。</b>图 9(b) 提到 top-K 过大会让部分 Agent 性能下降，作者归因于"噪声增多、有效上下文有限"，但没有进一步拆解这究竟是检索排序质量下降导致的，还是纯粹的 Agent 上下文处理能力瓶颈——两者对应的改进方向完全不同（前者该继续打磨检索器，后者该优化 Agent 的长上下文处理）。</li>
+  </ul>
+  <p>这些不代表方法不成立——核心的三条行为线索本身有扎实的统计支撑，消融实验也确认了每个组件都在起作用。只是提醒一句：目前的验证范围是"强 Agent + 单一裁判模型 + QA 型任务"这个相对理想化的组合，推广到更嘈杂的真实场景时，这几个假设值得重新检验。</p>
+</section>
+
+</main>
+
+<footer>
+  <p>原文：<i>Learning to Retrieve from Agent Trajectories</i> · Yuqi Zhou, Sunhao Dai, Changle Qu, Liang Pang, Jun Xu, Ji-Rong Wen · <a href="https://arxiv.org/abs/2604.04949" target="_blank" rel="noopener">arXiv:2604.04949</a></p>
+  <p>本页为 AI 辅助生成的中文精读笔记，核心数字、图表均来自原论文，仅供学习参考，请以原文为准。</p>
+</footer>
+
+<a href="#" class="backtotop" id="backtotop">↑</a>
+
+<script>
+  var backtotop = document.getElementById('backtotop');
+  window.addEventListener('scroll', function(){
+    if(window.scrollY > 600){ backtotop.classList.add('show'); } else { backtotop.classList.remove('show'); }
+  });
+  backtotop.addEventListener('click', function(e){ e.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); });
+</script>
+
+</body>
+</html>
