@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T5 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+/* series nav */
+.seriesnav {
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.seriesnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 28px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a {
+  color: var(--ink-soft); text-decoration: none; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid transparent;
+}
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2);
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 16px;
+}
+h1 {
+  font-size: 44px; line-height: 1.15; margin: 0 0 18px;
+  font-weight: 700; letter-spacing: -0.02em;
+}
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr {
+  background: var(--bg-2);
+  border-left: 3px solid var(--accent);
+  padding: 22px 26px;
+  border-radius: 4px;
+  margin: 32px 0;
+}
+.tldr-label {
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 10px;
+}
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 {
+  font-size: 28px; margin: 0 0 8px; font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 .num {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent); font-size: 16px; font-weight: 500;
+  margin-right: 12px; vertical-align: middle;
+}
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img {
+  display: block; max-width: 100%; height: auto; margin: 0 auto;
+  background: white; padding: 16px; border-radius: 6px;
+  border: 1px solid var(--line);
+}
+figure.compact img { padding: 8px; }
+figcaption {
+  text-align: center; font-size: 13px; color: var(--ink-mute);
+  margin-top: 12px; padding: 0 20px;
+}
+.fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+.fig-row figure { margin: 0; }
+
+/* equations */
+.eq {
+  background: var(--code-bg);
+  padding: 18px 22px;
+  border-radius: 6px;
+  margin: 18px 0;
+  font-size: 15px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.eq .label { float: right; color: var(--ink-mute); font-size: 12px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+details.exp[open] { background: var(--bg); }
+details.exp > summary {
+  cursor: pointer;
+  padding: 16px 22px;
+  font-weight: 600;
+  font-size: 15px;
+  list-style: none;
+  display: flex; align-items: center; gap: 12px;
+  user-select: none;
+}
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+';
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag {
+  font-size: 11px; color: var(--ink-mute); font-weight: 500;
+  background: var(--bg-3); padding: 2px 8px; border-radius: 999px;
+  margin-left: auto;
+}
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp {
+  width: 100%; border-collapse: collapse; font-size: 14px;
+  background: var(--bg-2); border-radius: 6px; overflow: hidden;
+}
+table.cmp th, table.cmp td {
+  padding: 12px 14px; text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric {
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 20px;
+}
+.metric .num {
+  font-size: 32px; font-weight: 700; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; line-height: 1;
+}
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* stepper */
+.stepper { margin: 24px 0; }
+.step-tabs {
+  display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap;
+  background: var(--bg-2); padding: 4px; border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.step-tab {
+  flex: 1; padding: 10px 14px; border: none; min-width: 110px;
+  background: transparent; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--ink-soft); border-radius: 5px;
+  transition: all 0.2s;
+}
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+
+/* role cards */
+.role-card {
+  display: grid; grid-template-columns: 90px 1fr;
+  gap: 18px; padding: 18px 20px;
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; margin: 12px 0;
+}
+.role-card .glyph {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--accent); font-weight: 600;
+  text-align: center;
+  background: var(--bg); border: 1px dashed var(--accent-soft);
+  border-radius: 6px; padding: 10px 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.role-card h4 { margin: 0 0 6px; color: var(--ink); font-size: 15px; }
+.role-card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+/* task-to-text demo cards */
+.tt-demo { margin: 22px 0; }
+.tt-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.tt-tab {
+  padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--bg-2); color: var(--ink-soft); font-size: 13px;
+  font-family: inherit; cursor: pointer; transition: all 0.2s;
+}
+.tt-tab.active { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+.tt-panel { display: none; }
+.tt-panel.active { display: block; animation: fadein 0.2s ease; }
+@keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.tt-io {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 18px 20px;
+}
+.tt-row { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 10px; }
+.tt-row:last-child { margin-bottom: 0; }
+.tt-io-lbl {
+  flex-shrink: 0; width: 64px; font-size: 12px; font-weight: 600;
+  color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.05em;
+  padding-top: 8px;
+}
+.tt-io-content {
+  flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 13.5px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 10px 14px; line-height: 1.6; word-break: break-word;
+}
+.tt-io-content .prefix { color: var(--accent); font-weight: 600; }
+.tt-row.out .tt-io-content { border-color: var(--accent-soft); background: #fdf3e9; }
+
+/* span corruption demo */
+.span-demo {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0;
+  padding: 20px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+}
+.tok {
+  font-family: 'JetBrains Mono', monospace; font-size: 13.5px;
+  padding: 6px 10px; border-radius: 5px; background: var(--bg);
+  border: 1px solid var(--line); color: var(--ink-soft);
+}
+.tok.sentinel { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+.span-legend { display: flex; gap: 18px; margin-top: 4px; font-size: 12.5px; color: var(--ink-mute); flex-wrap: wrap; }
+.span-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.span-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.span-arrow { text-align: center; color: var(--ink-mute); font-size: 13px; margin: 6px 0; }
+
+/* scale ladder */
+.ladder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 24px 0; }
+.rung {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 14px 10px; text-align: center;
+}
+.rung .name { font-weight: 700; color: var(--accent); font-size: 14px; }
+.rung .params { font-family: 'JetBrains Mono', monospace; font-size: 13px; margin-top: 6px; color: var(--ink); }
+.rung .desc { font-size: 11.5px; color: var(--ink-mute); margin-top: 4px; }
+
+/* note */
+.note {
+  background: var(--bg-3);
+  padding: 14px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 18px 0;
+  border-left: 3px solid var(--accent-soft);
+}
+.note strong { color: var(--ink); }
+
+/* c4 rules list */
+.rules { display: grid; gap: 10px; margin: 20px 0; }
+.rule {
+  display: grid; grid-template-columns: 26px 1fr; gap: 12px;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 12px 16px; font-size: 14px; color: var(--ink-soft);
+}
+.rule .n {
+  font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--accent);
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 36px 0 60px;
+  font-size: 13px; color: var(--ink-mute);
+  text-align: center;
+}
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .fig-row { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .role-card { grid-template-columns: 1fr; }
+  .step-tabs { flex-direction: column; }
+  .ladder { grid-template-columns: repeat(2, 1fr); }
+  .tt-row { flex-direction: column; gap: 4px; }
+  .tt-io-lbl { width: auto; padding-top: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="seriesnav">
+  <div class="seriesnav-inner">
+    <span class="lbl">系列 · Transformer / GPT 系列</span>
+    <a href="../index.html">总览</a>
+    <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a>
+    <span class="grp">encoder-only</span>
+    <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a>
+    <span class="grp">decoder-only</span>
+    <a href="../gpt-1-improving-language-understanding/index.html">GPT-1</a>
+    <a href="../gpt-2-unsupervised-multitask-learners/index.html">GPT-2</a>
+    <a href="../gpt-3-few-shot-learners/index.html">GPT-3</a>
+    <span class="grp">对齐路线对照</span>
+    <a href="../instructgpt-rlhf/index.html">InstructGPT</a>
+    <a href="../constitutional-ai/index.html">Constitutional AI</a>
+    <span class="grp">encoder-decoder</span>
+    <a class="current" href="index.html">T5</a>
+  </div>
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">T5 <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/1910.10683" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">JMLR 2020 · Raffel, Shazeer, Roberts, Lee, Narang, Matena, Zhou, Li, Liu · Google</div>
+  <h1>
+    把所有 NLP 任务都变成"文本进、文本出"
+    <span class="en">Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer</span>
+  </h1>
+  <div class="authors">Colin Raffel, Noam Shazeer, Adam Roberts, Katherine Lee, Sharan Narang, Michael Matena, Yanqi Zhou, Wei Li, Peter J. Liu · Google</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>BERT 用 encoder 把"理解"做到了极致，GPT 系列用 decoder 把"生成"做到了极致——但两者的输出形式天生不同：BERT 输出分类标签或 span 位置，GPT 输出连续文本。T5 的第一个主张是：<strong>别再为每个任务定制输出层了，把分类、回归、翻译、摘要、问答全部统一表示成"输入一段文本、输出一段文本"</strong>，靠一句任务前缀（如 <code>"translate English to German:"</code>）告诉模型该干什么。</p>
+    <p>有了这个统一框架，T5 的第二个、也是分量更重的贡献是一次<strong>极其系统的大规模消融研究</strong>：架构选 encoder-decoder 还是 decoder-only？预训练目标该怎么设计？数据该怎么清洗？规模的边际收益有多大？作者把"预训练该怎么配"这个问题拆成一个个可控变量，逐一对比，试图回答"这么多年 NLP 预训练的花活里，到底哪些真正重要"。</p>
+    <p>最后把消融得到的最佳配方放大到 110 亿参数（配合新构建的 C4 数据集），在 GLUE、SuperGLUE、SQuAD、CNN/DailyMail 摘要等 24 个任务中的 18 个刷新 SOTA。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>为什么"每个任务都要单独设计输出层"是个问题</h2>
+  <p class="section-lede">2018-2019 年这几年，"预训练 + 微调"已经成为 NLP 的标准范式（GPT-1、BERT 都是这条路线），但一个不起眼的麻烦一直没解决：不同任务的输出形式天差地别。</p>
+
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">分类任务</div>
+      <div class="card-body">句子情感分析、自然语言推理——输出是有限个类别里的一个，通常在 <code>[CLS]</code> 表示上接一层 softmax 分类头。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">回归任务</div>
+      <div class="card-body">语义相似度打分（STS-B）——输出是一个连续的浮点数，需要单独的线性层加均方误差损失。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">生成 / 抽取任务</div>
+      <div class="card-body">翻译、摘要需要一个完整的 decoder 逐词生成；抽取式问答（SQuAD）则是给每个 token 预测"是不是答案起止位置"。</div>
+    </div>
+  </div>
+
+  <p>这带来两层麻烦。第一层是工程上的：<strong>每换一个任务类型，就要给模型换一套专属的头和损失函数</strong>，模型主体虽然复用了，但"接口"始终不统一。第二层麻烦更深：当社区想比较"BERT 的掩码语言模型好，还是某个新提出的预训练目标好"时，很难在一个完全公平、一致的框架下做对比——不同论文用不同的下游任务改造方式、不同的输出头设计，结果掺杂了太多与"预训练目标本身"无关的变量。</p>
+
+  <p>T5 想解决的正是这第二层问题：<strong>如果所有任务都能被压缩成同一种输入输出形式，那么模型架构、训练目标、数据集、规模这些"配方"里的变量，就可以在同一套评测流程下被干净地隔离对比</strong>。这也是论文标题里 "systematic study" 的由来。</p>
+</section>
+
+<!-- ============ 已有方案对比 ============ -->
+<section>
+  <h2><span class="num">02</span>已有两条路线，各自卡在"统一性"上</h2>
+  <p class="section-lede">BERT 和 GPT 都是极其成功的预训练范式，但把它们放在"能否统一处理所有下游任务"这把尺子下看，各自都有天然的短板——这也正是 T5 选择 encoder-decoder 架构的出发点。</p>
+
+  <details class="exp">
+    <summary>BERT：encoder-only，天生擅长理解，但输出不是"文本"<span class="exp-tag">encoder-only</span></summary>
+    <div class="exp-body">
+      <p>BERT（本系列第 03 篇）用双向 Transformer encoder + 掩码语言模型预训练，每个 token 都能同时看到左右上下文，在分类、抽取式问答等理解类任务上效果拔群。</p>
+      <p><strong>卡在哪</strong>：BERT 本质上只输出"每个位置的向量表示"，要落到具体任务，还得在顶部接分类头、span 抽取头等不同结构——它没有一个天然的"生成任意长度文本"的机制，翻译、摘要这类任务它做不了，也就谈不上用同一套输出形式覆盖所有任务。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>GPT：decoder-only，天生擅长生成，但只能看到左侧上下文<span class="exp-tag">decoder-only</span></summary>
+    <div class="exp-body">
+      <p>GPT 系列（本系列第 02 篇起）用自回归语言模型预训练一个单向 decoder，天然就是"生成文本"，理论上确实可以把任何任务都压缩成文本生成——这一点和 T5 的"text-to-text"想法内核相通。</p>
+      <p><strong>卡在哪</strong>：GPT-1 提出时并没有把"用同一个框架系统覆盖所有下游任务"当作核心目标，更多把生成能力作为完成具体任务的手段；而且它每个位置只能看到自己左边的 token，双向理解能力天然弱于 encoder，在需要综合前后文的任务上不占优。</p>
+    </div>
+  </details>
+
+  <p>两条路线合起来看：<strong>BERT 有双向理解力但没有统一输出形式，GPT 有统一输出形式（文本）但缺双向理解力</strong>。T5 选择的 encoder-decoder 架构，正是想把两者的优点接在一起——encoder 一侧沿用 BERT 式的双向自注意力做深度理解，decoder 一侧沿用 GPT 式的自回归生成，天然就能把任何任务的输出都表示成一段文本。</p>
+</section>
+
+<!-- ============ 核心方法 ============ -->
+<section>
+  <h2><span class="num">03</span>text-to-text：一个框架统一所有任务</h2>
+  <p class="section-lede">这是全文最重要也最容易讲清楚的直觉：无论输入输出本来长什么样，都强行表示成"一段文本进去，一段文本出来"，任务的差异完全靠输入里的一句任务前缀来区分。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1910.10683/assets/x1.png" alt="T5 text-to-text framework diagram">
+    <figcaption>Figure 1（原论文）· T5 的 text-to-text 框架示意图。翻译、句子可接受性判断（CoLA）、语义相似度回归（STS-B）、摘要——所有任务都喂给同一个 Transformer 模型文本输入，训练它生成目标文本，用的是同一套模型结构、同一个损失函数、同一套超参数。"T5" 即 "Text-to-Text Transfer Transformer"。</figcaption>
+  </figure>
+
+  <p>下面几个任务的例子最能体现这个框架有多"暴力统一"——点击切换看不同任务的输入输出长什么样：</p>
+
+  <div class="tt-demo">
+    <div class="tt-tabs" id="tt-tabs">
+      <button class="tt-tab active" data-tt="mt">机器翻译</button>
+      <button class="tt-tab" data-tt="cola">语法可接受性</button>
+      <button class="tt-tab" data-tt="stsb">语义相似度回归</button>
+      <button class="tt-tab" data-tt="sum">摘要</button>
+      <button class="tt-tab" data-tt="qa">抽取式问答</button>
+    </div>
+
+    <div class="tt-panel active" id="tt-mt">
+      <div class="tt-io">
+        <div class="tt-row"><div class="tt-io-lbl">输入</div><div class="tt-io-content"><span class="prefix">translate English to German:</span> That is good.</div></div>
+        <div class="tt-row out"><div class="tt-io-lbl">输出</div><div class="tt-io-content">Das ist gut.</div></div>
+      </div>
+    </div>
+    <div class="tt-panel" id="tt-cola">
+      <div class="tt-io">
+        <div class="tt-row"><div class="tt-io-lbl">输入</div><div class="tt-io-content"><span class="prefix">cola sentence:</span> The course is jumping well.</div></div>
+        <div class="tt-row out"><div class="tt-io-lbl">输出</div><div class="tt-io-content">not acceptable</div></div>
+      </div>
+    </div>
+    <div class="tt-panel" id="tt-stsb">
+      <div class="tt-io">
+        <div class="tt-row"><div class="tt-io-lbl">输入</div><div class="tt-io-content"><span class="prefix">stsb sentence1:</span> A plane is taking off. <span class="prefix">sentence2:</span> An air plane is taking off.</div></div>
+        <div class="tt-row out"><div class="tt-io-lbl">输出</div><div class="tt-io-content">3.8</div></div>
+      </div>
+    </div>
+    <div class="tt-panel" id="tt-sum">
+      <div class="tt-io">
+        <div class="tt-row"><div class="tt-io-lbl">输入</div><div class="tt-io-content"><span class="prefix">summarize:</span> state authorities dispatched emergency crews tuesday to survey the damage after an onslaught of severe weather in mississippi…</div></div>
+        <div class="tt-row out"><div class="tt-io-lbl">输出</div><div class="tt-io-content">six people hospitalized after a storm in attala county.</div></div>
+      </div>
+    </div>
+    <div class="tt-panel" id="tt-qa">
+      <div class="tt-io">
+        <div class="tt-row"><div class="tt-io-lbl">输入</div><div class="tt-io-content"><span class="prefix">question:</span> Who wrote Origin of the Species? <span class="prefix">context:</span> ...Charles Darwin published his theory of evolution with compelling evidence in his 1859 book On the Origin of Species...</div></div>
+        <div class="tt-row out"><div class="tt-io-lbl">输出</div><div class="tt-io-content">Charles Darwin</div></div>
+      </div>
+    </div>
+  </div>
+
+  <p>最值得停下来体会的是 <strong>STS-B 这个回归任务</strong>：真实标签是一个 0~5 之间的连续相似度分数，T5 索性把它<strong>离散化成 21 档（0.0, 0.2, ..., 5.0），当作字符串文本来生成</strong>，而不是接一个线性层做回归。这个做法乍看有点粗暴——放弃了数值本身的连续结构——但换来的是彻底的接口统一：分类头、回归头、生成头统统不需要了，模型只需要学会"生成正确的字符串"。</p>
+
+  <h3>为什么 C4 数据集本身也是研究对象</h3>
+  <p>预训练需要海量无标注文本，Common Crawl 每月产生约 20TB 网页文本，但其中夹杂了大量乱码、导航条、广告、代码片段、重复内容——"更大规模的数据"如果不干净，反而可能拖累效果。T5 团队因此专门构建了 <strong>C4（Colossal Clean Crawled Corpus）</strong>，并把"数据清洗规则该怎么定"也当成一个值得系统研究的变量，而不是随手做的预处理。具体的清洗启发式规则：</p>
+
+  <div class="rules">
+    <div class="rule"><span class="n">01</span><span>只保留以句末标点（句号、感叹号、问号或引号）结尾的行——过滤掉导航栏、菜单这类碎片文本。</span></div>
+    <div class="rule"><span class="n">02</span><span>丢弃少于 3 句话的页面，且只保留至少含 5 个词的行。</span></div>
+    <div class="rule"><span class="n">03</span><span>删除包含"脏话、色情词表"（List of Dirty, Naughty, Obscene or Otherwise Bad Words）中任意词的页面。</span></div>
+    <div class="rule"><span class="n">04</span><span>删除含有 "Javascript" 字样的行——很多页面留有"请启用 Javascript"的提示文字，这类文本没有价值。</span></div>
+    <div class="rule"><span class="n">05</span><span>删除包含 "lorem ipsum" 占位文字的页面。</span></div>
+    <div class="rule"><span class="n">06</span><span>删除含花括号 <code>{</code> 的页面——花括号在多种编程语言（如 Javascript）里很常见，但极少出现在自然语言文本中，用它来过滤误抓的代码。</span></div>
+    <div class="rule"><span class="n">07</span><span>去除类似维基百科的引用标记，如 <code>[1]</code>、<code>[citation needed]</code>。</span></div>
+    <div class="rule"><span class="n">08</span><span>删除包含 "terms of use"、"privacy policy"、"cookie policy" 等字样的行——网站样板化的政策声明。</span></div>
+    <div class="rule"><span class="n">09</span><span>去重：任意连续三句话的片段如果在数据集里出现超过一次，只保留一份。</span></div>
+    <div class="rule"><span class="n">10</span><span>用语言检测工具 langdetect 过滤，只保留被判定为英语概率≥0.99 的页面。</span></div>
+  </div>
+
+  <p>这些规则里最反直觉的一条是<strong>"删除含花括号的页面"</strong>——单靠一个符号就砍掉大量页面，代价是可能连带误删一些合法讨论编程符号的自然语言文本，但换来的收益是几乎杜绝了训练数据里混入源代码这种完全不同分布的"噪声"。作者自己也承认，这套启发式规则不可避免带来一定的<strong>偏差</strong>（比如更倾向保留"完整句子"形式的网页内容，天然对某些文体、某些群体产出的文本更友好），但消融实验证明：<strong>去掉这套过滤规则的"未清洗版 C4"，在几乎每一项下游任务上都全面变差</strong>——干净的数据本身就是一个值得认真对待的变量，不是"数据当然是越干净越好"这种空话，而是被实证检验过的结论。</p>
+
+  <h3>架构对比：为什么最终选 encoder-decoder</h3>
+  <p>Transformer 的 self-attention 本身不区分方向，真正决定一个架构"能看到什么"的是<strong>注意力掩码（attention mask）</strong>——它决定了输出序列的第 <span>\(i\)</span> 个位置在计算时，允许看到输入序列的哪些位置 <span>\(j\)</span>。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1910.10683/assets/x3.png" alt="T5 attention mask patterns comparison">
+    <figcaption>Figure 3（原论文）· 三种注意力掩码模式（深色格子 = 允许看到，浅色格子 = 不允许）。左：全可见掩码（fully-visible），每个输出位置都能看到完整输入，这是 encoder 的做法；中：因果掩码（causal），每个位置只能看到自己和之前的位置，这是标准语言模型 decoder 的做法；右：前缀因果掩码（causal with prefix），输入的前缀部分用全可见掩码，其余部分沿用因果掩码——这是 Prefix LM 的关键设计。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/1910.10683/assets/x4.png" alt="T5 encoder-decoder vs LM vs prefix LM architecture variants">
+    <figcaption>Figure 4（原论文）· 三种整体架构示意。左：标准 encoder-decoder，encoder 用全可见掩码、decoder 用因果掩码，两者之间还有一层 encoder-decoder attention；中：单一 Transformer 层堆叠构成的语言模型（LM），把输入和目标拼接在一起，全程用因果掩码；右：在语言模型基础上，把输入部分改成全可见掩码，即 Prefix LM——decoder-only 架构里的一个折中方案。</figcaption>
+  </figure>
+
+  <p>论文把这三种架构（外加参数共享变体）在<strong>相同参数量、相同计算量</strong>下用同样的去噪目标做了直接对比，结论很干脆：<strong>encoder-decoder 架构配合去噪目标，在几乎所有任务上表现最好</strong>。直觉上不难理解——它同时具备了 encoder 一侧的双向深度理解（像 BERT）和 decoder 一侧天然的自回归生成能力（像 GPT），而纯 decoder-only 的语言模型架构即便加上 Prefix LM 这种折中，输入部分的双向建模深度依然不如真正独立的 encoder 堆叠。这组对比也是后来 encoder-decoder（如 BART）与 decoder-only（如 GPT 系列）两条路线在文献中反复被拿来比较的最早的系统性证据之一。</p>
+
+  <h3>预训练目标：从逐 token 掩码到 span corruption</h3>
+  <p>确定了架构之后，下一个要系统对比的变量是"预训练时具体怎么构造去噪任务"。T5 团队从 BERT 式的逐 token 掩码出发，尝试了多种简化和变体，最终收敛到一个效果好、训练目标序列也更短的方案——<strong>span corruption（片段替换）</strong>。</p>
+
+  <div class="note">
+    <strong>思路</strong>：与其像 BERT 那样把 15% 的 token 逐个替换成 <code>[MASK]</code>（每个被替换的 token 都单独占一个预测位置），不如把<strong>连续一段</strong>被选中的 token 整体替换成<strong>一个哨兵符号（sentinel token）</strong>。这样一来，模型的目标序列只需要包含"哨兵符号 + 被删掉的原始片段"，比逐 token 预测的目标序列短得多，训练效率更高。
+  </div>
+
+  <p>下面是论文 Figure 2 里的例子，输入句子是 <em>"Thank you for inviting me to your party last week."</em>——点击查看输入是怎么被腐蚀（corrupt），以及模型要学着生成什么：</p>
+
+  <div class="stepper">
+    <div class="step-tabs" id="span-tabs">
+      <button class="step-tab active" data-span="orig">原始句子</button>
+      <button class="step-tab" data-span="corrupt">腐蚀后的输入</button>
+      <button class="step-tab" data-span="target">模型要生成的目标</button>
+    </div>
+    <div class="step-panel active" id="span-orig">
+      <h4>原始句子</h4>
+      <div class="span-demo">
+        <span class="tok">Thank</span><span class="tok">you</span><span class="tok">for</span><span class="tok">inviting</span><span class="tok">me</span><span class="tok">to</span><span class="tok">your</span><span class="tok">party</span><span class="tok">last</span><span class="tok">week</span><span class="tok">.</span>
+      </div>
+      <p>随机选中 15% 的 token 做替换目标：<code>for</code>、<code>inviting</code>、<code>last</code> 被标记为待腐蚀（论文原图里用 × 标出）。因为 "for" 和 "inviting" 是连续的两个词，它们会被当成同一个 span 一起处理。</p>
+    </div>
+    <div class="step-panel" id="span-corrupt">
+      <h4>腐蚀后的输入（喂给 encoder）</h4>
+      <div class="span-demo">
+        <span class="tok">Thank</span><span class="tok">you</span><span class="tok sentinel">&lt;X&gt;</span><span class="tok">me</span><span class="tok">to</span><span class="tok">your</span><span class="tok">party</span><span class="tok sentinel">&lt;Y&gt;</span><span class="tok">week</span><span class="tok">.</span>
+      </div>
+      <div class="span-legend"><span><i style="background:var(--accent)"></i>连续的 "for inviting" 合并成一个哨兵 &lt;X&gt;；单独的 "last" 换成另一个哨兵 &lt;Y&gt;</span></div>
+      <p>关键点：<strong>连续被选中的多个 token 会被压缩成一个哨兵符号</strong>，而不是每个 token 各占一个 <code>[MASK]</code>——这正是 span corruption 比逐 token 掩码更省目标序列长度的地方。</p>
+    </div>
+    <div class="step-panel" id="span-target">
+      <h4>目标序列（decoder 要生成的内容）</h4>
+      <div class="span-demo">
+        <span class="tok sentinel">&lt;X&gt;</span><span class="tok">for</span><span class="tok">inviting</span><span class="tok sentinel">&lt;Y&gt;</span><span class="tok">last</span><span class="tok sentinel">&lt;Z&gt;</span>
+      </div>
+      <p>目标序列只包含"被删掉的片段"，用同样的哨兵符号做定位标记，末尾再加一个收尾哨兵 <code>&lt;Z&gt;</code> 表示序列结束。模型不需要重新生成没被腐蚀的部分——这也是目标序列变短、训练更快的原因。</p>
+    </div>
+  </div>
+
+  <p>消融实验的结论略有反直觉：<strong>各种去噪目标变体之间的效果差异其实很小</strong>——不管是逐 token 独立腐蚀还是 span corruption，不管平均片段长度取 2、3、5 还是 10，下游任务表现相差无几（span 长度为 3 时略微、但有统计显著性地优于逐 token 版本）。真正决定选 span corruption 的理由，与其说是"效果更好"，不如说是"效果相近但目标序列更短、训练更快"——这是一条务实的工程结论，而不是惊艳的新发现。</p>
+
+  <h3>规模谱系：Small / Base / Large / 3B / 11B</h3>
+  <p>确定了架构、目标、数据之后，"系统研究"的最后一个变量是<strong>规模本身的边际收益</strong>——同样的配方，模型从几千万参数放大到百亿参数，效果曲线长什么样？T5 训练了五档规模：</p>
+
+  <div class="ladder">
+    <div class="rung"><div class="name">Small</div><div class="params">~6000万</div><div class="desc">快速迭代消融实验用</div></div>
+    <div class="rung"><div class="name">Base</div><div class="params">~2.2亿</div><div class="desc">约等于 BERT-Base 规模两倍（双层堆叠）</div></div>
+    <div class="rung"><div class="name">Large</div><div class="params">~7.7亿</div><div class="desc">对标 BERT-Large 规模</div></div>
+    <div class="rung"><div class="name">3B</div><div class="params">~28亿</div><div class="desc">大幅加宽/加深</div></div>
+    <div class="rung"><div class="name">11B</div><div class="params">~110亿</div><div class="desc">最终刷榜的旗舰规模</div></div>
+  </div>
+
+  <p>这条规模谱系呼应了论文最核心的方法论主张：<strong>作者不是在提出某个新奇的架构技巧，而是把"预训练配方"拆解成架构、目标、数据、规模、多任务混合比例等一个个可控变量，在同一套 text-to-text 评测流程下逐一对比</strong>。这种"系统研究"本身，才是 T5 论文对社区最独特的贡献——它给出的不是一个新点子，而是一份关于"这些选择哪些重要、哪些不重要"的实证地图。</p>
+</section>
+
+<!-- ============ 有意思的点 ============ -->
+<section>
+  <h2><span class="num">04</span>几个值得多想一层的细节</h2>
+  <p class="section-lede">这些是论文里最容易被略过、但其实透露出设计取舍逻辑的地方。</p>
+
+  <h3>把浮点数输出硬转成字符串，看似粗暴却很有效</h3>
+  <p>STS-B 回归任务把 0~5 的连续相似度分数离散化成 21 个档位、当字符串生成，这个决定放弃了数值的连续结构（模型无法利用"3.8 和 3.6 很接近"这种数值关系，只能把它们当成两个不同的词元）。但换来的好处是彻底的接口统一——不需要为回归任务单独设计线性层和 MSE 损失。这透露出 T5 团队一个明确的取舍：<strong>宁可在单个任务上损失一点点"最优雅"的建模方式，也要换取整个框架的一致性</strong>，因为一致性带来的是"可以在同一套流程里公平比较几十种预训练配方"这个更大的收益。</p>
+
+  <h3>去噪目标之间差异不大，规模和数据质量才是大头</h3>
+  <p>整个 3.3 节花了大量篇幅比较各种去噪目标变体（BERT 式掩码、deshuffling、span corruption 长度取 2/3/5/10……），但最后的结论出人意料地平淡：<strong>除了"去噪目标整体上明显优于单纯的语言模型目标"这一条大结论之外，各种去噪目标变体之间的差异都很有限</strong>。真正对下游效果影响巨大的，是<strong>数据是否经过清洗、以及模型规模</strong>——未清洗版 C4 在几乎所有任务上都明显更差，而模型从 Small 一路放大到 11B 带来的提升远超任何目标函数的微调。这条发现某种程度上给后来者一个提醒：与其在预训练目标上精雕细琢，不如把预算花在数据质量和规模上。</p>
+
+  <h3>C4 的清洗规则带来偏差，这是主动承认的代价</h3>
+  <p>删除含花括号的页面、删除提到"cookie policy"的行、只保留语言检测置信度 0.99 以上的英文页面——这些规则显然会系统性地筛掉某些文体（比如夹杂技术符号的讨论、非标准英语写作）。作者没有回避这一点，而是把"清洗规则本身是一种选择，会带来分布偏差"这个事实摆在明面上，再用消融实验证明"即便有偏差，这套清洗规则带来的收益依然远超代价"。这是一种务实的工程取舍，而不是假装数据清洗没有代价。</p>
+
+  <h3>多任务学习本身，效果不如"先预训练再微调"</h3>
+  <p>论文也测试了把无监督预训练和有监督下游任务混在一起做多任务训练，发现<strong>大多数情况下，多任务训练的效果不如"先做纯预训练、再针对单任务微调"这条传统路线</strong>——这也提醒我们，text-to-text 框架统一了任务的输入输出形式,但并不意味着"一次性同时学所有任务"就自动是更优的训练策略。</p>
+</section>
+
+<!-- ============ 实验结论 ============ -->
+<section>
+  <h2><span class="num">05</span>结果</h2>
+  <p class="section-lede">把系统消融得到的最佳配方（encoder-decoder + span corruption + C4 + 规模放大）用到 11B 参数的 T5-11B 上，在论文考察的 24 个任务中的 18 个刷新了当时的 SOTA，覆盖分类、问答、摘要等多个 benchmark 大类。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="num">90.3</span></div>
+      <div class="lbl">GLUE 平均分（T5-11B）<br><span style="color:var(--ink-mute)">刷新 SOTA</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">88.9</span></div>
+      <div class="lbl">SuperGLUE 平均分<br><span style="color:var(--ink-mute)">此前 SOTA：84.6</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">18<span class="unit">/24</span></span></div>
+      <div class="lbl">刷新 SOTA 的任务数<br><span style="color:var(--ink-mute)">覆盖分类 / 问答 / 摘要</span></div>
+    </div>
+  </div>
+
+  <p>在 SQuAD 上，T5-11B 的 Exact Match 超过此前 SOTA（ALBERT）一个百分点以上；在 CNN/DailyMail 摘要任务上取得 SOTA（主要体现在 ROUGE-2-F 指标的明显提升）。唯一没有拿到 SOTA 的大类是 WMT 翻译任务——这也符合预期，因为 T5 的预训练语料 C4 几乎全是英文，缺乏专门针对翻译的双语预训练数据。作者也指出：T5-3B 已经能在部分任务上超过此前 SOTA，但<strong>把规模进一步推到 11B，是拿到最佳整体成绩最重要的单一因素</strong>——这与"规模本身也是系统研究的一个变量"这条主线相呼应。</p>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">06</span>它改变了什么</h2>
+  <p>放在整个系列里看，T5 补上了 encoder-only（BERT）与 decoder-only（GPT 系列）之外的第三条架构路线：<strong>encoder-decoder</strong>，并用 text-to-text 这一个简单框架，把分类、回归、抽取式问答、翻译、摘要等原本需要不同输出层的任务全部统一成"生成文本"。这个思路后来被 BART、mT5、以及大量后续的 seq2seq 预训练模型继承。</p>
+
+  <p>但比架构本身更重要的,或许是 T5 展示的方法论：<strong>面对一个快速膨胀、各种新技巧层出不穷的领域,与其追逐下一个花哨的点子，不如先把评测框架统一,再系统地控制变量,把"哪些选择真正重要"这件事讲清楚</strong>。这份系统性的实证地图，连同随之开源的 C4 数据集,一起成为后续大规模预训练研究经常参照的基准起点。</p>
+
+  <div class="note">
+    <strong>系列导读</strong>：读完 <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a>（encoder-only，双向理解）和 <a href="../gpt-3-few-shot-learners/index.html">GPT 系列</a>（decoder-only，自回归生成）之后再看本篇，能更清楚地看到 Transformer 架构分叉出的第三条路——用 encoder-decoder 把两者的能力接在一起，再用一次系统消融研究去回答"预训练配方里到底哪些选择重要"。
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/1910.10683" target="_blank" rel="noopener">Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer · arXiv:1910.10683</a> · Raffel et al., JMLR 2020</p>
+  <p>论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/1910.10683" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有</p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: '\\[', right: '\\]', display: true },
+        { left: '\\(', right: '\\)', display: false }
+      ]
+    });
+  }
+
+  // text-to-text tabs
+  var ttTabs = document.querySelectorAll('.tt-tab');
+  ttTabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var key = tab.getAttribute('data-tt');
+      ttTabs.forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      document.querySelectorAll('.tt-panel').forEach(function (p) { p.classList.remove('active'); });
+      var panel = document.getElementById('tt-' + key);
+      if (panel) panel.classList.add('active');
+    });
+  });
+
+  // span corruption stepper
+  var spanTabs = document.querySelectorAll('#span-tabs .step-tab');
+  spanTabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var key = tab.getAttribute('data-span');
+      spanTabs.forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      document.querySelectorAll('.step-panel').forEach(function (p) { p.classList.remove('active'); });
+      var panel = document.getElementById('span-' + key);
+      if (panel) panel.classList.add('active');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

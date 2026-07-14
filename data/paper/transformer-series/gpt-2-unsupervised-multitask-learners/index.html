@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPT-2 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+/* series nav */
+.seriesnav {
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.seriesnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 28px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a {
+  color: var(--ink-soft); text-decoration: none; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid transparent;
+}
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2);
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 16px;
+}
+h1 {
+  font-size: 44px; line-height: 1.15; margin: 0 0 18px;
+  font-weight: 700; letter-spacing: -0.02em;
+}
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr {
+  background: var(--bg-2);
+  border-left: 3px solid var(--accent);
+  padding: 22px 26px;
+  border-radius: 4px;
+  margin: 32px 0;
+}
+.tldr-label {
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 10px;
+}
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 {
+  font-size: 28px; margin: 0 0 8px; font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 .num {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent); font-size: 16px; font-weight: 500;
+  margin-right: 12px; vertical-align: middle;
+}
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img {
+  display: block; max-width: 100%; height: auto; margin: 0 auto;
+  background: white; padding: 16px; border-radius: 6px;
+  border: 1px solid var(--line);
+}
+figure.compact img { padding: 8px; }
+figcaption {
+  text-align: center; font-size: 13px; color: var(--ink-mute);
+  margin-top: 12px; padding: 0 20px;
+}
+.fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+.fig-row figure { margin: 0; }
+
+/* equations */
+.eq {
+  background: var(--code-bg);
+  padding: 18px 22px;
+  border-radius: 6px;
+  margin: 18px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.eq .label { float: right; color: var(--ink-mute); font-size: 12px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.cards.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+details.exp[open] { background: var(--bg); }
+details.exp > summary {
+  cursor: pointer;
+  padding: 16px 22px;
+  font-weight: 600;
+  font-size: 15px;
+  list-style: none;
+  display: flex; align-items: center; gap: 12px;
+  user-select: none;
+}
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+';
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag {
+  font-size: 11px; color: var(--ink-mute); font-weight: 500;
+  background: var(--bg-3); padding: 2px 8px; border-radius: 999px;
+  margin-left: auto;
+}
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp {
+  width: 100%; border-collapse: collapse; font-size: 14px;
+  background: var(--bg-2); border-radius: 6px; overflow: hidden;
+}
+table.cmp th, table.cmp td {
+  padding: 12px 14px; text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric {
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 20px;
+}
+.metric .num {
+  font-size: 32px; font-weight: 700; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; line-height: 1;
+}
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* stepper */
+.stepper { margin: 24px 0; }
+.step-tabs {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  background: var(--bg-2); padding: 4px; border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.step-tab {
+  flex: 1; padding: 10px 14px; border: none;
+  background: transparent; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--ink-soft); border-radius: 5px;
+  transition: all 0.2s;
+}
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+
+/* role cards */
+.role-card {
+  display: grid; grid-template-columns: 90px 1fr;
+  gap: 18px; padding: 18px 20px;
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; margin: 12px 0;
+}
+.role-card .glyph {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--accent); font-weight: 600;
+  text-align: center;
+  background: var(--bg); border: 1px dashed var(--accent-soft);
+  border-radius: 6px; padding: 10px 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.role-card h4 { margin: 0 0 6px; color: var(--ink); font-size: 15px; }
+.role-card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+/* prompt demo */
+.prompt-demo {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+  margin: 20px 0; padding: 18px 20px;
+}
+.prompt-demo .ptitle { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); font-weight: 600; margin-bottom: 10px; }
+.prompt-demo .pbody {
+  font-family: 'JetBrains Mono', monospace; font-size: 13.5px; line-height: 1.9;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 14px 16px; color: var(--ink-soft); white-space: pre-wrap;
+}
+.prompt-demo .pbody .trig { color: var(--bg); background: var(--accent); padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+.prompt-demo .pbody .gen { color: var(--accent); font-weight: 600; }
+
+/* scale ladder */
+.scale-ladder { display: grid; gap: 10px; margin: 22px 0; }
+.scale-row {
+  display: grid; grid-template-columns: 110px 1fr 90px; gap: 16px; align-items: center;
+  padding: 12px 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+}
+.scale-row .name { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--ink); font-size: 14px; }
+.scale-row .bar-wrap { background: var(--bg-3); border-radius: 999px; height: 10px; overflow: hidden; }
+.scale-row .bar { height: 100%; background: var(--accent); border-radius: 999px; }
+.scale-row .detail { font-size: 12.5px; color: var(--ink-mute); text-align: right; }
+
+/* note */
+.note {
+  background: var(--bg-3);
+  padding: 14px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 18px 0;
+  border-left: 3px solid var(--accent-soft);
+}
+.note strong { color: var(--ink); }
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 36px 0 60px;
+  font-size: 13px; color: var(--ink-mute);
+  text-align: center;
+}
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2, .cards.cols-4 { grid-template-columns: 1fr; }
+  .fig-row { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .role-card { grid-template-columns: 1fr; }
+  .step-tabs { flex-direction: column; }
+  .scale-row { grid-template-columns: 1fr; text-align: left; }
+  .scale-row .detail { text-align: left; }
+}
+</style>
+</head>
+<body>
+
+<div class="seriesnav">
+  <div class="seriesnav-inner">
+    <span class="lbl">系列 · Transformer / GPT 系列</span>
+    <a href="../index.html">总览</a>
+    <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a>
+    <span class="grp">encoder-only</span>
+    <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a>
+    <span class="grp">decoder-only</span>
+    <a href="../gpt-1-improving-language-understanding/index.html">GPT-1</a>
+    <a class="current" href="index.html">GPT-2</a>
+    <a href="../gpt-3-few-shot-learners/index.html">GPT-3</a>
+    <span class="grp">对齐路线对照</span>
+    <a href="../instructgpt-rlhf/index.html">InstructGPT</a>
+    <a href="../constitutional-ai/index.html">Constitutional AI</a>
+    <span class="grp">encoder-decoder</span>
+    <a href="../t5-text-to-text-transformer/index.html">T5</a>
+  </div>
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">GPT-2 <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">2019 · Radford, Wu, Child, Luan, Amodei, Sutskever · OpenAI</div>
+  <h1>
+    不用微调，模型自己"读"出任务是什么
+    <span class="en">Language Models are Unsupervised Multitask Learners</span>
+  </h1>
+  <div class="authors">Alec Radford, Jeffrey Wu, Rewon Child, David Luan, Dario Amodei, Ilya Sutskever · OpenAI</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>GPT-1 和 BERT 都遵循同一个范式：先无监督预训练一个 Transformer，再用任务标注数据做一轮监督微调，才能在具体任务上工作。GPT-2 提出一个更激进的主张：<strong>如果预训练数据足够大、足够多样，语言模型本身就能在完全不做任何微调、不看任何该任务标注样本的情况下（zero-shot）执行多种任务</strong>——阅读理解、摘要、翻译、问答，都不例外。</p>
+    <p>做法是把模型规模从 GPT-1 的 1.17 亿参数一路推到 <strong>15 亿参数</strong>，训练数据换成从 Reddit 高质量外链抓取的 <strong>WebText</strong>（40GB），架构基本沿用 GPT-1 的 decoder-only Transformer，只做了几处训练稳定性相关的小调整。所有任务都被统一表述成同一种形式：<strong>给定一段文本前缀，续写下去</strong>。</p>
+    <p>结果：在 8 个语言建模数据集中的 7 个上刷新了 zero-shot SOTA，而且效果随模型规模增大呈现清晰的对数线性提升趋势——这为后来 GPT-3 "参数再扩大 100 倍"的路线提供了最早、最直接的实证依据。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>"预训练 + 微调"范式本身的局限</h2>
+  <p class="section-lede">GPT-1 和 BERT 已经把"预训练 + 微调"确立为 NLP 的标准工作方式，但这套流程有两个从来没被真正解决的问题。</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">每个任务都要单独标注、单独微调</div>
+      <div class="card-body">哪怕预训练模型再强，换一个新任务（比如从情感分类换成摘要），还是得为它收集成千上万条标注样本，再跑一遍监督训练。任务越多，这个成本就越线性累加，无法"一次训练，处处可用"。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">微调后的模型对分布变化很脆弱</div>
+      <div class="card-body">论文观察到，在某个特定数据集上微调过的模型，一旦换成同任务但分布略有不同的测试集，性能会明显下降——这说明微调阶段学到的很多东西是"数据集特定"的窄适配，而不是这个任务真正的能力，模型的泛化性被高估了。</div>
+    </div>
+  </div>
+
+  <p>GPT-2 的问题意识由此而来：<strong>能不能把"针对某个任务的能力"直接做成预训练语言模型的副产品</strong>，而不是靠微调阶段单独教出来？如果一个模型在预训练时读过的文本本身就足够多样——里面天然包含了大量"问题+答案""文章+摘要""英文+法文对照"这样的片段——那么模型或许不需要专门的任务监督，只靠"续写"就能在推理时把任务做对。这就是论文标题里 <em>unsupervised multitask learning</em> 的含义：多任务能力不是被显式训练出来的，而是在无监督预训练里被动"涌现"出来的。</p>
+</section>
+
+<!-- ============ 已有方案 ============ -->
+<section>
+  <h2><span class="num">02</span>对照：GPT-1 的路线卡在"必须微调"这一步</h2>
+  <p class="section-lede">GPT-2 是 GPT-1 在同一个团队手上的直接延续，架构上几乎是同一件事的放大版，所以最值得拿来对照的正是 GPT-1 本身。</p>
+
+  <details class="exp">
+    <summary>GPT-1：证明了生成式预训练管用，但能力被锁在微调之后<span class="exp-tag">pre-train + fine-tune</span></summary>
+    <div class="exp-body">
+      <p>GPT-1 用标准的从左到右语言模型目标，在 BooksCorpus 上预训练一个 12 层 decoder-only Transformer，然后针对每个下游任务（文本分类、蕴含、相似度、问答）分别接一个小输出头，用标注数据微调。这一套流程在 9/12 个任务上刷新了 SOTA。</p>
+      <p><strong>它证明了什么</strong>：无监督预训练学到的表示，确实包含了大量对下游任务有用的语言知识，这个知识可以通过微调"解锁"出来。</p>
+      <p><strong>它没有回答的问题</strong>：模型在预训练阶段究竟"顺带"学会了多少任务能力？如果不做微调，直接让模型在推理时看任务描述+输入然后续写，它能不能自己把任务做对？GPT-1 论文没有系统检验这一点——这正是 GPT-2 要认真回答的问题。</p>
+    </div>
+  </details>
+
+  <p>换句话说，GPT-2 不是在架构上另起炉灶，而是在问一个此前被忽略的问题：<strong>如果把 GPT-1 这套东西的规模和数据都做得更大，"微调"这一步是不是就可以被"zero-shot 提示"取代</strong>？要验证这个假设，论文需要做两件事：造一个比 BooksCorpus 更大更杂的数据集，以及把模型规模做出一个可对比的谱系。</p>
+</section>
+
+<!-- ============ 核心方法 ============ -->
+<section>
+  <h2><span class="num">03</span>本文的做法：更大的数据 + 更大的模型 + 统一的任务形式</h2>
+  <p class="section-lede">GPT-2 的核心贡献不在于发明新的架构组件，而在于三件相互配合的事：构造一个足够多样的训练语料 WebText、把模型做出一个可比较的规模谱系、以及把所有任务都改写成语言模型能直接处理的"续写"形式。</p>
+
+  <h3>WebText：用 Reddit 的"人工筛选"代替人工标注</h3>
+  <p>要让 zero-shot 成立，训练数据必须比 BooksCorpus 或新闻语料更加多样，覆盖尽可能多的领域、文体和隐含任务格式。但直接爬取整个互联网文本质量参差不齐，人工逐条筛选又不现实。论文的解法是借用 Reddit 用户的集体判断作为质量过滤器：</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">抓取规则</div>
+      <div class="card-body">抓取所有 <strong>karma（赞同数）≥ 3</strong> 的 Reddit 帖子中包含的外部链接页面。karma 阈值相当于一种廉价但有效的众包质量信号——至少 3 个人觉得这个链接"有意思或有用"才会被收录，天然过滤掉大量垃圾内容和随手灌水的帖子。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">规模与处理</div>
+      <div class="card-body">最终得到约 <strong>800 万篇文档、共 40GB 文本</strong>。论文特意移除了其中的 Wikipedia 页面，因为 Wikipedia 是很多下游测试集（比如问答、语言建模基准）常用的训练/参考语料，保留它会让"zero-shot"评测混入数据泄漏的嫌疑。</div>
+    </div>
+  </div>
+
+  <p>这个构造方式背后的逻辑是：Reddit 外链天然覆盖新闻、问答帖、教程、故事、评论等各种体裁，其中就包含大量"文章+人工摘要""问题+回答""源语言+译文对照"这类结构化片段——模型在预训练阶段"顺便"读到这些片段的次数越多，它在推理时被一个类似的提示触发出对应行为的概率就越高。这是 WebText 多样性直接服务于 zero-shot 目标的关键设计动机。</p>
+
+  <h3>架构：基本是 GPT-1 的放大版，只做了训练稳定性上的微调</h3>
+  <p>GPT-2 沿用 GPT-1 的 decoder-only Transformer 架构，没有引入新的模块，但为了让更深的网络训练得更稳定，做了几处调整：</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">Layer Norm 位置前移</div>
+      <div class="card-body">把每个子层（自注意力 / 前馈网络）的 Layer Normalization 从子层输出之后，移到了子层输入之前（类似 pre-activation 结构），并在最后一个自注意力块之后额外加了一层 Layer Norm。这种"pre-norm"结构让梯度在很深的网络里传播得更稳定，是训练更深 Transformer 的常见技巧。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">残差层初始化按层数缩放</div>
+      <div class="card-body">残差分支的权重初始化时额外乘上 <span class="mono">1/√N</span> 的缩放系数（N 为残差层总数），避免层数变深后每层的输出在残差累加下越叠越大，导致训练初期数值不稳定。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">词表与上下文长度</div>
+      <div class="card-body">词表扩大到 <strong>50,257</strong>（基于字节级 BPE，byte-level BPE，可以处理任意 Unicode 字符而不需要预先分词或做未登录词处理），上下文窗口从 GPT-1 的 512 token 扩展到 <strong>1024 token</strong>，让模型能看到更长的上下文。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Batch size 与其他细节</div>
+      <div class="card-body">训练时使用了更大的 batch size（512），这些都是配合"把模型和数据都做大"这个目标的工程调整，而不是新的建模思想——论文明确把创新点放在数据和规模验证上，架构本身保持简单统一。</div>
+    </div>
+  </div>
+
+  <h3>模型规模谱系：从 117M 到 1.5B，专门为验证"规模假设"设计</h3>
+  <p>论文训练了四档大小的模型，其中最小的一档参数量特意对齐 GPT-1（117M），最大的一档（1.5B）比 GPT-1 大了约 13 倍。这个谱系本身就是实验设计的核心——目的不是"哪个最好就发布哪个"，而是要观察 zero-shot 性能是否随规模递增，从而验证"规模化本身就能带来涌现能力"这个假设。</p>
+
+  <div class="scale-ladder">
+    <div class="scale-row">
+      <div class="name">117M</div>
+      <div class="bar-wrap"><div class="bar" style="width:8%"></div></div>
+      <div class="detail">12 层 · 768 维（≈ GPT-1 规模）</div>
+    </div>
+    <div class="scale-row">
+      <div class="name">345M</div>
+      <div class="bar-wrap"><div class="bar" style="width:23%"></div></div>
+      <div class="detail">24 层 · 1024 维</div>
+    </div>
+    <div class="scale-row">
+      <div class="name">762M</div>
+      <div class="bar-wrap"><div class="bar" style="width:51%"></div></div>
+      <div class="detail">36 层 · 1280 维</div>
+    </div>
+    <div class="scale-row">
+      <div class="name">1.5B</div>
+      <div class="bar-wrap"><div class="bar" style="width:100%"></div></div>
+      <div class="detail">48 层 · 1600 维（论文常说的"GPT-2"即此档）</div>
+    </div>
+  </div>
+
+  <h3>把所有任务都改写成"续写"：统一的 zero-shot 任务形式</h3>
+  <p>GPT-2 不为下游任务接任何输出头，也不做梯度更新。它对每个任务的处理方式是：把任务的自然语言描述和输入拼接成一段文本前缀，直接让语言模型续写，把续写内容当作任务输出。核心假设是——只要预训练语料里包含足够多"类似结构"的自然文本，模型不需要专门训练就能理解这段前缀在暗示什么任务。</p>
+
+  <div class="prompt-demo">
+    <div class="ptitle">摘要任务：用 "TL;DR:" 触发</div>
+    <div class="pbody">（一段较长的新闻文章正文……）
+
+<span class="trig">TL;DR:</span>
+<span class="gen">（模型在这里续写出的内容，被当作这篇文章的摘要）</span></div>
+  </div>
+  <p><code>TL;DR</code>（Too Long; Didn't Read）是网络论坛里常见的"划重点"惯用语，人们在长文后面手写它，再跟一句自己总结的话。因为 WebText 里这种结构天然大量存在，模型不需要专门的摘要监督数据，只要看到这个触发词，就倾向于续写出一段压缩概括——这是"用自然文本里已有的任务信号做提示"的典型例子。</p>
+
+  <div class="prompt-demo">
+    <div class="ptitle">翻译任务：用平行文本片段做提示</div>
+    <div class="pbody">法语句子 = 英语句子
+另一句法语 = 另一句英语
+待翻译的法语句子 = <span class="gen">（模型续写出的英语翻译）</span></div>
+  </div>
+  <p>阅读理解、问答等任务同理：把"文档 + 若干轮问答历史 + 新问题 + A:"拼接成前缀，模型续写出的下一段文本就被当作答案。四类任务用的是同一套机制——<strong>没有任何针对特定任务的参数或结构改动</strong>，任务的区别完全体现在"怎么写这段提示词"上，这也是后来 GPT-3 "in-context learning / prompting"范式最早的雏形。</p>
+</section>
+
+<!-- ============ 有意思的点 ============ -->
+<section>
+  <h2><span class="num">04</span>几个值得记住的细节</h2>
+  <p class="section-lede">这些细节说明了 GPT-2 的 zero-shot 能力从何而来，以及作者自己是怎么审视"这到底是泛化还是背答案"这个问题的。</p>
+
+  <h3>模型从没被专门教过摘要，却学会了在 "TL;DR:" 后面写摘要</h3>
+  <p>这是论文里最直观的"涌现"证据：训练数据里不存在任何标注好的"文章-摘要"监督样本，模型也从未在摘要任务上做过一次梯度更新。它之所以能在看到 <code>TL;DR:</code> 后生成还算合理的摘要，完全是因为 WebText 里天然散布着大量"长文 + 人类手写的 TL;DR 总结"这种结构，模型在预训练阶段把这种"续写模式"学了下来。论文也坦承这种 zero-shot 摘要质量还只是勉强可用（用 ROUGE 衡量仅接近简单的抽取式基线），但重点在于"完全没有监督信号也能做到这一步"这件事本身。</p>
+
+  <h3>作者主动检验了"这是不是在背训练数据"</h3>
+  <p>规模一旦做大，一个自然的质疑是：模型在测试集上表现好，会不会只是因为训练语料 WebText 里恰好混入了和测试集重复的文本，模型只是在"背答案"而不是真的在泛化？作者为此专门做了 <strong>n-gram（8-gram）重叠分析</strong>，比较 WebText 训练集和各个评测基准测试集之间的文本重复率。例如 1 Billion Word Benchmark 的训练/测试集本身就存在约 13.2% 的 8-gram 重叠——这说明一部分"重复"是数据集自身固有的，不完全是 WebText 引入的新问题。作者的结论是：训练/测试重叠确实存在且需要重视，但不足以单独解释 GPT-2 在多个任务上观察到的性能提升趋势，尤其是那种随模型规模平滑上升的曲线很难用"记忆"来解释——真正的记忆效应通常不会随参数量增加而如此规律地线性改善。</p>
+
+  <h3>zero-shot 翻译效果差，暴露了"数据里有多少就学多少"的另一面</h3>
+  <p>GPT-2 在 WMT-14 法语→英语上 zero-shot 拿到 <strong>11.5 BLEU</strong>，但反过来英语→法语只有约 <strong>5 BLEU</strong>，远低于当时最好的无监督翻译系统（33.5 BLEU）。作者推测这是因为清洗 WebText 时用的语言检测器主要过滤掉了非英语内容，法语等外语文本在语料里出现的量本就很少——这从反面印证了 GPT-2 能力的来源：<strong>它不是学会了"翻译"这个抽象技能，而是在训练语料里见过多少某种模式，就在多大程度上能把这种模式续写出来</strong>。规模不能凭空创造训练数据里不存在的信号。</p>
+</section>
+
+<!-- ============ 实验结论 ============ -->
+<section>
+  <h2><span class="num">05</span>结果：规模化假设成立</h2>
+  <p class="section-lede">论文的核心实验结论可以浓缩成一句话：<strong>在 8 个语言建模数据集中的 7 个上刷新了 zero-shot SOTA，且这个提升幅度随模型规模增大呈清晰的对数线性趋势</strong>——规模每上一个台阶，各项 zero-shot 任务的表现都跟着系统性变好，没有出现某一档模型"忽然掉队"的情况，这正是作者想要的证据：规模化本身就是通往更强 zero-shot 能力的一条可预测路径。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="num">7<span class="unit">/8</span></span></div>
+      <div class="lbl">语言建模基准上刷新 zero-shot SOTA<br><span style="color:var(--ink-mute)">含 WikiText-2、PTB、enwik8、text8 等</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">52.66<span class="unit">%</span></span></div>
+      <div class="lbl">LAMBADA 长距离理解 zero-shot 准确率<br><span style="color:var(--ink-mute)">此前 zero-shot 最佳约 19%</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">55<span class="unit"> F1</span></span></div>
+      <div class="lbl">CoQA 阅读理解 zero-shot F1<br><span style="color:var(--ink-mute)">未用任何 12.7 万+条训练问答对，超过 4 个基线中的 3 个</span></div>
+    </div>
+  </div>
+
+  <p>这些数字背后共享同一个模式：GPT-2 从未在这些任务的训练集上训练过，只靠预训练阶段习得的通用语言建模能力和恰当的提示形式,就能达到甚至超过一部分专门监督训练的系统。翻译等训练数据里稀缺的任务则明显掉队，进一步佐证了"效果由数据里蕴含的信号决定"这一结论。这套"扩大规模 + zero-shot 验证"的实验设计,直接为两年后 GPT-3 把参数再扩大约 100 倍、系统性验证 few-shot / in-context learning 铺平了方法论上的道路。</p>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">06</span>它改变了什么</h2>
+  <p>把这四篇放在一起看：Transformer 提供了架构基础；GPT-1 证明"生成式预训练 + 判别式微调"可行；BERT 在同样的预训练思路上换了个双向目标，把"预训练+微调"这套范式推到当时的效果上限。GPT-2 则换了一个完全不同的问题——<strong>能不能干脆不微调</strong>？它用一个更大的数据集和一个规模谱系,第一次系统性地证明:只要把无监督预训练做得足够大,语言模型本身就能在推理阶段"读懂"任务是什么,不需要任何任务专属的参数更新。</p>
+
+  <p>GPT-2 因此成为"预训练 + 微调"范式向"prompt / zero-shot / few-shot"范式过渡的关键转折点。OpenAI 当时因为担心其生成能力被滥用（如自动生成虚假新闻），一度只分级发布了较小的模型版本,这也是这篇论文在当年引发广泛讨论的另一个原因。而它验证的"规模换能力"这条曲线，被 GPT-3 沿着同一个方向又推了近 100 倍。</p>
+
+  <div class="note">
+    <strong>系列导读</strong>：这是「Transformer / GPT 系列」的第四篇。建议按顺序读 <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a>（架构起点）→ <a href="../gpt-1-improving-language-understanding/index.html">GPT-1</a>（生成式预训练 + 微调）→ <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a>（双向预训练，把该范式推向极致）→ 本篇（用规模化把"微调"这一步直接省掉）→ <a href="../gpt-3-few-shot-learners/index.html">GPT-3</a>（规模再放大 100 倍，few-shot 全面登场）。
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf" target="_blank" rel="noopener">Language Models are Unsupervised Multitask Learners · OpenAI, 2019</a> · Radford, Wu, Child, Luan, Amodei, Sutskever</p>
+  <p>另见 OpenAI 博客介绍：<a href="https://openai.com/index/better-language-models/" target="_blank" rel="noopener">openai.com/index/better-language-models</a></p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: '\\[', right: '\\]', display: true},
+        {left: '\\(', right: '\\)', display: false}
+      ]
+    });
+  }
+});
+</script>
+
+</body>
+</html>

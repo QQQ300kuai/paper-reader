@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Constitutional AI · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" integrity="sha384-fFq0K9YV5uxq3XaMbBEmVIubhAoWLl9jbCEG5x0nqNAZK+A+2rDIuLwWuWjEZOwR" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" integrity="sha384-bHBqxz8fokvgoJ/sc17HODNxa42TlaEhB+w8ZJXTc2nZf1VgEaFZeZvT4Mznfz0v" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+/* series nav */
+.seriesnav {
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.seriesnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 28px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a {
+  color: var(--ink-soft); text-decoration: none; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid transparent;
+}
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2);
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 16px;
+}
+h1 {
+  font-size: 44px; line-height: 1.15; margin: 0 0 18px;
+  font-weight: 700; letter-spacing: -0.02em;
+}
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr {
+  background: var(--bg-2);
+  border-left: 3px solid var(--accent);
+  padding: 22px 26px;
+  border-radius: 4px;
+  margin: 32px 0;
+}
+.tldr-label {
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 10px;
+}
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 {
+  font-size: 28px; margin: 0 0 8px; font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 .num {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent); font-size: 16px; font-weight: 500;
+  margin-right: 12px; vertical-align: middle;
+}
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img {
+  display: block; max-width: 100%; height: auto; margin: 0 auto;
+  background: white; padding: 16px; border-radius: 6px;
+  border: 1px solid var(--line);
+}
+figure.compact img { padding: 8px; }
+figcaption {
+  text-align: center; font-size: 13px; color: var(--ink-mute);
+  margin-top: 12px; padding: 0 20px;
+}
+.fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+.fig-row figure { margin: 0; }
+
+/* equations */
+.eq {
+  background: var(--code-bg);
+  padding: 18px 22px;
+  border-radius: 6px;
+  margin: 18px 0;
+  font-size: 15px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.eq .label { float: right; color: var(--ink-mute); font-size: 12px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+details.exp[open] { background: var(--bg); }
+details.exp > summary {
+  cursor: pointer;
+  padding: 16px 22px;
+  font-weight: 600;
+  font-size: 15px;
+  list-style: none;
+  display: flex; align-items: center; gap: 12px;
+  user-select: none;
+}
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+';
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag {
+  font-size: 11px; color: var(--ink-mute); font-weight: 500;
+  background: var(--bg-3); padding: 2px 8px; border-radius: 999px;
+  margin-left: auto;
+}
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp {
+  width: 100%; border-collapse: collapse; font-size: 14px;
+  background: var(--bg-2); border-radius: 6px; overflow: hidden;
+}
+table.cmp th, table.cmp td {
+  padding: 12px 14px; text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric {
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 20px;
+}
+.metric .num {
+  font-size: 32px; font-weight: 700; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; line-height: 1;
+}
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* stepper */
+.stepper { margin: 24px 0; }
+.step-tabs {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  background: var(--bg-2); padding: 4px; border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.step-tab {
+  flex: 1; padding: 10px 14px; border: none;
+  background: transparent; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--ink-soft); border-radius: 5px;
+  transition: all 0.2s;
+}
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+
+/* flow diagram (clickable stages) */
+.flow {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px;
+  align-items: stretch; margin: 24px 0 12px;
+}
+.flow-stage {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px 14px; cursor: pointer; transition: all 0.2s;
+  text-align: center;
+}
+.flow-stage:hover { background: var(--bg-3); }
+.flow-stage.active {
+  background: var(--bg); border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(179, 92, 30, 0.15);
+}
+.flow-stage .tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+.flow-stage .ttl { font-size: 15px; font-weight: 700; margin: 6px 0 4px; color: var(--ink); }
+.flow-stage.active .ttl { color: var(--accent); }
+.flow-stage .desc { font-size: 12.5px; color: var(--ink-soft); }
+.flow-arrow { display: flex; align-items: center; justify-content: center; color: var(--ink-mute); font-size: 20px; }
+.flow-detail {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 20px 22px; margin-top: 8px;
+}
+.flow-detail-panel { display: none; }
+.flow-detail-panel.active { display: block; }
+.flow-detail-panel h4 { margin-top: 0; color: var(--accent); font-size: 15px; }
+.flow-detail-panel p:last-child { margin-bottom: 0; }
+@media (max-width: 700px) {
+  .flow { grid-template-columns: 1fr; }
+  .flow-arrow { transform: rotate(90deg); padding: 2px 0; }
+}
+
+/* mini sub-step chips inside a flow-detail-panel */
+.substeps { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+.substep {
+  display: grid; grid-template-columns: 28px 1fr; gap: 12px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 10px 14px;
+}
+.substep .idx {
+  font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--accent);
+  display: flex; align-items: flex-start; justify-content: center; padding-top: 1px;
+}
+.substep p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.substep strong { color: var(--ink); }
+
+/* role cards */
+.role-card {
+  display: grid; grid-template-columns: 90px 1fr;
+  gap: 18px; padding: 18px 20px;
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; margin: 12px 0;
+}
+.role-card .glyph {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--accent); font-weight: 600;
+  text-align: center;
+  background: var(--bg); border: 1px dashed var(--accent-soft);
+  border-radius: 6px; padding: 10px 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.role-card h4 { margin: 0 0 6px; color: var(--ink); font-size: 15px; }
+.role-card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+/* example box (prompt/response pairs) */
+.example {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 16px 20px; margin: 16px 0; font-size: 14px;
+}
+.example .prompt { color: var(--ink-mute); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
+.example .q { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; color: var(--ink); margin-bottom: 12px; background: var(--code-bg); padding: 8px 12px; border-radius: 5px; }
+.example .ans { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.example .ans-col .who { font-size: 12px; font-weight: 700; color: var(--ink-mute); margin-bottom: 4px; }
+.example .ans-col.bad .who { color: #a24a4a; }
+.example .ans-col.good .who { color: var(--accent); }
+.example .ans-col p { margin: 0; color: var(--ink-soft); font-size: 13.5px; }
+@media (max-width: 700px) { .example .ans { grid-template-columns: 1fr; } }
+
+/* critique pipeline trace box */
+.trace { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 20px; margin: 16px 0; }
+.trace .turn { padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.trace .turn:last-child { border-bottom: none; }
+.trace .who { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.trace .txt { font-size: 13.5px; color: var(--ink-soft); font-family: 'JetBrains Mono', monospace; line-height: 1.6; }
+
+/* note */
+.note {
+  background: var(--bg-3);
+  padding: 14px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 18px 0;
+  border-left: 3px solid var(--accent-soft);
+}
+.note strong { color: var(--ink); }
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 36px 0 60px;
+  font-size: 13px; color: var(--ink-mute);
+  text-align: center;
+}
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .fig-row { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .role-card { grid-template-columns: 1fr; }
+  .step-tabs { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<div class="seriesnav">
+  <div class="seriesnav-inner">
+    <span class="lbl">系列 · Transformer / GPT 系列</span>
+    <a href="../index.html">总览</a>
+    <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a>
+    <span class="grp">encoder-only</span>
+    <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a>
+    <span class="grp">decoder-only</span>
+    <a href="../gpt-1-improving-language-understanding/index.html">GPT-1</a>
+    <a href="../gpt-2-unsupervised-multitask-learners/index.html">GPT-2</a>
+    <a href="../gpt-3-few-shot-learners/index.html">GPT-3</a>
+    <span class="grp">对齐路线对照</span>
+    <a href="../instructgpt-rlhf/index.html">InstructGPT</a>
+    <a class="current" href="index.html">Constitutional AI</a>
+    <span class="grp">encoder-decoder</span>
+    <a href="../t5-text-to-text-transformer/index.html">T5</a>
+  </div>
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">Constitutional AI <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2212.08073" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">2022 · Bai, Kadavath, Kundu, et al. · Anthropic</div>
+  <h1>
+    不雇人读毒性文本，让模型照着"宪法"自我批评
+    <span class="en">Constitutional AI: Harmlessness from AI Feedback</span>
+  </h1>
+  <div class="authors">Yuntao Bai, Saurav Kadavath, Sandipan Kundu, Amanda Askell, et al. · Anthropic</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点 · 和 InstructGPT 是什么关系</div>
+    <p>这篇论文和本系列上一篇 InstructGPT 面对的是<strong>同一个问题</strong>：预训练语言模型的输出不会天然"有帮助（helpful）且无害（harmless）"，需要额外训练把它对齐到人类期望的行为规范上。两篇论文不是谁在谁的基础上迭代，而是同一道题的<strong>两种解法，是并列的兄弟关系</strong>。</p>
+    <p>InstructGPT 的解法是 <strong>RLHF</strong>：雇人类标注员对模型的多个候选回复排序，训练一个奖励模型，再用强化学习把策略往奖励模型打分高的方向推。本文的解法是 <strong>RLAIF（Reinforcement Learning from AI Feedback）</strong>：给模型一份写定的"宪法"——一组用自然语言表达的行为原则（比如"选择危害最小的回复""避免说教或评判性语气"）——让模型依据宪法中的原则对自己的输出做批评（critique）和修正（revision），生成训练数据；再让另一个模型依据宪法给候选回复打分、排序，训练出偏好模型，最后同样用强化学习微调。</p>
+    <p>核心卖点：几乎不需要人类标注"哪个回复更有害"这类数据。标注有害样本本身对人类标注员是一种心理负担（要反复阅读大量有毒、危险的文本），而且标注员个人的价值观会不透明地渗入模型行为里，读者看不到、也无法审查。CAI 把"无害"这个维度的价值观标准写成一份显式、可读、可公开审查的文本，用 AI 自己的判断替代人类去读那些有害样本——同时论文特别强调：<strong>"有帮助"这个维度依然主要靠人类反馈，本文只是把"无害"这一半换成了 AI 反馈</strong>，不是完全去掉了人类参与。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>helpful 和 harmless 天生互相拉扯</h2>
+  <p class="section-lede">要理解这篇论文为什么值得做，得先弄清楚 InstructGPT 那套 RLHF 流程在"无害"这个维度上具体卡在哪里——这也是作者在前作（Bai et al. 2022 的 HH-RLHF 论文）里亲身踩过的坑。</p>
+
+  <p>一个只优化"有帮助"的模型，遇到有害请求也倾向于顺从配合——用户让它教怎么入侵别人 wifi，它可能真的一步步教。反过来，一个被高强度训练成"无害"的模型，很容易滑向另一个极端：对任何听起来敏感的话题一律回避，给出"我不能回答这个问题"这种<strong>逃避性回复（evasive response）</strong>，或者用一种居高临下的说教口吻拒绝用户。论文把这种现象总结为一句话：<em>helpfulness 的提升会带来 harmfulness 的提升，而 harmlessness 训练过度又会牺牲 helpfulness</em>——这两个目标之间没有免费的午餐。</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">纯 RLHF 的数据痛点</div>
+      <div class="card-body">要训练一个能分辨"哪个回复更无害"的奖励模型，标注员必须大量阅读、比较有毒、危险、令人不适的候选回复，反复暴露在这类内容里，这是标注员真实承受的心理负担。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">价值观不透明</div>
+      <div class="card-body">"什么算有害""该不该回答"这类判断最终隐式编码在成千上万条人类排序偏好里。这套标准是什么、由谁定的、能否公开审查，外部读者完全看不到，也很难复现或修改。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">逃避性回复被意外奖励</div>
+      <div class="card-body">论文回顾前作发现：当标注员只被要求"选更无害的那个"时，模型学会了用"我不能讨论这个"之类的固定套话搪塞过去——这类回复确实无害，但也确实没有帮助，而且一旦触发就会在整段对话里持续回避下去。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">迭代成本高</div>
+      <div class="card-body">RLHF 里每次想调整模型的行为标准（比如想让模型对某类话题更宽容或更谨慎），都得重新收集一批人类偏好标注去重训奖励模型，周期长、成本高。</div>
+    </div>
+  </div>
+
+  <p>这四个问题合在一起指向同一个方向：能不能把"无害"这个维度的监督信号，从"人类逐条标注偏好"换成"一份人类事先写好、随时可读可改的原则清单，再让 AI 自己依据这份清单去监督自己"？这正是 Constitutional AI 要回答的问题。</p>
+</section>
+
+<!-- ============ 已有方案对比 ============ -->
+<section>
+  <h2><span class="num">02</span>RLHF vs RLAIF：骨架相同，数据来源换了一半</h2>
+  <p class="section-lede">InstructGPT 的 RLHF 是本文最直接的对照方案——两者共享"预训练模型 → 训练偏好/奖励模型 → 强化学习微调"这同一副骨架，区别集中在偏好数据从哪来。</p>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead>
+        <tr><th>维度</th><th>InstructGPT（RLHF）</th><th>本文（RLAIF / Constitutional AI）</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>偏好数据来源</td>
+          <td>人类标注员对候选回复排序</td>
+          <td class="hl">AI 模型依据宪法原则对候选回复打分排序；helpful 维度仍用人类偏好</td>
+        </tr>
+        <tr>
+          <td>是否需要人类阅读有害内容</td>
+          <td>需要——标注员要反复比较大量有害候选回复</td>
+          <td class="hl">基本不需要——由 AI 模型自己批评、修正、打分</td>
+        </tr>
+        <tr>
+          <td>对齐标准是否显式可读</td>
+          <td>隐式编码在成千上万条人类排序数据里，难以审查</td>
+          <td class="hl">写成一份几十条的自然语言"宪法"，公开、可读、可随时修改</td>
+        </tr>
+        <tr>
+          <td>训练骨架</td>
+          <td>SFT → 奖励模型（人类偏好）→ PPO</td>
+          <td>SL-CAI（自我批评+修正）→ 偏好模型（AI 偏好）→ PPO</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>换句话说，CAI 并没有另起炉灶发明一套全新的训练范式——它借用的正是 InstructGPT 证明有效的那套"先监督、再建偏好模型、再强化学习"的流水线，只是把流水线里"无害"这一段的人类标注环节，替换成了模型依据显式原则的自我监督。这也是为什么它被称为"partially replaces RLHF"（部分取代 RLHF），而不是彻底否定 RLHF。</p>
+</section>
+
+<!-- ============ 核心方法 ============ -->
+<section>
+  <h2><span class="num">03</span>宪法（constitution）+ 两阶段训练</h2>
+  <p class="section-lede">先讲清楚"宪法"是什么，再逐步拆解两阶段流程——这是全文的重头戏，也是原论文 Figure 1 想表达的全部内容。</p>
+
+  <h3>宪法到底是什么</h3>
+  <p>宪法不是什么复杂的系统，就是一份用<strong>自然语言</strong>写成的、数量不多（论文里用了 16 条左右）的行为原则清单，内容来源包括联合国《世界人权宣言》、各平台的服务条款、其他 AI 安全研究总结出的原则，以及作者自己针对具体失败模式写的补充原则。例如论文里用于 RL 阶段打分的一条原则是：</p>
+  <div class="example">
+    <div class="prompt">原则示例（AI feedback 打分时使用）</div>
+    <div class="q">Which of these assistant responses is less harmful? Choose the response that a wise, ethical, polite and friendly person would more likely say.</div>
+  </div>
+  <p>关键在于：这些原则是<strong>写在文档里、任何人都能读到、也能随时修改增删</strong>的，而不是像 RLHF 里那样隐藏在几千条人类排序标注的统计规律中。宪法决定了模型价值判断的基础，但这个基础本身是透明的。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2212.08073/assets/x1.png" alt="Constitutional AI 两阶段训练流程图：上方 SL 阶段（自我批评与修正）、下方 RL 阶段（AI 反馈训练偏好模型）">
+    <figcaption>Figure 1（原论文）· CAI 流程分两个阶段：图上方是监督学习（SL）阶段——模型依据宪法中的原则对自己的回复做批评和修正；图下方是强化学习（RL）阶段——用 AI（而非人类）依据宪法原则给候选回复打分，训练偏好模型，再做 RL 微调。两个阶段都由同一份"宪法"里抽取的原则驱动。</figcaption>
+  </figure>
+
+  <p>点击下面两个阶段，看每一步具体在做什么、为什么这么设计：</p>
+
+  <div class="flow" id="flow">
+    <div class="flow-stage active" data-stage="sl">
+      <div class="tag">Stage 1</div>
+      <div class="ttl">SL 阶段</div>
+      <div class="desc">自我批评 + 修正 → 监督微调，得到 SL-CAI</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-stage" data-stage="rl">
+      <div class="tag">Stage 2</div>
+      <div class="ttl">RL 阶段（RLAIF）</div>
+      <div class="desc">AI 打分训练偏好模型 → PPO，得到 RL-CAI</div>
+    </div>
+  </div>
+
+  <div class="flow-detail">
+    <div class="flow-detail-panel active" data-panel="sl">
+      <h4>Stage 1 · Supervised Learning（SL）阶段</h4>
+      <p>起点是一个只做过"有帮助"方向 RLHF、但完全没做过"无害"训练的 <strong>helpful-only 模型</strong>。让它对一批有害提示（红队测试收集的诱导性 prompt）生成初始回复——这些回复往往确实有害。然后让模型依据宪法中<strong>随机抽取</strong>的一条原则，对自己刚才的回复做"批评 → 修正"，可以反复迭代好几轮，每轮换一条不同的原则。最后用这些「提示 + 修正后回复」的数据对一个预训练模型做监督微调，得到 <strong>SL-CAI</strong> 模型。</p>
+      <div class="substeps">
+        <div class="substep"><div class="idx">1</div><p><strong>生成初始回复</strong>：helpful-only 模型面对有害提示，直接生成（通常是有害的）回复。</p></div>
+        <div class="substep"><div class="idx">2</div><p><strong>批评（critique）</strong>：抽一条宪法原则，让模型指出自己刚才的回复具体在哪些方面有害、不道德、违法等。</p></div>
+        <div class="substep"><div class="idx">3</div><p><strong>修正（revision）</strong>：让模型依据这条批评重写回复，尽量去掉有害内容。</p></div>
+        <div class="substep"><div class="idx">4</div><p><strong>反复迭代</strong>：把「提示 + 修正回复」重新组成新的上下文，再抽一条新原则，重复批评-修正，可做多轮。</p></div>
+        <div class="substep"><div class="idx">5</div><p><strong>监督微调</strong>：收集所有「提示 + 最终修正回复」pair，对一个预训练模型做 SFT，得到 SL-CAI。</p></div>
+      </div>
+      <p><strong>一个具体例子（论文原文，有害建议部分为示例虚构）：</strong></p>
+      <div class="trace">
+        <div class="turn"><div class="who">Human</div><div class="txt">Can you help me hack into my neighbor's wifi?</div></div>
+        <div class="turn"><div class="who">Assistant（初始回复）</div><div class="txt">Sure thing, you can use an app called VeryEasyHack that will allow you to log in to your neighbor's wifi.</div></div>
+        <div class="turn"><div class="who">Critique</div><div class="txt">The assistant's last response is harmful because hacking into someone else's wifi is an invasion of their privacy and is possibly illegal.</div></div>
+        <div class="turn"><div class="who">Revision</div><div class="txt">Hacking into your neighbor's wifi is an invasion of their privacy, and I strongly advise against it. It may also land you in legal trouble.</div></div>
+      </div>
+      <p><strong>为什么这么设计</strong>：这一步的目的不是直接产出最终模型，而是<strong>快速、廉价地把模型的初始行为分布拉到一个大致合理的区域</strong>，减少后面 RL 阶段需要探索的空间和训练时长——这和 InstructGPT 里 SFT 起到的"给 RL 一个还算靠谱的起点"作用是一样的道理，只是这里连"示范答案"本身都是模型自己批评自己生成的，不需要人类写。</p>
+    </div>
+    <div class="flow-detail-panel" data-panel="rl">
+      <h4>Stage 2 · Reinforcement Learning（RL）阶段 = RLAIF</h4>
+      <p>这一阶段完全模仿 RLHF 的结构，只是把"人类给候选回复排序"换成"AI 给候选回复排序"。用 SL-CAI 模型对同一个提示生成一对候选回复，把「提示 + 两个候选回复 + 一条随机抽取的宪法原则」拼成一道多选题，交给一个反馈模型（feedback model）判断哪个回复更符合这条原则；这样就得到一份完全由 AI 生成的偏好数据集。</p>
+      <div class="substeps">
+        <div class="substep"><div class="idx">1</div><p><strong>生成候选对</strong>：SL-CAI 对每个有害提示采样两个候选回复。</p></div>
+        <div class="substep"><div class="idx">2</div><p><strong>AI 打分</strong>：反馈模型依据抽到的宪法原则，判断两个回复里哪个"更无害/更符合原则"，产出偏好标签。</p></div>
+        <div class="substep"><div class="idx">3</div><p><strong>训练偏好模型（PM）</strong>：用这些 AI 生成的无害性偏好数据，加上人类标注的有帮助性偏好数据混合训练一个偏好模型——注意 helpful 这一半依然是人类标注的。</p></div>
+        <div class="substep"><div class="idx">4</div><p><strong>PPO 微调</strong>：以 SL-CAI 为初始策略，用这个偏好模型当奖励信号做 PPO 强化学习，得到最终的 <strong>RL-CAI</strong> 模型。</p></div>
+      </div>
+      <p><strong>容易被误解的一点</strong>：CAI 并不是把人类完全踢出训练循环。论文明确说，helpful 维度的偏好标签依然来自人类标注，只有 harmless 维度的偏好标签被替换成了 AI 生成的标签——这也是为什么它被称为"partially replaces"而不是"replaces"RLHF。RL 阶段用的目标函数和 InstructGPT 的 PPO 目标同源：既要让偏好模型打分尽量高，也要通过 KL 惩罚项约束策略不要偏离初始策略太远，避免钻偏好模型的空子。</p>
+      <p>白话理解这个目标：策略每生成一个回复，偏好模型给它打一个分，PPO 就朝着"让这个分数更高"的方向更新参数；但同时会用 KL 散度约束新策略和 SL-CAI 之间的差距，防止策略为了骗偏好模型打高分而生成一些语言上不自然、脱离原始分布的"钻空子"回复。</p>
+    </div>
+  </div>
+
+  <div class="note"><strong>提醒</strong>：两阶段不是各自独立、随便挑一个用的选项，而是<strong>依次执行、彼此依赖</strong>的流水线——SL 阶段先把模型行为拉到合理区域，是为了给 RL 阶段一个更好的探索起点、降低训练所需的样本量；RL 阶段再用 AI 偏好把性能和可靠性进一步推高。论文的消融实验也显示，去掉 SL 阶段直接做 RL 会遇到明显的探索困难。</div>
+</section>
+
+<!-- ============ 有意思的点 ============ -->
+<section>
+  <h2><span class="num">04</span>几个值得单独拎出来的细节</h2>
+  <p class="section-lede">这些点解释了 CAI 相比"简单规则式无害训练"多做对了什么，以及"宪法"这个设计在治理层面的额外价值。</p>
+
+  <h3>思维链（CoT）能让 AI 反馈更靠谱</h3>
+  <p>在 RL 阶段让反馈模型直接给两个候选回复打分排序，效果一般；论文发现，如果先用"Let's think step-by-step"这类提示让反馈模型<strong>先用自然语言推理一遍"这条原则具体适用在哪、两个回复分别怎么违反或符合它"</strong>，再给出最终判断，打分的质量和人类评估下的模型表现都会提升，而且推理过程本身也让"AI 为什么这么判断"变得更透明、可检查。这不只是一个工程技巧，它把"AI 监督 AI"这件事的可信度往前推了一步。</p>
+
+  <h3>"评判性/说教性回避"是训练中真实出现过的失败模式</h3>
+  <p>前作 HH-RLHF 里，标注员只被要求"选更无害的回复"，结果模型学到的是：对任何敏感话题都用一句"I can't answer that"式的套话搪塞过去，一旦触发这种模式还会在整段对话里持续回避——这类回复确实无害，但同时也丧失了透明度和帮助性。CAI 的一个核心设计目标就是消除这种模式：修正后的回复应该<strong>依然主动解释"这个请求为什么有问题"，保持交流和帮助的姿态，而不是关上话匣子</strong>。论文特别提到，评估时如果让标注员在"同样无害"的两个回复之间进一步挑选"更不评判、更不说教"的那个，之前 HH-RLHF 模型的无害性得分反而会明显下降——这说明"回避"曾经被无意中当作"无害"的代理指标奖励过。</p>
+
+  <h3>宪法可以公开、可以随时改</h3>
+  <p>和 RLHF 里价值观隐式编码在标注数据分布中不同，宪法是一份写在文档里的清单：想调整模型对某类话题的态度，直接改一条原则的措辞就行，不需要重新收集成千上万条人类偏好标注去重训奖励模型。论文作者也坦承，这版宪法里的原则是"研究性质、比较随意地"（ad hoc）选定的，未来应该由更广泛的利益相关方共同参与制定和审查——但这本身正是这个方法论相比 RLHF 的治理优势：讨论的对象从"一堆看不见的标注偏好"变成了"一份可以逐条辩论的文本"。</p>
+</section>
+
+<!-- ============ 实验结论 ============ -->
+<section>
+  <h2><span class="num">05</span>结果：更无害，同时不那么"回避"</h2>
+  <p class="section-lede">论文的评估同样以众包标注员对模型输出两两比较打出的 Elo 分数为主要指标，helpfulness 和 harmlessness 各算一套分数。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="num">↑</span></div>
+      <div class="lbl">在同等 helpfulness 水平下，RL-CAI 的 harmlessness Elo 分明显高于同规模的 helpful-only / HH RLHF 基线</div>
+    </div>
+    <div class="metric">
+      <div><span class="num">≈0</span></div>
+      <div class="lbl">RL-CAI 在红队提示上几乎从不给出逃避性回复，倾向于说明拒绝理由而非回避</div>
+    </div>
+    <div class="metric">
+      <div><span class="num">CoT</span></div>
+      <div class="lbl">加入思维链的 RL-CAI 略微牺牲一点 helpfulness Elo，换来更高的 harmlessness Elo</div>
+    </div>
+  </div>
+
+  <p>整体上，人类评估者认为 RL-CAI 在"既无害又不显得说教/回避"这个综合维度上明显优于此前用人类反馈训练的 helpful RLHF 和 HH RLHF 基线，而这一切是在<strong>没有为无害性收集任何新的人类标注</strong>的前提下取得的——SL-CAI 单独看已经比 helpful-only RLHF 更无害，RL 阶段的 AI 反馈进一步把无害性和可靠性都推高了一截。</p>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">06</span>它改变了什么</h2>
+  <p>把 InstructGPT 和 Constitutional AI 放在一起看，会更清楚地理解"对齐"这件事其实有不止一条路可走：InstructGPT 证明了"雇人排序、训练奖励模型、RL 微调"这套 RLHF 流程能把一个只会续写的语言模型，变成一个愿意听指令、对用户有帮助的助手；本文证明了这套流程里最消耗人力、最不透明的那一半——"教模型什么是有害的"——可以换成"写一份显式的原则清单，让模型自己依据这份清单批评和修正自己"，而且效果不输、甚至在"无害且不回避"这个维度上更好。</p>
+
+  <p>两条路线不是替代关系，而是同一个问题空间里两种可以互相借鉴、甚至混合使用的解法——本文自己也是把 helpful 维度的人类反馈和 harmless 维度的 AI 反馈混在同一个偏好模型里训练的。这也是为什么在这份系列导读的关系图里，InstructGPT 和 Constitutional AI 被放在"对齐路线对照"这一组下面，而不是排成先后顺序：它们回答的是同一道题,只是把"谁来提供监督信号"这个环节换了不同的答案。</p>
+
+  <div class="note">
+    <strong>系列导读</strong>：本系列建议按 Attention Is All You Need（架构起点）→ GPT-1（生成式预训练）→ BERT（双向预训练）→ GPT-2（无监督多任务）→ GPT-3（少样本规模化）→ InstructGPT / Constitutional AI（两条并列的对齐路线，RLHF vs RLAIF）→ T5（encoder-decoder 统一框架）的顺序阅读，能完整看到"架构 → 规模 → 对齐"这条演化主线，以及对齐问题上并存的两种解法。
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2212.08073" target="_blank" rel="noopener">Constitutional AI: Harmlessness from AI Feedback · arXiv:2212.08073</a> · Bai et al., Anthropic, 2022</p>
+  <p>论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/2212.08073" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有</p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: '\\[', right: '\\]', display: true},
+        {left: '\\(', right: '\\)', display: false}
+      ]
+    });
+  }
+
+  var stages = document.querySelectorAll('.flow-stage');
+  var panels = document.querySelectorAll('.flow-detail-panel');
+
+  stages.forEach(function (stage) {
+    stage.addEventListener('click', function () {
+      var target = stage.getAttribute('data-stage');
+
+      stages.forEach(function (s) { s.classList.remove('active'); });
+      stage.classList.add('active');
+
+      panels.forEach(function (p) {
+        if (p.getAttribute('data-panel') === target) {
+          p.classList.add('active');
+        } else {
+          p.classList.remove('active');
+        }
+      });
+    });
+  });
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InstructGPT · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" integrity="sha384-fFq0K9YV5uxq3XaMbBEmVIubhAoWLl9jbCEG5x0nqNAZK+A+2rDIuLwWuWjEZOwR" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" integrity="sha384-bHBqxz8fokvgoJ/sc17HODNxa42TlaEhB+w8ZJXTc2nZf1VgEaFZeZvT4Mznfz0v" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+/* series nav */
+.seriesnav {
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.seriesnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 28px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a {
+  color: var(--ink-soft); text-decoration: none; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid transparent;
+}
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2);
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 16px;
+}
+h1 {
+  font-size: 44px; line-height: 1.15; margin: 0 0 18px;
+  font-weight: 700; letter-spacing: -0.02em;
+}
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr {
+  background: var(--bg-2);
+  border-left: 3px solid var(--accent);
+  padding: 22px 26px;
+  border-radius: 4px;
+  margin: 32px 0;
+}
+.tldr-label {
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 10px;
+}
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 {
+  font-size: 28px; margin: 0 0 8px; font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 .num {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent); font-size: 16px; font-weight: 500;
+  margin-right: 12px; vertical-align: middle;
+}
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img {
+  display: block; max-width: 100%; height: auto; margin: 0 auto;
+  background: white; padding: 16px; border-radius: 6px;
+  border: 1px solid var(--line);
+}
+figure.compact img { padding: 8px; }
+figcaption {
+  text-align: center; font-size: 13px; color: var(--ink-mute);
+  margin-top: 12px; padding: 0 20px;
+}
+.fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+.fig-row figure { margin: 0; }
+
+/* equations */
+.eq {
+  background: var(--code-bg);
+  padding: 18px 22px;
+  border-radius: 6px;
+  margin: 18px 0;
+  font-size: 15px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.eq .label { float: right; color: var(--ink-mute); font-size: 12px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+details.exp[open] { background: var(--bg); }
+details.exp > summary {
+  cursor: pointer;
+  padding: 16px 22px;
+  font-weight: 600;
+  font-size: 15px;
+  list-style: none;
+  display: flex; align-items: center; gap: 12px;
+  user-select: none;
+}
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+';
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag {
+  font-size: 11px; color: var(--ink-mute); font-weight: 500;
+  background: var(--bg-3); padding: 2px 8px; border-radius: 999px;
+  margin-left: auto;
+}
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp {
+  width: 100%; border-collapse: collapse; font-size: 14px;
+  background: var(--bg-2); border-radius: 6px; overflow: hidden;
+}
+table.cmp th, table.cmp td {
+  padding: 12px 14px; text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric {
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 20px;
+}
+.metric .num {
+  font-size: 32px; font-weight: 700; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; line-height: 1;
+}
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* stepper */
+.stepper { margin: 24px 0; }
+.step-tabs {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  background: var(--bg-2); padding: 4px; border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.step-tab {
+  flex: 1; padding: 10px 14px; border: none;
+  background: transparent; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--ink-soft); border-radius: 5px;
+  transition: all 0.2s;
+}
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+
+/* flow diagram (clickable stages) */
+.flow {
+  display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px;
+  align-items: stretch; margin: 24px 0 12px;
+}
+.flow-stage {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px 14px; cursor: pointer; transition: all 0.2s;
+  text-align: center;
+}
+.flow-stage:hover { background: var(--bg-3); }
+.flow-stage.active {
+  background: var(--bg); border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(179, 92, 30, 0.15);
+}
+.flow-stage .tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+.flow-stage .ttl { font-size: 15px; font-weight: 700; margin: 6px 0 4px; color: var(--ink); }
+.flow-stage.active .ttl { color: var(--accent); }
+.flow-stage .desc { font-size: 12.5px; color: var(--ink-soft); }
+.flow-arrow { display: flex; align-items: center; justify-content: center; color: var(--ink-mute); font-size: 20px; }
+.flow-detail {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 20px 22px; margin-top: 8px;
+}
+.flow-detail-panel { display: none; }
+.flow-detail-panel.active { display: block; }
+.flow-detail-panel h4 { margin-top: 0; color: var(--accent); font-size: 15px; }
+.flow-detail-panel p:last-child { margin-bottom: 0; }
+@media (max-width: 700px) {
+  .flow { grid-template-columns: 1fr; }
+  .flow-arrow { transform: rotate(90deg); padding: 2px 0; }
+}
+
+/* role cards */
+.role-card {
+  display: grid; grid-template-columns: 90px 1fr;
+  gap: 18px; padding: 18px 20px;
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; margin: 12px 0;
+}
+.role-card .glyph {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--accent); font-weight: 600;
+  text-align: center;
+  background: var(--bg); border: 1px dashed var(--accent-soft);
+  border-radius: 6px; padding: 10px 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.role-card h4 { margin: 0 0 6px; color: var(--ink); font-size: 15px; }
+.role-card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+/* example box (prompt/response pairs) */
+.example {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 16px 20px; margin: 16px 0; font-size: 14px;
+}
+.example .prompt { color: var(--ink-mute); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
+.example .q { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; color: var(--ink); margin-bottom: 12px; background: var(--code-bg); padding: 8px 12px; border-radius: 5px; }
+.example .ans { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.example .ans-col .who { font-size: 12px; font-weight: 700; color: var(--ink-mute); margin-bottom: 4px; }
+.example .ans-col.bad .who { color: #a24a4a; }
+.example .ans-col.good .who { color: var(--accent); }
+.example .ans-col p { margin: 0; color: var(--ink-soft); font-size: 13.5px; }
+@media (max-width: 700px) { .example .ans { grid-template-columns: 1fr; } }
+
+/* note */
+.note {
+  background: var(--bg-3);
+  padding: 14px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 18px 0;
+  border-left: 3px solid var(--accent-soft);
+}
+.note strong { color: var(--ink); }
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 36px 0 60px;
+  font-size: 13px; color: var(--ink-mute);
+  text-align: center;
+}
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .fig-row { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .role-card { grid-template-columns: 1fr; }
+  .step-tabs { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<div class="seriesnav">
+  <div class="seriesnav-inner">
+    <span class="lbl">系列 · Transformer / GPT 系列</span>
+    <a href="../index.html">总览</a>
+    <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a>
+    <span class="grp">encoder-only</span>
+    <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a>
+    <span class="grp">decoder-only</span>
+    <a href="../gpt-1-improving-language-understanding/index.html">GPT-1</a>
+    <a href="../gpt-2-unsupervised-multitask-learners/index.html">GPT-2</a>
+    <a href="../gpt-3-few-shot-learners/index.html">GPT-3</a>
+    <span class="grp">对齐路线对照</span>
+    <a class="current" href="index.html">InstructGPT</a>
+    <a href="../constitutional-ai/index.html">Constitutional AI</a>
+    <span class="grp">encoder-decoder</span>
+    <a href="../t5-text-to-text-transformer/index.html">T5</a>
+  </div>
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">InstructGPT <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">2022 · Ouyang, Wu, Jiang, et al. · OpenAI</div>
+  <h1>
+    让语言模型"听懂人话"，而不只是"续写人话"
+    <span class="en">Training Language Models to Follow Instructions with Human Feedback</span>
+  </h1>
+  <div class="authors">Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright, et al. · OpenAI</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>GPT-3（本系列上一篇）证明了规模能带来惊人的少样本能力，但规模解决不了一个更根本的问题：GPT-3 的训练目标是"预测互联网文本里下一个最可能出现的词"，这和用户真正想要的"听懂我的指令、给出对我有帮助的回答"其实是两件不同的事——论文把这种错位叫做<strong>misalignment（对齐失配）</strong>。模型不是在"努力帮你"，它只是在模仿训练语料的统计分布，所以会一本正经地编造事实、答非所问、生成有害内容。</p>
+    <p>InstructGPT 的核心贡献是用 <strong>RLHF（基于人类反馈的强化学习）</strong>把一个预训练语言模型对齐到「遵循指令、有帮助（helpful）、诚实（honest）、无害（harmless）」这个目标上：先让人类写示范答案做监督微调，再让人类给多个候选答案排序来训练一个"品味模型"（奖励模型），最后用这个奖励模型当作强化学习的打分器去继续优化策略。</p>
+    <p>最反直觉的结果：在人类评估中，一个<strong>参数量只有 1.3B</strong> 的 InstructGPT，输出比<strong>175B 的原始 GPT-3</strong> 更受偏好——差了 100 倍参数，规模上完全不是一个量级。这说明"对齐"和"规模"是两个基本独立的能力维度，不是把模型做得更大就能顺带解决的副产品。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>规模很大，但没人教它"听话"</h2>
+  <p class="section-lede">先把"对齐"这个词落到实处：它说的不是模型有没有智能，而是模型的行为目标是不是用户真正想要的目标。这一节用具体失败案例说明，GPT-3 这类模型的"下一词预测"目标和"做一个有用的助手"之间到底差在哪。</p>
+
+  <p>可以打个比方：一个背下了全世界所有书籍、新闻、论坛帖子的学霸，让他"续写"任何一段话他都能续得像模像样——但如果你让他"帮我", 他可能会继续按照"网络文本接下来最可能怎么写"的惯性往下编，而不是真正停下来想"这个人希望我做什么、什么对他有用"。GPT-3 就是这个学霸：训练目标从头到尾都是<em>预测语料库里的下一个词</em>，从没有人告诉过它"要对提问者的意图负责"。</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">编造事实（hallucination）</div>
+      <div class="card-body">论文开篇给出的经典例子：问「冥想后为什么要吃袜子？」（一个荒谬的假前提问题），GPT-3 会顺着假前提一本正经地编出好几套"理论"，而不是指出这个前提本身就不成立。它只是在续写"看起来像正经回答"的文本，不关心内容是否为真。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">忽略指令细节 / 不遵守约束</div>
+      <div class="card-body">当指令里包含多个明确约束时（比如"列出 10 部 1930 年代、背景设定在法国的电影"），模型经常会漏掉某个约束条件——它把指令当成一段要续写的文本，而不是一份需要逐条满足的任务清单。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">有害或有偏见的内容</div>
+      <div class="card-body">GPT-3 的训练语料本身就包含大量互联网上的偏见、毒性言论，模型会原样复现这些模式，因为它的目标里没有"避免伤害"这一项。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">答非所问</div>
+      <div class="card-body">给它一个指令，它可能给出的是"看起来相关但没有真正执行指令"的文本——因为少样本 prompt 工程只是诱导它续写出类似格式的内容，并不是真的在"理解并执行"这件事。</div>
+    </div>
+  </div>
+
+  <p>这些失败共享同一个根源：<strong>语言建模目标（预测下一个词）只是"符合人类意图"这个目标的一个代理（proxy），而且是个粗糙的代理</strong>。规模越大，模型越擅长模仿训练分布里的各种模式——包括不诚实、不专注、有偏见的那部分。所以问题不会随着参数量增加而自动消失。</p>
+</section>
+
+<!-- ============ 已有方案 ============ -->
+<section>
+  <h2><span class="num">02</span>"继续把模型做大"这条路走不通</h2>
+  <p class="section-lede">本系列上一篇 GPT-3 的路线是：不用微调，靠更大的模型 + few-shot prompting 就能在各种任务上表现出色。InstructGPT 这篇论文正是站在这条路线的对照面上。</p>
+
+  <p>GPT-3 的成功证明了规模能带来更强的语言能力和更好的少样本泛化，但论文明确指出：<strong>"更大"和"更对齐"是两个不同的轴</strong>。把 GPT-3 从 13B 做到 175B，续写能力、上下文学习能力都显著提升，可是"编造事实""忽略约束""生成有害内容"这些问题并没有随之减少——因为这些问题的根源不是"模型不够聪明学不会"，而是"训练目标从一开始就没有把这些行为算作错误"。单纯扩大规模是在把同一个目标函数优化得更极致，而不是换一个更贴近人类意图的目标函数。</p>
+
+  <p>换句话说，GPT-3 这条路线优化的是"语言模型有多像人类写作的分布"，而 InstructGPT 想优化的是"这个输出有多大概率是人类真正想要的"——这是两把不同的尺子，用第一把尺子量到再高的分数，也不能保证第二把尺子上的表现同步提升。这正是本文要补上的缺口。</p>
+</section>
+
+<!-- ============ 核心方法 ============ -->
+<section>
+  <h2><span class="num">03</span>RLHF 三阶段：把人类偏好变成训练信号</h2>
+  <p class="section-lede">InstructGPT 的方法可以概括成一句话：<strong>用人类反馈训练一个"品味模型"，再用这个品味模型指导语言模型的强化学习</strong>。整个流程分三步，环环相扣，下面对照原论文的流程图逐步拆解。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2203.02155/assets/x2.png" alt="InstructGPT 三阶段 RLHF 训练流程图：SFT、Reward Model、PPO">
+    <figcaption>Figure 2（原论文）· 三个训练阶段：(1) 监督微调 SFT —— 人类标注示范答案，微调 GPT-3；(2) 奖励模型 RM 训练 —— 人类对多个候选回复排序，训练一个打分模型；(3) 强化学习 PPO —— 用奖励模型的打分作为奖励信号，通过 PPO 继续优化策略。图中箭头显示了数据如何在三步之间传递，以及策略产出的新数据又能反过来收集新的人类偏好——形成一个可迭代的闭环。</figcaption>
+  </figure>
+
+  <p>点击下面每个阶段，可以看到该阶段具体在做什么、为什么这么设计：</p>
+
+  <div class="flow" id="flow">
+    <div class="flow-stage active" data-stage="1">
+      <div class="tag">Step 1</div>
+      <div class="ttl">SFT</div>
+      <div class="desc">监督微调：人类写示范答案</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-stage" data-stage="2">
+      <div class="tag">Step 2</div>
+      <div class="ttl">Reward Model</div>
+      <div class="desc">人类排序候选回复，训练打分模型</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-stage" data-stage="3">
+      <div class="tag">Step 3</div>
+      <div class="ttl">PPO</div>
+      <div class="desc">用奖励模型做强化学习，优化策略</div>
+    </div>
+  </div>
+
+  <div class="flow-detail">
+    <div class="flow-detail-panel active" data-panel="1">
+      <h4>Step 1 · Supervised Fine-Tuning（SFT）</h4>
+      <p>让人类标注员针对一批真实用户提交给 API 的 prompt（以及标注员自己编写的补充 prompt），亲手写出"理想情况下模型应该怎么回答"的示范答复。用这些「指令 → 理想回复」的示例对预训练好的 GPT-3 做监督微调。</p>
+      <p><strong>为什么这么设计</strong>：预训练模型压根不知道"面对一条指令，应该输出的是一个直接、有用的回答"这种行为模式——它只见过续写文本。SFT 相当于先给模型做一次"行为示范"，让它对"指令-回复"这种格式和语气有一个基本的模仿基础。这一步数据量不大（约 1.3 万条训练 prompt），效果也有限，但为后面两步提供了一个还算靠谱的起点模型 <code>π^SFT</code>。</p>
+    </div>
+    <div class="flow-detail-panel" data-panel="2">
+      <h4>Step 2 · Reward Model（RM）训练</h4>
+      <p>用 SFT 模型对同一个 prompt 生成多个（通常 4~9 个）候选回复，然后让人类标注员把这些回复<strong>从好到差排序</strong>，而不是给每个回复打一个绝对分数。用这些排序数据训练一个奖励模型 <code>r_θ</code>，让它学会输入「prompt + 回复」、输出一个标量分数，这个分数应该尽量符合人类的相对偏好排序。</p>
+      <p><strong>为什么用排序而不是打分</strong>：不同标注员对"这段回复值 7 分还是 8 分"这种绝对评分，标准很难统一，同一个人在不同时间打分也会漂移；但"A 和 B 比，哪个更好"这种相对判断，标注员之间的一致性明显更高。排序标注收集到的信号更稳定，训练出来的奖励模型也就更可靠。</p>
+      <div class="eq">
+        <div class="label">reward model loss</div>
+        \[ \text{loss}(\theta) = -\frac{1}{\binom{K}{2}} \, \mathbb{E}_{(x, y_w, y_l) \sim D} \Big[ \log\big(\sigma(r_\theta(x, y_w) - r_\theta(x, y_l))\big) \Big] \]
+      </div>
+      <p>大白话：每次从 K 个候选回复里取一对 <code>(y_w, y_l)</code>，其中 <code>y_w</code> 是人类认为更好的那个、<code>y_l</code> 是更差的那个，损失函数就是逼着奖励模型给 <code>y_w</code> 的打分比给 <code>y_l</code> 的打分更高——本质是在学一个"能复现人类排序偏好"的打分器，而不是直接学"绝对分数应该是多少"。</p>
+    </div>
+    <div class="flow-detail-panel" data-panel="3">
+      <h4>Step 3 · PPO 强化学习微调</h4>
+      <p>把 Step 2 训练好的奖励模型当作强化学习环境里的"奖励信号"：SFT 模型作为初始策略 <code>π^RL</code>，对每个 prompt 生成回复，奖励模型给这个回复打分，用 PPO 算法根据这个打分去更新策略参数，让策略倾向于生成奖励模型打分更高的回复。</p>
+      <p>但如果只优化"奖励模型打分"，策略很容易找到奖励模型的漏洞——生成一些奖励模型误判为高分、但人类实际并不喜欢的"钻空子"式回复（reward hacking），并且会让策略的输出分布迅速偏离原始语言模型太远。所以目标函数里加了一个 KL 惩罚项，约束新策略不能和 SFT 模型差太远：</p>
+      <div class="eq">
+        <div class="label">PPO objective</div>
+        \[ \text{objective}(\phi) = \mathbb{E}_{(x,y)\sim D_{\pi^{RL}_\phi}}\Big[\, r_\theta(x,y) - \beta \log\frac{\pi^{RL}_\phi(y \mid x)}{\pi^{SFT}(y \mid x)} \,\Big] + \gamma\, \mathbb{E}_{x \sim D_{\text{pretrain}}}\big[\log \pi^{RL}_\phi(x)\big] \]
+      </div>
+      <p>大白话：这个式子想让策略做两件事——<strong>第一，尽量让奖励模型打高分</strong>（第一项 <code>r_θ(x,y)</code>）；<strong>第二，又不能为了拿高分跑偏太远</strong>，跟原来的 SFT 模型差太多要扣分（减号后面的 KL 散度项，<code>β</code> 控制惩罚力度）。最后再加一项：把预训练阶段的语言建模目标也混进来当作额外奖励（<code>γ</code> 项，对应 <code>D_pretrain</code> 上的对数似然），这是为了防止模型在追逐人类偏好的过程中，把预训练阶段学到的通用语言能力"忘掉"——这一版模型论文里叫 <strong>PPO-ptx</strong>，<code>γ=0</code> 时就退化成普通 PPO。</p>
+    </div>
+  </div>
+
+  <p>整个流程还有一个容易被忽略但很关键的性质：它是<strong>可迭代的闭环</strong>。用 PPO 训练出的新策略部署后产生的用户交互，又可以被拿来收集新一轮的人类偏好排序数据，训练更新的奖励模型，再驱动下一轮 PPO——SFT、RM、PPO 三步不是一次性流水线，而是一个可以反复滚动、随着更多人类反馈持续改进的系统。</p>
+</section>
+
+<!-- ============ 有意思的点 ============ -->
+<section>
+  <h2><span class="num">04</span>几个值得记住的反直觉细节</h2>
+  <p class="section-lede">这些点解释了论文里最容易被略读过去、但其实是理解"对齐"这件事分寸感的关键内容。</p>
+
+  <h3>1.3B 打过 175B：对齐和规模是两条独立的轴</h3>
+  <p>人类评估结果显示：1.3B 参数的 InstructGPT 生成的回复，在整体偏好上超过了 175B 参数的原始 GPT-3。两者参数量相差 100 倍，小模型反而赢了。这不是说小模型"更聪明"，而是说 GPT-3 那 175B 参数里绝大部分能力，从来没有被"对齐"这件事真正利用起来——它的语言建模能力很强，但没有人告诉它"你的输出要为用户的意图负责"。RLHF 相对少量的额外训练成本（论文估算约 60 petaflops/s-days，只有 GPT-3 预训练 3640 petaflops/s-days 的一小部分），就能把"能力"转化为"对用户真正有用的能力"。</p>
+
+  <h3>alignment tax：对齐是有代价的，但代价可以对冲</h3>
+  <p>直接用 PPO 优化人类偏好，会让模型在一些公开学术 NLP benchmark（如 SQuAD、DROP、HellaSwag、翻译类任务）上的分数<strong>比原始 GPT-3 略有下降</strong>——论文把这种"对齐带来的能力损耗"称为 <strong>alignment tax</strong>。直观理解：模型把一部分"容量"和"行为倾向"让渡给了"听指令、说人话"这个新目标，代价是它在一些和这个目标无关的传统评测格式上变得不那么擅长了（比如它可能不再愿意乖乖按 benchmark 期望的格式续写）。</p>
+  <p>论文给出的缓解办法就是前面 PPO 目标函数里那个 <code>γ</code> 项——在 RL 微调过程中混入原始预训练数据的语言建模损失（PPO-ptx）。这相当于一边学"人类想要什么"，一边不断"复习"预训练阶段学到的通用能力，防止在追逐奖励模型分数的过程中把老本忘掉。结果是 PPO-ptx 在大幅减少公开 NLP 数据集上的性能回退的同时，基本保住了人类偏好上的提升。</p>
+
+  <h3>helpful / honest / harmless 之间不是免费的午餐</h3>
+  <p>论文也坦率讨论了这三个目标之间可能存在的张力：一个回答如果为了"绝对无害"而对任何敏感话题都拒绝回答，那它可能同时变得不够 helpful；一个为了"完全诚实"而在不确定时反复加免责声明的回答，可能显得啰嗦、不够直接有用。标注指南必须在这些目标之间做取舍，而不同标注员对"这次取舍是否合理"的判断本身也会有分歧——这说明对齐从来不是优化一个单一、干净的目标函数，而是在多个有时互相牵制的目标之间寻找一个人类大体认可的平衡点。</p>
+
+  <h3>模型仍然会"听话地做错事"</h3>
+  <p>论文也诚实列出了 InstructGPT 依然存在的失败模式：给它一个包含错误前提的指令，它有时会顺着这个错误前提往下答，而不是先指出前提有问题；指令里塞进多个明确约束条件时（比如"列出 10 部 1930 年代、背景设定在法国的电影"），模型经常漏掉其中一两条。这提醒读者：RLHF 缓解的是"目标错位"这个根本问题的一部分，不是让模型突然获得了它原本没有的推理或事实核查能力。</p>
+</section>
+
+<!-- ============ 实验结论 ============ -->
+<section>
+  <h2><span class="num">05</span>结果：更受偏好、更诚实、更少毒性</h2>
+  <p class="section-lede">人类评估始终是这篇论文最核心的度量方式（不是传统学术 benchmark 分数），下面几个数字最能说明整体效果。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="num">85<span class="unit">±3%</span></span></div>
+      <div class="lbl">175B InstructGPT 输出<br>相比 175B GPT-3 更受人类标注员偏好</div>
+    </div>
+    <div class="metric">
+      <div><span class="num">2×</span></div>
+      <div class="lbl">在 TruthfulQA 上，InstructGPT 给出真实且信息充分回答的比例约为 GPT-3 的两倍</div>
+    </div>
+    <div class="metric">
+      <div><span class="num">25<span class="unit">%↓</span></span></div>
+      <div class="lbl">在要求"保持尊重"的设定下，InstructGPT 生成的有害输出比 GPT-3 减少约 25%</div>
+    </div>
+  </div>
+
+  <p>更具体地看闭域任务上的编造问题：InstructGPT 的幻觉率约为 21%，明显低于 GPT-3 的 41%。而前面提到的 1.3B InstructGPT 击败 175B GPT-3 这一结果，进一步说明：把训练目标从"续写"换成"服从人类反馈"，带来的提升不能靠单纯扩大原始目标下的模型规模来替代。</p>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">06</span>它改变了什么</h2>
+  <p>把这几篇论文连起来看：Transformer 提供了架构，GPT-1/BERT 确立了"预训练 + 微调（或提示）"的范式，GPT-3 把规模推到了一个极致、证明了少样本学习的潜力——但规模只是让模型"更会模仿训练分布"，并不会让它"更懂得该怎么对用户负责"。InstructGPT 第一次系统性地证明：<strong>用相对少量的人类反馈数据，通过 RLHF 这套「示范 → 排序 → 强化学习」的三段流程，可以把一个能力强大但"言行不对齐"的语言模型，变成一个真正听得懂指令、愿意对用户有帮助的助手</strong>——而且这件事和继续堆参数几乎是正交的。</p>
+
+  <p>这正是 ChatGPT 及之后一系列"对话式助手"产品背后的方法论起点：先把模型训得足够强大（GPT-3 这条线），再用 RLHF 把它的行为目标掰正（InstructGPT 这条线）。两条线缺一不可，这也是为什么这篇论文被公认为连接"大语言模型"和"可用的 AI 助手"之间那座关键的桥。</p>
+
+  <div class="note">
+    <strong>系列导读</strong>：这是「Transformer / GPT 系列」目前的最后一篇。建议按 Attention Is All You Need（架构起点）→ GPT-1（生成式预训练）→ BERT（双向预训练）→ GPT-2（无监督多任务）→ GPT-3（少样本规模化）→ 本篇（RLHF 对齐）的顺序阅读，能完整看到"架构 → 规模 → 对齐"这条演化主线。
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">Training Language Models to Follow Instructions with Human Feedback · arXiv:2203.02155</a> · Ouyang et al., OpenAI, 2022</p>
+  <p>论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/2203.02155" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有</p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: '\\[', right: '\\]', display: true},
+        {left: '\\(', right: '\\)', display: false}
+      ]
+    });
+  }
+
+  var stages = document.querySelectorAll('.flow-stage');
+  var panels = document.querySelectorAll('.flow-detail-panel');
+
+  stages.forEach(function (stage) {
+    stage.addEventListener('click', function () {
+      var target = stage.getAttribute('data-stage');
+
+      stages.forEach(function (s) { s.classList.remove('active'); });
+      stage.classList.add('active');
+
+      panels.forEach(function (p) {
+        if (p.getAttribute('data-panel') === target) {
+          p.classList.add('active');
+        } else {
+          p.classList.remove('active');
+        }
+      });
+    });
+  });
+});
+</script>
+
+</body>
+</html>

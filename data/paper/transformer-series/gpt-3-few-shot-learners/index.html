@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPT-3 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+/* series nav */
+.seriesnav {
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.seriesnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 28px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a {
+  color: var(--ink-soft); text-decoration: none; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid transparent;
+}
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2);
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 16px;
+}
+h1 {
+  font-size: 44px; line-height: 1.15; margin: 0 0 18px;
+  font-weight: 700; letter-spacing: -0.02em;
+}
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr {
+  background: var(--bg-2);
+  border-left: 3px solid var(--accent);
+  padding: 22px 26px;
+  border-radius: 4px;
+  margin: 32px 0;
+}
+.tldr-label {
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 10px;
+}
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 {
+  font-size: 28px; margin: 0 0 8px; font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 .num {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent); font-size: 16px; font-weight: 500;
+  margin-right: 12px; vertical-align: middle;
+}
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+ul, ol { padding-left: 22px; margin: 0 0 16px; }
+li { margin-bottom: 6px; }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img {
+  display: block; max-width: 100%; height: auto; margin: 0 auto;
+  background: white; padding: 16px; border-radius: 6px;
+  border: 1px solid var(--line);
+}
+figure.compact img { padding: 8px; }
+figcaption {
+  text-align: center; font-size: 13px; color: var(--ink-mute);
+  margin-top: 12px; padding: 0 20px;
+}
+.fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+.fig-row figure { margin: 0; }
+
+/* equations */
+.eq {
+  background: var(--code-bg);
+  padding: 18px 22px;
+  border-radius: 6px;
+  margin: 18px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.eq .label { float: right; color: var(--ink-mute); font-size: 12px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.cards.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+details.exp[open] { background: var(--bg); }
+details.exp > summary {
+  cursor: pointer;
+  padding: 16px 22px;
+  font-weight: 600;
+  font-size: 15px;
+  list-style: none;
+  display: flex; align-items: center; gap: 12px;
+  user-select: none;
+}
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+';
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag {
+  font-size: 11px; color: var(--ink-mute); font-weight: 500;
+  background: var(--bg-3); padding: 2px 8px; border-radius: 999px;
+  margin-left: auto;
+}
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp {
+  width: 100%; border-collapse: collapse; font-size: 14px;
+  background: var(--bg-2); border-radius: 6px; overflow: hidden;
+}
+table.cmp th, table.cmp td {
+  padding: 12px 14px; text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+table.cmp tbody tr.emph td { background: rgba(179, 92, 30, 0.08); font-weight: 600; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric {
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 20px;
+}
+.metric .num {
+  font-size: 32px; font-weight: 700; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; line-height: 1;
+}
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* stepper */
+.stepper { margin: 24px 0; }
+.step-tabs {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  background: var(--bg-2); padding: 4px; border-radius: 8px;
+  border: 1px solid var(--line); flex-wrap: wrap;
+}
+.step-tab {
+  flex: 1; padding: 10px 14px; border: none;
+  background: transparent; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--ink-soft); border-radius: 5px;
+  transition: all 0.2s; min-width: 90px;
+}
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+.prompt-box {
+  font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 14px 16px; white-space: pre-wrap; line-height: 1.6; color: var(--ink-soft);
+  margin: 10px 0;
+}
+.prompt-box .task { color: var(--ink-mute); }
+.prompt-box .ex { color: var(--ink-soft); }
+.prompt-box .q { color: var(--accent); font-weight: 600; }
+
+/* scale ladder */
+.scale-ladder { display: flex; flex-direction: column; gap: 6px; margin: 20px 0; }
+.scale-row {
+  display: grid; grid-template-columns: 110px 1fr 70px;
+  align-items: center; gap: 12px; font-size: 13px;
+}
+.scale-row .name { font-family: 'JetBrains Mono', monospace; color: var(--ink-soft); }
+.scale-row .bar-wrap { background: var(--bg-2); border-radius: 4px; overflow: hidden; height: 18px; border: 1px solid var(--line); }
+.scale-row .bar { height: 100%; background: var(--accent-soft); }
+.scale-row.emph .bar { background: var(--accent); }
+.scale-row .val { text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--ink-mute); }
+
+/* note */
+.note {
+  background: var(--bg-3);
+  padding: 14px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 18px 0;
+  border-left: 3px solid var(--accent-soft);
+}
+.note strong { color: var(--ink); }
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 36px 0 60px;
+  font-size: 13px; color: var(--ink-mute);
+  text-align: center;
+}
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2, .cards.cols-4 { grid-template-columns: 1fr; }
+  .fig-row { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .step-tabs { flex-direction: column; }
+  .scale-row { grid-template-columns: 90px 1fr 60px; }
+}
+</style>
+</head>
+<body>
+
+<div class="seriesnav">
+  <div class="seriesnav-inner">
+    <span class="lbl">系列 · Transformer / GPT 系列</span>
+    <a href="../index.html">总览</a>
+    <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a>
+    <span class="grp">encoder-only</span>
+    <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a>
+    <span class="grp">decoder-only</span>
+    <a href="../gpt-1-improving-language-understanding/index.html">GPT-1</a>
+    <a href="../gpt-2-unsupervised-multitask-learners/index.html">GPT-2</a>
+    <a class="current" href="index.html">GPT-3</a>
+    <span class="grp">对齐路线对照</span>
+    <a href="../instructgpt-rlhf/index.html">InstructGPT</a>
+    <a href="../constitutional-ai/index.html">Constitutional AI</a>
+    <span class="grp">encoder-decoder</span>
+    <a href="../t5-text-to-text-transformer/index.html">T5</a>
+  </div>
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">GPT-3 <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">arXiv 2020 · Tom B. Brown et al. · OpenAI</div>
+  <h1>
+    不更新一个参数，只靠几个例子学会新任务
+    <span class="en">Language Models are Few-Shot Learners</span>
+  </h1>
+  <div class="authors">Tom B. Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah 等 31 位作者 · OpenAI</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>GPT-2 证明了语言模型可以<strong>不经微调</strong>直接做一些任务（zero-shot），但效果普遍还不够看。GPT-3 的答案很直接：<strong>把模型再放大接近两个数量级，做到 1750 亿参数</strong>，然后看看会发生什么。</p>
+    <p>结果是一种叫 <strong>in-context learning（上下文学习）</strong>的能力开始变得实用：把任务描述和几个"输入→输出"示例直接写进 prompt 里，模型只靠一次前向传播就能照猫画虎完成新任务——<strong>全程不做一次梯度更新，不改一个参数</strong>。这和 BERT/GPT-1 需要 fine-tuning、GPT-2 基本只能 zero-shot 都不一样，是一个全新的第三维度："给模型看几个例子"。</p>
+    <p>最关键的发现不是"参数多效果好"这种噱头，而是：<strong>few-shot 相对 zero-shot 的提升幅度，随模型规模增大而扩大</strong>——in-context learning 这个能力本身像是规模化过程中"涌现"出来的，而不是一开始就有、只是被放大了的固定能力。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>"每个任务都微调一遍"，代价到底有多大</h2>
+  <p class="section-lede">BERT 和 GPT-1 确立的范式很成功：先在海量无标注文本上预训练，再针对每个下游任务用标注数据微调。但这套流程本身有几个一直被忽视的代价。</p>
+
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">需要为每个新任务重新标注数据</div>
+      <div class="card-body">哪怕只是想让模型多做一件新事情，也得先收集成百上千条针对这个任务的标注样本——这对研究之外的实际应用是很高的门槛，尤其是任务种类一多，标注成本会线性甚至更快地累积。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">容易过拟合"标注数据集"这个窄分布</div>
+      <div class="card-body">微调是在一个相对小、相对窄的标注分布上继续训练大模型，模型可能学到的是这份数据集特有的统计规律和标注习惯（spurious correlation），而不是任务本身——这也是很多模型"刷榜厉害、换个分布就崩"的原因之一。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">和人类学习新任务的方式不像</div>
+      <div class="card-body">人碰到一个新任务，通常只需要几句话的说明或几个例子就能上手，不需要成千上万条标注样本、也不需要"重新调整大脑参数"。论文把这个差距当作 GPT-3 想要缩小的目标之一。</div>
+    </div>
+  </div>
+
+  <p>这三条放在一起指向同一个问题：<strong>能不能让模型在推理阶段、不做任何参数更新的情况下，仅凭 prompt 里的任务描述和少量示例，就完成一个它没有被专门训练过的任务？</strong>这正是 GPT-3 要验证的核心假设。</p>
+</section>
+
+<!-- ============ 已有方案 ============ -->
+<section>
+  <h2><span class="num">02</span>已有方案卡在哪：fine-tuning 与 zero-shot 之间缺了一档</h2>
+  <p class="section-lede">在 GPT-3 之前，"怎么让预训练模型完成下游任务"基本只有两种做法，两者之间隔着一道没人认真填过的空白。</p>
+
+  <details class="exp">
+    <summary>Fine-tuning 范式（BERT / GPT-1）：效果好，但代价正是上一节说的那些<span class="exp-tag">需要更新参数</span></summary>
+    <div class="exp-body">
+      <p>在预训练模型基础上，用目标任务的标注数据继续训练（更新全部或部分参数）。这条路线效果确实好——BERT、GPT-1 都是这样刷新的 SOTA——但每换一个任务就要重新走一遍"标注数据 → 微调 → 评估"的流程，模型也因此被"钉"在了这个任务的数据分布上。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>GPT-2 的 zero-shot：不用微调了，但没有"给几个例子"这个维度<span class="exp-tag">no gradient update</span></summary>
+    <div class="exp-body">
+      <p>GPT-2（本系列上一篇）的核心主张是：一个足够大、在足够多样文本上预训练的语言模型，本身就隐式学会了很多任务，靠合适的 prompt 就能直接把这些任务"引出来"，完全不需要任何微调或参数更新。这在概念上第一次证明了"零样本迁移"是可行的。</p>
+      <p><strong>但它卡在哪</strong>：GPT-2 的 zero-shot 效果和微调模型比起来普遍有明显差距，而且论文里几乎没有系统探索"给模型看几个例子会不会帮它做得更好"这个维度——prompt 里能不能放一些示例、放多少个、效果差多少，这块是空白的。</p>
+    </div>
+  </details>
+
+  <p>换句话说，"是否更新参数"这一个维度已经被讨论过（fine-tuning vs zero-shot），但<strong>"prompt 里给几个示例"这第二个维度</strong>基本没人系统做过实验。GPT-3 把这两个维度交叉起来，正式定义了 zero-shot / one-shot / few-shot 三种不更新参数、但示例数量不同的设置，并且用一个大规模的模型谱系去看这个维度到底有没有用、什么时候有用。</p>
+</section>
+
+<!-- ============ 核心方法 ============ -->
+<section>
+  <h2><span class="num">03</span>本文方法：把"示例数量"和"模型规模"都当成实验变量</h2>
+  <p class="section-lede">GPT-3 的模型架构本身和 GPT-2 几乎一样（decoder-only Transformer，加了 sparse attention 的变体），真正的创新不在架构，而在于评估范式和一次前所未有的规模化实验设计。</p>
+
+  <h3>先分清四种设置：区别只在"更不更新参数"和"给几个例子"</h3>
+  <p>这是全文最容易被混淆、也最重要的一组概念区分。四种设置在<strong>模型内部完全一样</strong>，唯一的区别是：推理时要不要做梯度更新，以及 prompt 里附带几个"输入→输出"示例。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2005.14165/assets/figures/eval_strategies.png" alt="Zero-shot, one-shot, few-shot and fine-tuning compared">
+    <figcaption>Figure 2.1（原论文）· 微调（左，需要用大量样本反复做梯度更新去调整模型权重）与零样本、单样本、少样本（右三种，均不做任何梯度更新，只是把任务描述和若干示例一次性放进 prompt，模型仅做一次前向推理）的对比。</figcaption>
+  </figure>
+
+  <div class="stepper">
+    <div class="step-tabs">
+      <button class="step-tab active" data-target="panel-zero">Zero-shot</button>
+      <button class="step-tab" data-target="panel-one">One-shot</button>
+      <button class="step-tab" data-target="panel-few">Few-shot</button>
+      <button class="step-tab" data-target="panel-ft">Fine-tuning</button>
+    </div>
+    <div class="step-panel active" id="panel-zero">
+      <h4>Zero-shot · 只给任务描述，不给任何示例</h4>
+      <div class="prompt-box"><span class="task">把下面的英文句子翻译成法语：</span>
+<span class="q">cheese =&gt;</span></div>
+      <p>模型只能依赖预训练时见过的知识和这句任务描述本身去猜测应该输出什么格式的答案。这是最接近人类"读完说明书直接上手"的设置，但对模型来说难度也最高——完全没有格式示范。</p>
+    </div>
+    <div class="step-panel" id="panel-one">
+      <h4>One-shot · 任务描述 + 恰好 1 个示例</h4>
+      <div class="prompt-box"><span class="task">把下面的英文句子翻译成法语：</span>
+<span class="ex">sea otter =&gt; loutre de mer</span>
+<span class="q">cheese =&gt;</span></div>
+      <p>只给一个例子，主要目的是让模型明确输出的格式该长什么样（比如"=>"分隔、要不要标点），而不是指望模型从中"学到"翻译规则本身。这也是论文特意强调 one-shot 最接近人类交流某些任务时的自然方式：往往会先给一个示范。</p>
+    </div>
+    <div class="step-panel" id="panel-few">
+      <h4>Few-shot · 任务描述 + K 个示例（论文里 K 通常取 10~100）</h4>
+      <div class="prompt-box"><span class="task">把下面的英文句子翻译成法语：</span>
+<span class="ex">sea otter =&gt; loutre de mer
+peppermint =&gt; menthe poivrée
+plush girafe =&gt; girafe peluche</span>
+<span class="q">cheese =&gt;</span></div>
+      <p>塞进尽可能多的示例（受限于模型 2048 token 的上下文窗口），让模型从这些成对的输入输出里"就地"归纳出任务的模式。这是本文重点研究的设置，也是"in-context learning"这个词通常特指的场景。</p>
+    </div>
+    <div class="step-panel" id="panel-ft">
+      <h4>Fine-tuning · 用标注数据反复训练，更新模型权重</h4>
+      <div class="prompt-box"><span class="task">（不是 prompt，而是训练过程）
+用成千上万条"英文 =&gt; 法语"标注样本
+反复做梯度下降，更新模型全部或部分参数</span></div>
+      <p>这是 BERT / GPT-1 那条路线：效果通常最强（因为直接针对任务优化了参数），但代价是需要标注数据集、需要训练资源，而且模型权重从此就"绑定"在了这个任务上。GPT-3 论文本身刻意<strong>不</strong>用 fine-tuning 去评估 GPT-3（虽然架构上完全可行），而是把精力放在探索前三种"免更新参数"设置的能力边界。</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>划重点</strong>：zero/one/few-shot 的共同点是——推理阶段的每一次前向传播里，模型权重都<strong>原封不动</strong>。示例信息只是作为"上下文"被模型在这一次前向传播中读取和利用，用完就扔，不会被写回权重。这也是论文强调 in-context learning 严格来说不是"学习"（learning 通常暗示更新），而更像是一种"通过读 prompt 临时激活已有能力"的过程。
+  </div>
+
+  <h3>用 8 个规模档位做一次"scaling law"式的实验设计</h3>
+  <p>光讲清楚设置还不够，GPT-3 真正的实验设计是：<strong>训练从 1.25 亿到 1750 亿参数、横跨三个数量级的 8 个模型</strong>，架构族完全一致（层数、宽度、头数按比例放大），只是规模不同，然后在完全相同的评估协议下分别测它们的 zero/one/few-shot 表现。这是为了把"规模"这一个变量单独隔离出来看效果。</p>
+
+  <div class="scale-ladder">
+    <div class="scale-row"><span class="name">GPT-3 Small</span><div class="bar-wrap"><div class="bar" style="width:0.3%"></div></div><span class="val">125M</span></div>
+    <div class="scale-row"><span class="name">GPT-3 Medium</span><div class="bar-wrap"><div class="bar" style="width:0.6%"></div></div><span class="val">350M</span></div>
+    <div class="scale-row"><span class="name">GPT-3 Large</span><div class="bar-wrap"><div class="bar" style="width:1%"></div></div><span class="val">760M</span></div>
+    <div class="scale-row"><span class="name">GPT-3 XL</span><div class="bar-wrap"><div class="bar" style="width:1.5%"></div></div><span class="val">1.3B</span></div>
+    <div class="scale-row"><span class="name">GPT-3 2.7B</span><div class="bar-wrap"><div class="bar" style="width:3%"></div></div><span class="val">2.7B</span></div>
+    <div class="scale-row"><span class="name">GPT-3 6.7B</span><div class="bar-wrap"><div class="bar" style="width:7%"></div></div><span class="val">6.7B</span></div>
+    <div class="scale-row"><span class="name">GPT-3 13B</span><div class="bar-wrap"><div class="bar" style="width:13%"></div></div><span class="val">13B</span></div>
+    <div class="scale-row emph"><span class="name">GPT-3 175B</span><div class="bar-wrap"><div class="bar" style="width:100%"></div></div><span class="val">175B</span></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr><th>模型</th><th>层数 n<sub>layers</sub></th><th>宽度 d<sub>model</sub></th><th>注意力头数</th><th>batch size（tokens）</th></tr></thead>
+      <tbody>
+        <tr><td>Small</td><td>12</td><td>768</td><td>12</td><td>0.5M</td></tr>
+        <tr><td>Medium</td><td>24</td><td>1024</td><td>16</td><td>0.5M</td></tr>
+        <tr><td>Large</td><td>24</td><td>1536</td><td>16</td><td>0.5M</td></tr>
+        <tr><td>XL</td><td>24</td><td>2048</td><td>24</td><td>1M</td></tr>
+        <tr><td>2.7B</td><td>32</td><td>2560</td><td>32</td><td>1M</td></tr>
+        <tr><td>6.7B</td><td>32</td><td>4096</td><td>32</td><td>2M</td></tr>
+        <tr><td>13B</td><td>40</td><td>5140</td><td>40</td><td>2M</td></tr>
+        <tr class="emph"><td>175B（即"GPT-3"）</td><td>96</td><td>12288</td><td>96</td><td>3.2M</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:13px;color:var(--ink-mute);margin-top:-14px;">Table 2.1（原论文）· 全部 8 个模型都在同一份约 3000 亿 token 的训练语料上训练同样的 300B token，唯一系统变化的变量是模型规模本身。</p>
+
+  <h3>in-context learning 的机制直觉：不是训练信号，是"任务线索"</h3>
+  <p>为什么塞几个例子到 prompt 里就能让模型"学会"一个新任务？论文给出的直觉是：预训练语料（网页、书籍等）里天然存在大量<strong>重复出现的格式化模式</strong>——问答对、翻译对照、代码加注释、表格数据等等。模型在预训练阶段海量地见过"给定一种格式的上下文，接下来该续写出什么"，few-shot 示例本质上是在<strong>唤起</strong>模型已经隐式掌握的这类模式识别能力，而不是像微调那样把新知识"写入"模型参数。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2005.14165/assets/figures/metalearning.png" alt="Language model meta-learning">
+    <figcaption>Figure 1.1（原论文）· 预训练阶段模型积累了广泛的模式识别与技能（外循环，跨越很多次梯度更新、很慢）；推理阶段面对一个新任务时，模型在一次前向传播里"内循环"地利用 prompt 里的上下文迅速适应（内循环，一次前向、很快）——论文把这个过程称为"in-context learning"。</figcaption>
+  </figure>
+
+  <p>论文用一个合成任务把这个直觉可视化得很清楚：给模型一个被打乱字母顺序的单词（如 "criroptuon" 对应 "corruption"），只在 prompt 里给几个"打乱词 → 正确词"的示例，看模型能不能学会这个规则。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2005.14165/assets/graphs/img/in_context_learning.png" alt="Larger models make increasingly efficient use of in-context information">
+    <figcaption>Figure 1.2（原论文）· 随着 prompt 里示例数量增加，各规模模型在"单词乱序还原"任务上的准确率变化曲线。大模型的曲线更陡——同样多给几个示例，大模型进步的幅度明显更大，说明大模型从上下文里提取任务规律的效率本身就更高，而不只是起点更高。</figcaption>
+  </figure>
+
+  <h3>全文最关键的一张图：few-shot 相对 zero-shot 的优势，随模型规模扩大而扩大</h3>
+  <p>把上面的现象汇总到 42 个不同的评测任务上看，会得到本文最重要的一条结论——<strong>这不是某一两个任务的巧合，而是一个跨任务的系统性规律</strong>：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2005.14165/assets/graphs/aggregate_performance.png" alt="Aggregate performance across 42 benchmarks for zero, one, and few-shot">
+    <figcaption>Figure 1.3（原论文）· 42 个"准确率型"评测任务的聚合表现。三条曲线分别是 zero-shot、one-shot、few-shot 随模型参数量（对数坐标）的变化：zero-shot 随规模稳步提升，但 few-shot 提升得明显更快——两条曲线之间的差距随模型变大而持续拉开。这说明 in-context learning 这项能力本身是规模化的产物，小模型即使给再多示例也提升有限，大模型却能把示例"用起来"。</figcaption>
+  </figure>
+
+  <div class="note">
+    <strong>所以呢</strong>：如果只看"更大的模型分数更高"，会漏掉这篇论文真正的洞见。真正新颖的地方是——<strong>few-shot 减去 zero-shot 的差值本身也是模型规模的增函数</strong>。换句话说，"能不能从上下文示例里学到东西"这件事，在小模型上几乎不存在，是放大到一定规模之后才"涌现"出来的能力，而不是从一开始就有、只是被同比例放大了的固定能力。这也是后来"emergent abilities"（涌现能力）这条讨论线索的重要早期证据之一。
+  </div>
+</section>
+
+<!-- ============ 有意思的点 ============ -->
+<section>
+  <h2><span class="num">04</span>几个不能忽略的细节</h2>
+  <p class="section-lede">论文没有把 GPT-3 包装成完美无缺的答案，反而花了大篇幅讨论它的局限和潜在风险，这几点同样值得记住。</p>
+
+  <h3>数据污染：训练集里可能"提前看过"部分测试题</h3>
+  <p>GPT-3 的预训练语料主要来自 Common Crawl 等网页抓取数据，规模巨大到难以完全去重和审查——这意味着某些评测任务的测试样本，很可能本来就以某种形式出现在了训练语料里。论文专门做了一次系统性的"污染分析"：为每个基准构造一份"确认干净"的子集（不与训练语料重叠),再比较模型在完整测试集和干净子集上的表现差异。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2005.14165/assets/figures/contamination_graph.png" alt="Benchmark contamination analysis">
+    <figcaption>Figure 4.2（原论文）· 横轴是"确认干净、不与训练集重叠"的数据比例（越靠右说明该基准的重叠风险本身越低），纵轴是"只在干净子集上评估"相对"在完整测试集上评估"的效果差异。多数基准的差异在 0 附近波动，说明污染对整体结论的影响总体有限，但少数基准（如部分阅读理解、常识推理数据集）存在更明显的偏差，作者建议这些结果需要更谨慎地解读。</figcaption>
+  </figure>
+
+  <h3>不是所有任务都"越大越好"：阅读理解等任务仍明显落后</h3>
+  <p>在 SuperGLUE 里，GPT-3 few-shot 在 WiC（词义消歧）、RTE 之类要求精细语义比较的任务上表现明显弱于微调模型；在需要综合长文档做多跳推理的 ReCoRD、阅读理解类任务上，few-shot GPT-3 距离专门微调过的 SOTA 模型也还有清晰差距。论文坦诚地指出，双向信息（BERT 式的架构）和显式的微调信号，在这类任务上目前仍然有其不可替代性——单靠"放大 + 上下文学习"还补不齐这个短板。</p>
+
+  <h3>生成的新闻已经很难被人类分辨真假</h3>
+  <p>论文做了一个人类实验：让参与者判断一段新闻是人写的还是 GPT-3 生成的。</p>
+
+  <figure class="compact">
+    <img src="https://ar5iv.labs.arxiv.org/html/2005.14165/assets/graphs/img/generation_plot.png" alt="Human ability to detect model-generated news articles decreases as model size increases">
+    <figcaption>Figure 3.13（原论文）· 随着模型规模增大，人类正确分辨"这篇新闻是不是机器生成"的准确率持续下降，175B 模型生成的文章已经非常接近人类无法可靠分辨的水平（图中虚线标出了随机瞎猜 50% 的基准线）。</figcaption>
+  </figure>
+
+  <div class="note">
+    <strong>Broader Impact 讨论</strong>：正因为生成文本已经难以分辨真伪，论文用相当篇幅讨论了误用风险——批量生成虚假新闻/钓鱼内容/垃圾评论、放大训练数据里已有的性别与种族偏见、以及大模型训练本身的能耗和环境代价。这些讨论没有给出解决方案，更多是提醒后续研究者和使用者：能力提升的同时，滥用门槛也在同步降低，这一点值得在系列后续的 InstructGPT（对齐/安全方向）里对照着看。
+  </div>
+</section>
+
+<!-- ============ 实验结论 ============ -->
+<section>
+  <h2><span class="num">05</span>结果：贴近甚至反超部分微调 SOTA，但差距在阅读理解类任务上依然明显</h2>
+  <p class="section-lede">GPT-3 175B 在 few-shot 设置下评测了几十个任务，这里只挑最能说明问题的几组数字，不逐表照抄论文的全部表格。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="num">86.4<span class="unit">%</span></span></div>
+      <div class="lbl">LAMBADA few-shot 准确率<br><span style="color:var(--ink-mute)">此前 SOTA（Turing-NLG，17B）约 68%，提升约 18 个百分点</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">39.5</span></div>
+      <div class="lbl">法语→英语翻译 BLEU（few-shot）<br><span style="color:var(--ink-mute)">超过此前无监督神经机器翻译方法约 5 BLEU</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="num">71.8</span></div>
+      <div class="lbl">SuperGLUE 平均分（few-shot）<br><span style="color:var(--ink-mute)">超过微调版 BERT-Large 的 69.0，但仍落后微调 SOTA 的 89.0</span></div>
+    </div>
+  </div>
+
+  <p>一个有意思的反例：在 LAMBADA 上，<strong>one-shot 反而比 zero-shot 更差</strong>（72.5% vs 76.2%），论文解释这是因为 one-shot 的示例格式和 zero-shot 天然的续写格式不完全一致，反而对模型产生了轻微误导；只有到 few-shot（多个示例把格式"讲清楚"之后）才明显超过 zero-shot，冲到 86.4%——这也提醒读者，示例数量和效果的关系不总是单调的，格式一致性同样重要。</p>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr><th>SuperGLUE 子任务</th><th>微调 SOTA</th><th>微调 BERT-Large</th><th>GPT-3 Few-Shot</th></tr></thead>
+      <tbody>
+        <tr><td>BoolQ（准确率）</td><td>91.0</td><td>77.4</td><td>76.4</td></tr>
+        <tr><td>COPA（准确率）</td><td>94.8</td><td>70.6</td><td class="hl">92.0</td></tr>
+        <tr><td>RTE（准确率）</td><td>92.5</td><td>71.7</td><td>69.0</td></tr>
+        <tr><td>WSC（准确率）</td><td>93.8</td><td>64.6</td><td>80.1</td></tr>
+        <tr><td>WiC（准确率）</td><td>76.1</td><td>69.6</td><td>49.4</td></tr>
+        <tr><td>ReCoRD（F1）</td><td>93.3</td><td>72.0</td><td>91.1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:13px;color:var(--ink-mute);margin-top:-14px;">摘自 Table 3.8（原论文）· 可以看到 GPT-3 few-shot 在 COPA、ReCoRD 上已经逼近微调 SOTA，但在 WiC（词义消歧，需要精细语义判断）上明显是短板——恰好印证了上一节"不是所有任务都靠规模能补齐"的观察。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2005.14165/assets/figures/superglue_analysis.png" alt="SuperGLUE performance increases with model size and number of examples in context">
+    <figcaption>Figure 3.8（原论文）· SuperGLUE 平均分同时随"模型规模"和"prompt 里示例数量 K"两个维度提升，K=32 时（每个任务给 32 个示例，8 个任务共 256 个示例）表现最好，进一步印证了 in-context learning 是可以被两个维度共同放大的能力。</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">06</span>它改变了什么</h2>
+  <p>把这条系列串起来看：GPT-1 证明"预训练 + 微调"可行，BERT 用双向建模把这条路线做到当时的极致，GPT-2 第一次尝试"完全不微调"的 zero-shot 迁移。GPT-3 接过 GPT-2 的旗，回答了一个更进一步的问题——<strong>如果不满足于 zero-shot 的效果，能不能通过在 prompt 里给几个例子来弥补，而完全不用碰模型参数？</strong>答案是可以，而且这个能力会随着模型规模增大而变得越来越强，越来越可靠。</p>
+
+  <p>GPT-3 之后，"写一个好 prompt、塞几个恰当的示例"逐渐成为使用大语言模型的默认交互方式，"prompt engineering"作为一个新的技能门类由此兴起。但论文自己也承认，few-shot 距离真正可靠、距离在阅读理解等任务上匹敌专门微调的模型还有明显差距——这也为系列下一篇 InstructGPT 埋下伏笔：光靠"更大的模型 + 更好的 prompt"并不能让模型更懂人类真正想要什么，还需要专门的对齐训练。</p>
+
+  <div class="note">
+    <strong>系列导读</strong>：这是「Transformer / GPT 系列」的第五篇。建议按顺序读 <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a>（架构起点）→ <a href="../gpt-1-improving-language-understanding/index.html">GPT-1</a>（生成式预训练 + 微调）→ <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a>（双向预训练）→ <a href="../gpt-2-unsupervised-multitask-learners/index.html">GPT-2</a>（zero-shot 迁移）→ 本篇 GPT-3（规模化 in-context learning）→ <a href="../instructgpt-rlhf/index.html">InstructGPT</a>（对齐人类意图），能更完整地看到"预训练范式如何一步步演化"这条主线。
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">Language Models are Few-Shot Learners · arXiv:2005.14165</a> · Brown et al., 2020, OpenAI</p>
+  <p>论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/2005.14165" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有</p>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: '\\[', right: '\\]', display: true },
+        { left: '\\(', right: '\\)', display: false }
+      ]
+    });
+  }
+
+  var tabs = document.querySelectorAll('.step-tab');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = tab.getAttribute('data-target');
+      var group = tab.closest('.stepper');
+      group.querySelectorAll('.step-tab').forEach(function (t) { t.classList.remove('active'); });
+      group.querySelectorAll('.step-panel').forEach(function (p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      var panel = document.getElementById(target);
+      if (panel) { panel.classList.add('active'); }
+    });
+  });
+});
+</script>
+
+</body>
+</html>
