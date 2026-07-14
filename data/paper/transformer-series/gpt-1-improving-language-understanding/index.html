@@ -51,6 +51,7 @@ code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
 }
 .seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
 .seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
 
 /* nav */
 .topnav {
@@ -318,11 +319,20 @@ footer a { color: var(--ink-soft); }
 
 <div class="seriesnav">
   <div class="seriesnav-inner">
-    <span class="lbl">系列 · Transformer 三部曲</span>
+    <span class="lbl">系列 · Transformer / GPT 系列</span>
     <a href="../index.html">总览</a>
-    <a href="../attention-is-all-you-need/index.html">01 Attention Is All You Need</a>
-    <a class="current" href="index.html">02 GPT-1</a>
-    <a href="../bert-deep-bidirectional-transformers/index.html">03 BERT</a>
+    <a href="../attention-is-all-you-need/index.html">Attention Is All You Need</a>
+    <span class="grp">encoder-only</span>
+    <a href="../bert-deep-bidirectional-transformers/index.html">BERT</a>
+    <span class="grp">decoder-only</span>
+    <a class="current" href="index.html">GPT-1</a>
+    <a href="../gpt-2-unsupervised-multitask-learners/index.html">GPT-2</a>
+    <a href="../gpt-3-few-shot-learners/index.html">GPT-3</a>
+    <span class="grp">对齐路线对照</span>
+    <a href="../instructgpt-rlhf/index.html">InstructGPT</a>
+    <a href="../constitutional-ai/index.html">Constitutional AI</a>
+    <span class="grp">encoder-decoder</span>
+    <a href="../t5-text-to-text-transformer/index.html">T5</a>
   </div>
 </div>
 
