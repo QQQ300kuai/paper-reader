@@ -42,6 +42,33 @@ def extract_title(path: Path) -> str:
         return ""
     return html_lib.unescape(re.sub(r"\s+", " ", m.group(1)).strip())
 
+def collect_dir_entries(dir_path: Path, cat: str, rel_parts: tuple = ()) -> list:
+    """Recursively collect (name, href, mtime, title, cat) entries under dir_path.
+
+    A directory becomes its own entry if it has an index.html (e.g. a single
+    paper, or a series landing page); its subdirectories are still walked so a
+    "series" folder grouping several papers surfaces each paper as its own
+    entry alongside the series landing page.
+    """
+    entries = []
+    for p in sorted(dir_path.iterdir()):
+        parts = rel_parts + (p.name,)
+        if p.is_dir():
+            idx = p / "index.html"
+            if idx.exists():
+                st = idx.stat()
+                mtime = getattr(st, "st_birthtime", st.st_mtime)
+                href = "/" + quote(cat) + "/" + "/".join(quote(x) for x in parts) + "/"
+                entries.append((p.name, href, mtime, extract_title(idx), cat))
+            entries.extend(collect_dir_entries(p, cat, parts))
+        elif p.is_file() and p.suffix.lower() in (".html", ".htm") and p.name != "index.html":
+            st = p.stat()
+            mtime = getattr(st, "st_birthtime", st.st_mtime)
+            href = "/" + quote(cat) + "/" + "/".join(quote(x) for x in parts)
+            entries.append((p.stem, href, mtime, extract_title(p), cat))
+    return entries
+
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(message)s",
@@ -342,19 +369,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not cat_dir.is_dir():
                 continue
             cat = cat_dir.name
-            cat_entries = []
-            for p in cat_dir.iterdir():
-                if p.is_dir() and (p / "index.html").exists():
-                    idx = p / "index.html"
-                    st = idx.stat()
-                    mtime = getattr(st, "st_birthtime", st.st_mtime)
-                    href = f"/{quote(cat)}/{quote(p.name)}/"
-                    cat_entries.append((p.name, href, mtime, extract_title(idx), cat))
-                elif p.is_file() and p.suffix.lower() in (".html", ".htm"):
-                    st = p.stat()
-                    mtime = getattr(st, "st_birthtime", st.st_mtime)
-                    href = f"/{quote(cat)}/{quote(p.name)}"
-                    cat_entries.append((p.stem, href, mtime, extract_title(p), cat))
+            cat_entries = collect_dir_entries(cat_dir, cat)
             if cat_entries:
                 categories.append(cat)
                 entries.extend(cat_entries)

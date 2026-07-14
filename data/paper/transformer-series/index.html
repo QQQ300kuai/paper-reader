@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transformer 三部曲 · 系列总览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+
+.seriesnav { background: var(--bg-3); border-bottom: 1px solid var(--line); font-size: 13px; }
+.seriesnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 28px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a {
+  color: var(--ink-soft); text-decoration: none; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid transparent;
+}
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+
+.hero { padding: 48px 0 8px; }
+.hero h1 { font-size: 30px; margin: 0 0 10px; letter-spacing: -0.01em; }
+.hero p { color: var(--ink-soft); font-size: 15px; max-width: 640px; }
+
+.cards { display: flex; flex-direction: column; gap: 16px; padding: 24px 0 64px; }
+.card {
+  display: block; text-decoration: none; color: inherit;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px;
+  padding: 22px 24px; box-shadow: var(--shadow); transition: transform .15s, box-shadow .15s;
+}
+.card:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(60,40,10,0.08), 0 10px 28px rgba(60,40,10,0.08); }
+.card .idx { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-weight: 600; font-size: 13px; }
+.card h2 { margin: 4px 0 6px; font-size: 20px; }
+.card .meta { color: var(--ink-mute); font-size: 13px; margin-bottom: 8px; }
+.card .desc { color: var(--ink-soft); font-size: 14.5px; }
+</style>
+</head>
+<body>
+
+<div class="seriesnav">
+  <div class="seriesnav-inner">
+    <span class="lbl">系列 · Transformer 三部曲</span>
+    <a class="current" href="index.html">总览</a>
+    <a href="attention-is-all-you-need/index.html">01 Attention Is All You Need</a>
+    <a href="gpt-1-improving-language-understanding/index.html">02 GPT-1</a>
+    <a href="bert-deep-bidirectional-transformers/index.html">03 BERT</a>
+  </div>
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">Transformer 三部曲 <span class="sub">· 系列总览</span></div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="hero">
+    <h1>Transformer 三部曲</h1>
+    <p>从架构、预训练到双向表征——三篇论文串起了现代 NLP 的关键转折。按顺序阅读,能看清 Transformer 如何从一个 seq2seq 架构演变成预训练语言模型的通用底座。</p>
+  </div>
+
+  <div class="cards">
+    <a class="card" href="attention-is-all-you-need/index.html">
+      <div class="idx">01</div>
+      <h2>Attention Is All You Need</h2>
+      <div class="meta">Vaswani et al., 2017</div>
+      <div class="desc">提出纯注意力机制的 Transformer 架构,抛弃循环与卷积,成为后续所有工作的地基。</div>
+    </a>
+    <a class="card" href="gpt-1-improving-language-understanding/index.html">
+      <div class="idx">02</div>
+      <h2>GPT-1 · Improving Language Understanding by Generative Pre-Training</h2>
+      <div class="meta">Radford et al., 2018</div>
+      <div class="desc">用 Transformer 解码器做生成式预训练 + 判别式微调,验证了"预训练—微调"范式的可行性。</div>
+    </a>
+    <a class="card" href="bert-deep-bidirectional-transformers/index.html">
+      <div class="idx">03</div>
+      <h2>BERT · Pre-training of Deep Bidirectional Transformers</h2>
+      <div class="meta">Devlin et al., 2018</div>
+      <div class="desc">改用 Transformer 编码器 + 双向掩码语言模型预训练,大幅刷新多项 NLU 任务的效果上限。</div>
+    </a>
+  </div>
+</div>
+
+</body>
+</html>
