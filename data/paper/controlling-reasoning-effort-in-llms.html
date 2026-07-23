@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>驯服 LLM 的「思考强度」：Reasoning Effort 是怎么训出来的 · 教学可视化</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --panel:#f4ead7;
+    --panel-2:#e8dcc7;
+    --line:#d9cbb0;
+    --ink:#2f2a22;
+    --ink-soft:#5a5142;
+    --muted:#8a8068;
+    --accent:#a85f2c;
+    --accent-soft:#e9c9a8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;line-height:1.75;font-size:16px}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .wrap{max-width:920px;margin:0 auto;padding:56px 28px 80px}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:36px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+  h1{font-size:32px;line-height:1.3;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+  .subtitle{font-size:16px;color:var(--ink-soft);margin:0 0 16px}
+  .meta{font-size:14px;color:var(--ink-soft)}
+  .meta a{color:var(--ink-soft);border-bottom:1px dashed var(--line)}
+  h2{font-size:22px;margin:56px 0 14px;font-weight:600;letter-spacing:-.005em}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:10px;font-family:"JetBrains Mono",monospace;font-size:18px}
+  h3{font-size:17px;margin:28px 0 10px;font-weight:600}
+  h4{font-size:15px;margin:20px 0 8px;font-weight:600;color:var(--accent)}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  .tldr{background:var(--panel);border-left:3px solid var(--accent);padding:20px 22px;border-radius:4px;margin:8px 0 8px}
+  .tldr h2{margin:0 0 8px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .tldr p{margin:6px 0;font-size:15.5px}
+  .jumpbar{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px}
+  .jumpbar a{font-size:12.5px;background:var(--panel);border:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--ink-soft)}
+  .jumpbar a:hover{border-color:var(--accent);color:var(--accent)}
+
+  figure{margin:18px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+  figure img{max-width:100%;display:block;margin:0 auto;border-radius:4px}
+  figcaption{margin-top:12px;font-size:13.5px;color:var(--ink-soft);text-align:center;line-height:1.6}
+
+  blockquote{background:var(--panel);border-left:3px solid var(--accent-soft);margin:14px 0;padding:12px 18px;font-size:14.5px;color:var(--ink-soft);border-radius:4px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden;transition:border-color .25s ease}
+  .card:hover{border-color:#cbb88f}
+  .card .hd{cursor:pointer;padding:16px 20px;display:flex;align-items:center;gap:14px;user-select:none}
+  .card .hd .tag{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--accent);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .card .hd .ttl{font-weight:600;font-size:15.5px}
+  .card .hd .sub{color:var(--ink-soft);font-size:13.5px;flex:1}
+  .card .hd .chev{color:var(--muted);transition:transform .25s ease;font-family:"JetBrains Mono",monospace}
+  .card.open .hd .chev{transform:rotate(90deg)}
+  .card .bd{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .25s ease;padding:0 20px}
+  .card.open .bd{max-height:3000px;opacity:1;padding:4px 20px 20px}
+  .card .bd p{font-size:14.5px;color:var(--ink-soft);margin:8px 0}
+  .card .bd figure{margin:12px 0}
+
+  .mini-diagram{background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:14px;margin:12px 0;font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--ink-soft);white-space:pre;overflow-x:auto;line-height:1.6}
+
+  table.cmp{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  table.cmp th,table.cmp td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  table.cmp th{background:var(--panel-2);font-weight:600;color:var(--ink-soft)}
+  table.cmp td{background:var(--panel)}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+  .metric .lbl{font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+  .metric .val{font-size:20px;font-weight:700;color:var(--accent);font-family:"JetBrains Mono",monospace;margin-top:6px;line-height:1.3}
+  .metric .sub{font-size:12px;color:var(--ink-soft);margin-top:6px}
+
+  pre.code{background:#2f2a22;color:#f4ead7;border-radius:8px;padding:16px 20px;overflow-x:auto;font-size:13px;line-height:1.65}
+
+  .formula-box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:14px 0;text-align:center}
+  .formula-note{font-size:13px;color:var(--ink-soft);margin-top:8px;text-align:left}
+
+  footer.bot{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  footer.bot a{color:var(--muted)}
+
+  @media (max-width:880px){
+    .wrap{padding:32px 18px 60px}
+    h1{font-size:24px}
+    .metrics{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Ahead of AI · Sebastian Raschka · 2026.07.18 · 博客解读</div>
+  <h1>驯服 LLM 的「思考强度」：Reasoning Effort 是怎么训出来的</h1>
+  <p class="subtitle">从 &lt;think&gt; 标签、on/off 开关，到 GPT-5.6 里的 Light–Ultra 六档「效果旋钮」——拆解六个旗舰开源模型各自的实现方式</p>
+  <div class="meta">
+    原文 <a href="https://magazine.sebastianraschka.com/p/controlling-reasoning-effort-in-llms" target="_blank">阅读原文 ↗</a> · Ahead of AI（Sebastian Raschka 的技术博客）
+  </div>
+</header>
+
+<section class="tldr">
+  <h2>TL;DR</h2>
+  <p>现在几乎所有旗舰大模型（GPT-5.6、DeepSeek、Qwen3、Kimi、GLM、Nemotron……）都会给「推理模式」加一个可调的<strong>「思考强度」（reasoning effort）</strong>旋钮——从「不想」到「往死里想」，让用户在成本、延迟和准确率之间做取舍。</p>
+  <p>这个旋钮不是魔法：<code>&lt;think&gt;</code> 标签本身只是格式标记，真正起作用的是训练阶段做的手脚——用不同的<strong>长度惩罚</strong>训练不同的「效果специалист」、用 SFT 教模型认「效果标签」、或者在 RL 里直接把「允许思考多久」当成一个连续变量来调。六个开源旗舰模型（DeepSeek V4、Nemotron 3 Ultra、Kimi K2.5、GLM-5、Qwen3、Inkling）分别用了这几种手法的不同组合，本文逐一拆开看。</p>
+</section>
+
+<div class="jumpbar">
+  <a href="#sec1">① 什么是推理模型</a>
+  <a href="#sec2">② 训练 vs 推理 scaling</a>
+  <a href="#sec3">③ think 标签是包装纸</a>
+  <a href="#sec4">④ 思考模式的开关</a>
+  <a href="#sec5">⑤ effort 旋钮怎么做</a>
+  <a href="#sec6">⑥ 六个旗舰模型实测</a>
+  <a href="#sec7">⑦ 结论</a>
+</div>
+
+<p>o1 发布已经快两年，DeepSeek-R1 四个月后跟进，带来了一套可复现的「用可验证奖励做强化学习」（RLVR）训练配方——这也是过去这两年「推理模型」变成大模型标配的起点。</p>
+
+<p>上周 OpenAI 发布了 GPT-5.6 系列。三档模型体量，每一档还各自带了五六个「思考强度」设置可选。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/d495118a-85cb-49e5-b71c-8f7e6e07fa12_1999x1237.png" alt="GPT-5.6 Sol 模型在不同 reasoning effort 设置下的界面" />
+  <figcaption>图 1：GPT-5.6 Sol 模型的不同 reasoning effort 档位。（Ultra 档的 benchmark 数字暂缺，但预计和 Max 相近——因为它用的是相近的努力等级，只是靠四个子智能体并行加速。）</figcaption>
+</figure>
+
+<p>推理模型显然已经成了模型发布的标配，不会再退场了。这篇文章想聚焦一个具体问题：<strong>一个已经训练好的推理模型，是怎么学会「按需调节自己想多久」的？</strong>这和「怎么把一个普通 LLM 训练成推理模型」是两个不同的问题——本文关注后者的延伸：多档「效果模式」是怎么塞进同一组权重里的。</p>
+
+<h2 id="sec1"><span class="num">①</span>什么是「推理模型」</h2>
+<p>讨论任何机器学习术语时都有一条经验：不要按字面意思理解。就像人工神经网络并不是真的在模拟人脑，「推理模型」（reasoning model）也不是说这个模型真的在像人类一样思考。</p>
+<p>在 LLM 研究的语境里，「推理模型」specifically 指的是：模型会先输出一段<strong>中间推理轨迹</strong>——像是把一个问题或任务逐步拆解、演算的过程——然后再给出最终答案。普通 LLM 则是直接给答案，跳过这个「演算过程」。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/cfe5f6a8-8b9e-422f-a8fb-4c3427129d61_1999x1162.png" alt="普通 LLM 回答 vs 推理模型回答的对比示意" />
+  <figcaption>图 3：左边是普通 LLM 的直接回答，右边是推理模型的回答——多了一段用 &lt;think&gt; 标签包起来的中间推理过程。</figcaption>
+</figure>
+
+<h2 id="sec2"><span class="num">②</span>训练 scaling 和推理 scaling：两条不同的曲线</h2>
+<p>要提升一个模型在推理类任务上的表现，本质上只有两条路：<strong>训练时加码</strong>（training scaling）和<strong>推理时加码</strong>（inference scaling）。前者是把更多计算花在「练出一个更强的模型」上，后者是在模型训练完之后，花更多计算「让它对眼前这道题想得更久、更细」。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/4efb291d-6cd3-4fba-ab3a-bac088cb2601_1999x961.png" alt="训练 scaling 与推理 scaling 两条曲线示意" />
+  <figcaption>图 4：训练 scaling 与推理 scaling 是提升推理任务表现的两条独立路径。图基于 OpenAI《Learning to reason with LLMs》重绘。</figcaption>
+</figure>
+
+<h3>2.1 训练怎么练出推理能力：RLVR</h3>
+<p>DeepSeek-R1 的核心提案是：用「可验证奖励强化学习」（RLVR）来训练模型。所谓「可验证」，是指这类任务的对错可以被程序自动判定——数学题可以用 SymPy、WolframAlpha 之类的符号计算工具核对答案，代码题可以直接跑编译器或单元测试。奖励信号非常简单粗暴：答对给 1，答错给 0。</p>
+<p>这里有个容易被忽略但很关键的地方：<strong>训练时只看最终答案对不对，完全不检查中间推理过程写得好不好</strong>。DeepSeek-R1 的论文提到，他们确实尝试过把中间推理轨迹也纳入训练信号（比如用过程奖励模型去打分每一步），但发现这样做并没有带来帮助，最终没有采用。这也是为什么模型能「自己学会」怎么推理，而不是被人手把手教出来的——所以呢：这意味着推理能力某种程度上是训练目标的<strong>副产品</strong>，而不是被直接优化的对象。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/874e07b2-d461-4ae5-bbda-f8204ae16420_1999x945.png" alt="RLVR 训练中的准确率与格式奖励示意" />
+  <figcaption>图 5：RLVR 训练过程中的准确率奖励与格式奖励示意。</figcaption>
+</figure>
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/a8ffc0b7-2ba0-462e-98a6-734226250175_1999x925.png" alt="中间推理轨迹在 RLVR 中被忽略" />
+  <figcaption>图 6：中间推理轨迹在 RLVR 中被完全忽略——只有最终答案和响应格式决定奖励。</figcaption>
+</figure>
+
+<h3>2.2 「Aha moment」：只靠结果奖励，为什么能学会「回头检查」</h3>
+<p>这是原文里最反直觉的一点：<strong>只靠「答对/答错」这一个二元信号</strong>，模型居然学会了写中间解释、中途反悔、自我纠错。这类「模型发现自己错了，然后自己改回来」的时刻，被称为「Aha moment」。</p>
+<p>为什么会这样？直觉解释是——RLVR 用的是策略梯度类算法（如 GRPO），它会把「最终答对」的整条轨迹的所有 token 都稍微加权鼓励。如果某种「先写错、再自我纠正、最后答对」的轨迹模式，恰好比「一路写对但偶尔跑偏」的轨迹更容易拿到高分（因为大模型在长链条推理里很难保证每一步都不出错，「留有余地去纠正」反而更稳），那么这种带自我纠错的模式就会被反复强化，最终变成模型的默认行为。<strong>模型不是被教会「怎么检查错误」，而是「检查错误」这件事恰好是能让最终答案变对的策略之一，被奖励信号无意中选中并放大了。</strong></p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/e934cf9d-40a0-4907-9505-275bbbbb4864_1999x1413.png" alt="Aha moment 示例：模型发现推理中的错误并自我纠正" />
+  <figcaption>图 7：一个「Aha moment」的例子——推理模型注意到中间推理里的错误，并在给出最终答案前自我纠正。</figcaption>
+</figure>
+
+<p>顺带一提，虽然 DeepSeek-R1 是这波热潮里更出圈的论文，但另一篇 Kimi K1.5 恰好在 arXiv 上同一天（2025 年 1 月 22 日）发布；「RLVR」这个术语本身，其实早两个月就在《Tülu 3: Pushing Frontiers in Open Language Model Post-Training》里被提出了。R1 之所以更出名，很大程度是因为它证明了：<strong>纯 RL（不经过 SFT 冷启动）也能让模型学会推理行为</strong>——这就是 DeepSeek-R1-Zero。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/8f1de0d2-97b8-4222-9cb6-b33e5bb5ad4e_1999x772.png" alt="DeepSeek-R1-Zero 直接对预训练基座模型应用 RLVR" />
+  <figcaption>图 8：DeepSeek-R1-Zero 直接对预训练基座模型施加 RLVR，跳过了监督微调（SFT）步骤。</figcaption>
+</figure>
+
+<p>相比之下，Tülu 3 和 Kimi K1.5 都是在 SFT 模型的基础上再做强化学习；完整版的 DeepSeek-R1 其实也是从 DeepSeek-V3 的 SFT checkpoint 出发训练的，R1-Zero 更多是一个「概念验证」——它比完整版 R1 弱，但证明了 RLVR 单独就足以教会模型生成和使用推理轨迹这件事本身是可行的。完整的 R1 训练管线要更复杂，是多阶段的。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/918b28a0-01aa-45b0-91ec-21f2624276d6_1999x1508.png" alt="更详细的 DeepSeek-R1 系列训练管线" />
+  <figcaption>图 9：更详细的推理模型训练管线，展示了 DeepSeek-R1 系列各个变体的关系。（更多细节见作者另一篇文章 Understanding Reasoning LLMs）</figcaption>
+</figure>
+
+<p>顺带一提，今天绝大多数主流 LLM 实际上都是「推理模型」——都用了某种形式的 RLVR 来训练。</p>
+
+<h3>2.3 推理阶段还能怎么「多花钱」：inference scaling</h3>
+<p>除了训练层面的改进，另一个提升表现的杠杆是<strong>推理阶段计算量</strong>：训练完成之后，在实际使用时多花一些计算，换取更好的答案。</p>
+<p>首先要说明的是，用 RLVR 训练出的推理模型天生就自带一种「隐式」的推理 scaling——因为它们本来就比普通 LLM 输出更多 token，这本身就是在推理时花更多计算。其次，这个输出长度还可以通过「思考强度」档位进一步调节（这是本文后半部分的重点）。第三，还有很多额外的推理时扩展技巧，其中最常见的是<strong>自我一致性（self-consistency）</strong>——通俗理解就是「多数投票」：让模型对同一个问题回答好几遍,再投票选出现次数最多的答案。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/5ce7222d-19fb-4578-a9ec-aa60f21d5587_1999x1185.png" alt="自我一致性技术示意图" />
+  <figcaption>图 10：自我一致性（self-consistency）——一种流行的推理时扩展技巧。</figcaption>
+</figure>
+
+<p>这个方法对普通 LLM 和推理模型都适用，而且可以按需叠加在已经训练好的推理能力之上。一个很好的例子是 DeepSeekMath-V2：研究者们在一个专攻数学的推理模型基础上,叠加了极致的推理时扩展，从而在高难度的数学奥赛题上做到了当时的最佳表现。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/8103d00f-ddd8-457d-b115-545311d7c40e_1999x1338.png" alt="自我一致性与自我修正结合提升数学表现" />
+  <figcaption>图 11：自我一致性和自我修正（self-refinement）两种推理时扩展技巧结合使用，提升数学表现。图改编自 DeepSeekMath-V2: Towards Self-Verifiable Mathematical Reasoning。</figcaption>
+</figure>
+
+<h2 id="sec3"><span class="num">③</span>&lt;think&gt; 标签只是「包装纸」，不是「思考能力」本身</h2>
+<p>你可能已经在上面「Aha moment」的例子里注意到了 <code>&lt;think&gt;&lt;/think&gt;</code> 这对标签。这里要强调一个容易被误解的点：<strong>这对标签本身对模型的推理能力没有任何贡献</strong>。它们不会让模型「更会想」，也不是达到好的推理表现所必需的——完全可以训练一个不用这对标签、但基准表现相近的等效模型。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/ec1eeb79-6e2d-4236-a9e4-fdd6b61517e5_1999x1236.png" alt="推理模型中常见的格式化标记" />
+  <figcaption>图 12：推理模型里常见的格式化标记（formatting tokens）。</figcaption>
+</figure>
+
+<p>这对标签真正的作用，只是<strong>标记出「推理轨迹」从哪里开始、到哪里结束</strong>，好让训练管线或者用户界面（比如 ChatGPT、Codex 的界面）可以把它和最终答案区分开，并且可以选择性地把它折叠隐藏起来，不展示给用户。字符串本身也没什么特殊性——换成别的成对分隔符效果是一样的。</p>
+<p>具体怎么让模型学会用这对标签？通常做法是在 RLVR 阶段额外加一条<strong>格式奖励</strong>：不只是按答案对错给分,还要按「有没有把推理内容正确地放进 <code>&lt;think&gt;</code> 标签里」加分,从而鼓励模型养成这个习惯。以 DeepSeek-R1 为例，总奖励是这样构成的：</p>
+
+<div class="formula-box">
+  \( R_{\text{total}} = R_{\text{accuracy}} + R_{\text{format}} \)
+  <div class="formula-note">直白讲：总奖励 = 答案对不对 + 格式对不对。格式奖励是一条简单的规则检查——只要模型把推理内容规规矩矩放进 <code>&lt;think&gt;推理过程&lt;/think&gt;</code> 里，就能拿到这部分分。</div>
+</div>
+
+<h2 id="sec4"><span class="num">④</span>思考模式的开关：模型怎么学会「想不想」</h2>
+<p>第一代推理模型是「专用」的——比如 DeepSeek-V3 是一个基座模型，DeepSeek-R1 是单独训练出来的推理模型，两者是分开的。不管提示词有多简单，R1 都会啰啰嗦嗦地输出很长的推理过程，而且没有内置的「关闭推理」选项。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/2f980538-0730-4518-a685-d1574cd78b7a_1999x1271.png" alt="推理模型对简单提示词也会输出冗长回答" />
+  <figcaption>图 13：即便是最简单的提示词，推理模型也会给出很啰嗦的回答。</figcaption>
+</figure>
+
+<p>后来的模型，比如 Qwen3，开始尝试「混合式」方案：同一个模型既能像普通指令模型一样直接作答，也能按需切换成推理模式。（有些厂商管这个叫「thinking mode」，有些叫「reasoning mode」，说的是同一回事。）</p>
+<p>在 Qwen3 里，这是通过 tokenizer 层面的 <code>enable_thinking=True</code> / <code>enable_thinking=False</code> 来控制的。设成 <code>False</code> 时，底层其实是在助手回复的开头直接塞进一个<strong>空的</strong> <code>&lt;think&gt;&lt;/think&gt;</code> 区块，从而把「思考模式」关掉。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/bbaa28da-a17e-462b-88d3-4c28ac863ef6_1999x1224.png" alt="Qwen3 0.6B 在 thinking=False 和 thinking=True 下的回答对比" />
+  <figcaption>图 14：Qwen3 0.6B 推理模型在 thinking=False 和 thinking=True 下的回答对比。（左边界面里那个空的 &lt;think&gt;&lt;/think&gt; 标签被隐藏了——因为它其实是被塞进输入提示词里的，而不是模型生成出来的内容。）</figcaption>
+</figure>
+
+<p>这个开关是怎么在训练阶段被「装」进模型里的？按照 Qwen3 技术报告的说法，这主要是通过<strong>监督微调（SFT）</strong>引入的，然后在通用 RL 阶段进一步强化。具体来说，在用长链 SFT + 推理 RL 训出初版推理模型之后，Qwen3 又加了一个叫「思考模式融合（Thinking Mode Fusion）」的额外 SFT 阶段——这一阶段里，模型会同时看到两类样本：</p>
+<ul>
+  <li><code>/think</code>：<code>&lt;think&gt;{推理过程}&lt;/think&gt;{答案}</code></li>
+  <li><code>/no_think</code>：<code>&lt;think&gt;&lt;/think&gt;{答案}</code>（开头就是空的 think 区块，后面跟一个简短答案）</li>
+</ul>
+<p><code>/think</code> 是默认行为，所以平时可以省略不写。之后的通用 RL 阶段会进一步巩固这套「按标记切换模式」的行为和格式规范。</p>
+<p>值得区分的是：<code>/think</code> 和 <code>/no_think</code> 是「软」开关——本质上是模型自己学会识别的一种指令；而前面提到的 <code>enable_thinking=False</code>（在 tokenizer 层面强行塞入空标签）则是「硬」开关——不管模型怎么想，格式已经在输入端被写死了。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/d170e1f6-0838-487e-b3a6-7d501eb38962_1999x914.png" alt="Qwen3 训练管线中的思考模式融合阶段" />
+  <figcaption>图 15：Qwen3 训练管线中的「思考模式融合」阶段，用来引入推理模式的开关能力。</figcaption>
+</figure>
+
+<p>换句话说，tokenizer 并不会真的把字符串 <code>/no_think</code> 塞进输入里，而是直接在助手回复的开头填好一个空的 <code>&lt;think&gt;&lt;/think&gt;</code>——模型只会看到处理好之后的 token 序列，然后直接续写答案。这套「开/关」机制，本质上是 GPT-5.6 那种多档「思考强度」的一个简化版，下一节展开讲。</p>
+
+<h2 id="sec5"><span class="num">⑤</span>「思考强度」这个旋钮，具体怎么实现的</h2>
+<p>这一节想讲清楚：像 GPT-5.6 界面里那样，一档一档可选的「思考强度」是怎么实现的。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/1b0330fd-e315-4207-b0eb-2dc4aa358619_1999x1035.png" alt="GPT-5.6 六档思考强度设置" />
+  <figcaption>图 16：GPT-5.6 提供了从 Light 到 Ultra 六个思考强度档位。</figcaption>
+</figure>
+
+<h3>5.1 效果越强，回答越长也越准——但会饱和</h3>
+<p>OpenAI 没有公开 GPT-5.6 具体的实现细节，但从他们去年开源的 gpt-oss 模型上可以找到旁证：gpt-oss 是通过在系统提示词里插入一句「Reasoning effort: low/medium/high」来切换思考强度的,再把这个系统提示词和用户请求一起送进<strong>同一个模型</strong>。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/e3224bad-f1e2-4707-8839-3076527e594e_1999x690.png" alt="gpt-oss 聊天模板把 reasoning effort 插入系统消息" />
+  <figcaption>图 17：gpt-oss 的聊天模板会把选定的 reasoning effort 插入系统消息，再送进同一个模型。</figcaption>
+</figure>
+
+<p>不出意料，思考强度直接影响回答长度和准确率——档位越高，回答越长，也越准。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/955e50d8-530d-46ad-b61a-eee878028992_1999x818.png" alt="gpt-oss 在不同思考强度下的回答长度和质量" />
+  <figcaption>图 18：gpt-oss 模型在不同思考强度下的回答长度与质量（标注版图片，来自官方 model card）。</figcaption>
+</figure>
+
+<p>GPT-5.6 大概率用了类似的做法。这里有个值得留意的地方：<strong>档位越高，token 用量越大，用量又和准确率正相关</strong>——但这不是没有尽头的。GPT-5.6 Sol 模型的曲线更清楚地展示了「准确率会饱和」这件事，也就是说，继续加大思考预算,在某个点之后会变得不划算。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/cbee0ac2-1321-4d44-bda1-a0b5fc078f19_1999x1223.png" alt="思考强度增加同时提高 API 成本和编码智能体表现，但收益递减" />
+  <figcaption>图 19：思考强度提升会同时抬高 API 成本和编码智能体的表现，但在 GPT-5.6 最高档位上收益明显递减。数据基于 Artificial Analysis Coding Agent Index v1.1。</figcaption>
+</figure>
+
+<p>另一个很新的、能说明「效果 - token 用量 - 表现」三者关系的例子，是本周 Thinking Machine Labs 刚发布的开源模型 Inkling。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/3dfb81aa-5ae7-4038-b8e5-f0b7a950f15e_1999x1032.png" alt="Inkling 效果等级增加，token 用量和基准表现总体提升" />
+  <figcaption>图 20：Inkling 提升效果等级时，生成的 token 数和基准表现总体呈上升趋势，但在更高效果等级上收益不均匀甚至递减。图片来自 Inkling 官方公告博客。</figcaption>
+</figure>
+
+<p>所以呢：在推理阶段，思考强度可以简单地通过一句系统提示词来控制——ChatGPT 的界面菜单大概率就是把用户的选择映射成这样一句系统提示词。但这套机制不是对任意模型都有效，它要求训练管线本身做过相应的适配，下一小节具体讲怎么适配。</p>
+
+<h3>5.2 训练时怎么让模型「认」这些效果标签</h3>
+<p>虽然 GPT-5.6 和 gpt-oss 都没有公开具体训练细节，但通常来说，「效果标签」在后训练阶段就已经被写进提示词里了，实现方式一般有两种：</p>
+<ul>
+  <li><strong>第一种：</strong>作为 RLVR 流程的一部分,根据不同的系统提示词施加不同的<strong>长度惩罚</strong>——比如「Reasoning effort: low」时用较重的长度惩罚，「Reasoning effort: high」时惩罚很轻甚至不惩罚。</li>
+  <li><strong>第二种：</strong>在 RLVR 之后再做一轮 SFT,让模型学会跟随不同的效果指令——训练数据里的提示词会配上体现出「期望思考量」的目标回答（这些目标回答可能是人工写的、由另一个模型生成的，或者生成后再筛选过的）。</li>
+</ul>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/f059bb1a-d06d-4a8b-81b3-5c78c5fa0551_1999x1169.png" alt="effort条件化的 RLVR 与 SFT 示意" />
+  <figcaption>图 21：effort 条件化的 RLVR 与 SFT 示意图。（这是一种可能的实现方式，并非对 OpenAI 训练管线的确切描述。）</figcaption>
+</figure>
+
+<p>在 SFT 阶段，模型直接从训练样本里学会「效果标签」和「目标推理长度」之间的关联；而如果放在 RL 里做，则是把效果标签和「预算感知」的奖励直接塞进 RLVR 阶段本身。这两种方法也可以结合使用——作者推测 gpt-oss 和 GPT-5.6 很可能都是这么做的（毕竟 GPT-5.6 的效果档位很可能只是在改变发给同一个模型的系统提示词）。</p>
+
+<h3>5.3 Inkling 案例：把「效果」变成一个连续数值</h3>
+<p>刚发布的 Inkling 技术报告给出了一个相对具体的效果训练案例。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/d6a88041-747e-494a-aacd-d4c6f7925b94_1999x987.png" alt="Inkling 在 0.2 到 0.99 之间连续扫描效果值" />
+  <figcaption>图 22：Inkling 在 0.2 到 0.99 之间连续扫描效果值；效果越高，回答通常越长，基准分数也越高。</figcaption>
+</figure>
+
+<p>在大规模 RL 训练中，Inkling 对每个样本做了两件事：<strong>在系统消息里写明期望的效果等级</strong>，同时<strong>调整每个生成 token 被分配到的成本</strong>。这个奖励大致长这样：</p>
+
+<div class="formula-box">
+  \( R(e) = R_{\text{task}} - \lambda(e) \, N_{\text{tokens}} \)
+  <div class="formula-note">直白讲：最终奖励 = 任务本身答对与否的奖励，减去「每个 token 的惩罚系数 λ(e)」乘以「用掉的 token 数」。这里 <code>e</code> 是请求的效果等级，<code>λ(e)</code> 控制 token 惩罚的轻重——效果等级低时 λ 更大（每个 token 更「贵」，逼模型说得更短），效果等级高时 λ 更小（token 更「便宜」，模型可以放心多想）。</div>
+</div>
+
+<p>在推理时，Inkling 接收类似「Thinking effort level: 0.8」这样的系统消息，并据此调整 token 用量。Inkling 和 gpt-oss、GPT-5.6 的区别在于：它的效果标签是 0 到 1 之间的<strong>连续数值</strong>，而不是 low/medium/high 这种离散标签。这也意味着 Inkling 把效果条件化主要放在了 <strong>Reasoning RL 阶段</strong>，而不只是后续的 SFT 阶段（不过它没有公开具体的奖励公式、token 成本系数,以及 SFT 阶段是否也用了效果条件化）。</p>
+
+<h3>5.4 别混淆:这是「推理时 scaling」还是「训练时 scaling」</h3>
+<p>回到第②节提过的「训练 scaling / 推理 scaling」之分——GPT-5.6 的界面恰好提供了一个很直观的对比。</p>
+<p>左边选 Luna、Terra 还是 Sol，改变的是<strong>模型本身</strong>——粗略类比，这对应训练时的计算量扩展：这是几个分开训练出来的模型，在相同训练配方和数据规模下,更大的模型需要更多训练算力,单个 token 的推理算力也更高。右边调节思考强度时,模型权重是<strong>不变的</strong>,只是允许它在答题时花费或多或少的 token——这才是真正的推理时 scaling。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/fe3daa10-2327-4fa4-a71e-c318298e8b85_1999x1395.png" alt="模型选择菜单与思考强度菜单对应两条不同的扩展轴" />
+  <figcaption>图 23：模型选择菜单和思考强度菜单对应两条不同的扩展轴——选 Luna/Terra/Sol 是在换模型，调思考强度是在为固定模型调节推理时算力。</figcaption>
+</figure>
+
+<p>有一点术语上的小提醒：选菜单里的某个模型本身并不是「训练 scaling」这个动作——训练早就完成了。更准确的说法是,模型菜单其实是在几个「以不同训练规模产出」的模型之间做选择。</p>
+<p>Artificial Analysis 的实测数据进一步展示了这两条轴是怎么相互作用的:每条蓝色曲线对应一个模型（Luna / Terra / Sol），沿着曲线提高思考强度是推理 scaling；从一条曲线跳到另一条,是模型 scaling（这里把它当作训练 scaling 的一个实践代理指标）。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/5556b75b-3029-4134-8fad-3a243d7e36d7_1999x1514.png" alt="GPT-5.6 模型家族在 Artificial Analysis Coding Agent Index 上的训练与推理 scaling" />
+  <figcaption>图 24：GPT-5.6 模型家族在 Artificial Analysis Coding Agent Index 上的训练 scaling 与推理 scaling。沿单条模型曲线移动对应提高思考强度；跨越 Luna/Terra/Sol 曲线对应换一个模型。</figcaption>
+</figure>
+
+<p>两种做法都能提升基准分数,但也都会推高成本——更有意思的是这些曲线之间是有重叠的：<strong>更小的模型开到更高的思考强度,有时能追上更大模型在较低思考强度下的表现</strong>。（注意横轴是 API 成本而不是原始算力,这只是一个实用的近似指标,具体曲线形状也和所选基准测试有关。）</p>
+<p>所以呢：模型大小和思考强度是两个相互独立的旋钮。可以用更大的模型、可以提高思考强度、也可以两者一起调——哪种组合最好，取决于你对准确率、成本和延迟的具体权衡。到这里，文章已经把「效果模式怎么运作、怎么实现」的核心讲完了，如果时间有限，读到这里收尾也完全可以。接下来是可以跳过的补充部分：几个近期旗舰开源模型各自的具体做法。</p>
+
+<h2 id="sec6"><span class="num">⑥</span>深挖：六个旗舰开源模型各自怎么实现「思考强度」</h2>
+<p>上一节说的是效果条件化 SFT + 不同 token 成本的 RL 这两种通用思路的理论描述。这一节转向六个真正公开了较多细节、并且已经落地的旗舰开源模型：<strong>DeepSeek V4、Nemotron 3 Ultra、Kimi K2.5、GLM-5、Qwen3、Inkling</strong>。它们披露的细节详略不一，但各自都贡献了一个有意思的变体。（只在界面上展示效果设置、却没解释训练方式的模型不在讨论范围内。）</p>
+
+<div class="card" data-card>
+  <div class="hd"><span class="tag">01</span><span class="ttl">DeepSeek V4</span><span class="sub">训练三个独立的「效果专家」，再蒸馏合并</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>DeepSeek V4 技术报告描述了三种模式：<strong>Non-think</strong>（不带推理轨迹直接作答）、<strong>Think High</strong>（经典做法，把推理过程放进 <code>&lt;think&gt;&lt;/think&gt;</code>）、<strong>Think Max</strong>（在 Think High 基础上再加一句系统指令：「Reasoning Effort: Absolute maximum with no shortcuts permitted」）。</p>
+    <figure>
+      <img src="https://substack-post-media.s3.amazonaws.com/public/images/fcbdaaec-9833-49c4-ba95-be65d7626b3c_1999x1506.png" alt="DeepSeek V4 文档中的思考强度控制总览" />
+      <figcaption>图 25：DeepSeek V4 文档中的思考强度控制总览。</figcaption>
+    </figure>
+    <p>乍一看，Think Max 那句系统指令很像是单纯的提示词工程小技巧，但实际上它背后有真实的训练差异撑腰：<strong>每种模式都用了不同的上下文窗口和长度惩罚</strong>（报告没有透露具体的长度惩罚实现细节）。Think Max 拿到更长的上下文窗口和更小的长度惩罚，因此有更多空间继续推理——所以呢，这意味着如果直接把这句系统指令套在一个没有经过对应训练的模型上，是不会有同样效果的：<strong>指令能生效，前提是训练阶段已经把这个「行为」和这句「口令」绑定好了</strong>。</p>
+    <figure>
+      <img src="https://substack-post-media.s3.amazonaws.com/public/images/abdfb97b-7fa7-4a99-9d8d-0d62f038ceaf_1999x1161.png" alt="DeepSeek V4 三种效果模式与更大教师池的关系" />
+      <figcaption>图 26：DeepSeek V4 在报告的不同部分分别描述了三种效果模式，以及一个包含十余个领域专家的更大「教师池」。报告没有说明这些教师具体怎么对应到 Non-think / Think High / Think Max 三种模式。</figcaption>
+    </figure>
+    <p>可惜的是，这份原本相当详尽的报告并没有把「效果模式」和「领域专家」这两部分内容讲清楚对应关系,细节不足以还原出准确的教师分配方式。但报告确实提到，最终支持多档效果的统一模型，是通过对上述教师做<strong>同策略蒸馏（on-policy distillation）</strong>训练出来的。</p>
+    <p><strong>小结：</strong>DeepSeek V4 在后训练阶段先训出三个「专家」——从基座模型出发，做 SFT，再做基于 GRPO 的 RLVR，每个专家的 RL 配置各不相同（各自的上下文窗口和长度惩罚不同，Think Max 还额外带一句系统指令）。之后，连同其他领域专家一起，通过蒸馏合并进一个支持全部三种效果模式的统一 checkpoint。</p>
+  </div>
+</div>
+
+<div class="card" data-card>
+  <div class="hd"><span class="tag">02</span><span class="ttl">Nemotron 3 Ultra</span><span class="sub">学出来的效果模式 + 外部硬预算双重把关</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>Nemotron 3 Ultra 报告里描述了三档设置：reasoning-off、regular、medium-effort，思路上和 DeepSeek V4 类似。medium-effort 是比 regular 更「省」的推理模式——NVIDIA 先在 SFT 阶段用 GPT-OSS-120B 在其 medium-effort 模式下生成的样本引入这一模式，再在 RLVR 阶段进一步优化：约 2.5% 的 RLVR 提示词用了 medium-effort 设置（对应一套基于长度调整的奖励）。</p>
+    <figure>
+      <img src="https://substack-post-media.s3.amazonaws.com/public/images/3da56169-dec2-4804-b552-b2f42cd79d28_1362x1999.png" alt="Nemotron 3 Ultra 通过聊天模板选择的推理设置" />
+      <figcaption>图 27：Nemotron 3 Ultra 通过聊天模板选择的三档推理设置（示例来自官方 model card）。</figcaption>
+    </figure>
+    <p>推理时,三种模式都通过聊天模板选择：① <strong>Regular</strong> 是默认档,用 <code>enable_thinking=True</code>,回复以打开的 <code>&lt;think&gt;</code> 标签开头；② <strong>Medium-effort</strong> 在 <code>enable_thinking=True</code> 的基础上再加 <code>medium_effort=True</code>,后者会在最新的用户消息里追加一句 <code>{reasoning effort: efficient}</code>；③ <strong>Reasoning-off</strong> 用 <code>enable_thinking=False</code>,预填一个空的 <code>&lt;think&gt;&lt;/think&gt;</code> 区块（做法和 Qwen3 一致），让模型直接进入最终回答。这些都是聊天模板层面的控制，而不是系统提示词层面的。</p>
+    <p>更复杂的是,regular 和 medium-effort 这两种「学出来的」模式,还可以叠加一个<strong>独立的、推理时的硬预算</strong>作为外部止损机制——已发布的实现里,聊天客户端会要求模型在接近选定 token 上限时结束推理轨迹;如果模型此时还没输出 <code>&lt;/think&gt;</code>,客户端会强行关闭推理区块,让生成直接进入最终回答。<strong>换句话说,学出来的效果模式决定了模型「怎么花」这些推理 token,硬预算则限定了「最多能花多少」——二者是正交的,可以自由搭配出不同的成本/精度组合。</strong></p>
+    <p>这套推理时机制,背后由两个 SFT 组件支撑。第一个组件负责引入 medium-effort 行为（用前面提到的 GPT-OSS-120B 生成的轨迹）。第二个组件专门为「硬预算」做准备——具体做法是:把常规的完整推理轨迹在随机选定的 token 预算处截断,但保留原本的最终答案,并且把插入的 <code>&lt;/think&gt;</code> token 从 SFT 损失里屏蔽掉。<strong>所以呢:这教会了模型「如果推理区块被外部强行提前关闭,该怎么从一段不完整的推理里,顺畅地续接到答案」——这正是硬预算能够安全落地的关键,否则模型在推理被截断时可能会给出前后矛盾或质量骤降的答案。</strong>之后,medium-effort 训练在 RLVR 阶段继续进行,约 2.5% 的 RL 提示词覆盖数学、STEM 和代码任务,并可以通过奖励超参数（基于长度的调整）进一步校准模式行为。</p>
+    <figure>
+      <img src="https://substack-post-media.s3.amazonaws.com/public/images/efb9a0f0-fbbf-4bfb-b45a-36eebdb39200_1999x1264.png" alt="Nemotron 3 Ultra 引入 medium effort 的整体流程" />
+      <figcaption>图 28：Nemotron 3 Ultra 通过教师生成的 SFT 数据、随机预算截断训练、以及 RLVR 中的小比例 medium-effort 子集，引入 medium effort 模式。</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="card" data-card>
+  <div class="hd"><span class="tag">03</span><span class="ttl">Kimi K2.5</span><span class="sub">「Toggle」：预算 RL 和不设限 RL 交替进行</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>Kimi K2.5 技术报告提出了一套叫「Token Efficient RL」的方法（K3 公告虽然同期发布，但其效果方法没有公开细节，可能与 K2.5 相近或相关）。</p>
+    <p>报告提到一个很关键的问题：<strong>固定的 token 预算会让推理模型「过拟合」到短答案上</strong>——模型变得更简洁（更快更便宜），但也可能因此丧失从额外推理时算力中获益的能力，导致表现变差。<strong>这也解释了为什么不能简单粗暴地一直用硬预算去训练：模型会「学乖」变懒，把推理压缩到刚好卡在预算线内，代价是失去了「多想会更准」这条能力曲线本身。</strong></p>
+    <figure>
+      <img src="https://substack-post-media.s3.amazonaws.com/public/images/567e7d9a-e564-480e-8981-0359c032220e_1999x1286.png" alt="Toggle 方法让 Kimi K2.5 更省 token 且基准表现相近" />
+      <figcaption>图 29：Toggle 方法让 Kimi K2.5 大幅提升 token 效率，同时整体基准表现基本持平。标注版图片，来自 arxiv.org/abs/2602.02276。</figcaption>
+    </figure>
+    <p>Kimi K2.5 的方法叫「Toggle」，每隔固定的训练迭代数,在两个 RL 阶段之间交替：① <strong>预算阶段</strong>——鼓励正确答案控制在一个「按具体问题定制」的 token 预算之内；② <strong>不设限阶段</strong>——恢复正常的最大生成长度,让模型仍然能从更长的解法中学习。每道题的预算,是从 RLVR 中「正确 rollout」的响应长度里选定某个百分位数估计出来的；而且预算约束<strong>只有在该题的平均准确率超过某个阈值之后才会启用</strong>——这是为了避免在模型还没能可靠解出这道题之前,就强迫它把推理压短。</p>
+    <figure>
+      <img src="https://substack-post-media.s3.amazonaws.com/public/images/1b1ecf39-b55e-44fb-a756-8b6a8875ba87_1999x714.png" alt="Toggle 方法两个阶段总览" />
+      <figcaption>图 30：Toggle 方法两个阶段（预算阶段 / 不设限阶段）总览。</figcaption>
+    </figure>
+    <p>报告在 K2 Thinking 上评测了 Toggle,发现它能把生成 token 数减少约 25%–30%,而基准表现几乎不变;这个效果还能从数学、代码类 RL 任务<strong>迁移</strong>到 GPQA 和 MMLU-Pro 上——说明学到的不是「针对某类题的取巧」，而是一种更通用的「省话」能力。</p>
+    <h4>Toggle 在推理时到底改变了什么？</h4>
+    <p>Toggle 完全发生在 RL 训练阶段——两个交替阶段更新的是<strong>同一个策略（同一个 LLM）</strong>，最终统一的 checkpoint 里<strong>没有</strong>「预算 vs 不设限」的选择器。推理时,模型默认就以 thinking 模式运行。</p>
+    <p>有意思的是,Kimi K2.5 本身在一些 API（比如 vLLM、SGLang）里另外暴露了一个 thinking / instant 二选一的开关——thinking 模式默认开启,instant 模式通过官方 API 里的 <code>thinking: {"type": "disabled"}</code>,或者 vLLM/SGLang 里的 <code>chat_template_kwargs={"thinking": False}</code> 来关闭推理轨迹。但这个开关和 Toggle 是<strong>两码事</strong>。官方报告没有单独给出 instant 模式的训练方案,不过 K2.5 的 SFT 数据同时用了早期的 K2（直接作答,不带长推理）和 K2 Thinking（带长推理轨迹）生成——这很可能让统一 checkpoint 同时见过两种格式,推理时通过聊天模板预填开放的 <code>&lt;think&gt;</code> 标签或空的 <code>&lt;think&gt;&lt;/think&gt;</code> 区块来做选择，和前面 Nemotron 3 的做法类似。但报告没有透露具体的数据配比,也没说是否用了额外的模式专属 RL。</p>
+    <p>更新的 Kimi K3 提供了更直接的推理时效果接口:目前 Kimi Code 的文档列出了 low、high、max 三档,通过 <code>reasoning_effort</code> 参数传入,默认是 max。Moonshot 尚未解释这三档是怎么训练出来的,官方说会在未来的 K3 技术报告里公开细节。</p>
+  </div>
+</div>
+
+<div class="card" data-card>
+  <div class="hd"><span class="tag">04</span><span class="ttl">GLM-5</span><span class="sub">把二元开关升级成「按轮次」「跨轮保留」的思考控制</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>GLM-5 技术报告把 GLM-4.5 引入的二元 on/off 思考开关,扩展到了多轮对话和使用工具的场景,描述了三种相关行为（不是三档「效果等级」,而是三种行为模式）：</p>
+    <ul>
+      <li><strong>交织思考（Interleaved thinking）：</strong>在每次回复和每次工具调用之前都插入一段推理区块。</li>
+      <li><strong>保留思考（Preserved thinking）：</strong>对话过程中保留之前轮次的推理区块,方便模型之后复用。</li>
+      <li><strong>按轮次思考（Turn-level thinking）：</strong>对话中的每一次请求,都可以单独开启或关闭推理。</li>
+    </ul>
+    <p>推理时,「按轮次思考」才是真正的开关。Z.ai 的 API 默认开启思考,可以针对某一次请求单独用 <code>thinking: {"type": "disabled"}</code> 关闭。官方托管实现的细节没有公开,但开源的 GLM-5 聊天模板展示了自托管（Transformers、vLLM、SGLang）时等效的机制：开启思考时,助手回复以 <code>&lt;|assistant|&gt;&lt;think&gt;</code> 开头;关闭时以 <code>&lt;|assistant|&gt;&lt;/think&gt;</code> 开头——后者直接闭合推理区块,让生成直接进入最终答案。</p>
+    <p>报告说,这些行为是在多任务 SFT 阶段配合更新过的聊天模板一起引入的。SFT 之后,GLM-5 还会经过推理 RL、agentic RL、通用 RL,最后有一步<strong>同策略蒸馏</strong>,用前面各阶段的 checkpoint 作为教师——这一步是为了帮模型「找补」回在连续多轮 RL 过程中可能被削弱掉的能力。</p>
+    <figure>
+      <img src="https://substack-post-media.s3.amazonaws.com/public/images/fd03d911-1f68-4ac5-9a07-5a576e377ddf_1999x742.png" alt="GLM-5 训练管线" />
+      <figcaption>图 31：GLM-5 训练管线总览。</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="card" data-card>
+  <div class="hd"><span class="tag">05</span><span class="ttl">Qwen3</span><span class="sub">思考模式融合 + 推理时截断（第④节已详细展开）</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>Qwen3 在第④节已经详细讲过，这里只做一个和其他模型对比意义上的小结。它的后训练管线一共四个阶段：长链 SFT → 推理 RL → <strong>思考模式融合</strong> → 通用 RL。</p>
+    <p>思考模式融合是引入效果开关的关键阶段:模型通过 SFT 在思考 / 非思考混合样本上训练。<code>/think</code> 样本带完整推理轨迹;<code>/no_think</code> 样本以空的 <code>&lt;think&gt;&lt;/think&gt;</code> 区块开头,配一个简短答案。之后的通用 RL 阶段进一步强化两种行为下的指令遵循和格式规范。</p>
+    <p>Qwen3 还支持硬性的「思考预算」:达到请求的阈值时,推理片段会被停止,并在模型继续给出最终答案之前插入一句「停止思考」指令。报告特别提到,这种「从不完整推理里接上答案」的行为<strong>并没有被显式训练过</strong>,而是在思考模式融合之后自然涌现出来的——这本身就是一个值得注意的现象:一旦模型学会了「思考区块可以是空的、也可以正常展开」这套格式规范,它似乎就自然地泛化出了「思考区块也可以被中途截断」的能力。</p>
+    <p>这套组合（学出来的 on/off 开关 + 推理时预算）整体上比 DeepSeek V4 和 Nemotron 的方案更简单。</p>
+  </div>
+</div>
+
+<div class="card" data-card>
+  <div class="hd"><span class="tag">06</span><span class="ttl">Inkling</span><span class="sub">RL 直接在连续效果值上做条件化（第⑤节已详细展开）</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>Inkling 在第⑤节 5.3 小节已经详细讨论过。简单重述一下：它的技术报告提到,他们用的是 0.0 到 1.0 之间的<strong>连续效果条件化</strong>,而不是固定的效果标签。</p>
+    <p>在一个相对较小的初始 SFT 阶段之后,Inkling 的后训练主要来自<strong>异步 RL</strong>,总共跑了超过 3000 万次 rollout。期望的效果值被写进系统消息里,RL 过程中会根据这个值调整 token 长度惩罚——正如前面讨论过的,更高的 token 成本会鼓励更短的回答,更低的 token 成本则给模型留出更多推理空间。</p>
+  </div>
+</div>
+
+<h3>六个模型的共性：三个共享的构建模块</h3>
+<p>把六个模型放在一起看,会发现它们其实共享一套框架,只是各自组合方式不同。</p>
+
+<table class="cmp">
+  <thead><tr><th>构建模块</th><th>做法</th><th>用到这个模块的模型</th></tr></thead>
+  <tbody>
+    <tr><td><strong>① SFT + 聊天模板引入模式控制</strong></td><td>用带标记的混合样本教模型认「思考 / 不思考」，聊天模板负责在推理时选择模式</td><td>Qwen3（/think vs /no_think 混合样本）、GLM-5（交织 / 保留 / 按轮次三种思考模式）</td></tr>
+    <tr><td><strong>② 效果条件化的 RL 阶段</strong></td><td>context 窗口和长度惩罚随「请求的效果等级」变化，各档位相当于分别训一套 RL 配置</td><td>DeepSeek V4（三个效果专家）、Nemotron 3 Ultra（medium-effort 子集）、Inkling（连续 λ(e)）</td></tr>
+    <tr><td><strong>③ 硬预算下的鲁棒性训练</strong></td><td>专门训练模型应对「推理被外部强行截断」的情况，保证被腰斩后依然能给出合理答案</td><td>Nemotron（随机预算截断样本）、Qwen3（推理时被强制停止后续写答案）、Kimi K2.5（Toggle 交替训练）</td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/38ce02e7-fb5d-4047-8a31-a3ddb4f9f82b_1788x1999.png" alt="六个开源模型披露的训练机制和推理控制对比" />
+  <figcaption>图 32：六个开源模型公开披露的训练机制与推理时控制方式对比总览。</figcaption>
+</figure>
+
+<h2 id="sec7"><span class="num">⑦</span>结论：效果选择会不会走向全自动？</h2>
+<p>这篇文章里的开源案例,用了好几种不同的机制来实现「思考强度」——同样叫「low/medium/high」的标签,背后可能是独立训练的专家模型、混合 SFT 数据、模式条件化的奖励、硬性 token 预算，或者这几种手法的组合。要说哪种方案「最好」其实很难判断:这些模型的基座 checkpoint、训练数据、后训练算力、评测基准和服务目标都各不相同;而且报告本身也普遍省略了做横向对比所需的关键细节。（也可能根本不存在「放之四海而皆准」的最优解——适合交互式助手的方案,未必适合一个长时间运行的编码智能体。）</p>
+<blockquote>「圣杯」当然是<strong>全自动的效果选择</strong>。此前 GPT-5 的「Auto 模式」就尝试过这个方向，但实现效果大概率是「弊大于利」——这也是它后来从界面里被拿掉的原因（至少作者现在已经找不到这个选项了）。</blockquote>
+<p>作者的判断是：短期内,思考强度大概率仍然会是一个<strong>显式的模型输入</strong>,而且多半会通过系统提示词来传递。不过，围绕 LLM 的智能体壳层（agent wrapper/harness）或内部路由器，可能会越来越多地根据任务状态和可用资源自动推断出合适的模式和预算——同时仍然保留用户手动覆盖的选项。</p>
+<p>作者也表达了自己的期待：效果选择终将变得更自动——类似 GPT-5 的 Auto 模式,由一个廉价的模型或路由器,根据请求内容、工具状态,以及剩余的时间/token 预算来选择档位,同时仍然允许用户手动覆盖——这个覆盖选项在追求极致延迟、成本或最高性能时依然很有用。</p>
+
+<h2>延伸阅读</h2>
+<p>如果想动手实践推理模型背后的核心训练方法,作者的新书《Build a Reasoning Model (From Scratch)》一步步讲解了 RLVR 和推理时扩展技巧的代码实现。这篇文章聚焦的是「一个已经训练好的推理模型,怎么支持多档效果模式」;而这本书讲的是更基础的一步——怎么把一个普通 LLM 训练成推理模型。它是《Build a Large Language Model (From Scratch)》的续作,从那本书结束的地方讲起。</p>
+
+<figure>
+  <img src="https://substack-post-media.s3.amazonaws.com/public/images/5c56e72d-2f5c-4104-970e-c43dd1965568_1197x1500.jpeg" alt="Build a Reasoning Model (From Scratch) 书籍封面" />
+  <figcaption>《Build a Reasoning Model (From Scratch)》纸质版现已开始发售：<a href="https://mng.bz/Nwr7" target="_blank">Manning</a> · <a href="https://amzn.to/4aAKiFY" target="_blank">Amazon</a></figcaption>
+</figure>
+
+<footer class="bot">
+  原文：<a href="https://magazine.sebastianraschka.com/p/controlling-reasoning-effort-in-llms" target="_blank">Controlling Reasoning Effort in LLMs</a> · 作者 Sebastian Raschka，发布于 Ahead of AI（Substack）。<br/>
+  本页为非官方教学可视化整理翻译，所有图片版权归原作者所有。
+</footer>
+
+</div>
+
+<script>
+  document.querySelectorAll('[data-card]').forEach(function(c){
+    c.querySelector('.hd').addEventListener('click', function(){
+      c.classList.toggle('open');
+    });
+  });
+</script>
+</body>
+</html>
