@@ -37,7 +37,10 @@ Open `http://127.0.0.1:8765/` for the paper list.
 
 ## Docker
 
+Deployment files live in `deploy/` (`Dockerfile`, `docker-compose.yml`, `.env`).
+
 ```bash
+cd deploy
 docker compose up -d        # start, http://localhost:8765
 docker compose logs -f      # logs
 docker compose down         # stop
