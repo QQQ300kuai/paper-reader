@@ -3,13 +3,17 @@ services:
     build: .
     image: registry.cn-hangzhou.aliyuncs.com/fs1124/phil:latest
     container_name: paper-reader
-    ports:
-      - "8765:8765"
+    expose:
+      - "8765"
     env_file: .env
     restart: unless-stopped
     networks:
       - my-p1
+      - nginx-edge
 
 networks:
   my-p1:
     name: my-p1
+  nginx-edge:
+    name: nginx-edge
+    external: true
