@@ -80,6 +80,10 @@ log = logging.getLogger("paper-reader")
 DATA_ROOT = Path(__file__).parent / "data"
 ROOT = DATA_ROOT  # served as document root
 MIGRATIONS_DIR = Path(__file__).parent / "db"
+# Reverse proxy sub-path this app is mounted under. nginx strips this prefix
+# before forwarding, so routing below stays prefix-free; only URLs embedded in
+# generated HTML/JS need it prepended.
+BASE_PATH = "/paper-reader"
 # Categories in this whitelist track read status; others have no read feature.
 # Order matters: the first one present becomes the default tab.
 READ_CATEGORIES = ["paper"]
@@ -420,7 +424,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 f' data-read="{1 if is_read else 0}"'
                 f'{" class=\"read\"" if is_read else ""}>'
                 f'<div class="meta">'
-                f'<a href="{href}">{esc(name)}</a>'
+                f'<a href="{BASE_PATH}{href}">{esc(name)}</a>'
                 f'{("<span class=\"title\">" + esc(title) + "</span>") if title else ""}'
                 f'</div>'
                 f'<time>{datetime.fromtimestamp(ts, TZ_CN).strftime("%Y-%m-%d %H:%M")}</time>'
@@ -461,7 +465,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         html = f"""<!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><title>Paper Reader</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="{BASE_PATH}/favicon.svg">
 <style>
 body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:720px;margin:48px auto;padding:0 24px;color:#222}}
 h1{{font-size:22px;border-bottom:1px solid #eee;padding-bottom:12px;display:flex;justify-content:space-between;align-items:baseline}}
@@ -547,6 +551,7 @@ const q=document.getElementById('q'),sort=document.getElementById('sort'),
       subtabs=document.getElementById('subtabs'),catManage=document.getElementById('catManage'),
       catList=document.getElementById('catList'),catAdd=document.getElementById('catAdd'),
       items=[...list.querySelectorAll('li')];
+const BASE={json.dumps(BASE_PATH)};
 const SUBCAT_CATS={subcats_json};
 let page=1,activeCat='{default_cat}',activeSubcat='';
 function updateSubtabsVisibility(){{
@@ -578,7 +583,7 @@ subtabs.addEventListener('click',e=>{{
 catAdd.addEventListener('click',async()=>{{
   const name=prompt('新分类名称:');
   if(!name)return;
-  const r=await fetch('/api/categories',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+  const r=await fetch(BASE+'/api/categories',{{method:'POST',headers:{{'Content-Type':'application/json'}},
     body:JSON.stringify({{name}})}});
   if(r.ok)location.reload();else alert('创建失败');
 }});
@@ -588,12 +593,12 @@ catList.addEventListener('click',async e=>{{
   if(e.target.classList.contains('rename')){{
     const name=prompt('新名称:');
     if(!name)return;
-    const r=await fetch('/api/categories/rename',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+    const r=await fetch(BASE+'/api/categories/rename',{{method:'POST',headers:{{'Content-Type':'application/json'}},
       body:JSON.stringify({{id,name}})}});
     if(r.ok)location.reload();else alert('改名失败');
   }}else if(e.target.classList.contains('del')){{
     if(!confirm('删除该分类？其下论文会变为未分类。'))return;
-    const r=await fetch('/api/categories/delete',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+    const r=await fetch(BASE+'/api/categories/delete',{{method:'POST',headers:{{'Content-Type':'application/json'}},
       body:JSON.stringify({{id}})}});
     if(r.ok)location.reload();else alert('删除失败');
   }}
@@ -662,7 +667,7 @@ list.addEventListener('change',async e=>{{
     li.classList.toggle('read',read);
     li.dataset.read=read?'1':'0';
     try{{
-      const r=await fetch('/api/read',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+      const r=await fetch(BASE+'/api/read',{{method:'POST',headers:{{'Content-Type':'application/json'}},
         body:JSON.stringify({{key:cb.dataset.key,read}})}});
       if(!r.ok)throw new Error(r.status);
     }}catch(err){{
@@ -676,7 +681,7 @@ list.addEventListener('change',async e=>{{
     const li=sel.closest('li'),prev=li.dataset.subcat,category_id=sel.value;
     li.dataset.subcat=category_id;
     try{{
-      const r=await fetch('/api/category',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+      const r=await fetch(BASE+'/api/category',{{method:'POST',headers:{{'Content-Type':'application/json'}},
         body:JSON.stringify({{key:sel.dataset.key,category_id:category_id||null}})}});
       if(!r.ok)throw new Error(r.status);
       apply();
