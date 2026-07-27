@@ -5,6 +5,7 @@ import html as html_lib
 import http.server
 import json
 import logging
+import mimetypes
 import os
 import re
 import socketserver
@@ -80,6 +81,8 @@ log = logging.getLogger("paper-reader")
 DATA_ROOT = Path(__file__).parent / "data"
 ROOT = DATA_ROOT  # served as document root
 MIGRATIONS_DIR = Path(__file__).parent / "db"
+STATIC_DIR = Path(__file__).parent / "static"
+TEMPLATES_DIR = Path(__file__).parent / "templates"
 # Reverse proxy sub-path this app is mounted under. nginx strips this prefix
 # before forwarding, so routing below stays prefix-free; only URLs embedded in
 # generated HTML/JS need it prepended.
@@ -279,6 +282,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._send_index()
         if self.path == "/favicon.svg":
             return self._send_favicon()
+        if self.path.startswith("/static/"):
+            return self._send_static(self.path[len("/static/"):])
         # auto-serve index.html for directories
         rel = self.path.lstrip("/").split("?", 1)[0]
         target = DATA_ROOT / rel
@@ -355,6 +360,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def log_error(self, format, *args):
         log.warning("%s - %s", self.address_string(), format % args)
+
+    def _send_static(self, rel: str):
+        path = (STATIC_DIR / rel).resolve()
+        if STATIC_DIR.resolve() not in path.parents or not path.is_file():
+            self.send_error(404)
+            return
+        ctype, _ = mimetypes.guess_type(str(path))
+        body = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype or "application/octet-stream")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.end_headers()
+        self.wfile.write(body)
 
     def _send_favicon(self):
         body = LOGO_SVG.encode("utf-8")
@@ -459,244 +478,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             f'<button class="del" data-id="{c["id"]}">删除</button></li>'
             for c in subcats
         )
-        subcats_json = json.dumps([c for c in categories if c in SUBCATEGORY_CATEGORIES]).replace("</", "<\\/")
-
         placeholder = "搜索..." if len(categories) > 1 else "搜索论文..."
 
-        html = f"""<!doctype html>
-<html lang="zh"><head><meta charset="utf-8"><title>Paper Reader</title>
-<link rel="icon" type="image/svg+xml" href="{BASE_PATH}/favicon.svg">
-<style>
-body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:720px;margin:48px auto;padding:0 24px;color:#222}}
-h1{{font-size:22px;border-bottom:1px solid #eee;padding-bottom:12px;display:flex;justify-content:space-between;align-items:baseline}}
-h1 .brand{{display:inline-flex;align-items:center;gap:10px}}
-h1 .brand svg{{flex:none}}
-#count{{font-size:13px;color:#888;font-weight:normal}}
-.tabs{{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}}
-.tab{{padding:5px 14px;font-size:14px;border:1px solid #ddd;border-radius:20px;background:#fff;color:#555;cursor:pointer;outline:none;transition:all .15s}}
-.tab:hover{{border-color:#0366d6;color:#0366d6}}
-.tab.active{{background:#0366d6;color:#fff;border-color:#0366d6}}
-.subtabs{{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}}
-.subtabs.hide{{display:none}}
-.subtab{{padding:3px 12px;font-size:13px;border:1px solid #e2e2e2;border-radius:16px;background:#fafafa;color:#666;cursor:pointer;outline:none;transition:all .15s}}
-.subtab:hover{{border-color:#0366d6;color:#0366d6}}
-.subtab.active{{background:#e8f0fe;color:#0366d6;border-color:#0366d6}}
-.subtab.gear{{margin-left:auto;color:#999}}
-li .catsel{{flex:none;font-size:12px;padding:2px 6px;border:1px solid #ddd;border-radius:5px;background:#fff;color:#555;outline:none;cursor:pointer}}
-#catManage{{display:none;border:1px solid #eee;border-radius:8px;padding:12px 14px;margin-bottom:10px;background:#fafafa}}
-#catManage.show{{display:block}}
-#catManage ul{{margin-bottom:10px}}
-#catManage li{{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eee}}
-#catManage li span{{flex:1;font-size:14px}}
-#catManage button{{font-size:12px;padding:3px 10px;border:1px solid #ddd;border-radius:5px;background:#fff;color:#555;cursor:pointer}}
-#catManage button:hover{{border-color:#0366d6;color:#0366d6}}
-#catAdd{{font-size:13px;padding:5px 12px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#555;cursor:pointer}}
-#catAdd:hover{{border-color:#0366d6;color:#0366d6}}
-.toolbar{{display:flex;gap:8px;margin-bottom:8px}}
-#q{{flex:1;padding:10px 14px;font-size:15px;border:1px solid #ddd;border-radius:6px;box-sizing:border-box;outline:none}}
-#q:focus{{border-color:#0366d6}}
-#sort,#size{{padding:0 10px;font-size:14px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#333;outline:none;cursor:pointer}}
-#sort:focus,#size:focus{{border-color:#0366d6}}
-ul{{list-style:none;padding:0;margin:0}}
-li{{padding:10px 0;border-bottom:1px solid #f3f3f3;display:flex;justify-content:space-between;align-items:baseline;gap:12px}}
-li .meta{{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}}
-li .title{{font-size:12px;color:#666;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
-li time{{font-size:12px;color:#888;font-variant-numeric:tabular-nums;flex:none}}
-li .rd{{flex:none;width:16px;height:16px;cursor:pointer;accent-color:#0366d6}}
-li.read .meta a{{color:#999}}
-li.read{{opacity:.65}}
-li.hide{{display:none}}
-a{{color:#0366d6;text-decoration:none;font-size:16px}}
-a:hover{{text-decoration:underline}}
-#empty{{color:#888;padding:16px 0;display:none}}
-.pager{{display:flex;justify-content:center;align-items:center;gap:6px;margin:18px 0 0;flex-wrap:wrap}}
-.pager button{{min-width:32px;height:32px;padding:0 10px;font-size:14px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#333;cursor:pointer;font-variant-numeric:tabular-nums}}
-.pager button:hover:not(:disabled){{border-color:#0366d6;color:#0366d6}}
-.pager button.active{{background:#0366d6;color:#fff;border-color:#0366d6}}
-.pager button:disabled{{color:#bbb;cursor:not-allowed}}
-.pager .ellipsis{{color:#888;padding:0 4px}}
-</style></head>
-<body>
-<h1><span class="brand">{LOGO_SVG}Paper Reader</span><span id="count">{len(entries)} 篇</span></h1>
-<div class="tabs" id="tabs">{tab_btns}</div>
-<div class="subtabs{" hide" if default_cat not in SUBCATEGORY_CATEGORIES else ""}" id="subtabs">{subcat_btns}</div>
-<div id="catManage">
-  <ul id="catList">{subcat_manage_rows}</ul>
-  <button id="catAdd" type="button">+ 新增分类</button>
-</div>
-<div class="toolbar">
-  <input id="q" type="search" placeholder="{placeholder}" autofocus>
-  <select id="sort">
-    <option value="time-desc">最新优先</option>
-    <option value="time-asc">最早优先</option>
-    <option value="name-asc">名称 A→Z</option>
-    <option value="name-desc">名称 Z→A</option>
-  </select>
-  <select id="size">
-    <option value="10">10/页</option>
-    <option value="20" selected>20/页</option>
-    <option value="50">50/页</option>
-    <option value="100">100/页</option>
-    <option value="0">全部</option>
-  </select>
-</div>
-<ul id="list">{items}</ul>
-<div id="empty">没有匹配的内容</div>
-<div class="pager" id="pager"></div>
-<script>
-const q=document.getElementById('q'),sort=document.getElementById('sort'),
-      size=document.getElementById('size'),pager=document.getElementById('pager'),
-      list=document.getElementById('list'),empty=document.getElementById('empty'),
-      count=document.getElementById('count'),tabs=document.getElementById('tabs'),
-      subtabs=document.getElementById('subtabs'),catManage=document.getElementById('catManage'),
-      catList=document.getElementById('catList'),catAdd=document.getElementById('catAdd'),
-      items=[...list.querySelectorAll('li')];
-const BASE={json.dumps(BASE_PATH)};
-const SUBCAT_CATS={subcats_json};
-let page=1,activeCat='{default_cat}',activeSubcat='';
-function updateSubtabsVisibility(){{
-  subtabs.classList.toggle('hide',!SUBCAT_CATS.includes(activeCat));
-}}
-updateSubtabsVisibility();
-tabs.addEventListener('click',e=>{{
-  const btn=e.target.closest('.tab');
-  if(!btn)return;
-  tabs.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  activeCat=btn.dataset.cat;
-  activeSubcat='';
-  subtabs.querySelectorAll('.subtab').forEach(b=>b.classList.remove('active'));
-  subtabs.querySelector('.subtab[data-subcat=""]')?.classList.add('active');
-  updateSubtabsVisibility();
-  page=1;apply();
-}});
-subtabs.addEventListener('click',e=>{{
-  const gear=e.target.closest('#catGear');
-  if(gear){{catManage.classList.toggle('show');return;}}
-  const btn=e.target.closest('.subtab');
-  if(!btn)return;
-  subtabs.querySelectorAll('.subtab').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  activeSubcat=btn.dataset.subcat;
-  page=1;apply();
-}});
-catAdd.addEventListener('click',async()=>{{
-  const name=prompt('新分类名称:');
-  if(!name)return;
-  const r=await fetch(BASE+'/api/categories',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-    body:JSON.stringify({{name}})}});
-  if(r.ok)location.reload();else alert('创建失败');
-}});
-catList.addEventListener('click',async e=>{{
-  const id=e.target.dataset.id;
-  if(!id)return;
-  if(e.target.classList.contains('rename')){{
-    const name=prompt('新名称:');
-    if(!name)return;
-    const r=await fetch(BASE+'/api/categories/rename',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-      body:JSON.stringify({{id,name}})}});
-    if(r.ok)location.reload();else alert('改名失败');
-  }}else if(e.target.classList.contains('del')){{
-    if(!confirm('删除该分类？其下论文会变为未分类。'))return;
-    const r=await fetch(BASE+'/api/categories/delete',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-      body:JSON.stringify({{id}})}});
-    if(r.ok)location.reload();else alert('删除失败');
-  }}
-}});
-function renderPager(total,per){{
-  pager.innerHTML='';
-  if(!per||total<=per)return;
-  const pages=Math.ceil(total/per);
-  const mk=(label,p,opts={{}})=>{{
-    const b=document.createElement('button');
-    b.textContent=label;
-    if(opts.active)b.classList.add('active');
-    if(opts.disabled)b.disabled=true;
-    else b.addEventListener('click',()=>{{page=p;apply();window.scrollTo(0,0);}});
-    pager.appendChild(b);
-  }};
-  const dot=()=>{{const s=document.createElement('span');s.className='ellipsis';s.textContent='…';pager.appendChild(s);}};
-  mk('‹',page-1,{{disabled:page<=1}});
-  const nums=new Set();
-  if(pages<10){{
-    for(let i=1;i<=pages;i++)nums.add(i);
-  }}else{{
-    for(let i=1;i<=3;i++)nums.add(i);
-    for(let i=pages-2;i<=pages;i++)nums.add(i);
-    for(let i=page-1;i<=page+1;i++)nums.add(i);
-  }}
-  let prev=0;
-  for(let i=1;i<=pages;i++){{
-    if(!nums.has(i))continue;
-    if(i-prev>1)dot();
-    mk(String(i),i,{{active:i===page}});
-    prev=i;
-  }}
-  mk('›',page+1,{{disabled:page>=pages}});
-}}
-function apply(){{
-  const kw=q.value.trim().toLowerCase();
-  const filtered=items.filter(li=>
-    (!activeCat||li.dataset.cat===activeCat)&&
-    (!activeSubcat||(activeSubcat==='none'?!li.dataset.subcat:li.dataset.subcat===activeSubcat))&&
-    (!kw||li.dataset.name.includes(kw))
-  );
-  const [k,d]=sort.value.split('-'),asc=d==='asc';
-  filtered.sort((a,b)=>{{
-    const va=k==='time'?+a.dataset.mtime:a.dataset.name;
-    const vb=k==='time'?+b.dataset.mtime:b.dataset.name;
-    return (va<vb?-1:va>vb?1:0)*(asc?1:-1);
-  }});
-  for(const li of items)li.classList.add('hide');
-  const per=+size.value;
-  const total=filtered.length;
-  const pages=per?Math.max(1,Math.ceil(total/per)):1;
-  if(page>pages)page=pages;
-  if(page<1)page=1;
-  const start=per?(page-1)*per:0,end=per?start+per:total;
-  const visible=filtered.slice(start,end);
-  for(const li of visible){{li.classList.remove('hide');list.appendChild(li);}}
-  count.textContent=total+(activeCat?'':' 篇');
-  empty.style.display=total?'none':'block';
-  renderPager(total,per);
-}}
-list.addEventListener('change',async e=>{{
-  const cb=e.target.closest('.rd');
-  if(cb){{
-    const li=cb.closest('li'),read=cb.checked;
-    li.classList.toggle('read',read);
-    li.dataset.read=read?'1':'0';
-    try{{
-      const r=await fetch(BASE+'/api/read',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-        body:JSON.stringify({{key:cb.dataset.key,read}})}});
-      if(!r.ok)throw new Error(r.status);
-    }}catch(err){{
-      cb.checked=!read;li.classList.toggle('read',!read);li.dataset.read=!read?'1':'0';
-      alert('保存失败: '+err);
-    }}
-    return;
-  }}
-  const sel=e.target.closest('.catsel');
-  if(sel){{
-    const li=sel.closest('li'),prev=li.dataset.subcat,category_id=sel.value;
-    li.dataset.subcat=category_id;
-    try{{
-      const r=await fetch(BASE+'/api/category',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-        body:JSON.stringify({{key:sel.dataset.key,category_id:category_id||null}})}});
-      if(!r.ok)throw new Error(r.status);
-      apply();
-    }}catch(err){{
-      sel.value=prev;li.dataset.subcat=prev;
-      alert('保存失败: '+err);
-    }}
-  }}
-}});
-q.addEventListener('input',()=>{{page=1;apply();}});
-sort.addEventListener('change',()=>{{page=1;apply();}});
-size.addEventListener('change',()=>{{page=1;apply();}});
-apply();
-</script>
-</body></html>"""
+        app_config_json = json.dumps({
+            "BASE": BASE_PATH,
+            "SUBCAT_CATS": [c for c in categories if c in SUBCATEGORY_CATEGORIES],
+            "defaultCat": default_cat,
+        }).replace("</", "<\\/")
+
+        template = TEMPLATES_DIR.joinpath("index.html").read_text(encoding="utf-8")
+        html = (
+            template
+            .replace("__BASE_PATH__", BASE_PATH)
+            .replace("__LOGO_SVG__", LOGO_SVG)
+            .replace("__COUNT__", str(len(entries)))
+            .replace("__TAB_BTNS__", tab_btns)
+            .replace("__SUBTABS_HIDE_CLASS__", " hide" if default_cat not in SUBCATEGORY_CATEGORIES else "")
+            .replace("__SUBCAT_BTNS__", subcat_btns)
+            .replace("__SUBCAT_MANAGE_ROWS__", subcat_manage_rows)
+            .replace("__PLACEHOLDER__", placeholder)
+            .replace("__ITEMS__", items)
+            .replace("__APP_CONFIG_JSON__", app_config_json)
+        )
         body = html.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")

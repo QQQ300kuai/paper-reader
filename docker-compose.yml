@@ -8,12 +8,12 @@ services:
     env_file: .env
     restart: unless-stopped
     networks:
-      - my-p1
+      - pg-data
       - nginx-edge
 
 networks:
-  my-p1:
-    name: my-p1
+  pg-data:
+    name: pg-data
   nginx-edge:
     name: nginx-edge
     external: true

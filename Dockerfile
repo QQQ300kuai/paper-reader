@@ -9,6 +9,8 @@ RUN pip install --no-cache-dir "psycopg[binary]>=3.0"
 COPY serve.py ./
 COPY db/ ./db/
 COPY data/ ./data/
+COPY static/ ./static/
+COPY templates/ ./templates/
 
 EXPOSE 8765
 
