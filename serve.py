@@ -30,21 +30,30 @@ from psycopg.rows import dict_row
 TZ_CN = timezone(timedelta(hours=8))
 
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
+PAPER_TITLE_RE = re.compile(
+    r"<meta\s+name=[\"']paper-title[\"']\s+content=[\"'](.*?)[\"']",
+    re.IGNORECASE | re.DOTALL,
+)
 
 
-def extract_title(path: Path) -> str:
+def extract_titles(path: Path) -> tuple:
+    """Return (paper_title, title) from the file head; either may be ''."""
     try:
         with path.open("r", encoding="utf-8", errors="ignore") as f:
             chunk = f.read(8192)
     except OSError:
-        return ""
-    m = TITLE_RE.search(chunk)
-    if not m:
-        return ""
-    return html_lib.unescape(re.sub(r"\s+", " ", m.group(1)).strip())
+        return "", ""
+
+    def clean(m):
+        return html_lib.unescape(re.sub(r"\s+", " ", m.group(1)).strip()) if m else ""
+
+    return clean(PAPER_TITLE_RE.search(chunk)), clean(TITLE_RE.search(chunk))
 
 def collect_dir_entries(dir_path: Path, cat: str, rel_parts: tuple = ()) -> list:
     """Recursively collect (name, href, mtime, title, cat) entries under dir_path.
+
+    name is the display name: the file's <meta name="paper-title"> (original
+    paper title) when present, else the filename stem / directory name.
 
     A directory becomes its own entry if it has an index.html (e.g. a single
     paper, or a series landing page); its subdirectories are still walked so a
@@ -60,13 +69,15 @@ def collect_dir_entries(dir_path: Path, cat: str, rel_parts: tuple = ()) -> list
                 st = idx.stat()
                 mtime = getattr(st, "st_birthtime", st.st_mtime)
                 href = "/" + quote(cat) + "/" + "/".join(quote(x) for x in parts) + "/"
-                entries.append((p.name, href, mtime, extract_title(idx), cat))
+                ptitle, title = extract_titles(idx)
+                entries.append((ptitle or p.name, href, mtime, title, cat))
             entries.extend(collect_dir_entries(p, cat, parts))
         elif p.is_file() and p.suffix.lower() in (".html", ".htm") and p.name != "index.html":
             st = p.stat()
             mtime = getattr(st, "st_birthtime", st.st_mtime)
             href = "/" + quote(cat) + "/" + "/".join(quote(x) for x in parts)
-            entries.append((p.stem, href, mtime, extract_title(p), cat))
+            ptitle, title = extract_titles(p)
+            entries.append((ptitle or p.stem, href, mtime, title, cat))
     return entries
 
 

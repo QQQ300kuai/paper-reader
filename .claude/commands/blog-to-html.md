@@ -9,6 +9,7 @@
 - **输入**：URL / markdown 路径 / 粘贴文本（URL 优先用 Read 或 WebFetch 拉全文）
 - **输出**：单个 HTML 文件，无外部构建依赖（字体用 CDN，图标用 emoji 或内联 SVG）
 - **语言**：面向中文读者，正文 / 标题 / 导航 / 按钮 / 提示文案一律用中文；原文是英文时要翻译，**禁止整页堆英文**。仅在以下情况保留英文原文：专有名词（人名、公司、产品、论文标题）、代码 / 命令 / API、需要原汁原味的金句引用（此时配中文译文或简短解释）
+- **原文标题元数据（必加）**：`<head>` 里紧跟 `<meta charset>` 加一行 `<meta name="paper-title" content="原始论文/文章标题">`，content 填**未翻译的原文标题**（论文以 arXiv / 出版方页面上的标题为准，博客用原文标题）。paper-reader 的列表页 (`serve.py`) 会优先读这个字段作为条目主标题；`<title>` 仍然写中文导读标题，会作为副标题显示
 - **源链接**：如果输入提供了原文 URL（或文内可提取到权威源链接），HTML 必须显式引用：
   - 页头或 TL;DR 附近放一个指向原文的「阅读原文 / Source」链接
   - 页脚再出现一次，附作者 / 站点名（若已知）
@@ -136,6 +137,7 @@ rg "(title|body|hint|example|label|text):\s*'[^']*'[^']*'" <file>
 
 其他静态检查：
 
+- `<head>` 里有 `<meta name="paper-title" content="原文标题">` 且 content 是未翻译的原文标题
 - 所有 `<script>` / `</script>` 成对
 - `getElementById` 对应的 DOM id 都真实存在
 - 目视扫一遍 HTML 全文：中英文引号混用、未闭合标签、DOM id 与 JS 引用不一致、内联 style 中的非法字符
