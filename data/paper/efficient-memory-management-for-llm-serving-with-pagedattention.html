@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="paper-title" content="Efficient Memory Management for Large Language Model Serving with PagedAttention">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vLLM 与 PagedAttention：用操作系统的分页思想管理 KV Cache</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --bg3:#ece0c8; --line:#e0d3b8;
+  --ink:#3a3226; --ink2:#6b5f4b; --ink3:#948669;
+  --accent:#b06e2c; --accent-bg:#f6e8d4;
+  --mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter','Noto Sans SC',sans-serif;
+  background:var(--bg); color:var(--ink);
+  line-height:1.85; font-size:16px;
+}
+.wrap{max-width:880px;margin:0 auto;padding:0 24px}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(176,110,44,.35)}
+a:hover{border-bottom-color:var(--accent)}
+
+/* ---------- top nav ---------- */
+nav{
+  position:sticky;top:0;z-index:50;
+  background:rgba(251,246,234,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+nav .wrap{display:flex;align-items:center;gap:18px;height:52px;overflow-x:auto;white-space:nowrap}
+nav .brand{font-weight:700;font-size:14px;flex-shrink:0}
+nav a{font-size:13px;color:var(--ink2);border:none;flex-shrink:0}
+nav a:hover{color:var(--accent)}
+nav .src{margin-left:auto;color:var(--accent);font-weight:600}
+
+/* ---------- hero ---------- */
+header.hero{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+.hero .kicker{font-size:13px;letter-spacing:.12em;color:var(--ink3);font-weight:600;text-transform:uppercase}
+.hero h1{font-size:34px;line-height:1.35;font-weight:800;margin:14px 0 10px}
+.hero .subtitle{font-size:16px;color:var(--ink2)}
+.hero .meta{margin-top:18px;font-size:13.5px;color:var(--ink3);line-height:1.9}
+.hero .meta b{color:var(--ink2);font-weight:600}
+
+/* ---------- tldr ---------- */
+.tldr{
+  margin:36px 0;padding:26px 28px;
+  background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+}
+.tldr .tag{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--accent)}
+.tldr p{margin-top:10px;font-size:16.5px}
+.tldr p+p{margin-top:12px}
+
+/* ---------- metrics ---------- */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0}
+.metric{background:#fff8;border:1px solid var(--line);border-radius:12px;padding:20px 18px;text-align:center}
+.metric .num{font-size:30px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.metric .num small{font-size:16px}
+.metric .lbl{font-size:13px;color:var(--ink2);margin-top:6px;line-height:1.6}
+
+/* ---------- sections ---------- */
+section{padding:48px 0 8px}
+section h2{font-size:25px;font-weight:800;line-height:1.4;margin-bottom:6px}
+section .sec-lead{color:var(--ink3);font-size:14px;margin-bottom:22px}
+section h3{font-size:18.5px;font-weight:700;margin:34px 0 12px}
+p{margin:14px 0}
+strong{font-weight:700}
+.divider{border:none;border-top:1px solid var(--line);margin:40px 0 0}
+
+/* ---------- figure ---------- */
+figure{margin:26px 0;background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:20px;text-align:center}
+figure img{max-width:100%;height:auto}
+figure.narrow img{max-width:520px}
+figcaption{margin-top:14px;font-size:13.5px;color:var(--ink2);text-align:left;line-height:1.8;border-top:1px dashed var(--line);padding-top:12px}
+figcaption .fig-src{display:block;font-size:12px;color:var(--ink3);margin-top:4px}
+
+/* ---------- callout ---------- */
+.callout{margin:22px 0;padding:18px 22px;border-left:3px solid var(--accent);background:var(--accent-bg);border-radius:0 10px 10px 0;font-size:15.5px}
+.callout .co-t{font-weight:700;font-size:13px;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:6px}
+.quote{margin:22px 0;padding:18px 22px;background:var(--bg2);border-radius:10px;font-size:15px;color:var(--ink2)}
+.quote .en{font-style:italic}
+.quote .zh{margin-top:8px;font-size:14.5px}
+
+/* ---------- analogy table & tables ---------- */
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14.5px;background:#fffdf7;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--bg2);font-weight:700;font-size:13.5px}
+tr:last-child td{border-bottom:none}
+.tbl-scroll{overflow-x:auto}
+td code,p code,li code,figcaption code{font-family:var(--mono);font-size:.88em;background:var(--bg3);padding:1px 6px;border-radius:5px}
+
+/* ---------- expandable cards ---------- */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}
+.card{background:#fffdf7;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card.wide{grid-column:1/-1}
+.card-head{
+  width:100%;display:flex;align-items:center;gap:12px;padding:16px 18px;
+  background:none;border:none;cursor:pointer;text-align:left;
+  font-family:inherit;font-size:15.5px;color:var(--ink);
+}
+.card-head:hover{background:var(--bg2)}
+.card-head .t{font-weight:700}
+.card-head .s{font-size:13px;color:var(--ink3);font-weight:400;margin-top:2px}
+.card-head .chev{margin-left:auto;color:var(--ink3);transition:transform .25s;flex-shrink:0}
+.card.open .chev{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease}
+.card.open .card-body{max-height:2400px;opacity:1}
+.card-body-inner{padding:4px 20px 20px;font-size:14.5px;border-top:1px dashed var(--line)}
+.card-body-inner p{margin:12px 0}
+
+/* ---------- two-col compare ---------- */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+.compare .pane{background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:18px 20px;font-size:14.5px}
+.compare .pane h4{font-size:15px;font-weight:700;margin-bottom:10px}
+.compare .pane ul{padding-left:18px}
+.compare .pane li{margin:7px 0}
+.compare .pane.hi{border-color:#cfa571;background:var(--accent-bg)}
+
+/* ---------- interactive walkthrough ---------- */
+.demo{background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:22px;margin:26px 0}
+.demo-title{font-weight:700;font-size:15px;margin-bottom:4px}
+.demo-sub{font-size:13px;color:var(--ink3);margin-bottom:16px}
+.demo-steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.demo-steps button{
+  font-family:inherit;font-size:13.5px;padding:8px 14px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:var(--bg2);color:var(--ink2);transition:all .2s;
+}
+.demo-steps button.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.demo-desc{font-size:14px;background:var(--bg2);border-radius:8px;padding:12px 16px;margin-bottom:18px;min-height:74px}
+.demo-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:start}
+.demo-col h5{font-size:12.5px;letter-spacing:.06em;color:var(--ink3);font-weight:700;margin-bottom:10px;text-align:center}
+.blk{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:3px;
+  border:1.5px solid var(--line);border-radius:8px;padding:5px;margin-bottom:8px;
+  background:var(--bg);position:relative;min-height:44px;transition:border-color .3s,box-shadow .3s;
+}
+.blk .idx{position:absolute;left:-4px;top:-9px;font-family:var(--mono);font-size:10px;background:var(--bg3);border-radius:4px;padding:0 5px;color:var(--ink2)}
+.slot{
+  height:32px;border-radius:5px;background:var(--bg3);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:10.5px;color:var(--ink2);overflow:hidden;
+  transition:background .3s;
+}
+.slot.filled{background:#e7cba0;color:var(--ink);font-weight:600}
+.slot.new{background:var(--accent);color:#fff;font-weight:600}
+.blk.ghost{opacity:.35}
+.blk.hot{border-color:var(--accent);box-shadow:0 0 0 2px rgba(176,110,44,.18)}
+.btable{font-family:var(--mono);font-size:11.5px;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;min-width:128px}
+.btable .brow{display:grid;grid-template-columns:1fr 1fr;text-align:center}
+.btable .brow>div{padding:7px 8px;border-bottom:1px solid var(--line)}
+.btable .brow:last-child>div{border-bottom:none}
+.btable .bh{background:var(--bg2);font-weight:600;color:var(--ink2)}
+.btable .brow.hot>div{background:var(--accent-bg);color:var(--accent);font-weight:600}
+.demo-note{font-size:12.5px;color:var(--ink3);margin-top:14px}
+
+/* ---------- waste legend ---------- */
+.waste-bar{display:flex;height:44px;border-radius:9px;overflow:hidden;border:1px solid var(--line);margin:18px 0 6px;font-size:12px;font-weight:600}
+.waste-bar>div{display:flex;align-items:center;justify-content:center;color:var(--ink);white-space:nowrap;overflow:hidden}
+.wb-used{background:#d9a862;flex:2.5}
+.wb-res{background:#ecd9b4;flex:2}
+.wb-int{background:#f3e9d2;flex:3.5;color:var(--ink2)}
+.wb-ext{background:#e6ddca;flex:2;color:var(--ink2)}
+.waste-legend{font-size:13px;color:var(--ink2);line-height:1.9}
+
+/* ---------- footer ---------- */
+footer{margin-top:56px;border-top:1px solid var(--line);padding:32px 0 48px;font-size:13.5px;color:var(--ink3)}
+footer p{margin:6px 0}
+
+ul.plain{padding-left:22px}
+ul.plain li{margin:9px 0}
+ol.plain{padding-left:22px}
+ol.plain li{margin:9px 0}
+
+@media (max-width:880px){
+  .metrics{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr}
+  .compare{grid-template-columns:1fr}
+  .demo-grid{grid-template-columns:1fr}
+  .btable{margin:0 auto}
+  .hero h1{font-size:27px}
+}
+</style>
+
+<nav><div class="wrap">
+  <span class="brand">vLLM · PagedAttention</span>
+  <a href="#sec-problem">问题</a>
+  <a href="#sec-existing">已有方案</a>
+  <a href="#sec-method">核心方法</a>
+  <a href="#sec-sharing">内存共享</a>
+  <a href="#sec-sched">调度</a>
+  <a href="#sec-interesting">有意思的点</a>
+  <a href="#sec-eval">实验</a>
+  <a class="src" href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">原文 ↗</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">SOSP 2023 · 论文导读</div>
+  <h1>vLLM 与 PagedAttention：<br>把操作系统的「虚拟内存分页」搬进 LLM 推理</h1>
+  <div class="subtitle">Efficient Memory Management for Large Language Model Serving with PagedAttention</div>
+  <div class="meta">
+    <b>作者</b>：Woosuk Kwon*, Zhuohan Li* 等 · UC Berkeley / Stanford / UC San Diego<br>
+    <b>发表</b>：SOSP 2023（2023-09）· <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">arXiv:2309.06180</a> · <a href="https://github.com/vllm-project/vllm" target="_blank" rel="noopener">GitHub: vllm-project/vllm</a>
+  </div>
+</div></header>
+
+<div class="wrap">
+
+<div class="tldr">
+  <span class="tag">TL;DR · 30 秒版本</span>
+  <p><strong>LLM 推理服务的吞吐量瓶颈不在算力，而在 GPU 显存——具体说，在 KV cache 被管理得有多浪费。</strong>已有系统把每个请求的 KV cache 存成一整块连续显存，必须按「最大可能长度」预留，结果实测只有 <strong>20.4%–38.2%</strong> 的 KV cache 显存真正装着有效数据，其余全被碎片和预留浪费掉，批大小因此上不去。</p>
+  <p>本文的解法是一次经典的「跨界抄作业」：把操作系统虚拟内存的分页机制搬进注意力计算。<strong>PagedAttention</strong> 把 KV cache 切成固定大小的小块（block），允许它们散落在不连续的物理显存里，用一张「块表」做逻辑块→物理块的地址翻译——块即页、token 即字节、请求即进程。浪费被压到每个序列不足一个块，还顺便解锁了写时复制（copy-on-write）式的跨序列共享。基于它构建的 <strong>vLLM</strong> 在同等延迟下比 FasterTransformer、Orca 等 SOTA 系统吞吐量高 <strong>2–4 倍</strong>。</p>
+</div>
+
+<div class="metrics">
+  <div class="metric"><div class="num">2–4<small>×</small></div><div class="lbl">同等延迟下相对 SOTA 系统的吞吐提升</div></div>
+  <div class="metric"><div class="num">20.4%–38.2%</div><div class="lbl">已有系统 KV cache 显存的实际有效利用率</div></div>
+  <div class="metric"><div class="num">&lt; 1 块</div><div class="lbl">vLLM 中每个序列的显存浪费上限（默认块大小 16 个 token）</div></div>
+</div>
+
+<!-- ================================================================ -->
+<section id="sec-problem">
+  <h2>一、问题：为什么 LLM 服务的吞吐被显存卡住</h2>
+  <div class="sec-lead">先建立一个直觉：GPU 明明是算力怪兽，为什么会闲着？</div>
+
+  <p>LLM 生成文本是<strong>自回归</strong>的：每次只吐一个 token，且下一个 token 依赖之前所有 token。这意味着生成阶段无法在时间维度上并行——每一步都是一次「矩阵 × 单个向量」的小计算，GPU 的大规模并行算力大部分时间在空转。作者的判断是：这类负载是 <strong>memory-bound（受显存限制）</strong>而非 compute-bound 的。</p>
+
+  <p><strong>所以呢？</strong>提升吞吐的唯一现实途径是把很多请求<strong>攒成一个批（batch）</strong>一起算：模型权重只需读一次，摊薄到每个请求上。批越大，吞吐越高。那么批能开多大，就取决于显存里还能塞下多少个请求的「状态」。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2309.06180/assets/x1.png" alt="13B 模型在 A100 上的显存分布" style="max-width:300px;vertical-align:top;margin-right:8px">
+    <img src="https://ar5iv.labs.arxiv.org/html/2309.06180/assets/x2.png" alt="vLLM 与已有系统的显存增长曲线对比" style="max-width:340px;vertical-align:top">
+    <figcaption><strong>图 1</strong>｜左：13B 参数模型在 40GB A100 上的显存版图——约 65% 被静态的模型权重占住，约 30% 是随请求动态增减的 KV cache，激活值只占一点点。权重动不了，激活可忽略，<strong>可优化的只有 KV cache 这 30%，它直接决定批大小</strong>。右：已有系统的 KV cache 显存随生成快速膨胀，vLLM 把这条曲线压平，换来吞吐提升。<span class="fig-src">Figure 1 from original paper</span></figcaption>
+  </figure>
+
+  <h3>KV cache：会长大、寿命未知的「请求状态」</h3>
+  <p>Transformer 生成每个新 token 时，要用当前 query 向量去「注意」之前<strong>所有</strong> token 的 key/value 向量。为避免重复计算，这些 k、v 向量算一次就缓存下来——这就是 <strong>KV cache</strong>。它有两个与普通深度学习张量截然不同的性质：</p>
+  <ul class="plain">
+    <li><strong>它是动态的</strong>：每生成一个 token 就长大一格，请求结束就整体消失；</li>
+    <li><strong>它的最终大小事先不可知</strong>：模型什么时候输出终止符，没人知道。</li>
+  </ul>
+  <p>而它又大得惊人。以 OPT-13B 为例，<strong>单个 token</strong> 的 KV cache 就要 800 KB（2 个向量 × 5120 隐层维度 × 40 层 × FP16 每数 2 字节）；一条 2048 token 的序列最多要 <strong>1.6 GB</strong>。几十 GB 的显存，就算全部让给 KV cache，也只装得下几十个请求。管理上每浪费一分，批大小就再掉一截。</p>
+
+  <div class="callout"><span class="co-t">核心矛盾</span>深度学习框架（PyTorch 等）要求张量存在<strong>连续</strong>显存里，于是已有服务系统把每个请求的 KV cache 也存成一整块连续显存。但「大小动态变化、寿命未知」的东西被迫用「一次性划一大块连续空间」来装——这正是操作系统在 1960 年代就遇到过并解决过的问题。</div>
+</section>
+
+<hr class="divider">
+
+<!-- ================================================================ -->
+<section id="sec-existing">
+  <h2>二、已有方案怎么做的，卡在哪</h2>
+  <div class="sec-lead">FasterTransformer 和 Orca 是本文的两个直接对比对象，它们在显存管理上犯的是同一个错。</div>
+
+  <p>因为输出长度未知，已有系统只能按<strong>最大可能序列长度</strong>（如 2048 token）为每个请求静态预分配一整块连续显存。这带来三类浪费：</p>
+
+  <div class="waste-bar">
+    <div class="wb-used">有效数据</div><div class="wb-res">预留</div><div class="wb-int">内部碎片</div><div class="wb-ext">外部碎片</div>
+  </div>
+  <div class="waste-legend">
+    <strong>预留（reserved）</strong>：将来会用到的槽位，但在整个请求生命周期里独占着，别的请求碰不得；<br>
+    <strong>内部碎片（internal fragmentation）</strong>：按最大长度分配、实际远没生成那么长，多出来的部分——而且要等请求结束才知道浪费了多少；<br>
+    <strong>外部碎片（external fragmentation）</strong>：各请求预分配大小不一，内存分配器（如 buddy allocator）在块与块之间留下的、注定永远用不上的缝隙。
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2309.06180/assets/x4.png" alt="已有系统中 KV cache 的三类显存浪费">
+    <figcaption><strong>图 2</strong>｜已有系统的预分配方式：请求 A 按最大 2048 token、请求 B 按最大 512 token 各划一块连续显存。黄色有效数据之外，预留槽位、内部碎片、外部碎片挤占了本可以容纳其他请求的空间。<span class="fig-src">Figure 3 from original paper</span></figcaption>
+  </figure>
+
+  <p>这不是小账。作者实测发现，已有系统中<strong>只有 20.4%–38.2% 的 KV cache 显存装着真实的 token 状态</strong>（原文图 2），换句话说六到八成显存是纯浪费。有人可能会问：做内存压缩整理（compaction）不行吗？作者的回答是不现实——KV cache 体量太大，在延迟敏感的在线服务里搬动它代价过高；而且就算整理了，「每个请求独占一整块」的结构仍然堵死了另一条路：<strong>跨序列共享</strong>（第四节会看到这有多值钱）。</p>
+
+  <div class="cards">
+    <div class="card">
+      <button class="card-head" aria-expanded="false">
+        <div><div class="t">FasterTransformer（NVIDIA）</div><div class="s">为延迟极致优化的推理引擎 · 请求级批处理</div></div>
+        <span class="chev">▶</span>
+      </button>
+      <div class="card-body"><div class="card-body-inner">
+        <p><strong>做了什么</strong>：高度优化的 Transformer GPU kernel 实现，配合 Triton 之类的动态批处理调度器使用：攒够一批（最早到达的至多 B 个请求）整体送进引擎。</p>
+        <p><strong>怎么管显存</strong>：每个请求按最大长度预留连续 KV cache，批内还要把长短不一的请求 padding 对齐。</p>
+        <p><strong>卡在哪</strong>：调度粒度是「整批」——批内最慢的请求算完之前，早完成的请求占着坑，新请求进不来；加上按最大长度预留，实测有效显存利用率最低（论文图 2 中约 20%）。评估中 vLLM 能承受比它高至多 22 倍的请求率。</p>
+      </div></div>
+    </div>
+    <div class="card">
+      <button class="card-head" aria-expanded="false">
+        <div><div class="t">Orca（OSDI '22）</div><div class="s">迭代级调度的先驱 · 本文最强基线</div></div>
+        <span class="chev">▶</span>
+      </button>
+      <div class="card-body"><div class="card-body-inner">
+        <p><strong>做了什么</strong>：提出<strong>迭代级调度（iteration-level scheduling）</strong>——不再等整批跑完，而是每生成一步就检查：完成的请求立刻出队，新请求立刻插入。配合特制 kernel 免去 padding。这解决了「攒批」的排队延迟问题，是吞吐方向的 SOTA。</p>
+        <p><strong>怎么管显存</strong>：仍然是连续预分配。论文按预留策略实现了三档：Oracle（先知输出长度，现实中不可能）、Pow2（按 2 的幂次向上取整预留）、Max（按 2048 上限预留）。</p>
+        <p><strong>卡在哪</strong>：调度灵活了，显存还是老样子——碎片和预留照旧，也无法跨序列共享。作者点出一个关键关系：<strong>两者是互补的</strong>——Orca 让更多请求交错并行，反而使显存管理更紧张，vLLM 的技术因此更关键。这也是公平对比：vLLM 同样使用迭代级调度，差异只在显存管理。</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ================================================================ -->
+<section id="sec-method">
+  <h2>三、核心方法：PagedAttention 与 vLLM</h2>
+  <div class="sec-lead">重头戏。一句话：让 KV cache 不必连续，剩下的都是操作系统教科书里的成熟技术。</div>
+
+  <h3>3.1 借来的智慧：虚拟内存与分页</h3>
+  <p>操作系统早就面对过一模一样的问题：进程要多少内存事先不知道，还会动态增长，直接划连续物理内存必然碎片化。OS 的答案是<strong>虚拟内存 + 分页</strong>：把内存切成固定大小的页（page），进程看到的是连续的逻辑地址，实际物理页可以散落各处，靠页表翻译。本文就是把这套机制逐字翻译到 LLM 服务：</p>
+
+  <table>
+    <tr><th>操作系统</th><th>vLLM</th><th>含义</th></tr>
+    <tr><td>页（page）</td><td>KV 块（block）</td><td>固定大小的分配单元（默认 16 个 token 的 K/V 向量）</td></tr>
+    <tr><td>字节</td><td>token</td><td>块内的最小填充单位</td></tr>
+    <tr><td>进程</td><td>请求（的序列）</td><td>内存的使用者与隔离边界</td></tr>
+    <tr><td>页表</td><td>块表（block table）</td><td>逻辑块 → 物理块的映射，附记每块已填了几个 token</td></tr>
+  </table>
+
+  <p>这个类比一旦成立，三类浪费同时被瓦解：<strong>内部碎片</strong>——块很小（16 个 token）且按需分配，浪费上限是「最后一个块没填满的部分」；<strong>外部碎片</strong>——所有块等大，物理显存像停车位一样任意复用，缝隙不存在了；<strong>预留</strong>——根本不需要预留，长一格分一块。</p>
+
+  <h3>3.2 前提：注意力计算必须先「学会」读不连续的显存</h3>
+  <p>但这里有一个已有系统绕不过去的坎，也是本文真正的技术贡献所在：<strong>光改内存分配器是不够的，因为注意力 kernel 假设 K、V 是连续张量</strong>。所以第一步是改写注意力算法本身，让它能按块访问 KV cache——这就是 PagedAttention。</p>
+  <p>先看直觉。原始注意力里，位置 \(i\) 的 query 要和它之前每一个位置 \(j\) 的 key 逐个求内积、softmax 加权：</p>
+  \[ a_{ij}=\frac{\exp(q_i^{\top}k_j/\sqrt{d})}{\sum_{t=1}^{i}\exp(q_i^{\top}k_t/\sqrt{d})},\qquad o_i=\sum_{j=1}^{i}a_{ij}v_j \]
+  <p>注意求和是对<strong>所有历史位置</strong>做的——数学上它根本不关心这些 k、v 向量在显存的什么位置。PagedAttention 只是把这笔账<strong>按块分组来算</strong>：把每 \(B\) 个 token 的 key 打包成块 \(K_j\)、value 打包成块 \(V_j\)，query 挨个找到每一块（无论它物理上在哪），块内算完局部分数再汇总：</p>
+  \[ A_{ij}=\frac{\exp(q_i^{\top}K_j/\sqrt{d})}{\sum_{t=1}^{\lceil i/B\rceil}\exp(q_i^{\top}K_t\mathbf{1}/\sqrt{d})},\qquad o_i=\sum_{j=1}^{\lceil i/B\rceil}V_jA_{ij}^{\top} \]
+  <p><strong>结果与原始注意力完全等价</strong>——只是求和顺序重排了，所以模型精度分毫不损。代价是 kernel 要多做一层地址翻译（第六节会看到这份代价有多大、为什么值得）。</p>
+
+  <figure class="narrow">
+    <img src="https://ar5iv.labs.arxiv.org/html/2309.06180/assets/x6.png" alt="PagedAttention 算法示意">
+    <figcaption><strong>图 3</strong>｜PagedAttention 计算「forth」这个 token 的注意力：它的 query 向量分别与散落在三个<strong>不连续</strong>物理块里的 key 块相乘得到局部注意力分数，再与对应 value 块加权求和。块与块之间物理上完全不相邻，计算结果却与连续存储时一致。<span class="fig-src">Figure 5 from original paper</span></figcaption>
+  </figure>
+
+  <h3>3.3 vLLM 系统：一个中央调度器 + 分布式 GPU worker</h3>
+  <figure class="narrow">
+    <img src="https://ar5iv.labs.arxiv.org/html/2309.06180/assets/x5.png" alt="vLLM 系统架构总览">
+    <figcaption><strong>图 4</strong>｜vLLM 架构：中央调度器（scheduler）里住着 KV cache 管理器，维护所有请求的块表；GPU worker 上的块引擎（block engine）预先划出一整片显存切成物理块（CPU 内存里也切一份，用于换出，见第五节）。每一步解码前，调度器把「本步输入 token + 各请求的块表」广播给所有 worker，worker 照表读写显存即可，<strong>无需在内存管理上互相同步</strong>。<span class="fig-src">Figure 4 from original paper</span></figcaption>
+  </figure>
+
+  <h3>3.4 走一遍解码过程：块表如何工作</h3>
+  <p>下面是论文 4.3 节例子的交互版（对应原文图 6）。一个 7 token 的 prompt（&quot;Four score and seven years ago our&quot;）进入 vLLM，块大小为 4。点击步骤按钮，观察逻辑块、块表、物理块三者如何联动：</p>
+
+  <div class="demo" id="walkthrough">
+    <div class="demo-title">交互演示：单序列解码中的块管理</div>
+    <div class="demo-sub">块大小 B = 4 · 左：请求视角的逻辑块 · 中：块表 · 右：GPU 显存中的物理块</div>
+    <div class="demo-steps" id="wt-btns"></div>
+    <div class="demo-desc" id="wt-desc"></div>
+    <div class="demo-grid">
+      <div class="demo-col"><h5>逻辑 KV 块</h5><div id="wt-logical"></div></div>
+      <div class="demo-col"><h5>块表</h5><div class="btable" id="wt-table"></div></div>
+      <div class="demo-col"><h5>物理 KV 块</h5><div id="wt-physical"></div></div>
+    </div>
+    <div class="demo-note">深色格 = 已缓存 token 的 KV；橙色格 = 本步新写入。物理块编号故意不连续（7、1、3），以强调物理位置无关紧要。</div>
+  </div>
+
+  <p>这个例子浓缩了 vLLM 的全部分配纪律：<strong>块从左到右填，只有前面的块全满才分配新块</strong>。于是一个序列的浪费被数学地限制在「最后一个块的空槽」之内——不足一个块。请求结束时所有块立即释放，供别的请求复用。全局来看，每步解码调度器先为本步选出一批候选序列、给新需要的逻辑块配好物理块，然后把整批 token 拼成一次前向计算送进模型。</p>
+
+  <figure class="narrow">
+    <img src="https://ar5iv.labs.arxiv.org/html/2309.06180/assets/x8.png" alt="两个请求同时存放 KV cache">
+    <figcaption><strong>图 5</strong>｜两个请求同时在线：各自的逻辑块映射到物理显存中互不相邻的块上，彼此的块在物理上交错排布——却互不干扰。这就是「消灭外部碎片」的直观形态：物理块全部等大，谁空闲谁被用。<span class="fig-src">Figure 7 from original paper</span></figcaption>
+  </figure>
+</section>
+
+<hr class="divider">
+
+<!-- ================================================================ -->
+<section id="sec-sharing">
+  <h2>四、分页送的大礼：块级内存共享</h2>
+  <div class="sec-lead">消灭碎片只是账面收益的一半；另一半来自已有系统结构上做不到的事——让多个序列共用同一块物理显存。</div>
+
+  <p>为什么共享有价值？因为 LLM 服务里大量场景是<strong>一个请求生成多个输出序列</strong>，这些序列的前缀（至少是 prompt 部分）完全相同，KV cache 也就完全相同。已有系统里每个序列独占一块连续显存，想共享也无从下手；而在 vLLM 里，共享只是「两个逻辑块指向同一个物理块」——再借一个 OS 经典机制管理写冲突：<strong>引用计数 + 写时复制（copy-on-write）</strong>，和 fork 进程时共享内存页一模一样。</p>
+
+  <h3>4.1 并行采样：共享 prompt，写时才复制</h3>
+  <figure class="narrow">
+    <img src="https://ar5iv.labs.arxiv.org/html/2309.06180/assets/x9.png" alt="并行采样中的块共享与写时复制">
+    <figcaption><strong>图 6</strong>｜一个 prompt 采样两个输出（程序补全的典型用法）。两个样本的 prompt 逻辑块映射到<strong>同一组</strong>物理块（引用计数 = 2）。当样本 A1 要往最后一个共享块写新 token 时，vLLM 发现该物理块引用计数 &gt; 1，于是复制一份新物理块给 A1 写，原块引用计数减为 1；随后 A2 再写时计数已是 1，直接原地写。整个 prompt 只有最后一个块需要复制，其余全程共享。<span class="fig-src">Figure 8 from original paper</span></figcaption>
+  </figure>
+
+  <h3>4.2 束搜索：共享的不只是 prompt，且共享关系随解码动态演化</h3>
+  <figure class="narrow">
+    <img src="https://ar5iv.labs.arxiv.org/html/2309.06180/assets/x10.png" alt="束搜索中的动态块共享">
+    <figcaption><strong>图 7</strong>｜束宽 k=4 的束搜索。每一步都从 4 个候选各自展开再全局重排 top-4，胜出者往往集中出自一两个旧候选——于是候选之间像 OS 里连环 fork 出的进程树一样共享大段前缀。图中虚线时刻：新 top-4 全部源自旧候选 1 和 2，落选的候选 0、3 的块被释放（引用计数归零的物理块 2、4、5、8 回收），新块 9–12 分配给新增分支。已有系统在这里必须<strong>整段拷贝</strong> KV cache（候选 3 要复制候选 2 的大部分缓存），vLLM 则只在共享块内出现新写入时复制一个块。<span class="fig-src">Figure 9 from original paper</span></figcaption>
+  </figure>
+
+  <h3>4.3 共享前缀与混合解码</h3>
+  <p><strong>共享系统前缀</strong>：很多应用给所有用户请求拼同一段 system prompt / few-shot 示例。vLLM 可以像 OS 缓存共享库那样，把常用前缀的 KV cache 预先算好、常驻一组物理块，新请求直接把逻辑块映射过去（末块标记写时复制），prompt 阶段只需计算用户输入部分——省显存的同时还省了计算。</p>
+  <p><strong>混合解码</strong>：更妙的是，块表这层「翻译」把共享的复杂性完全藏在了调度器里——执行 kernel 眼里每个序列只是一串物理块 ID，根本不知道也不需要知道谁在和谁共享。于是贪心解码、并行采样、束搜索的请求可以<strong>混在同一个批里跑</strong>，这是已有系统做不到的，进一步扩大了可组批的请求池。</p>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">6.1%–30.5%</div><div class="lbl">并行采样的显存节省（Alpaca–ShareGPT 数据集区间）</div></div>
+    <div class="metric"><div class="num">37.6%–66.3%</div><div class="lbl">束搜索的显存节省（共享更深，省得更多）</div></div>
+    <div class="metric"><div class="num">3.58<small>×</small></div><div class="lbl">共享 5-shot 前缀时相对 Orca (Oracle) 的吞吐提升</div></div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ================================================================ -->
+<section id="sec-sched">
+  <h2>五、显存爆了怎么办：调度与抢占</h2>
+  <div class="sec-lead">分页解决了「省着用」，但请求洪峰一来，显存终究会满。虚拟内存的最后一课：换出（swap）。</div>
+
+  <p>vLLM 采用先来先服务（FCFS）：显存不够时，<strong>最晚到的请求最先被抢占</strong>，保证公平、防止饿死。但抢占谁、怎么恢复，vLLM 的答案和 OS 教科书出现了有趣的分歧——因为它握有 OS 没有的<strong>应用语义</strong>：</p>
+
+  <ul class="plain">
+    <li><strong>驱逐粒度：all-or-nothing</strong>。OS 的置换算法（LRU 等）靠启发式猜「哪一页最不常用」；vLLM 不用猜——一个序列的所有块<strong>必然被一起访问</strong>（每步注意力要读全部历史），所以要么全留、要么全驱逐。束搜索里的一组候选序列因为互相共享块，还会作为「序列组」被<strong>整组</strong>调度（gang-scheduled）。</li>
+    <li><strong>恢复方式一：换出到 CPU 内存</strong>。经典做法。被抢占序列的块拷去 CPU RAM，等在跑的请求完成、腾出显存再换回来。换出总量天然有上界：不会超过 GPU 上 KV cache 物理块的总数。</li>
+    <li><strong>恢复方式二：直接重算</strong>。OS 做不到的选项——内存页丢了就是丢了，而 KV cache 可以由 token 序列重新算出来。且重算远比想象中便宜：已生成的 token 拼回 prompt 后，可以在<strong>一次</strong> prompt 阶段的并行前向里算完全部 KV cache，而不必逐 token 重放。</li>
+  </ul>
+
+  <div class="compare">
+    <div class="pane"><h4>换出（swapping）</h4><ul>
+      <li>拷贝走 PCIe，速度受 CPU–GPU 带宽限制</li>
+      <li>块小时大量细碎传输，PCIe 有效带宽掉得厉害，开销剧增</li>
+      <li>块大时（≥ 64）效率更高</li>
+    </ul></div>
+    <div class="pane"><h4>重算（recomputation）</h4><ul>
+      <li>开销只取决于 GPU 算力，<strong>与块大小无关</strong></li>
+      <li>小块场景明显占优；任何场景下开销都不超过换出延迟的 20% 上浮</li>
+      <li>中等块大小（16–64）时两者端到端表现相当</li>
+    </ul></div>
+  </div>
+  <p>另外值得一提的是分布式场景：模型太大要切到多卡（Megatron-LM 式张量并行）时，每张卡虽然只存自己那部分注意力头的 KV，但<strong>所有卡处理的是同一批 token、需要同样位置的缓存</strong>——所以块表可以全局只有一份，由中央调度器每步随输入广播下去，GPU worker 之间完全不需要就内存管理互相同步。</p>
+</section>
+
+<hr class="divider">
+
+<!-- ================================================================ -->
+<section id="sec-interesting">
+  <h2>六、有意思的点：这笔交易的代价与边界</h2>
+  <div class="sec-lead">怀疑者会在三个地方卡住，论文对每一个都给了正面回应。</div>
+
+  <div class="cards">
+    <div class="card wide">
+      <button class="card-head" aria-expanded="false">
+        <div><div class="t">「注意力 kernel 变慢了 20–26%，凭什么端到端还能赢？」</div><div class="s">局部让步换全局胜利——本文最值得学的架构判断</div></div>
+        <span class="chev">▶</span>
+      </button>
+      <div class="card-body"><div class="card-body-inner">
+        <p>分页不是免费的：kernel 要查块表、走额外分支、处理变长序列，实测注意力算子比 FasterTransformer 的极致优化版<strong>慢 20–26%</strong>。作者毫不回避这个数字，理由有二：其一，这份开销只落在注意力算子上，模型里的 Linear 等大头算子不受影响；其二，整个负载是 memory-bound 的——<strong>瓶颈根本不在算得快不快，而在批开得大不大</strong>。用两成的 kernel 延迟换来 2–4 倍的批容量，是一笔极划算的交易。工程上还配了三个融合 kernel 把开销压到最低：写块与 reshape 融合、读块与注意力融合、CoW 的多块拷贝合并成单次 kernel 启动（避免海量细碎的 cudaMemcpyAsync 调用）。</p>
+      </div></div>
+    </div>
+    <div class="card">
+      <button class="card-head" aria-expanded="false">
+        <div><div class="t">块大小为什么定在 16？</div><div class="s">一个双向权衡的甜点位</div></div>
+        <span class="chev">▶</span>
+      </button>
+      <div class="card-body"><div class="card-body-inner">
+        <p>块太小：GPU 一次读的数据不够，并行度吃不满（kernel 按「一个 warp 读一个块」组织，块小则访存零碎）；块太大：内部碎片回升，而且两个序列前缀恰好相同到整块边界的概率骤降，<strong>共享机会减少</strong>。实测 ShareGPT（长序列）上 16–128 都不错，Alpaca（短序列）上超过 32 就明显劣化——序列比块还短，分页退化回了预分配。<strong>16 是两个数据集上都稳的甜点位</strong>，成为 vLLM 默认值。</p>
+      </div></div>
+    </div>
+    <div class="card">
+      <button class="card-head" aria-expanded="false">
+        <div><div class="t">这套思想是万能的吗？作者自己说不是</div><div class="s">Discussion 一节的清醒边界</div></div>
+        <span class="chev">▶</span>
+      </button>
+      <div class="card-body"><div class="card-body-inner">
+        <p>分页之所以在 LLM 服务里有效，是因为两个前提同时成立：<strong>内存需求动态且不可预知</strong>（输出长度未知）+ <strong>性能被显存容量卡死</strong>。作者明确指出反例：DNN 训练的张量形状是静态的，分配可以提前优化到最优；非 LLM 的模型推理往往是 compute-bound 的，省显存换不来吞吐——这些场景里引入分页的间接寻址反而<strong>倒贴性能</strong>。同时，vLLM 也不是照搬 OS：all-or-nothing 驱逐、用重算代替换入，都是利用了 OS 没有的应用语义做的再创造。</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ================================================================ -->
+<section id="sec-eval">
+  <h2>七、实验结论：一句话版本</h2>
+  <div class="sec-lead">OPT-13B/66B/175B 与 LLaMA-13B，ShareGPT 与 Alpaca 真实负载，A100 集群。</div>
+
+  <p>在同等延迟约束下，vLLM 能承受的请求率是最强基线 <strong>Orca (Oracle)</strong>（假设先知输出长度、现实中不可实现的上界）的 <strong>1.7–2.7 倍</strong>，是 Orca (Max) 的 <strong>2.7–8 倍</strong>，是 FasterTransformer 的至多 <strong>22 倍</strong>。机制归因也很干净：同一时刻 vLLM 批里装着 2.2–4.3 倍于 Orca 的请求——赢的来源就是批更大。解码越复杂（束搜索）、序列越长、模型越大，共享与省碎片的收益越明显。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2309.06180/assets/x3.png" alt="各系统 KV cache 显存利用构成" style="max-width:560px">
+    <figcaption><strong>图 8</strong>｜各系统 KV cache 显存的去向：Orca 三档与 FasterTransformer 的有效利用率仅 20.4%–38.2%，其余被预留、内部碎片、外部碎片吃掉；vLLM 的有效利用率达 96.3%。这张图就是全文论证的实验闭环。<span class="fig-src">Figure 2 from original paper</span></figcaption>
+  </figure>
+
+  <p>一个诚实的例外：OPT-175B 配 640GB 显存跑短序列的 Alpaca 时，vLLM 的优势明显收窄——显存足够宽裕时人人都能开大批，系统从 memory-bound 变回 compute-bound，分页自然没什么可救的。这与第六节的边界讨论互为印证：<strong>vLLM 的收益大小，恰好正比于你的场景被显存卡得有多死</strong>。</p>
+</section>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">Efficient Memory Management for Large Language Model Serving with PagedAttention</a> · Kwon &amp; Li et al., SOSP 2023 · arXiv:2309.06180</p>
+  <p>代码：<a href="https://github.com/vllm-project/vllm" target="_blank" rel="noopener">github.com/vllm-project/vllm</a> · 文中所有插图来自论文原文（经 ar5iv 提供）</p>
+  <p>本页为中文导读，非官方翻译；核心数字均与原文对齐。</p>
+</footer>
+
+</div><!-- /wrap -->
+
+<script>
+// ---------- expandable cards ----------
+document.querySelectorAll('.card-head').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var card = btn.closest('.card');
+    var open = card.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+});
+
+// ---------- decoding walkthrough ----------
+(function(){
+  var TOKENS = ['Four','score','and','seven','years','ago','our','fathers','brought'];
+  // steps: logical blocks state, block table, physical mapping, which physical slots exist
+  var steps = [
+    {
+      label: '① Prefill：处理 prompt',
+      desc: '7 个 token 的 prompt 进来。vLLM 只分配装得下它的 2 个逻辑块（而不是按最大长度 2048 预留），映射到物理块 7 和 1。前 4 个 token 的 KV 存进逻辑块 0，后 3 个存进逻辑块 1，末尾留 1 个空槽。同时用常规注意力算出第一个输出 token「fathers」。',
+      logical: [{fill:4,newIdx:-1},{fill:3,newIdx:-1}],
+      table: [{l:0,p:7,filled:4,hot:false},{l:1,p:1,filled:3,hot:false}],
+      tokOffset: 0
+    },
+    {
+      label: '② 解码第 1 步：块内还有空位',
+      desc: '用 PagedAttention 在物理块 7、1 上生成新 token。「fathers」的 KV 直接写进逻辑块 1 剩下的那个空槽（橙色），块表里 #filled 从 3 更新为 4。没有分配任何新显存——这一步的边际成本是零。',
+      logical: [{fill:4,newIdx:-1},{fill:4,newIdx:3}],
+      table: [{l:0,p:7,filled:4,hot:false},{l:1,p:1,filled:4,hot:true}],
+      tokOffset: 0
+    },
+    {
+      label: '③ 解码第 2 步：块满了才开新块',
+      desc: '上一个逻辑块已满，生成「brought」时 vLLM 才分配新的逻辑块 2，并从空闲物理块里随手挑一个（物理块 3——注意它和 7、1 完全不相邻）建立映射写入。浪费永远只可能出现在最后一个块的空槽里。',
+      logical: [{fill:4,newIdx:-1},{fill:4,newIdx:-1},{fill:1,newIdx:0}],
+      table: [{l:0,p:7,filled:4,hot:false},{l:1,p:1,filled:4,hot:false},{l:2,p:3,filled:1,hot:true}],
+      tokOffset: 0
+    }
+  ];
+  var PHYS_IDS = [0,1,2,3,7]; // physical blocks shown (subset with gaps to suggest non-contiguity)
+  var btnsEl = document.getElementById('wt-btns');
+  var descEl = document.getElementById('wt-desc');
+  var logEl = document.getElementById('wt-logical');
+  var tabEl = document.getElementById('wt-table');
+  var phyEl = document.getElementById('wt-physical');
+
+  function slotHtml(tokIdx, state){
+    var cls = 'slot' + (state===2 ? ' new' : state===1 ? ' filled' : '');
+    var txt = state>0 ? (TOKENS[tokIdx]||'') : '';
+    return '<div class="'+cls+'">'+txt+'</div>';
+  }
+
+  function render(si){
+    var st = steps[si];
+    // buttons
+    Array.prototype.forEach.call(btnsEl.children, function(b,i){
+      b.classList.toggle('active', i===si);
+    });
+    descEl.innerHTML = '<strong>'+st.label+'</strong><br>'+st.desc;
+    // logical blocks
+    var html='', tok=0;
+    st.logical.forEach(function(b,bi){
+      html += '<div class="blk'+(b.newIdx>=0?' hot':'')+'"><span class="idx">逻辑 '+bi+'</span>';
+      for(var s=0;s<4;s++){
+        var state = s < b.fill ? (s===b.newIdx?2:1) : 0;
+        html += slotHtml(tok, state);
+        if(s < b.fill) tok++;
+      }
+      html += '</div>';
+    });
+    logEl.innerHTML = html;
+    // block table
+    var th = '<div class="brow"><div class="bh">逻辑→物理</div><div class="bh">#filled</div></div>';
+    st.table.forEach(function(r){
+      th += '<div class="brow'+(r.hot?' hot':'')+'"><div>'+r.l+' → '+r.p+'</div><div>'+r.filled+'</div></div>';
+    });
+    tabEl.innerHTML = th;
+    // physical blocks: build map p->(fill,newIdx,startTok)
+    var pmap = {};
+    var tok2 = 0;
+    st.logical.forEach(function(b,bi){
+      var p = st.table[bi].p;
+      pmap[p] = {fill:b.fill, newIdx:b.newIdx, start:tok2};
+      tok2 += b.fill;
+    });
+    var ph='';
+    PHYS_IDS.forEach(function(p){
+      var m = pmap[p];
+      ph += '<div class="blk'+(m? (m.newIdx>=0?' hot':'') :' ghost')+'"><span class="idx">物理 '+p+'</span>';
+      for(var s=0;s<4;s++){
+        if(m && s<m.fill){ ph += slotHtml(m.start+s, s===m.newIdx?2:1); }
+        else { ph += slotHtml(0,0); }
+      }
+      ph += '</div>';
+    });
+    phyEl.innerHTML = ph;
+  }
+
+  steps.forEach(function(st,i){
+    var b = document.createElement('button');
+    b.textContent = st.label.split('：')[0];
+    b.addEventListener('click', function(){ render(i); });
+    btnsEl.appendChild(b);
+  });
+  render(0);
+})();
+</script>
+
+</html>
