@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Introducing the Open Knowledge Format">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OKF 导读 · 三个 agent 生成版本对比 · 总览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+
+.cmpnav { background:#ece0c7; border-bottom:1px solid #e0d2b4; font-size:13px; }
+.cmpnav-inner { max-width:1100px; margin:0 auto; padding:9px 20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.cmpnav-lbl { color:#8a7e66; font-weight:500; margin-right:2px; }
+.cmpnav a { color:#5b5142; text-decoration:none; padding:3px 10px; border-radius:999px; border:1px solid transparent; }
+.cmpnav a:hover { border-color:#e0d2b4; background:#f4ead7; }
+.cmpnav a.current { background:#b35c1e; color:#fbf6ea; font-weight:600; }
+
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 1040px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+
+.hero { padding: 48px 0 8px; }
+.hero h1 { font-size: 30px; margin: 0 0 10px; letter-spacing: -0.01em; }
+.hero p { color: var(--ink-soft); font-size: 15px; max-width: 680px; }
+
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 32px 0 64px; }
+.card {
+  display: block; text-decoration: none; color: inherit;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px;
+  padding: 22px 24px; box-shadow: var(--shadow); transition: transform .15s, box-shadow .15s;
+}
+.card:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(60,40,10,0.08), 0 10px 28px rgba(60,40,10,0.08); }
+.card .idx { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-weight: 600; font-size: 13px; }
+.card h2 { margin: 4px 0 6px; font-size: 19px; }
+.card .meta { color: var(--ink-mute); font-size: 13px; margin-bottom: 10px; }
+.card .desc { color: var(--ink-soft); font-size: 14px; }
+
+@media (max-width: 880px) {
+  .cards { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="cmpnav">
+  <div class="cmpnav-inner">
+    <span class="cmpnav-lbl">对比 · OKF 导读三版本</span>
+    <a class="current" href="index.html">总览</a>
+    <a href="claude-sonnet-5.html">Claude Code (Sonnet 5)</a>
+    <a href="opencode-deepseek-v4-pro.html">OpenCode (DeepSeek v4 Pro)</a>
+    <a href="pi-agent-deepseek-v4-pro.html">Pi Agent (DeepSeek v4 Pro)</a>
+  </div>
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">OKF 导读 <span class="sub">· 三个 agent 生成版本对比</span></div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="hero">
+    <h1>同一篇论文,三个 agent 各写一遍导读</h1>
+    <p>同样的源论文《Introducing the Open Knowledge Format》,分别交给 Claude Code (Sonnet 5)、OpenCode (DeepSeek v4 Pro)、Pi Agent (DeepSeek v4 Pro) 生成导读页,用来对比不同 agent / 模型组合在结构取舍、讲解深度和呈现风格上的差异。点开任意一个版本,顶部都能直接切换到其他版本。</p>
+  </div>
+
+  <div class="cards">
+    <a class="card" href="claude-sonnet-5.html">
+      <div class="idx">01</div>
+      <h2>Claude Code (Sonnet 5)</h2>
+      <div class="meta">Open Knowledge Format：给 AI Agent 的知识,为什么要长得像 Markdown</div>
+      <div class="desc">Claude Code 驱动、Sonnet 5 生成的版本。</div>
+    </a>
+    <a class="card" href="opencode-deepseek-v4-pro.html">
+      <div class="idx">02</div>
+      <h2>OpenCode (DeepSeek v4 Pro)</h2>
+      <div class="meta">OKF：一个让 AI Agent 互通知识的开放格式</div>
+      <div class="desc">OpenCode 驱动、DeepSeek v4 Pro 生成的版本。</div>
+    </a>
+    <a class="card" href="pi-agent-deepseek-v4-pro.html">
+      <div class="idx">03</div>
+      <h2>Pi Agent (DeepSeek v4 Pro)</h2>
+      <div class="meta">Open Knowledge Format：让 AI 知识可移植的开放格式</div>
+      <div class="desc">Pi Agent 驱动、DeepSeek v4 Pro 生成的版本。</div>
+    </a>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="How the Open Knowledge Format can improve data sharing">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open Knowledge Format：让 AI 知识可移植的开放格式</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf6ea;
+    --bg-card: #f4ead7;
+    --bg-card-hover: #efe0c4;
+    --bg-divider: #e8dcc7;
+    --text: #2c2416;
+    --text-secondary: #5c4a2e;
+    --text-muted: #8a7355;
+    --accent: #b87514;
+    --accent-soft: #f0dba8;
+    --code-bg: #f2e6ce;
+    --border: #e0d2b4;
+    --max-width: 780px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Navigation ── */
+  .top-nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(251, 246, 234, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--bg-divider);
+    padding: 0 1.5rem;
+  }
+  .top-nav-inner {
+    max-width: var(--max-width); margin: 0 auto;
+    display: flex; align-items: center; gap: 1.5rem;
+    height: 48px; font-size: 0.875rem; font-weight: 500;
+  }
+  .top-nav a { color: var(--text-secondary); text-decoration: none; transition: color 0.2s; }
+  .top-nav a:hover { color: var(--accent); }
+  .top-nav .sep { color: var(--text-muted); font-size: 0.7rem; }
+
+  /* ── Main layout ── */
+  .container { max-width: var(--max-width); margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* ── Header ── */
+  .article-header { margin-bottom: 3rem; padding-top: 1.5rem; }
+  .article-header .meta { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .article-header h1 { font-size: 2rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
+  .article-header .byline { margin-top: 0.75rem; font-size: 0.9rem; color: var(--text-secondary); }
+  .article-header .source-link { display: inline-block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--accent); font-weight: 500; text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 0.2s; }
+  .article-header .source-link:hover { border-color: var(--accent); }
+
+  /* ── TL;DR ── */
+  .tldr {
+    background: var(--bg-card); border-radius: 12px; padding: 1.5rem 1.75rem;
+    margin-bottom: 3rem; border-left: 4px solid var(--accent);
+  }
+  .tldr h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 0.75rem; font-weight: 600; }
+  .tldr p { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.7; }
+  .tldr p + p { margin-top: 0.5rem; }
+
+  /* ── Sections ── */
+  section { margin-bottom: 2.75rem; }
+  h2 {
+    font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;
+    margin-bottom: 1rem; color: var(--text);
+    padding-bottom: 0.4rem; border-bottom: 2px solid var(--bg-divider);
+  }
+  h3 { font-size: 1.15rem; font-weight: 600; margin: 1.75rem 0 0.75rem; color: var(--text); }
+  p { margin-bottom: 0.9rem; color: var(--text-secondary); }
+  strong { color: var(--text); font-weight: 600; }
+
+  /* ── Lists ── */
+  ul, ol { margin: 0.75rem 0 1rem 1.25rem; color: var(--text-secondary); }
+  li { margin-bottom: 0.4rem; }
+  li::marker { color: var(--accent); }
+
+  /* ── Code / Code blocks ── */
+  code {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85em;
+    background: var(--code-bg); padding: 0.15em 0.4em; border-radius: 4px;
+    color: var(--text);
+  }
+  pre {
+    background: var(--code-bg); border-radius: 10px; padding: 1.25rem 1.5rem;
+    overflow-x: auto; margin: 1rem 0 1.25rem;
+    border: 1px solid var(--border); font-size: 0.85rem; line-height: 1.65;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+
+  /* ── Cards ── */
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.25rem 0; }
+  .card {
+    background: var(--bg-card); border-radius: 10px; padding: 1.25rem 1.25rem;
+    cursor: pointer; transition: background 0.2s; border: 1px solid var(--border);
+  }
+  .card:hover { background: var(--bg-card-hover); }
+  .card h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--text); }
+  .card .card-summary { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+  .card .card-detail {
+    max-height: 0; overflow: hidden; transition: max-height 0.4s ease, margin-top 0.4s ease, opacity 0.3s ease;
+    opacity: 0; font-size: 0.875rem; color: var(--text-secondary); line-height: 1.7;
+  }
+  .card.open .card-detail { max-height: 600px; opacity: 1; margin-top: 0.75rem; }
+  .card .card-toggle { font-size: 0.8rem; color: var(--accent); font-weight: 500; margin-top: 0.5rem; display: inline-block; }
+  .card.open .card-toggle { display: none; }
+
+  /* ── Flow diagram ── */
+  .flow-diagram {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+    gap: 0.5rem; margin: 1.5rem 0; font-size: 0.85rem;
+  }
+  .flow-node {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.6rem 1rem; text-align: center; font-weight: 500; white-space: nowrap;
+  }
+  .flow-arrow { color: var(--text-muted); font-size: 1.1rem; font-weight: 600; }
+  .flow-diagram figcaption { width: 100%; text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+  /* ── Principle cards ── */
+  .principle { background: var(--bg-card); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 0.75rem; border-left: 3px solid var(--accent-soft); }
+
+  /* ── Quote block ── */
+  blockquote {
+    background: var(--bg-card); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+    padding: 1rem 1.5rem; margin: 1.25rem 0; color: var(--text-secondary);
+    font-style: italic; font-size: 0.95rem;
+  }
+  blockquote cite { display: block; margin-top: 0.5rem; font-style: normal; font-size: 0.8rem; color: var(--text-muted); }
+
+  /* ── Comparison table ── */
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+  th { background: var(--bg-card); text-align: left; padding: 0.65rem 0.9rem; font-weight: 600; border-bottom: 2px solid var(--border); }
+  td { padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--bg-divider); color: var(--text-secondary); }
+  tr:last-child td { border-bottom: none; }
+
+  /* ── Metric card ── */
+  .metric-row { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
+  .metric {
+    flex: 1; min-width: 120px; background: var(--bg-card); border-radius: 10px;
+    padding: 1rem 1.25rem; text-align: center; border: 1px solid var(--border);
+  }
+  .metric .num { font-size: 1.75rem; font-weight: 700; color: var(--accent); }
+  .metric .label { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+  /* ── Footer ── */
+  .article-footer {
+    margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--bg-divider);
+    font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;
+  }
+  .article-footer a { color: var(--accent); text-decoration: none; }
+  .article-footer a:hover { text-decoration: underline; }
+
+  /* ── Steps ── */
+  .step-list { counter-reset: step; list-style: none; margin-left: 0; }
+  .step-list li { counter-increment: step; margin-bottom: 0.75rem; padding-left: 2.2rem; position: relative; }
+  .step-list li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0.1em;
+    width: 1.5rem; height: 1.5rem; background: var(--accent-soft); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; color: var(--accent);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 880px) {
+    .container { padding: 1.5rem 1rem 3rem; }
+    .article-header h1 { font-size: 1.5rem; }
+    .card-grid { grid-template-columns: 1fr; }
+    .flow-diagram { flex-direction: column; gap: 0.3rem; }
+    .flow-arrow { transform: rotate(90deg); }
+    .comparison-wrapper { overflow-x: auto; }
+  }
+
+  .cmpnav { background:#ece0c7; border-bottom:1px solid #e0d2b4; font-size:13px; font-family:"Inter","Noto Sans SC",system-ui,sans-serif; }
+  .cmpnav-inner { max-width:1100px; margin:0 auto; padding:9px 20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .cmpnav-lbl { color:#8a7e66; font-weight:500; margin-right:2px; }
+  .cmpnav a { color:#5b5142; text-decoration:none; padding:3px 10px; border-radius:999px; border:1px solid transparent; }
+  .cmpnav a:hover { border-color:#e0d2b4; background:#f4ead7; }
+  .cmpnav a.current { background:#b35c1e; color:#fbf6ea; font-weight:600; }
+</style>
+</head>
+<body>
+
+<div class="cmpnav">
+  <div class="cmpnav-inner">
+    <span class="cmpnav-lbl">对比 · OKF 导读三版本</span>
+    <a href="index.html">总览</a>
+    <a href="claude-sonnet-5.html">Claude Code (Sonnet 5)</a>
+    <a href="opencode-deepseek-v4-pro.html">OpenCode (DeepSeek v4 Pro)</a>
+    <a class="current" href="pi-agent-deepseek-v4-pro.html">Pi Agent (DeepSeek v4 Pro)</a>
+  </div>
+</div>
+
+<!-- ── Top navigation ── -->
+<nav class="top-nav">
+  <div class="top-nav-inner">
+    <a href="#tldr">核心提要</a>
+    <span class="sep">/</span>
+    <a href="#problem">问题</a>
+    <span class="sep">/</span>
+    <a href="#okf-design">OKF 设计</a>
+    <span class="sep">/</span>
+    <a href="#principles">原则</a>
+    <span class="sep">/</span>
+    <a href="#shipping">发布内容</a>
+    <span class="sep">/</span>
+    <a href="#next">参与</a>
+    <a href="https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing" style="margin-left:auto;font-weight:600;" target="_blank" rel="noopener">原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<!-- ── Header ── -->
+<header class="article-header">
+  <div class="meta">2026年6月12日 · Google Cloud Blog · 阅读时间约 8 分钟</div>
+  <h1>Open Knowledge Format：让 AI 知识可移植的开放格式</h1>
+  <div class="byline">作者：Sam McVeety（Tech Lead, Data Analytics）& Amir Hormati（Tech Lead, BigQuery）</div>
+  <a class="source-link" href="https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing" target="_blank" rel="noopener">阅读原文 ↗  Google Cloud Blog</a>
+</header>
+
+<!-- ── TL;DR ── -->
+<section id="tldr" class="tldr">
+  <h2>📌 30 秒抓住核心</h2>
+  <p>AI agent 做不好事，不是模型不够聪明，而是它拿不到正确的<strong>上下文</strong>——表的 schema、指标的业务含义、API 的用法、系统的依赖关系，这些知识散落在 catalog、wiki、代码注释和老员工的脑子里。</p>
+  <p>Google Cloud 发布的 <strong>Open Knowledge Format (OKF)</strong> 是一个极简的开放规范：用 <strong>markdown 文件 + YAML frontmatter</strong> 把知识打包成目录（bundle），任何人都能产出、任何 agent 都能消费。它不绑定平台、不需要 SDK、可以放进 git 做版本管理。<strong>它是一个格式，不是一个服务。</strong></p>
+</section>
+
+<!-- ── 问题 ── -->
+<section id="problem">
+  <h2>一、AI 的瓶颈不在模型，在上下文</h2>
+
+  <p>基础模型越来越强，但在实际组织中被问到「怎么从事件流里算周活用户？」时，它能做的仍然有限。不是因为它不够聪明，而是它缺乏回答这个问题需要的上下文：</p>
+
+  <div class="flow-diagram">
+    <span class="flow-node">哪个表存了事件？</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">user_id 怎么关联？</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">「活跃」的业务定义是什么？</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">有没有废弃的旧 API？</span>
+    <figcaption>AI agent 回答一个业务问题需要穿越的知识边界</figcaption>
+  </div>
+
+  <p>而这些知识原子（knowledge atoms），目前分散在这些地方：</p>
+
+  <div class="card-grid">
+    <div class="card" onclick="this.classList.toggle('open')">
+      <h4>📊 元数据目录</h4>
+      <div class="card-summary">每个厂商有自己的 catalog API</div>
+      <div class="card-detail"><p>Data Catalog、Glue、Unity Catalog……每个平台都有各自的 schema 定义方式。数据在 A 平台定义好了，换到 B 平台就得重新描述一遍。</p></div>
+      <span class="card-toggle">点击展开 ▾</span>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')">
+      <h4>📝 Wiki & 共享文档</h4>
+      <div class="card-summary">Notion、Confluence、Google Docs</div>
+      <div class="card-detail"><p>业务定义、指标口径、数据使用规范存在于各处，格式不统一，agent 无法自动消费——只能靠人去读、去解释。</p></div>
+      <span class="card-toggle">点击展开 ▾</span>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')">
+      <h4>💬 代码注释 & 文档字符串</h4>
+      <div class="card-summary">docstring、notebook 内嵌说明</div>
+      <div class="card-detail"><p>最贴近代码的知识，但只能被读代码的人看到。agent 要拼接十几处 docstring 才能形成一个完整的理解。</p></div>
+      <span class="card-toggle">点击展开 ▾</span>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')">
+      <h4>🧠 人的头脑</h4>
+      <div class="card-summary">老员工的隐性知识</div>
+      <div class="card-detail"><p>「这个表其实有个坑」「那个字段虽然叫 active 但已经不更新了」——这些信息除了去问那个人，没有别的获取方式。</p></div>
+      <span class="card-toggle">点击展开 ▾</span>
+    </div>
+  </div>
+
+  <p>结果就是：<strong>每个 agent builder 都在从零组装 context，每个 catalog 厂商都在重复造轮子，而知识本身被锁在最初创建它的那个界面里。</strong></p>
+</section>
+
+<!-- ── LLM Wiki 模式 ── -->
+<section id="wiki-pattern">
+  <h2>二、已经出现的方向：把知识变成一个活的 Wiki</h2>
+
+  <p>开发者社区已经自发探索出了方向：不再让模型反复搜同样的文档，而是给 agent <strong>一个共享的 markdown 知识库</strong>，让 agent 自己读写维护，团队负责审核内容、当代码一样管理。</p>
+
+  <blockquote>
+    「LLM 不会厌倦，不会忘记更新交叉引用，一次能碰 15 个文件。」个人 wiki 之所以被人类放弃的繁琐维护，恰恰是 LLM 最擅长的事。
+    <cite>— Andrej Karpathy, <a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener">LLM Wiki gist</a></cite>
+  </blockquote>
+
+  <p>类似的模式以不同名字反复出现：<strong>Obsidian vaults</strong> 接 coding agent、<code>AGENTS.md</code> / <code>CLAUDE.md</code> 家族、满是 <code>index.md</code> 和 <code>log.md</code> 的 repo、数据团队里的「metadata as code」……</p>
+
+  <p><strong>模式很好，但各有各的约定。</strong> Karpathy 的 wiki 和你的团队 wiki 和一个厂商的 catalog export 虽然看着都像（markdown + frontmatter + 交叉链接），但没有任何互操作设计——三个问题没人回答：</p>
+
+  <div class="metric-row">
+    <div class="metric"><div class="num">?</div><div class="label">每个文档<strong>必须</strong>携带哪些字段？</div></div>
+    <div class="metric"><div class="num">?</div><div class="label">文件名<strong>意味着</strong>什么？</div></div>
+    <div class="metric"><div class="num">?</div><div class="label">跨 bundle 的链接<strong>如何</strong>解析？</div></div>
+  </div>
+
+  <p>于是 <strong>OKF 要做的不是创造一个新模式，而是把已有的好模式「约定化」——给定一小撮所有人都同意的规则，让不同来源的 wiki 能互通。</strong></p>
+</section>
+
+<!-- ── OKF 设计 ── -->
+<section id="okf-design">
+  <h2>三、OKF 的设计：一个格式，不是一个平台</h2>
+
+  <p>文章给出的核心主张一针见血：</p>
+
+  <blockquote>你需要的不是一个又一个知识服务，而是一个<strong>格式</strong>——一个表示知识的方式，它必须：谁都能产出（不需要 SDK）、谁都能消费（不需要集成）、能在系统/组织/工具之间自由迁移、能放在版本控制里和代码一起管理、<strong>人和 agent 读的是同一个文件，不需要翻译层。</strong></blockquote>
+
+  <h3>一个屏幕看懂 OKF</h3>
+
+  <p>一个 OKF <strong>bundle</strong> 就是一个 markdown 文件目录，每个 <strong>concept</strong>（概念）一个文件。文件路径就是概念的 identity：</p>
+
+  <pre><code>sales/
+├── index.md
+├── datasets/
+│   ├── index.md
+│   └── orders_db.md
+├── tables/
+│   ├── index.md
+│   ├── orders.md
+│   └── customers.md
+└── metrics/
+    ├── index.md
+    └── weekly_active_users.md</code></pre>
+
+  <p>每个 concept 文件的结构极其简单——一小段 YAML frontmatter 负责<strong>结构化字段</strong>（可查询、可索引），markdown 正文负责<strong>人类可读的描述</strong>：</p>
+
+  <pre><code>---
+type: BigQuery Table
+title: Orders
+description: 每行一条已完成客户订单。
+resource: https://console.cloud.google.com/bigquery?p=acme&d=sales&t=orders
+tags: [sales, revenue]
+timestamp: 2026-05-28T14:30:00Z
+---
+
+# Schema
+
+| Column        | Type      | Description                        |
+|---------------|-----------|------------------------------------|
+| `order_id`    | STRING    | 全局唯一订单标识。                  |
+| `customer_id` | STRING    | 外键，关联 [customers](/tables/customers.md) |
+
+# Joins
+
+与 [customers](/tables/customers.md) 通过 `customer_id` 关联。</code></pre>
+
+  <h3>concept 之间的链接 = 知识图谱</h3>
+
+  <p>concept 之间用普通 markdown 链接互相引用——目录结构的父子层次 + 正文中的交叉链接，共同构成一张<strong>比文件系统更丰富的知识关系图</strong>。</p>
+
+  <p>可选地，bundle 还可以包含 <code>index.md</code>（agent 逐层导航的渐进披露入口）和 <code>log.md</code>（变更历史）。</p>
+
+  <div class="principle" style="text-align:center;">
+    <strong>v0.1 的完整规范（包括一致性标准、交叉链接规则、少量保留文件名）只有一页。</strong>
+  </div>
+</section>
+
+<!-- ── 设计原则 ── -->
+<section id="principles">
+  <h2>四、背后的三条设计原则</h2>
+
+  <div class="principle">
+    <h3>① 最少约定（Minimally opinionated）</h3>
+    <p>OKF 对每个 concept <strong>只要求一个字段：<code>type</code></strong>。其余一切——有哪些 type、还有哪些字段、正文分哪些 section——全部由生产者自行决定。规范定义的是<strong>互操作接口</strong>，不是内容模型。</p>
+    <p style="font-size:0.85rem;color:var(--text-muted);">这意味着团队可以保留自己的命名习惯和组织方式，只要满足最小公约数，就能和其他 OKF 工具链互通。</p>
+  </div>
+
+  <div class="principle">
+    <h3>② 生产者 / 消费者独立（Producer/consumer independence）</h3>
+    <p>谁写知识和谁消费知识被彻底解耦。一个人手写的 bundle 可以被 AI agent 消费；metadata 导出管线生成的 bundle 可以在可视化工具里浏览；一个 LLM 合成的 bundle 可以被另一个 LLM 查询。<strong>格式是契约，两端的工具各自可替换。</strong></p>
+  </div>
+
+  <div class="principle">
+    <h3>③ 格式，不是平台（Format, not platform）</h3>
+    <p>OKF 不绑定任何云、数据库、模型提供商或 agent 框架。永远不需要 SDK 或付费账户来读写或服务。Google 以<strong>开放标准</strong>发布它，因为一个知识格式的价值来自有多少方使用它，而不是谁拥有它。</p>
+    <p style="font-size:0.85rem;color:var(--text-muted);">这一点是 OKF 区别于所有知识管理产品的本质——它不是又一个让你把数据 lock-in 进去的服务，而是一种让你自由迁移知识的约定。</p>
+  </div>
+</section>
+
+<!-- ── 随规范发布 ── -->
+<section id="shipping">
+  <h2>五、随规范一起交付了什么</h2>
+
+  <p>为了让格式「落地为实的东西」，Google 同时公开了三类参考实现：</p>
+
+  <div class="card-grid">
+    <div class="card" onclick="this.classList.toggle('open')">
+      <h4>🤖 丰富化 agent</h4>
+      <div class="card-summary">自动为 BigQuery 数据集生成 OKF 概念文档</div>
+      <div class="card-detail">
+        <p>第一步：遍历 BigQuery 数据集，为每张表和视图起草 OKF concept。</p>
+        <p>第二步：<strong>二次 LLM pass</strong>——爬取权威文档，为每个 concept 补充引用来源、schema 详情和 join 路径。</p>
+        <p>这个双轮验证的设计很巧妙：第一轮保证结构完整，第二轮保证内容可信。</p>
+      </div>
+      <span class="card-toggle">点击展开 ▾</span>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')">
+      <h4>🖥️ 静态 HTML 可视化器</h4>
+      <div class="card-summary">把任何 OKF bundle 变成交互式图谱</div>
+      <div class="card-detail">
+        <p>单个自包含 HTML 文件，无需后端、无需安装、数据不出页面。适合快速浏览一个 bundle 的结构和概念间的关系。</p>
+      </div>
+      <span class="card-toggle">点击展开 ▾</span>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')">
+      <h4>📦 三个现成示例 bundle</h4>
+      <div class="card-summary">GA4 电商、Stack Overflow、Bitcoin 公开数据集</div>
+      <div class="card-detail">
+        <p>由参考 agent 生成，提交到 repo 作为符合规范的实际 sample。分别是：<a href="https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset" target="_blank" rel="noopener">GA4 e-commerce</a>、<a href="https://console.cloud.google.com/bigquery?ws=!1m4!1m3!3m2!1sbigquery-public-data!2sstackoverflow" target="_blank" rel="noopener">Stack Overflow</a> 和 <a href="https://cloud.google.com/blog/topics/public-datasets/bitcoin-in-bigquery-blockchain-analytics-on-public-data" target="_blank" rel="noopener">Bitcoin 公开数据集</a>。</p>
+      </div>
+      <span class="card-toggle">点击展开 ▾</span>
+    </div>
+  </div>
+
+  <p>文章特别强调：这些都只是「概念验证」。agent 展示了<strong>一种</strong>产生 OKF 的方式，可视化器展示了<strong>一种</strong>消费方式，但<strong>格式本身不要求任何特定的 agent 框架或展示方式</strong>。Google 明确期望（也希望）生产者和消费者的生态远超过他们发布的这一点。</p>
+
+  <p>此外，Google Cloud 的 <a href="https://cloud.google.com/blog/products/data-analytics/introducing-the-google-cloud-knowledge-catalog" target="_blank" rel="noopener">Knowledge Catalog</a> 已更新为可以摄入 OKF 并服务给 Google 的 agent。</p>
+</section>
+
+<!-- ── 关键对比 ── -->
+<section id="comparison">
+  <h2>六、OKF vs. 已有方案：核心差异</h2>
+
+  <div class="comparison-wrapper">
+  <table>
+    <tr><th>维度</th><th>传统 catalog</th><th>LLM wiki（自建）</th><th>OKF</th></tr>
+    <tr>
+      <td><strong>互操作性</strong></td>
+      <td>厂商锁定，需要 SDK</td>
+      <td>团队内部约定，不一致</td>
+      <td>✅ 开放标准，跨工具可读</td>
+    </tr>
+    <tr>
+      <td><strong>版本管理</strong></td>
+      <td>依赖平台内置版本</td>
+      <td>✅ 可用 git</td>
+      <td>✅ 可用 git</td>
+    </tr>
+    <tr>
+      <td><strong>agent 可消费</strong></td>
+      <td>需要 API 对接</td>
+      <td>需要定制解析</td>
+      <td>✅ 原生可解析</td>
+    </tr>
+    <tr>
+      <td><strong>人类可读</strong></td>
+      <td>依赖 UI</td>
+      <td>✅ markdown</td>
+      <td>✅ markdown</td>
+    </tr>
+    <tr>
+      <td><strong>生产者/消费者解耦</strong></td>
+      <td>❌ 强耦合</td>
+      <td>❌ 隐式约定</td>
+      <td>✅ 显式契约</td>
+    </tr>
+  </table>
+  </div>
+</section>
+
+<!-- ── 下一步 ── -->
+<section id="next">
+  <h2>七、接下来怎么参与</h2>
+
+  <p>OKF v0.1 是一个起点，不是终点。格式会随着更多生产者和消费者的出现而演进。</p>
+
+  <ol class="step-list">
+    <li><strong>读规范</strong>——它很短！在 <a href="https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf" target="_blank" rel="noopener">GitHub</a> 上</li>
+    <li><strong>写一个 producer</strong>——对接你的数据源、数据库、文档站点</li>
+    <li><strong>写一个 consumer</strong>——查看器、搜索索引、或基于 bundle 推理的 agent</li>
+    <li><strong>在自己的数据上试参考实现</strong></li>
+    <li><strong>提 issue、发 PR、建议扩展</strong>——规范有版本号，为向后兼容扩展而设计</li>
+  </ol>
+
+  <p>参考代码和示例在 <a href="https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/toolbox/mdcode/demo" target="_blank" rel="noopener">这个目录</a>。</p>
+
+  <blockquote style="text-align: center; font-size:1.05rem;">
+    格式本身才是贡献。工具只是让它变真实、降低试错成本的手段。<br>
+    <strong>无论你的知识今天以什么形态存在，OKF 的设计目标是成为它们明天可以交换的通用语。</strong>
+  </blockquote>
+</section>
+
+<!-- ── 有意思的点 ── -->
+<section id="insights">
+  <h2>💡 几个值得注意的细节</h2>
+
+  <div class="principle">
+    <h3>「双轮验证」的 enrichment 设计</h3>
+    <p>参考 agent 不是简单做一个 LLM-pass 就完事。第一轮生成结构（遍历 BigQuery → 起草 concept），第二轮<strong>爬取权威文档再 enrich</strong>（补充引用、schema、join 路径）。这个分离暗含一个重要假设：<strong>知识不能只靠 LLM 凭空生成，必须有可溯源的引用锚点。</strong>这为后续 v0.2 引入「trust signals」埋下了伏笔。</p>
+  </div>
+
+  <div class="principle">
+    <h3>规范只有一页，这不是谦虚</h3>
+    <p>OKF 刻意把规范做得极简，因为格式的生命力不来自规则的数量，而来自采纳的广度。规则越多，门槛越高，生态越小。一页纸的规范暗示了一个清晰的策略：<strong>先把最小公约数定下来，让生态自然生长，再根据实践反馈迭代。</strong></p>
+  </div>
+
+  <div class="principle">
+    <h3>这不是 Google 的封闭标准</h3>
+    <p>文章反复强调：开放、vendor-neutral、不要求 Google 账户。结尾甚至特别加了一句「贡献、替代实现和 Google 产品之外的采纳都明确欢迎」。这种表述在一个产品发布博客里不常见——背后是对知识格式网络效应的清醒认识：<strong>格式的价值 ∝ 使用它的人和工具的数量。</strong></p>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer class="article-footer">
+  <p>
+    📄 原文：<a href="https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing" target="_blank" rel="noopener">How the Open Knowledge Format can improve data sharing</a>
+    · Google Cloud Blog · 2026-06-12
+  </p>
+  <p>✍️ 作者：Sam McVeety & Amir Hormati（Google Cloud Data Cloud 团队）</p>
+  <p>🔗 OKF 规范 & 仓库：<a href="https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf" target="_blank" rel="noopener">github.com/GoogleCloudPlatform/knowledge-catalog</a></p>
+  <p style="margin-top:0.75rem;font-size:0.8rem;">本页面为教学可视化解读，面向中文读者。原文为英文，发布于 Google Cloud Blog。</p>
+</footer>
+
+</div><!-- /container -->
+
+<script>
+// Card toggle handled by inline onclick (classList.toggle)
+</script>
+
+</body>
+</html>

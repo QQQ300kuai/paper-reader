@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Introducing the Open Knowledge Format">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open Knowledge Format：给 AI Agent 的知识,为什么要长得像 Markdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --bg2:#f4ead7;
+    --bg3:#e8dcc7;
+    --line:#ddccae;
+    --ink:#3a3127;
+    --ink2:#6b5f4d;
+    --ink3:#8a7d68;
+    --accent:#b06a2c;
+    --accent-soft:#f0e0c8;
+    --code-bg:#2f2a22;
+    --code-ink:#ede3d0;
+    --good:#5c7a4f;
+    --maxw:880px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Inter","Noto Sans SC",system-ui,sans-serif;
+    line-height:1.85;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  header.top{
+    position:sticky;top:0;z-index:50;
+    background:rgba(251,246,234,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-inner{
+    max-width:var(--maxw);margin:0 auto;padding:12px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{font-weight:700;font-size:15px;letter-spacing:.02em;}
+  .brand .dot{color:var(--accent);}
+  .src-link{font-size:14px;font-weight:600;white-space:nowrap;}
+
+  nav.toc{
+    max-width:var(--maxw);margin:0 auto;padding:0 24px 12px;
+    display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);
+  }
+  nav.toc a{color:var(--ink2);border-bottom:1px dashed var(--line);}
+  nav.toc a:hover{color:var(--accent);border-color:var(--accent);text-decoration:none;}
+
+  main{max-width:var(--maxw);margin:0 auto;padding:32px 24px 100px;}
+
+  .hero{margin-bottom:40px;}
+  .meta-row{font-size:13px;color:var(--ink3);margin-bottom:10px;}
+  h1.title{font-size:30px;line-height:1.4;margin:0 0 10px;font-weight:700;}
+  .subtitle{color:var(--ink2);font-size:16px;margin-bottom:20px;}
+
+  .tldr{
+    background:var(--bg2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:20px 22px;
+    font-size:15.5px;
+  }
+  .tldr b{color:var(--accent);}
+  .tldr-label{font-weight:700;color:var(--accent);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;display:block;}
+
+  section{margin:52px 0;}
+  h2{
+    font-size:22px;font-weight:700;margin:0 0 16px;
+    padding-bottom:10px;border-bottom:2px solid var(--bg3);
+  }
+  h3{font-size:18px;font-weight:700;margin:28px 0 12px;color:var(--ink);}
+  p{margin:14px 0;}
+  ul,ol{margin:14px 0;padding-left:22px;}
+  li{margin:6px 0;}
+
+  .quote{
+    border-left:3px solid var(--accent);
+    background:var(--bg2);
+    padding:14px 20px;
+    border-radius:0 8px 8px 0;
+    font-size:15.5px;
+    color:var(--ink2);
+    margin:20px 0;
+  }
+  .quote cite{display:block;margin-top:8px;font-size:13px;color:var(--ink3);font-style:normal;}
+
+  .callout{
+    background:var(--accent-soft);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 18px;
+    font-size:15px;
+    margin:18px 0;
+  }
+  .callout b{color:var(--accent);}
+
+  code, .mono{
+    font-family:"JetBrains Mono",monospace;
+    font-size:0.88em;
+    background:var(--bg3);
+    padding:2px 6px;
+    border-radius:4px;
+  }
+  pre{
+    background:var(--code-bg);
+    color:var(--code-ink);
+    padding:18px 20px;
+    border-radius:10px;
+    overflow-x:auto;
+    font-family:"JetBrains Mono",monospace;
+    font-size:13.5px;
+    line-height:1.65;
+    margin:16px 0;
+  }
+  pre code{background:none;padding:0;color:inherit;font-size:1em;}
+
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14.5px;}
+  th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top;}
+  th{background:var(--bg2);font-weight:600;}
+  td code{white-space:nowrap;}
+
+  /* file tree */
+  .filetree{
+    background:var(--code-bg);color:var(--code-ink);
+    padding:18px 22px;border-radius:10px;
+    font-family:"JetBrains Mono",monospace;font-size:13.5px;line-height:1.9;
+    overflow-x:auto;margin:16px 0;white-space:pre;
+  }
+  .filetree .dir{color:#e0b876;font-weight:600;}
+  .filetree .cmt{color:#8a7d68;}
+
+  /* card grid */
+  .card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0;}
+  .card{
+    background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+    padding:18px;font-size:14.5px;
+  }
+  .card h4{margin:0 0 8px;font-size:15.5px;color:var(--accent);}
+  .card p{margin:0;font-size:14px;color:var(--ink2);}
+
+  /* expandable cards */
+  .exp-card{
+    border:1px solid var(--line);border-radius:10px;
+    background:var(--bg2);margin:14px 0;overflow:hidden;
+  }
+  .exp-head{
+    padding:14px 18px;cursor:pointer;display:flex;justify-content:space-between;
+    align-items:center;font-weight:600;font-size:15px;
+  }
+  .exp-head .arrow{transition:transform .2s ease;color:var(--ink3);font-size:13px;}
+  .exp-card.open .arrow{transform:rotate(90deg);}
+  .exp-body{
+    max-height:0;opacity:0;overflow:hidden;
+    transition:max-height .3s ease, opacity .25s ease, padding .3s ease;
+    padding:0 18px;font-size:14.5px;color:var(--ink2);
+  }
+  .exp-card.open .exp-body{max-height:900px;opacity:1;padding:0 18px 18px;}
+
+  /* two column compare */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0;}
+  .compare .col{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+  .compare .col h4{margin:0 0 8px;font-size:15px;}
+  .compare .col.a h4{color:var(--good);}
+  .compare .col.b h4{color:var(--accent);}
+
+  /* flow diagram */
+  .flow{
+    display:flex;align-items:stretch;gap:8px;margin:22px 0;
+    overflow-x:auto;padding-bottom:6px;
+  }
+  .flow-step{
+    flex:1;min-width:118px;background:var(--bg2);border:1px solid var(--line);
+    border-radius:10px;padding:12px 10px;text-align:center;font-size:13px;
+  }
+  .flow-step .n{
+    width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;
+    margin:0 auto 8px;font-size:12.5px;
+  }
+  .flow-step b{display:block;font-size:14px;margin-bottom:4px;}
+  .flow-arrow{align-self:center;color:var(--ink3);font-size:18px;padding:0 2px;}
+
+  /* metric / concept-graph */
+  .graph-wrap{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:20px;margin:18px 0;overflow-x:auto;}
+  .graph-wrap svg{display:block;margin:0 auto;}
+  .graph-caption{font-size:13px;color:var(--ink3);text-align:center;margin-top:8px;}
+
+  .fig-caption{font-size:13px;color:var(--ink3);margin-top:-6px;margin-bottom:18px;}
+
+  footer{
+    max-width:var(--maxw);margin:0 auto;padding:28px 24px 60px;
+    border-top:1px solid var(--line);font-size:14px;color:var(--ink3);
+  }
+  footer a{color:var(--accent);}
+
+  @media (max-width:880px){
+    .card-grid{grid-template-columns:1fr;}
+    .compare{grid-template-columns:1fr;}
+    .flow{flex-direction:column;}
+    .flow-arrow{transform:rotate(90deg);padding:2px 0;}
+    h1.title{font-size:24px;}
+  }
+
+  .cmpnav { background:#ece0c7; border-bottom:1px solid #e0d2b4; font-size:13px; font-family:"Inter","Noto Sans SC",system-ui,sans-serif; }
+  .cmpnav-inner { max-width:1100px; margin:0 auto; padding:9px 20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .cmpnav-lbl { color:#8a7e66; font-weight:500; margin-right:2px; }
+  .cmpnav a { color:#5b5142; text-decoration:none; padding:3px 10px; border-radius:999px; border:1px solid transparent; }
+  .cmpnav a:hover { border-color:#e0d2b4; background:#f4ead7; }
+  .cmpnav a.current { background:#b35c1e; color:#fbf6ea; font-weight:600; }
+</style>
+</head>
+<body>
+
+<div class="cmpnav">
+  <div class="cmpnav-inner">
+    <span class="cmpnav-lbl">对比 · OKF 导读三版本</span>
+    <a href="index.html">总览</a>
+    <a class="current" href="claude-sonnet-5.html">Claude Code (Sonnet 5)</a>
+    <a href="opencode-deepseek-v4-pro.html">OpenCode (DeepSeek v4 Pro)</a>
+    <a href="pi-agent-deepseek-v4-pro.html">Pi Agent (DeepSeek v4 Pro)</a>
+  </div>
+</div>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">OKF<span class="dot">·</span>导读</div>
+    <a class="src-link" href="https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+  <nav class="toc">
+    <a href="#problem">碎片化的知识</a>
+    <a href="#wiki">Wiki 模式的启发</a>
+    <a href="#howitworks">OKF 怎么工作</a>
+    <a href="#principles">三条设计原则</a>
+    <a href="#trust">信任与溯源</a>
+    <a href="#shipped">发布了什么</a>
+    <a href="#next">接下来</a>
+  </nav>
+</header>
+
+<main>
+
+  <div class="hero">
+    <div class="meta-row">Google Cloud Blog · Data Analytics · 2026-06-13 · 作者 Sam McVeety、Amir Hormati（Data Cloud 工程团队）</div>
+    <h1 class="title">Open Knowledge Format：给 AI 智能体的知识，为什么要长得像一堆 Markdown 文件</h1>
+    <p class="subtitle">Google Cloud 发布的开放知识格式规范——不是新服务，而是一份「怎么写文件」的约定</p>
+
+    <div class="tldr">
+      <span class="tldr-label">TL;DR</span>
+      现在每个团队、每个厂商都在用「Markdown + YAML frontmatter」的方式给 AI agent 喂知识（表结构、业务口径、故障手册……），这个模式本身很好用，但各家写法互不兼容，agent 换个场景就要重新学一遍。<b>Open Knowledge Format（OKF）</b>把这套已经在野蛮生长的「LLM wiki」模式，收敛成了一份任何人都能读写、不需要 SDK、不需要新服务的最小公约数格式：一个目录，里面全是带 YAML 头的 markdown 文件。v0.2 又在此基础上加了一层可选的信任机制——谁生成的、有没有人确认过、这个数字是不是真的按规定的方法算出来的。
+    </div>
+  </div>
+
+  <section id="problem">
+    <h2>问题：知识散落在哪都行，就是凑不成一句话答案</h2>
+    <p>
+      大模型能力越强，越暴露一个短板：它缺乏"当下这家公司"的具体语境。一张表的 schema、"周活"这个指标在你们公司到底怎么定义、上次故障的处理手册、两个系统之间该按哪个字段 join、某个老接口什么时候要废弃——这些知识大量存在，但存在的地方五花八门：
+    </p>
+    <ul>
+      <li>各种带自己 API 的元数据目录（metadata catalog）</li>
+      <li>Wiki、第三方系统，或者干脆是共享云盘里的文档</li>
+      <li>代码注释、docstring、notebook 里的只言片语</li>
+      <li>几个资深工程师的脑子里</li>
+    </ul>
+    <p>
+      当一个 agent 需要回答"怎么从事件流算出周活用户"时，它得从这些互不兼容的碎片里现拼答案。每家云厂商都有自己的 catalog、自己的 SDK、自己的知识图谱 schema，知识本身完全锁死在生产它的那个系统里。
+    </p>
+    <div class="callout">
+      结果是：<b>每一个做 agent 的团队都在重新解决同一个"上下文拼装"问题</b>，每一个做 catalog 的厂商都在重新发明同一套数据模型，而知识本身被锁在最先生产它的那个界面背后，出不去。
+    </div>
+  </section>
+
+  <section id="wiki">
+    <h2>一个已经在野蛮生长的模式：把知识当成活的 Wiki 来养</h2>
+    <p>
+      过去一年里，做 agent 的团队悄悄换了一种思路：与其让模型每次都从头翻同一批文档找同一批事实，不如给 agent 一个共享的 markdown 知识库，让它自己去读、去更新，越用越准。团队负责把关内容质量，剩下枯燥的"保持文档同步"这种活，恰好是 LLM 最擅长干的。
+    </p>
+    <div class="quote">
+      "LLM 不会觉得无聊，不会忘记更新交叉引用，一次能改 15 个文件。" —— 让人类维护个人 wiki 半途而废的那些琐碎记账工作，恰恰是 LLM 的强项。
+      <cite>—— Andrej Karpathy，<a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener">LLM Wiki gist</a></cite>
+    </div>
+    <p>
+      这个"知识即 Wiki"的模式在不同地方反复出现，只是叫法不同：接了 coding agent 的 <a href="https://obsidian.md/help/vault" target="_blank" rel="noopener">Obsidian vault</a>、AGENTS.md / CLAUDE.md 这类约定文件、agent 干活前先读一遍的 <code>index.md</code> / <code>log.md</code>、数据团队里"把元数据当代码管"的仓库……
+    </p>
+    <p>
+      模式本身很有说服力，但每一份实现都是各写各的。Karpathy 的 wiki、你们团队的 wiki、某家厂商导出的 catalog，看起来都很像——markdown、frontmatter、互相链接——但没有一份是刻意设计成"能跟别人协作"的。没有人规定每个文档该带哪些字段，文件名该怎么起才有意义。结果就是知识被困在写它的团队里，每次新建一个 agent 都要重新造一遍轮子。
+    </p>
+    <h3>缺的不是又一个知识服务，而是一个格式</h3>
+    <p>解决这个问题不需要再造一个知识服务，需要的是一种<b>格式</b>——不需要 SDK 谁都能生产、不需要集成谁都能消费、能在系统和组织之间无损搬家、能跟它描述的代码一起进版本库、人和 agent 读同一份文件不用中间翻译层。这正是 OKF 想成为的东西。</p>
+  </section>
+
+  <section id="howitworks">
+    <h2>OKF 怎么工作：一屏讲完的设计</h2>
+    <p>
+      一个 OKF <b>bundle</b> 就是一个目录，里面全是代表<b>概念（concept）</b>的 markdown 文件——表、数据集、指标、playbook、runbook、API，任何你想记下来的东西都算一个概念，一个概念一个文件，文件路径就是这个概念的身份证：
+    </p>
+    <div class="filetree"><span class="cmt">sales/</span>
+├── index.md               <span class="cmt"># 目录清单</span>
+├── <span class="dir">datasets/</span>
+│   ├── index.md
+│   └── orders_db.md
+├── <span class="dir">tables/</span>
+│   ├── index.md
+│   ├── orders.md
+│   └── customers.md
+└── <span class="dir">metrics/</span>
+    ├── index.md
+    └── weekly_active_users.md</div>
+    <p>打开其中一个文件，长这样：</p>
+    <pre><code>---
+type: BigQuery Table
+title: Orders
+description: One row per completed customer order.
+resource: https://console.cloud.google.com/bigquery?p=acme&amp;d=sales&amp;t=orders
+tags: [sales, revenue]
+timestamp: 2026-05-28T14:30:00Z
+---
+
+# Schema
+
+| Column        | Type   | Description                        |
+|---------------|--------|-------------------------------------|
+| order_id      | STRING | Globally unique order identifier.  |
+| customer_id   | STRING | FK to [customers](/tables/customers.md). |
+
+# Joins
+
+Joined with [customers](/tables/customers.md) on `customer_id`.</code></pre>
+    <p class="fig-caption">YAML frontmatter 只放几个需要被查询的结构化字段；正文就是普通 markdown，怎么写没有限制。</p>
+
+    <table>
+      <tr><th>字段</th><th>作用</th><th>是否必需</th></tr>
+      <tr><td><code>type</code></td><td>这个概念是什么种类（表、指标、playbook……）</td><td>必需——整个规范唯一的硬性要求</td></tr>
+      <tr><td><code>title</code></td><td>人看的展示名</td><td>推荐</td></tr>
+      <tr><td><code>description</code></td><td>一句话摘要</td><td>推荐</td></tr>
+      <tr><td><code>resource</code></td><td>指向背后真实资产的 URI（比如 BigQuery 控制台链接）</td><td>推荐</td></tr>
+      <tr><td><code>tags</code></td><td>分类标签列表</td><td>推荐</td></tr>
+      <tr><td><code>timestamp</code></td><td>最后更新时间</td><td>可选（v0.2 中被 <code>generated.at</code> 取代，见下文）</td></tr>
+    </table>
+
+    <h3>文件之间的链接，让目录变成一张图</h3>
+    <p>
+      概念之间用普通 markdown 链接互相引用，这些链接让整个目录变成一张<b>图</b>——比文件系统天然的父子层级关系更丰富。比如上面 <code>orders.md</code> 里链到了 <code>customers.md</code>，consumer 端的工具可以把所有这些链接当成有向边，画出一张概念关系图：
+    </p>
+    <div class="graph-wrap">
+      <svg width="560" height="230" viewBox="0 0 560 230" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#8a7d68"/>
+          </marker>
+        </defs>
+        <line x1="150" y1="60" x2="280" y2="60" stroke="#8a7d68" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="280" y1="75" x2="150" y2="150" stroke="#8a7d68" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="280" y1="90" x2="420" y2="150" stroke="#8a7d68" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="150" y1="165" x2="420" y2="165" stroke="#8a7d68" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrow)"/>
+
+        <rect x="60" y="35" width="90" height="50" rx="8" fill="#e8dcc7" stroke="#b06a2c" stroke-width="1.5"/>
+        <text x="105" y="65" text-anchor="middle" font-size="13" font-family="Inter,sans-serif" fill="#3a3127">orders.md</text>
+
+        <rect x="280" y="35" width="140" height="50" rx="8" fill="#f4ead7" stroke="#ddccae" stroke-width="1.5"/>
+        <text x="350" y="65" text-anchor="middle" font-size="13" font-family="Inter,sans-serif" fill="#3a3127">orders_db.md</text>
+
+        <rect x="60" y="145" width="90" height="50" rx="8" fill="#f4ead7" stroke="#ddccae" stroke-width="1.5"/>
+        <text x="105" y="175" text-anchor="middle" font-size="13" font-family="Inter,sans-serif" fill="#3a3127">customers.md</text>
+
+        <rect x="380" y="145" width="150" height="50" rx="8" fill="#f4ead7" stroke="#ddccae" stroke-width="1.5"/>
+        <text x="455" y="169" text-anchor="middle" font-size="12" font-family="Inter,sans-serif" fill="#3a3127">weekly_active</text>
+        <text x="455" y="183" text-anchor="middle" font-size="12" font-family="Inter,sans-serif" fill="#3a3127">_users.md</text>
+      </svg>
+      <div class="graph-caption">概念之间的 markdown 链接构成的图（示意）：orders 依赖 orders_db，join 到 customers；weekly_active_users 又引用了 orders（虚线）。这些关系不受目录层级约束。</div>
+    </div>
+    <p>
+      Bundle 里还可以放两种约定文件：<code>index.md</code>（目录清单，方便 agent 按层级渐进式浏览）和 <code>log.md</code>（这个目录的变更历史）。完整的 v0.1 规范——包括合规判定标准、跨链接规则、少量保留文件名——一页纸就写完了。
+    </p>
+  </section>
+
+  <section id="principles">
+    <h2>三条设计原则</h2>
+    <div class="card-grid">
+      <div class="card">
+        <h4>最小化观点</h4>
+        <p>整个规范只硬性要求一件事：每个概念要有 <code>type</code> 字段。有哪些 type、其他字段放什么、正文怎么组织，全部留给生产者自己决定。规范定义的是"互操作的边界"，不是"内容该长什么样"。</p>
+      </div>
+      <div class="card">
+        <h4>生产者与消费者互相独立</h4>
+        <p>谁写知识和谁用知识彻底解耦。人手写的 bundle 能被 AI agent 读；元数据导出流水线生成的 bundle 能在可视化工具里浏览；一个 LLM 生产的 bundle 能被另一个 LLM 查询。格式是契约，两端的工具随便换。</p>
+      </div>
+      <div class="card">
+        <h4>是格式，不是平台</h4>
+        <p>不绑定任何云、数据库、模型厂商或 agent 框架，读写都不需要专属账号或 SDK。之所以开放发布，是因为知识格式的价值来自"多少人在用同一种语言"，而不是"谁拥有它"。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="trust">
+    <h2>有意思的点：v0.2 怎么让 agent 生成的知识变得"可信"</h2>
+    <p>
+      OKF v0.1 只解决了"格式统一"的问题，但一旦知识大量由 agent 自动生成、自动更新，新的问题冒出来了：这份文档是谁写的？有没有人确认过？还新鲜吗？如果它声称"这个数字是按规定方法算出来的"，怎么知道 agent 没有偷懒瞎编？v0.2 给这些问题加了一套<b>可选的</b>信任 / 溯源字段——不用也完全兼容 v0.1。
+    </p>
+
+    <h3>谁生成的、谁确认过：trust tier</h3>
+    <p>
+      <code>generated: {'{'} by, at {'}'}</code> 记录这份文档最后一次实质性修改是谁、什么时候做的；<code>verified</code> 记录有没有人（或自动化流程）确认过内容准确。consumer 根据这两个字段就能推出一个信任等级，不需要额外的信任系统：
+    </p>
+    <table>
+      <tr><th>条件</th><th>信任等级</th></tr>
+      <tr><td>没有 <code>verified</code> 字段</td><td>未验证（Unverified）</td></tr>
+      <tr><td><code>verified</code> 里只有非 <code>human:</code> 的 actor</td><td>机器已确认（Machine-confirmed）</td></tr>
+      <tr><td><code>verified</code> 里出现任意 <code>human:&lt;id&gt;</code></td><td>人工已审阅（Human-reviewed）</td></tr>
+    </table>
+    <p>没有信任字段的文档依然可以被消费——consumer 不能因为缺字段就拒绝读取，这也是"最小化观点"原则的延续。</p>
+
+    <h3>最巧妙的设计：把"验证过定义"和"验证过这一次算出来的值"分开</h3>
+    <p>
+      这里有一个容易被忽略、但恰恰是整个信任机制里最关键的区分。<code>verified</code> 回答的是"这份定义靠谱吗"——比如"营收的计算公式，财务已经审过了"，这是文档级别的、慢慢来的、存在 bundle 里的判断。但它不回答"这一次 agent 算出来的这个数字，真的是照着这个公式算的吗"——万一 agent 悄悄换了个 SQL、漏了个 WHERE 条件呢？这第二个问题，OKF 用一个独立的概念类型 <code>Attested Computation</code> 来解决。
+    </p>
+    <div class="compare">
+      <div class="col a">
+        <h4>Verified（验证）</h4>
+        <p>确认的是<b>定义本身</b>是否符合政策；文档级别；执行频率低；结果存在 bundle 里，长期有效直到过期。</p>
+      </div>
+      <div class="col b">
+        <h4>Attestation（证实）</h4>
+        <p>确认的是<b>某一次具体执行</b>是不是照着被批准的方法跑的；每次调用都要做；运行时产生，不存进 bundle。</p>
+      </div>
+    </div>
+    <p class="fig-caption">一个定义可能已经过期（<code>stale_after</code> 到了），但依然可以对某次运行干净地完成证实；反过来，一个刚被人审过的定义，每次运行还是要单独证实。</p>
+
+    <p>一个 <code>Attested Computation</code> 概念长这样——它把"计算方法"本身当成独立的、可被多处引用、可单独验证新鲜度的概念：</p>
+    <pre><code>---
+type: Attested Computation
+title: Revenue for fiscal year
+runtime: bigquery
+parameters:
+  - { name: year, type: integer, required: true }
+executor:
+  resource: references/skills/run-on-bq.md
+  receipt: [job_id, executed_sql, result]
+attester:
+  resource: references/attesters/revenue.py
+generated: { by: reference_agent/gemini-2.5-pro, at: 2026-06-20T22:53:05Z }
+verified: { by: human:ahormati, at: 2026-06-25T09:00:00Z }
+stale_after: 2026-09-23
+---
+
+# Computation
+
+    SELECT SUM(amount) AS revenue
+    FROM finance.recognized_revenue
+    WHERE fiscal_year = @year</code></pre>
+    <p>关键约束在这里：<b>agent 只能提供参数的值（比如 <code>year=2026</code>），不能改动计算方法本身。</b> 把计算方法和参数绑定起来去执行，是 consumer 的工作；随后 attester——一段确定性的、不含 LLM 的代码——会独立地重新做一遍这个绑定，拿去跟实际执行产生的结果比对。只要 agent 偷偷换了查询、换了文件、改了依赖，比对就会失败。</p>
+    <p>consumer 端消费一个 Attested Computation 的完整流程是：</p>
+    <div class="flow">
+      <div class="flow-step"><div class="n">1</div><b>发现</b>按 <code>type</code> 找到它</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">2</div><b>加载</b>读出契约和计算方法</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">3</div><b>传参</b>agent 只给参数值</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">4</div><b>执行</b>executor 跑出 receipt</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">5</div><b>证实</b>attester 独立复核</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">6</div><b>放行</b>失败就拒绝，过期就警告</div>
+    </div>
+    <p>
+      这样设计的好处是：一个计算方法可以被"营收""营收仪表盘""营收报告"三处同时引用，改一处、三处都同步；营收的计算可以是新鲜的、毛利的计算同时是过期的，两者互不拖累，各自独立验证。<code>stale_after</code> 用绝对日期而不是"过期时长"，consumer 只需要拿今天的日期做个大小比较，不用记住文档是什么时候生效的。
+    </p>
+  </section>
+
+  <section id="shipped">
+    <h2>发布了什么：两端各给一个参考实现</h2>
+    <p>为了让格式落地而不是停在纸面，Google 同时发布了生产端和消费端的参考实现：</p>
+
+    <div class="exp-card">
+      <div class="exp-head" onclick="toggleCard(this)"><span>富化 agent（生产端）</span><span class="arrow">›</span></div>
+      <div class="exp-body">
+        <p>遍历一个 BigQuery 数据集，先给每张表 / 视图起草一份 OKF 概念文档，再跑第二轮 LLM，去爬权威文档，把引用、schema、join 路径都补充进去。这只是"怎么生产 OKF"的其中一种做法，规范本身不要求用特定的 agent 框架或模型。</p>
+      </div>
+    </div>
+    <div class="exp-card">
+      <div class="exp-head" onclick="toggleCard(this)"><span>静态 HTML 可视化工具（消费端）</span><span class="arrow">›</span></div>
+      <div class="exp-body">
+        <p>把任意一个 OKF bundle 变成可交互的图视图，单个自包含文件，没有后端、看的一方不用装任何东西、数据不出这个页面。同样只是"怎么消费 OKF"的其中一种做法，不要求用 HTML 或图视图。</p>
+      </div>
+    </div>
+    <div class="exp-card">
+      <div class="exp-head" onclick="toggleCard(this)"><span>三个可直接浏览的样例 bundle</span><span class="arrow">›</span></div>
+      <div class="exp-body">
+        <p>GA4 电商数据集、Stack Overflow、比特币公开数据集——都是用上面的参考 agent 生成，提交进仓库当活的例子，方便直接照着写自己的 producer / consumer。</p>
+      </div>
+    </div>
+    <p>Google 明确表示这些都是"概念验证"——期望（并且希望）生产者和消费者的生态远远超出他们自己发布的这些东西。</p>
+  </section>
+
+  <section id="next">
+    <h2>接下来</h2>
+    <p>OKF v0.1 / v0.2 是起点，不是定稿。格式会随着更多生产者和消费者出现、随着大家在实践中摸索出 agent 到底需要什么样的知识表示而继续演进。官方给出的行动建议：</p>
+    <ul>
+      <li>读一遍规范（很短）</li>
+      <li>为自己的源系统、数据库、文档站点写一个 producer</li>
+      <li>写一个 consumer：查看器、搜索索引，或者一个能在 bundle 上推理的 agent</li>
+      <li>拿自己的数据跑一遍参考实现试试</li>
+      <li>提 issue、发 PR，或者提议扩展——规范本身是有版本号的，明确为向后兼容的演进设计</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  原文：<a href="https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing" target="_blank" rel="noopener">Introducing the Open Knowledge Format</a> · Google Cloud Blog（Data Analytics）· 作者 Sam McVeety、Amir Hormati<br>
+  规范与参考实现：<a href="https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf" target="_blank" rel="noopener">GoogleCloudPlatform/knowledge-catalog</a>
+</footer>
+
+<script>
+function toggleCard(headEl){
+  var card = headEl.parentElement;
+  card.classList.toggle('open');
+}
+</script>
+
+</body>
+</html>
