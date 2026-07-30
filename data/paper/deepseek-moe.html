@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="paper-title" content="DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepSeekMoE 详解 · 让每个专家真正「专业化」</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --panel:#f4ead7;
+    --panel-2:#e8dcc7;
+    --line:#d9cbb0;
+    --ink:#2f2a22;
+    --ink-soft:#5a5142;
+    --muted:#8a8068;
+    --accent:#a85f2c;
+    --accent-soft:#e9c9a8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;line-height:1.78;font-size:16px}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:.9em}
+  .wrap{max-width:940px;margin:0 auto;padding:56px 28px 80px}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:32px}
+  .series-nav{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;margin-bottom:22px;color:var(--muted)}
+  .series-nav a{border-bottom:none;color:var(--ink-soft)}
+  .series-nav a:hover{color:var(--accent)}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+  h1{font-size:33px;line-height:1.28;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+  .meta{font-size:14px;color:var(--ink-soft)}
+  .meta a{color:var(--ink-soft);border-bottom:1px dashed var(--line)}
+  h2{font-size:23px;margin:60px 0 14px;font-weight:600;letter-spacing:-.005em;scroll-margin-top:80px}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:10px;font-family:"JetBrains Mono",monospace;font-size:18px}
+  h3{font-size:17.5px;margin:30px 0 10px;font-weight:600}
+  h4{font-size:15.5px;margin:20px 0 8px;font-weight:600}
+  p{margin:11px 0}
+  .tldr{background:var(--panel);border-left:3px solid var(--accent);padding:20px 24px;border-radius:4px;margin:10px 0}
+  .tldr h2{margin:0 0 10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .tldr p{margin:7px 0;font-size:15.5px}
+  .sowhat{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;padding:14px 18px;margin:16px 0;font-size:15px;color:var(--ink-soft)}
+  .sowhat b{color:var(--ink)}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:24px 0;font-size:14.5px}
+  nav.toc .t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  nav.toc ol{margin:0;padding-left:22px}
+  nav.toc li{margin:4px 0}
+  nav.toc a{border-bottom:none}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .metric .v{font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;color:var(--accent);line-height:1.2}
+  .metric .u{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden;transition:border-color .25s ease}
+  .card:hover{border-color:#cbb88f}
+  .card .hd{cursor:pointer;padding:15px 20px;display:flex;align-items:baseline;gap:12px;user-select:none}
+  .card .hd .tag{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--accent);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .card .hd .ttl{font-weight:600;font-size:15.5px}
+  .card .hd .sub{color:var(--ink-soft);font-size:13.5px;flex:1}
+  .card .hd .chev{color:var(--muted);transition:transform .25s ease;font-family:"JetBrains Mono",monospace;margin-left:auto}
+  .card.open .hd .chev{transform:rotate(90deg)}
+  .card .bd{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s ease;padding:0 20px}
+  .card.open .bd{max-height:3200px;opacity:1;padding:2px 20px 18px}
+  .card .bd p{font-size:14.5px;color:var(--ink-soft);margin:9px 0}
+  .card .bd p b{color:var(--ink)}
+
+  figure{margin:20px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+  figure img{max-width:100%;display:block;margin:0 auto;border-radius:4px;background:#fff}
+  figcaption{margin-top:12px;font-size:13.5px;color:var(--ink-soft);text-align:left;line-height:1.65}
+  figcaption .src{color:var(--muted);font-size:12.5px}
+
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+  th{background:var(--panel);font-weight:600}
+  td{background:#fdfaf2}
+  .tablewrap{overflow-x:auto}
+
+  .quote{background:var(--panel);border-left:3px solid var(--accent-soft);padding:14px 20px;margin:16px 0;border-radius:4px;font-size:14.5px;color:var(--ink-soft)}
+  .quote .en{font-style:italic}
+  .quote .zh{margin-top:8px;font-size:13.5px;color:var(--muted)}
+
+  .formula-note{font-size:14px;color:var(--ink-soft);margin:14px 0 4px}
+  .katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0}
+
+  .mini-diagram{background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:14px 16px;margin:14px 0;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--ink-soft);white-space:pre;overflow-x:auto;line-height:1.65}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .duo .col{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 18px}
+  .duo .col h4{margin:0 0 8px;font-size:14.5px}
+  .duo .col p{font-size:14px;color:var(--ink-soft);margin:7px 0}
+
+  footer{margin-top:70px;border-top:1px solid var(--line);padding-top:24px;font-size:13.5px;color:var(--muted)}
+  footer ul{padding-left:20px;margin:8px 0}
+  footer li{margin:3px 0}
+  .footer-nav{display:flex;justify-content:space-between;gap:12px;margin-top:16px;font-size:14px}
+
+  @media (max-width:880px){
+    .metrics{grid-template-columns:1fr 1fr}
+    .duo{grid-template-columns:1fr}
+    h1{font-size:27px}
+    .wrap{padding:36px 18px 60px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="series-nav">
+    <a href="deepseek-series-reports.html">← 系列总览</a>
+    <span>·</span>
+    <a href="deepseek-llm.html">上一篇:DeepSeek LLM</a>
+    <span>·</span>
+    <a href="deepseek-v2.html">下一篇:DeepSeek-V2 →</a>
+    <span style="margin-left:auto"><a href="https://arxiv.org/abs/2401.06066" target="_blank">原文 arXiv:2401.06066 ↗</a></span>
+  </div>
+  <div class="eyebrow">DeepSeek Series · 02 · 2024.01</div>
+  <h1>DeepSeekMoE 详解<br><span style="font-size:20px;font-weight:500;color:var(--ink-soft)">细粒度切分 + 共享专家隔离:让每个专家真正「专业化」</span></h1>
+  <div class="meta">
+    DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models · DeepSeek-AI ·
+    <a href="https://arxiv.org/abs/2401.06066" target="_blank">arXiv:2401.06066 ↗</a>
+  </div>
+</header>
+
+<div class="tldr">
+  <h2>TL;DR</h2>
+  <p>主流 MoE(GShard 式「8 选 2」)有两个结构性毛病:专家太少导致每个专家被迫装下混杂的知识(<b>knowledge hybridity</b>),而所有专家又各自重复学习公共知识(<b>knowledge redundancy</b>)。</p>
+  <p>DeepSeekMoE 开出两味药,且刻意保持总参数量与总计算量严格不变:<b>细粒度专家切分</b>把专家切小切多,路由组合空间从 120 种暴增到 44 亿种;<b>共享专家隔离</b>留出永远激活的专家专门吸收公共知识,把冗余「抽干」。</p>
+  <p>结果:16B 版只用约 <b>40% 计算量</b>打平 LLaMA2-7B;145B 初步实验用 28.5% 计算量超过自家 67B dense。这套「1 共享 + 大量细粒度路由专家」的配方成为后来 V2 / V3 的 FFN 标配。</p>
+</div>
+
+<nav class="toc">
+  <div class="t">阅读路径</div>
+  <ol>
+    <li><a href="#sec-bg">背景:MoE 想解决什么,GShard 范式怎么做</a></li>
+    <li><a href="#sec-problem">诊断:传统 MoE 的两个结构性毛病</a></li>
+    <li><a href="#sec-fine">药方一:细粒度专家切分——组合空间的数学</a></li>
+    <li><a href="#sec-shared">药方二:共享专家隔离 + 完整路由公式</a></li>
+    <li><a href="#sec-balance">负载均衡:两个层级、两种松紧</a></li>
+    <li><a href="#sec-exp">实验:2B 验证 → 16B 对标 → 145B 外推</a></li>
+    <li><a href="#sec-analysis">四个分析实验:专业化是真的吗?</a></li>
+    <li><a href="#sec-notes">有意思的细节与局限</a></li>
+  </ol>
+</nav>
+
+<!-- ============ 1. 背景 ============ -->
+<h2 id="sec-bg"><span class="num">01</span>背景:MoE 想解决什么,GShard 范式怎么做</h2>
+
+<p>Transformer 的参数大头在 FFN 层,而 dense 模型的每个 token 都要跑全部 FFN 参数——参数越多,每 token 的计算越贵,二者被锁死在一起。MoE(Mixture-of-Experts)的思路是解开这把锁:<b>把一个大 FFN 换成许多个「专家」FFN,每个 token 只路由到其中少数几个</b>。参数总量可以很大(知识容量大),每 token 的计算量却只取决于被激活的那几个专家(推理训练便宜)。</p>
+
+<p>2024 年初的主流做法是 GShard 范式:每层放 \(N\) 个专家(典型 8 或 16 个),一个可学习的路由器给每个 token 的每个专家打分,取 top-2 激活,输出按打分加权求和。这个做法 work,但 DeepSeek 的观察是:它离「每分参数都花在刀刃上」还很远——问题不在「选几个」,而在<b>专家的粒度和分工方式</b>。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2401.06066/assets/x1.png" alt="Open LLM Leaderboard 上激活参数 vs 性能散点图" loading="lazy">
+  <figcaption>先看结论:Open LLM Leaderboard 上「激活参数量 vs 性能」的散点。DeepSeekMoE 16B 以约 40% 的激活参数达到 LLaMA2-7B 一档的性能——这张图就是整篇论文要解释的现象。<span class="src">(Figure 1, DeepSeekMoE 原文)</span></figcaption>
+</figure>
+
+<!-- ============ 2. 诊断 ============ -->
+<h2 id="sec-problem"><span class="num">02</span>诊断:传统 MoE 的两个结构性毛病</h2>
+
+<p>论文的出发点是一个直觉:MoE 的理想状态是<b>每个专家学到独特且聚焦的知识</b>(expert specialization),这样有限的参数才不浪费。而 GShard 式设计在结构上就阻止了这件事,病灶有两个:</p>
+
+<div class="duo">
+  <div class="col">
+    <h4>知识混杂 Knowledge Hybridity</h4>
+    <p><b>是什么:</b>分配给某个专家的 token 必然覆盖多种截然不同的知识类型,专家被迫在同一份参数里同时装下这些差异巨大的知识,而它们很难被同时有效利用。</p>
+    <p><b>为什么发生:</b>根因是路由粒度太粗。语料里 token 的多样性远超 8 或 16 个专家的容量——分桶太少,每个桶里必然什么都有,谁也学不精。</p>
+  </div>
+  <div class="col">
+    <h4>知识冗余 Knowledge Redundancy</h4>
+    <p><b>是什么:</b>多个专家各自在参数里重复学习同一批共享知识,造成参数冗余,总容量被浪费。</p>
+    <p><b>为什么发生:</b>被路由到不同专家的 token 仍然需要一些共同的基础知识(通用语言能力、常见句法等)。既然每个专家都会遇到需要这些知识的 token,每个专家就都得自己学一份。</p>
+  </div>
+</div>
+
+<div class="sowhat"><b>注意这两个病的方向相反:</b>混杂说的是「一个专家里塞了太多种知识」,冗余说的是「同一种知识被塞进了太多专家」。所以一个方案治不了两个病——这解释了为什么 DeepSeekMoE 需要两个独立的设计,分别对症下药。</div>
+
+<!-- ============ 3. 细粒度切分 ============ -->
+<h2 id="sec-fine"><span class="num">03</span>药方一:细粒度专家切分——组合空间的数学</h2>
+
+<p>先讲直觉:如果知识混杂的根因是「桶太少」,最直接的办法就是把桶变多。但直接加专家会增加参数和计算——DeepSeekMoE 的做法是<b>切</b>而不是<b>加</b>:把每个专家的 FFN 中间维度切成原来的 \(1/m\),专家总数从 \(N\) 变成 \(mN\);同时每个 token 激活的专家数也从 \(K\) 变成 \(mK\)。切完之后:</p>
+
+<ul>
+  <li><b>总参数量不变</b>:\(mN\) 个小专家 = \(N\) 个大专家的参数;</li>
+  <li><b>每 token 计算量不变</b>:激活 \(mK\) 个 \(1/m\) 大小的专家 = 激活 \(K\) 个原尺寸专家;</li>
+  <li><b>唯一变了的是组合灵活性</b>。</li>
+</ul>
+
+<p class="formula-note">组合灵活性的提升是指数级的。取论文的例子 \(N=16\)、\(K=2\)、\(m=4\):</p>
+\[ \underbrace{\binom{16}{2} = 120}_{\text{传统:16 选 2}} \qquad \longrightarrow \qquad \underbrace{\binom{64}{8} = 4{,}426{,}165{,}368}_{\text{细粒度:64 选 8,约 44 亿}} \]
+
+<p>组合数暴增约 3700 万倍意味着什么?路由器给每个 token 分配的不再是「两个大而全的专家」,而是<b>从 64 个更专的小专家里挑出的一个定制组合</b>。知识可以被更精确地分解:每个小专家只需要负责一小块聚焦的知识,token 需要哪几块,就现场拼装哪几块。这直接对治知识混杂——桶多了,每个桶终于可以只装一类东西。</p>
+
+<div class="card">
+  <div class="hd"><span class="tag">追问</span><span class="ttl">切细有没有代价?为什么不无限切下去?</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>论文在 2B 规模上比较了切 4 份(1+63 选 1+7)与切 8 份(1+127 选 1+15)的配置,后者仍有小幅提升,说明在实验范围内「更细」仍然更好。但切分不是免费的:专家数越多,路由打分与 top-K 的开销、专家并行时的调度复杂度都会上升;粒度太细也可能让单个专家小到装不下一个完整的知识单元。后来 V2(160 个路由专家)和 V3(256 个)的选择说明,工程甜点大约在「每个专家为标准 FFN 的 1/4 到 1/8」这个量级,而不是无限细。</p>
+  </div>
+</div>
+
+<!-- ============ 4. 共享专家 ============ -->
+<h2 id="sec-shared"><span class="num">04</span>药方二:共享专家隔离 + 完整路由公式</h2>
+
+<p>细粒度切分治不了冗余:不管专家多小多专,只要它们都会遇到「需要通用语言能力」的 token,它们就都得各自学一份通用能力。第二味药于是反其道而行:<b>专门隔离出 \(K_s\) 个共享专家,永远激活、完全不经过路由</b>。既然每个 token 都会经过它们,跨上下文的公共知识自然会向它们集中;其余被路由的专家从「学公共知识」的负担中解放出来,参数全部用于专属知识——冗余被「抽干」到共享专家里。为保持计算量不变,路由侧的激活数相应减为 \(mK - K_s\)。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2401.06066/assets/x2.png" alt="DeepSeekMoE 架构演进三联图" loading="lazy">
+  <figcaption>整篇论文最重要的一张图,从左到右是三步演进:(a) 传统 top-2 路由,N=16 个大专家选 2 个;(b) 细粒度切分,64 个小专家选 8 个;(c) 再隔离出 1 个共享专家(绿色,永远激活),路由侧变为 63 选 7。三种配置的<b>专家总参数量和每 token 计算量完全相同</b>,不同的只是知识被组织的方式——这是论文实验设计最干净的地方。<span class="src">(Figure 2, DeepSeekMoE 原文)</span></figcaption>
+</figure>
+
+<p class="formula-note">把两味药合起来,就是 DeepSeekMoE 的完整前向(原文式 9–11)。第 \(t\) 个 token 的隐状态 \(u_t\) 经过 MoE 层的输出为:</p>
+\[ h_t = \underbrace{\sum_{i=1}^{K_s} \mathrm{FFN}_i(u_t)}_{\text{共享专家:无条件激活}} \;+\; \underbrace{\sum_{i=K_s+1}^{mN} g_{i,t}\, \mathrm{FFN}_i(u_t)}_{\text{路由专家:top-}(mK-K_s)\text{ 激活}} \;+\; u_t \]
+<p class="formula-note">门控值 \(g_{i,t}\) 稀疏:只有打分进入 top-K 的专家非零;打分 \(s_{i,t}\) 是 token 隐状态与各专家 centroid \(e_i\) 内积的 softmax:</p>
+\[ g_{i,t} = \begin{cases} s_{i,t}, & s_{i,t} \in \mathrm{TopK}\big(\{ s_{j,t} \mid K_s{+}1 \le j \le mN \},\; mK - K_s\big) \\ 0, & \text{否则} \end{cases} \qquad s_{i,t} = \mathrm{Softmax}_i\big(u_t^{\top} e_i\big) \]
+
+<p>注意共享专家在公式里的位置:它<b>不参与打分、不参与 top-K</b>,是无条件的直通通道。这个「隔离」姿态是设计的核心——如果共享专家也参加路由竞争,公共知识就无法保证稳定地流向它。</p>
+
+<!-- ============ 5. 负载均衡 ============ -->
+<h2 id="sec-balance"><span class="num">05</span>负载均衡:两个层级、两种松紧</h2>
+
+<p>可学习路由有一个经典失败模式:<b>routing collapse</b>——训练早期偶然被多选的专家学得更好,于是被选得更多,正反馈之下所有 token 挤向少数专家,其余专家白养。同时在工程上,专家分布在多个设备上时,负载不均直接变成「快设备等慢设备」的算力浪费。DeepSeekMoE 用两个层级的辅助损失分别应对,且松紧刻意不同:</p>
+
+<h3>Expert 级:防塌缩,轻拿轻放</h3>
+<p class="formula-note">对每个路由专家,统计它被选中的 token 比例 \(f_i\)(乘归一化系数)与平均路由概率 \(P_i\),惩罚二者的乘积之和:</p>
+\[ \mathcal{L}_{\mathrm{ExpBal}} = \alpha_1 \sum_{i} f_i\, P_i \]
+<p>直觉:如果某个专家既被高频选中(\(f_i\) 大)又拿高打分(\(P_i\) 大),乘积就大,损失就推着路由器把流量分给别人。关键在系数 \(\alpha_1\) 设得<b>很小</b>——论文的态度是只求缓解塌缩,不强求严格均匀,因为过强的均衡约束会逼路由器做违背语义的分配,伤模型质量。</p>
+
+<h3>Device 级:保设备均衡,可以更紧</h3>
+<p class="formula-note">把专家分成 \(D\) 组(每组放一个设备),对组级的选中比例 \(f'_i\) 和平均概率 \(P'_i\) 做同样的惩罚:</p>
+\[ \mathcal{L}_{\mathrm{DevBal}} = \alpha_2 \sum_{i=1}^{D} f'_i\, P'_i \]
+<p>工程上真正必须均衡的是<b>设备之间的计算量</b>——同一设备内部哪个专家多干点活无所谓。所以 \(\alpha_2\) 设得比 \(\alpha_1\) 大:设备级抓紧,专家级放松。这个「均衡要求分层、能松则松」的思路一路延续:V2 加上通信均衡损失,V3 干脆把专家级辅助损失整个换成不进梯度的 bias 调度(auxiliary-loss-free)——方向从这篇就定了。</p>
+
+<!-- ============ 6. 实验 ============ -->
+<h2 id="sec-exp"><span class="num">06</span>实验:2B 验证 → 16B 对标 → 145B 外推</h2>
+
+<div class="metrics">
+  <div class="metric"><div class="v">≈ 40%</div><div class="u">16B 版相对 LLaMA2-7B 的计算量(74.4T vs 183.5T FLOPs / 4K tokens),性能相当</div></div>
+  <div class="metric"><div class="v">2.5×</div><div class="u">16B 版推理吞吐约为 7B dense 的 2.5 倍,单张 40GB GPU 可不量化部署</div></div>
+  <div class="metric"><div class="v">28.5%</div><div class="u">145B 版相对 DeepSeek 67B dense 的计算量,Pile loss 反而更低(1.876 vs 1.905)</div></div>
+</div>
+
+<p>三档规模各有分工:</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th>规模</th><th>配置</th><th>训练量</th><th>回答的问题</th><th>结论</th></tr>
+  <tr><td><b>2B</b></td><td>9 层,1 共享 + 63 路由,激活 1+7</td><td>100B tokens</td><td>架构设计本身有效吗?</td><td>大幅超越同参数同计算量的 GShard 2B;与 1.5 倍参数和计算量的 GShard 2.9B 相当;逼近「总参数相同的 dense」这一 MoE 理论上界</td></tr>
+  <tr><td><b>16B</b></td><td>28 层,总参 16.4B,激活约 2.8B</td><td>2T tokens</td><td>能对标主流开源 dense 吗?</td><td>约 40% 计算量达到 LLaMA2-7B / DeepSeek 7B 相当的整体性能</td></tr>
+  <tr><td><b>145B</b></td><td>62 层,激活 22.2B</td><td>245B tokens(初步)</td><td>规模化后优势还在吗?</td><td>28.5% 计算量超过 67B dense;半激活变体(12.2B 激活,18.2% FLOPs)仍可匹配</td></tr>
+</table>
+</div>
+
+<p>值得强调 2B 档那个「理论上界」对照:论文训了一个 FFN 总参数相同的 dense 模型(相当于把全部 16 个专家都激活),这是同参数 MoE 能达到的性能天花板。DeepSeekMoE 2B 的成绩<b>逼近这个上界</b>——意味着细粒度 + 共享专家的组合几乎榨干了稀疏激活的代价,这也是标题「Ultimate Expert Specialization」的底气。</p>
+
+<!-- ============ 7. 分析实验 ============ -->
+<h2 id="sec-analysis"><span class="num">07</span>四个分析实验:专业化是真的吗?</h2>
+
+<p>Benchmark 分数高,可能只是调参好——「专家更专业化了」需要独立证据。论文设计了四个分析实验,分别检验两个机制的两个假设,这一节是全文方法论上最值得学习的部分:</p>
+
+<div class="card open">
+  <div class="hd"><span class="tag">实验 1</span><span class="ttl">屏蔽最优专家:路由专家冗余更低吗?</span><span class="sub">验证细粒度切分 → 专家不可替代</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>做法:推理时逐步禁用每个 token 路由打分最高的若干专家,强迫模型改用次优专家,观察 Pile loss 恶化多快。逻辑:如果专家之间高度冗余,换个次优专家损失应该不大;恶化越陡,说明被屏蔽的专家学到的知识越独特、越不可替代。</p>
+    <p>结果:DeepSeekMoE 的 loss 上升<b>明显比 GShard×1.5 更陡</b>——它的路由专家冗余更低、专业化程度更高。</p>
+  </div>
+</div>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2401.06066/assets/x4.png" alt="逐步屏蔽 top 路由专家后 Pile loss 的变化" loading="lazy">
+  <figcaption>屏蔽比例(横轴)越大,Pile loss(纵轴)越高;DeepSeekMoE(蓝)的曲线比参数多 1.5 倍的 GShard(橙)陡得多。注意读图方向:<b>这里陡峭是好事</b>——每个专家都难以被替代,恰恰是专业化的证据。<span class="src">(Figure 4, DeepSeekMoE 原文)</span></figcaption>
+</figure>
+
+<div class="card open">
+  <div class="hd"><span class="tag">实验 2</span><span class="ttl">关闭共享专家:公共知识真的集中在那里吗?</span><span class="sub">验证共享专家隔离 → loss 1.808 → 2.414</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>做法:禁用共享专家,同时多激活一个路由专家保持计算量不变。如果共享专家学的东西路由专家也有,损失应该轻微。</p>
+    <p>结果:Pile loss 从 <b>1.808 飙升到 2.414</b>。这个跳变的含义很硬:共享专家里的知识(基础、必需的公共知识)<b>路由专家无法替代</b>——冗余确实被抽干到了共享专家里,隔离设计不是锦上添花,而是承重墙。</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="hd"><span class="tag">实验 3</span><span class="ttl">减少激活专家数:用一半计算追平对手</span><span class="sub">专业化的「兑现」方式之一:省激活</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>做法:把 DeepSeekMoE 激活的路由专家数从 7 降到 3–6,找到与 GShard 打平的位置。结果:只激活 4 个路由专家(计算量约为 GShard 激活量的一半)就达到 GShard 的水平。专业化的红利可以选择兑现成「同算力更强」,也可以兑现成「同性能省一半激活计算」。</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="hd"><span class="tag">实验 4</span><span class="ttl">从头训小激活模型:排除「大模型剪枝」的解释</span><span class="sub">参数效率是训练出来的,不是筛出来的</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>做法:直接用「1 共享 + 63 路由、只激活 1+3」的配置从零训练,激活专家参数只有 GShard 的一半。结果仍然胜出——说明上一个实验里「少激活也够用」不是从大模型里挑出了好子集,而是这套架构本身参数利用效率更高,从头训也成立。</p>
+  </div>
+</div>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2401.06066/assets/x5.png" alt="激活路由专家数 3-7 与 Pile loss 的关系" loading="lazy">
+  <figcaption>实验 3 的结果:横轴为激活的路由专家数(3–7),纵轴为 Pile loss;虚线为 GShard 基线(其激活计算量约相当于 7 个小专家)。DeepSeekMoE 激活 4 个即触到基线——约一半激活计算量取得同等效果。<span class="src">(Figure 5, DeepSeekMoE 原文)</span></figcaption>
+</figure>
+
+<!-- ============ 8. 细节与局限 ============ -->
+<h2 id="sec-notes"><span class="num">08</span>有意思的细节与局限</h2>
+
+<h3>第一层 FFN 不换 MoE</h3>
+<p>模型的第 1 层保留 dense FFN。原因是实证的:观察到第 1 层的负载均衡收敛特别慢。可以直觉理解为:最底层处理的还是高度通用的表层特征,token 之间没什么可分工的,强行路由只会制造均衡难题。这个细节被 V2 / V3 原样继承。</p>
+
+<h3>局限:attention 成了短板</h3>
+<p>论文自己指出,16B 版在 MMLU 等多选题任务上偏弱,归因于 <b>attention 参数太少</b>——约 0.5B,而 DeepSeek 7B dense 有 2.5B。根源在于 MoE 只扩了 FFN,attention 完全没动:激活参数省下来了,但 attention 容量也跟着缩了。这个观察为系列的下一步埋下伏笔——<a href="deepseek-v2.html">V2 的 MLA</a> 正是对 attention 侧动刀(虽然出发点是 KV cache,但「attention 也要重新设计」的意识从这里开始)。</p>
+
+<h3>145B 是初步结果</h3>
+<p>145B 只训了 245B tokens,远未收敛,结论强度有限。但整套设计(细粒度 + 共享专家 + 分层均衡)后来被 V2(160 路由专家)和 V3(256 路由专家)原样放大,是该系列 MoE 架构的奠基之作。</p>
+
+<div class="sowhat"><b>所以呢:</b>读完这篇应该带走的不是「MoE 比 dense 省算力」——这是 MoE 共识——而是两点:① 专家的<b>粒度</b>和<b>分工结构</b>比「选几个」重要得多,组合空间和公共知识的去处都是可以显式设计的;② 好的架构论文把对照做干净:全程锁死参数量和计算量,用四个独立的分析实验分别验证每个机制自己的假设,而不是只报 benchmark。</div>
+
+<footer>
+  <div>原文与相关链接:</div>
+  <ul>
+    <li>DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models · <a href="https://arxiv.org/abs/2401.06066" target="_blank">arXiv:2401.06066</a> · DeepSeek-AI, 2024.01</li>
+    <li>对比基线 GShard: Scaling Giant Models with Conditional Computation · <a href="https://arxiv.org/abs/2006.16668" target="_blank">arXiv:2006.16668</a></li>
+  </ul>
+  <div style="margin-top:10px">图片来自论文的 ar5iv 版本;所有数字均核对自原文。本页为教学导读,非官方材料。</div>
+  <div class="footer-nav">
+    <a href="deepseek-llm.html">← 上一篇:DeepSeek LLM</a>
+    <a href="deepseek-series-reports.html">系列总览</a>
+    <a href="deepseek-v2.html">下一篇:DeepSeek-V2 →</a>
+  </div>
+</footer>
+
+</div>
+
+<script>
+document.querySelectorAll('.card .hd').forEach(function(hd){
+  hd.addEventListener('click', function(){
+    hd.parentElement.classList.toggle('open');
+  });
+});
+</script>
+</body>
+</html>

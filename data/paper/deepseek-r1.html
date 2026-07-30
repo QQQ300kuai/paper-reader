@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="paper-title" content="DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepSeek-R1 详解 · 推理能力是被激励出来的,不是被教出来的</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --panel:#f4ead7;
+    --panel-2:#e8dcc7;
+    --line:#d9cbb0;
+    --ink:#2f2a22;
+    --ink-soft:#5a5142;
+    --muted:#8a8068;
+    --accent:#a85f2c;
+    --accent-soft:#e9c9a8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;line-height:1.78;font-size:16px}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:.9em}
+  .wrap{max-width:940px;margin:0 auto;padding:56px 28px 80px}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:32px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:14px;display:flex;gap:16px;flex-wrap:wrap}
+  .eyebrow a{border-bottom:none;color:var(--muted);letter-spacing:.06em;text-transform:none;font-size:13px}
+  .eyebrow a:hover{color:var(--accent)}
+  h1{font-size:33px;line-height:1.28;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+  .meta{font-size:14px;color:var(--ink-soft)}
+  .meta a{color:var(--ink-soft);border-bottom:1px dashed var(--line)}
+  h2{font-size:23px;margin:60px 0 14px;font-weight:600;letter-spacing:-.005em;scroll-margin-top:80px}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:10px;font-family:"JetBrains Mono",monospace;font-size:18px}
+  h3{font-size:17.5px;margin:30px 0 10px;font-weight:600}
+  h4{font-size:15.5px;margin:20px 0 8px;font-weight:600}
+  p{margin:11px 0}
+  .tldr{background:var(--panel);border-left:3px solid var(--accent);padding:20px 24px;border-radius:4px;margin:10px 0}
+  .tldr h2{margin:0 0 10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .tldr p{margin:7px 0;font-size:15.5px}
+  .sowhat{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;padding:14px 18px;margin:16px 0;font-size:15px;color:var(--ink-soft)}
+  .sowhat b{color:var(--ink)}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:24px 0;font-size:14.5px}
+  nav.toc .t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  nav.toc ol{margin:0;padding-left:22px}
+  nav.toc li{margin:4px 0}
+  nav.toc a{border-bottom:none}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .metric .v{font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;color:var(--accent);line-height:1.2}
+  .metric .u{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden;transition:border-color .25s ease}
+  .card:hover{border-color:#cbb88f}
+  .card .hd{cursor:pointer;padding:15px 20px;display:flex;align-items:baseline;gap:12px;user-select:none}
+  .card .hd .tag{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--accent);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .card .hd .ttl{font-weight:600;font-size:15.5px}
+  .card .hd .sub{color:var(--ink-soft);font-size:13.5px;flex:1}
+  .card .hd .chev{color:var(--muted);transition:transform .25s ease;font-family:"JetBrains Mono",monospace;margin-left:auto}
+  .card.open .hd .chev{transform:rotate(90deg)}
+  .card .bd{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s ease;padding:0 20px}
+  .card.open .bd{max-height:3200px;opacity:1;padding:2px 20px 18px}
+  .card .bd p{font-size:14.5px;color:var(--ink-soft);margin:9px 0}
+  .card .bd p b{color:var(--ink)}
+
+  figure{margin:20px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+  figure img{max-width:100%;display:block;margin:0 auto;border-radius:4px;background:#fff}
+  figcaption{margin-top:12px;font-size:13.5px;color:var(--ink-soft);text-align:left;line-height:1.65}
+  figcaption .src{color:var(--muted);font-size:12.5px}
+
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+  th{background:var(--panel);font-weight:600}
+  td{background:#fdfaf2}
+  .tablewrap{overflow-x:auto}
+
+  .quote{background:var(--panel);border-left:3px solid var(--accent-soft);padding:14px 20px;margin:16px 0;border-radius:4px;font-size:14.5px;color:var(--ink-soft)}
+  .quote .en{font-style:italic}
+  .quote .zh{margin-top:8px;font-size:13.5px;color:var(--muted)}
+
+  .formula-note{font-size:14px;color:var(--ink-soft);margin:14px 0 4px}
+  .katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0}
+
+  .stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:13px 14px}
+  .step .k{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--accent);margin-bottom:4px}
+  .step .t{font-weight:600;font-size:14px;line-height:1.45}
+  .step .d{font-size:13px;color:var(--ink-soft);margin-top:6px;line-height:1.55}
+
+  .mini-diagram{background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:14px 16px;margin:14px 0;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--ink-soft);white-space:pre;overflow-x:auto;line-height:1.65}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .duo .col{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 18px}
+  .duo .col h4{margin:0 0 8px;font-size:14.5px}
+  .duo .col p{font-size:14px;color:var(--ink-soft);margin:7px 0}
+
+  footer{margin-top:70px;border-top:1px solid var(--line);padding-top:24px;font-size:13.5px;color:var(--muted)}
+  footer ul{padding-left:20px;margin:8px 0}
+  footer li{margin:3px 0}
+
+  @media (max-width:880px){
+    .metrics{grid-template-columns:1fr 1fr}
+    .stepper{grid-template-columns:1fr}
+    .duo{grid-template-columns:1fr}
+    h1{font-size:27px}
+    .wrap{padding:36px 18px 60px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">
+    <span>Paper Reading · DeepSeek 系列 · 第 5 篇</span>
+    <a href="deepseek-series-reports.html">← 系列总览</a>
+    <a href="deepseek-v3.html">上一篇:DeepSeek-V3</a>
+    <a href="deepseek-v4/index.html">下一篇:DeepSeek-V4 →</a>
+  </div>
+  <h1>DeepSeek-R1 详解<br><span style="font-size:20px;font-weight:500;color:var(--ink-soft)">推理能力是被「激励」出来的,不是被「教」出来的</span></h1>
+  <div class="meta">
+    原文:<a href="https://arxiv.org/abs/2501.12948" target="_blank">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning ↗</a>(arXiv:2501.12948, 2025.01)
+    &nbsp;|&nbsp; GRPO 出处:<a href="https://arxiv.org/abs/2402.03300" target="_blank">DeepSeekMath ↗</a>(arXiv:2402.03300)
+  </div>
+</header>
+
+<div class="tldr">
+  <h2>TL;DR</h2>
+  <p>R1 报告回答了一个此前没人敢下结论的问题:<b>不给一条人工推理数据,只告诉模型答案对不对,推理能力会自己长出来吗?</b>答案是会——对 DeepSeek-V3-Base 直接做大规模强化学习(R1-Zero),AIME 2024 从 15.6% 涨到 71.0%,反思、验证、长链思考全部自发涌现。</p>
+  <p>正式版 R1 用「冷启动 SFT → 推理 RL → 拒绝采样全领域 SFT → 全场景 RL」四阶段修好了 R1-Zero 的可读性问题,最终追平 OpenAI o1-1217(AIME 79.8% vs 79.2%),并且开放权重。引擎是 GRPO:砍掉 PPO 的 value model,用组内相对奖励算 advantage,内存近乎减半。</p>
+  <p>附赠两个同样重要的结论:<b>大模型涌现的推理模式蒸馏给小模型,远好于小模型自己做 RL</b>(72.6% vs 47.0%);PRM 和 MCTS 这两条社区热门路线,他们试过,<b>都不划算</b>。</p>
+</div>
+
+<nav class="toc">
+  <div class="t">阅读路径</div>
+  <ol>
+    <li><a href="#sec-claim">核心主张:激励 vs 模仿</a></li>
+    <li><a href="#sec-grpo">引擎:GRPO——把 PPO 的 value model 砍掉</a></li>
+    <li><a href="#sec-zero">R1-Zero:极简奖励下的涌现</a></li>
+    <li><a href="#sec-pipeline">从 Zero 到 R1:四阶段流水线</a></li>
+    <li><a href="#sec-distill">蒸馏:发现贵,传播便宜</a></li>
+    <li><a href="#sec-failed">失败的尝试:PRM 与 MCTS</a></li>
+    <li><a href="#sec-results">结果、局限与使用建议</a></li>
+  </ol>
+</nav>
+
+<!-- ============ 1. 核心主张 ============ -->
+<h2 id="sec-claim"><span class="num">01</span>核心主张:激励 vs 模仿</h2>
+
+<p>2024 年 9 月 OpenAI 发布 o1 之后,「推理模型怎么训」成了最热的开放问题。社区的默认假设继承自 SFT 时代:模型的推理能力来自<b>模仿</b>——你得先收集大量高质量的人工思维链(CoT)标注,教模型「好的推理长这样」。这条路的瓶颈显而易见:标注长推理链既贵又难规模化,而且模型的上限被标注者的水平锁死。</p>
+
+<p>R1 报告的出发点是一个更激进的假设:推理能力也许不需要被教,只需要被<b>激励</b>(incentivize)。具体做法是对 DeepSeek-V3-Base <b>完全跳过 SFT,直接上大规模 RL</b>——不给任何推理示范,只给一个可验证的奖励信号(数学答案对不对、代码过不过测试)。这个版本叫 <b>R1-Zero</b>,名字致敬 AlphaZero:同样是去掉人类示范,只靠胜负信号自我演化。</p>
+
+<p>论文自称这是首个公开研究验证:LLM 的推理能力可以纯靠 RL 涌现,无需监督数据。这个结论为什么重要,值得展开成三层:</p>
+
+<div class="duo">
+  <div class="col">
+    <h4>模仿范式(SFT 主导)</h4>
+    <p>能力上限 ≈ 标注质量上限;数据是瓶颈,标注长 CoT 贵且难规模化。</p>
+    <p>模型学到的是「推理的样子」,分布外泛化存疑。</p>
+  </div>
+  <div class="col">
+    <h4>激励范式(RL 主导)</h4>
+    <p>能力上限 ≈ 验证器覆盖范围 × 算力;数据瓶颈变成「哪些任务的答案可以自动判对错」。</p>
+    <p>模型自己发现推理策略,反思、回溯等行为是搜索出来的,不是模板。</p>
+  </div>
+</div>
+
+<div class="sowhat"><b>所以呢:</b>这把推理模型的成本结构从「标注密集型」改写成「算力 + 验证器密集型」——而算力和验证器恰好是 DeepSeek 前四篇报告攒下的家底:V3 提供了便宜的强 base,GRPO 提供了省一半显存的 RL 算法。R1 不是孤立的算法突破,而是整个系列「算力经济学」的收官。</div>
+
+<!-- ============ 2. GRPO ============ -->
+<h2 id="sec-grpo"><span class="num">02</span>引擎:GRPO——把 PPO 的 value model 砍掉</h2>
+
+<p>先看引擎。GRPO(Group Relative Policy Optimization)不是 R1 论文提出的,而是出自一年前的 <a href="https://arxiv.org/abs/2402.03300" target="_blank">DeepSeekMath</a>(arXiv:2402.03300)——但它是 R1 能把 RL 跑到如此规模的工程前提,必须讲透。</p>
+
+<h3>PPO 的四模型包袱</h3>
+<p>标准 PPO 做 RLHF 时,同时要在显存里养四个模型:</p>
+<div class="mini-diagram">policy π_θ        ← 正在训练的模型(要梯度、要 optimizer 状态)
+value model V_ψ   ← 估计每个 token 位置的价值,用于算 advantage(要梯度、要 optimizer 状态)
+reward model r_φ  ← 打分(只推理)
+reference π_ref   ← KL 锚点,防止跑偏(只推理)</div>
+<p>其中 value model 是最大的包袱:它通常与 policy <b>同尺寸</b>——训一个 670B 的 policy 就得再养一个 670B 的、需要完整梯度和 optimizer 状态的 value model,训练内存直接翻倍。更糟的是它还<b>本质上难训</b>:LLM 场景下奖励通常只在<b>序列最后一个 token</b> 上给出(答案对/错),中间几千个 token 没有任何直接监督信号,要让 value model 学会「这个中间状态值多少分」,相当于让它凭一个末端标量反推整条信用分配链——这正是后面 PRM、MCTS 失败的同一个病根,论文在多处反复撞到它。</p>
+
+<h3>GRPO 的替代方案:让同组样本互为 baseline</h3>
+<p>GRPO 的想法朴素:advantage 的作用只是回答「这个回答比平均水平好多少」,而「平均水平」不一定要靠模型估计——<b>多采几个样本,直接算出来就行</b>。对同一个问题 \(q\),从旧策略采样一组 \(G\) 个回答 \(\{o_1,\dots,o_G\}\),用组内奖励的均值和标准差归一化出每个回答的 advantage,序列内所有 token 共享同一个值:</p>
+\[ \hat{A}_{i,t} = \tilde{r}_i = \frac{r_i - \mathrm{mean}(\{r_1,\dots,r_G\})}{\mathrm{std}(\{r_1,\dots,r_G\})} \]
+<p class="formula-note">完整目标函数保留 PPO 的重要性采样比率 \(\rho_{i,t} = \pi_\theta(o_{i,t}\mid q, o_{i,&lt;t}) / \pi_{\theta_{old}}(o_{i,t}\mid q, o_{i,&lt;t})\) 和裁剪机制,但 KL 正则不再混进奖励,而是直接加在 loss 上:</p>
+\[ \mathcal{J}_{GRPO}(\theta) = \mathbb{E}\Big[ \tfrac{1}{G} \sum_{i=1}^{G} \tfrac{1}{|o_i|} \sum_{t=1}^{|o_i|} \Big( \min\big( \rho_{i,t}\, \hat{A}_{i,t},\ \mathrm{clip}(\rho_{i,t},\, 1{-}\varepsilon,\, 1{+}\varepsilon)\, \hat{A}_{i,t} \big) - \beta\, \mathbb{D}_{KL}\big[\pi_\theta \,\Vert\, \pi_{ref}\big] \Big) \Big] \]
+<p class="formula-note">其中 KL 项用一个保证非负的无偏估计器逐 token 计算(而不是像 PPO 那样把 \(-\beta \log(\pi_\theta/\pi_{ref})\) 混进每步奖励):</p>
+\[ \mathbb{D}_{KL}\big[\pi_\theta \Vert \pi_{ref}\big] = \frac{\pi_{ref}(o_{i,t}\mid q, o_{i,&lt;t})}{\pi_\theta(o_{i,t}\mid q, o_{i,&lt;t})} - \log \frac{\pi_{ref}(o_{i,t}\mid q, o_{i,&lt;t})}{\pi_\theta(o_{i,t}\mid q, o_{i,&lt;t})} - 1 \]
+
+<h3>为什么这样做不只是「省」,还「对」</h3>
+<p>省的部分显而易见:去掉一个与 policy 同尺寸的 value model,内存近乎减半。但 GRPO 还有一个常被忽略的合理性论证:<b>组内相对比较与奖励的来源天然对齐</b>。reward model 本来就是在「同一问题多个回答谁更好」的比较数据上训练的,它学到的是相对好坏,绝对分数没有意义;组内标准化恰好只用相对信息,同时消除奖励尺度问题、降低方差。换句话说,GRPO 不是对 PPO 的有损近似,而是对「LLM 奖励本质上是相对的」这一事实的更诚实的建模。</p>
+
+<p>超参方面注意区分来源:DeepSeekMath 中 GRPO 用 <b>G=64、β=0.04</b>、学习率 1e-6;<b>R1 论文没有公布自己 RL 阶段的 G、β 等超参</b>,以上数字不能直接当作 R1 的配置。</p>
+
+<div class="sowhat"><b>所以呢:</b>GRPO 的代价是每个问题要采样 G 个回答,采样计算变多了——但采样是纯推理,便宜且好并行;换掉的是「与 policy 同尺寸、要梯度、还学不准」的 value model。用便宜的算力换昂贵且不可靠的组件,这笔账和系列前四篇的每一笔账算法一致。</div>
+
+<!-- ============ 3. R1-Zero ============ -->
+<h2 id="sec-zero"><span class="num">03</span>R1-Zero:极简奖励下的涌现</h2>
+
+<h3>奖励设计:刻意「笨」的两条规则</h3>
+<p>R1-Zero 的奖励系统只有两条纯规则、零神经网络:</p>
+<div class="duo">
+  <div class="col">
+    <h4>Accuracy reward</h4>
+    <p>数学题要求把最终答案写进指定格式(如方框),用规则直接校验对错;代码题交给编译器和测试用例判定。</p>
+  </div>
+  <div class="col">
+    <h4>Format reward</h4>
+    <p>强制把思考过程放进 <code>&lt;think&gt;&lt;/think&gt;</code>、最终答案放进 <code>&lt;answer&gt;&lt;/answer&gt;</code> 标签。只约束形式,不约束内容。</p>
+  </div>
+</div>
+<p><b>为什么坚决不用 neural reward model?</b>论文写得直白:大规模 RL 中,神经奖励模型必然遭遇 <b>reward hacking</b>——policy 有足够的优化压力和步数去找到奖励模型的漏洞,学会「骗高分」而不是真正变强;而一旦被 hack 就要重训 RM,额外耗资源、复杂化整个 pipeline。规则奖励不可 hack(答案对就是对),代价是只覆盖可验证域——这个取舍 R1 全盘接受,这与 V3 砍掉 auxiliary loss 是同一个哲学:<b>可能被优化过程腐蚀的信号,宁可不要。</b></p>
+
+<h3>训练模板:刻意「空」的提示</h3>
+<p>训练模板同样极简:只告诉模型「用户提问,助手先思考再回答,思考和答案分别放进对应标签」——<b>刻意不加任何内容上的引导</b>(比如「你应该反思」「你应该分步推理」),以观察 RL 环境下模型的自然演化,避免把人类先验污染进实验结论。这是实验设计上的严谨:如果模板里写了「请反思」,后面观察到的反思行为就说不清是涌现还是服从。</p>
+
+<h3>涌现之一:模型自己学会「多想一会儿」</h3>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2501.12948/assets/figures/plot_length.png" alt="R1-Zero 训练过程中平均回答长度持续自然增长" loading="lazy">
+  <figcaption>R1-Zero 训练过程中,训练集平均回答长度持续自然增长。没有任何奖励鼓励「写得长」——模型是自己发现「更多思考 token 换来更高正确率」,自发学会了用推理时间换准确率。这张图是「test-time compute 可以被 RL 激励出来」的最直接证据。<span class="src">(Figure 3, DeepSeek-R1 原文)</span></figcaption>
+</figure>
+<p>伴随长度增长,反思(reflection)、重新评估、探索替代解法等复杂行为陆续出现——均非显式编程,而是模型在奖励信号下搜索出来的策略。</p>
+
+<h3>涌现之二:aha moment</h3>
+<div class="quote">
+  <div class="en">"Wait, wait. Wait. That's an aha moment I can flag here. Let's reevaluate this step-by-step to identify if the correct sum can be …"</div>
+  <div class="zh">——训练中期,模型在解一道方程时突然打断自己、以拟人化的口吻宣布要逐步重新评估(Table 3)。这种「意识到自己可能错了、主动回头」的行为没有被编程,也没有出现在任何训练数据里。论文作者说,这也是他们自己的 aha moment。</div>
+</div>
+
+<h3>成绩与代价</h3>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2501.12948/assets/figures/plot_aime_with_maj.png" alt="R1-Zero 训练过程中 AIME 2024 准确率随步数上升" loading="lazy">
+  <figcaption>R1-Zero 训练过程中 AIME 2024 准确率随 RL 步数稳定爬升(每题采样 16 个回答取平均),从 15.6% 一路到 71.0%;上方虚线为 cons@64(64 次采样多数投票)达到 86.7%。整条曲线没有用到一条人工推理标注。<span class="src">(Figure 2, DeepSeek-R1 原文)</span></figcaption>
+</figure>
+
+<div class="metrics">
+  <div class="metric"><div class="v">15.6% → 71.0%</div><div class="u">AIME 2024 pass@1,V3-Base → R1-Zero,纯 RL、零标注</div></div>
+  <div class="metric"><div class="v">86.7%</div><div class="u">R1-Zero cons@64(多数投票),已超 o1-0912</div></div>
+  <div class="metric"><div class="v">95.9</div><div class="u">MATH-500;GPQA Diamond 73.3、Codeforces rating 1444</div></div>
+</div>
+
+<p>但 R1-Zero 强而不可用:输出<b>可读性差</b>(没有 markdown 结构、不为人类阅读优化),且<b>语言混杂</b>(中英文夹杂在同一条推理里)。RL 只优化「答对」,不在乎人能不能读——这两个毛病恰好定义了下一节四阶段流水线的任务:保住推理能力,修好可用性。</p>
+
+<!-- ============ 4. Pipeline ============ -->
+<h2 id="sec-pipeline"><span class="num">04</span>从 Zero 到 R1:四阶段流水线</h2>
+
+<p>每一步都有明确动机,合起来是一个「先让能力长出来、再把能力泛化并对齐」的两轮循环(两轮 SFT + 两轮 RL 交替):</p>
+
+<div class="stepper">
+  <div class="step"><div class="k">阶段 1 · SFT</div><div class="t">冷启动</div><div class="d">仅「数千条」高质量长 CoT(人工筛选、格式统一)。动机:不是教推理,而是稳住 RL 初期的不稳定,并从第一步就锚定人类可读的输出格式——不让模型先养成坏习惯再改。</div></div>
+  <div class="step"><div class="k">阶段 2 · RL</div><div class="t">推理导向 RL</div><div class="d">与 R1-Zero 相同的大规模 RL,额外加 language consistency reward(CoT 中目标语言词占比,与 accuracy 直接相加)治语言混杂。论文承认这会轻微掉点——用性能换可读性,是清醒的取舍。</div></div>
+  <div class="step"><div class="k">阶段 3 · SFT</div><div class="t">拒绝采样 + 全领域 SFT</div><div class="d">从 RL checkpoint 拒绝采样筛出约 600k 推理样本(过滤混语言、超长段落、代码块混排),加约 200k 非推理样本(写作、事实 QA、翻译等),共约 800k,对 V3-Base 重新 SFT 两个 epoch。动机:把推理能力泛化到全领域,并修复通用能力。</div></div>
+  <div class="step"><div class="k">阶段 4 · RL</div><div class="t">全场景 RL</div><div class="d">推理题继续用规则奖励;通用对话用偏好 reward model,对齐 helpfulness / harmlessness。动机:规则奖励只覆盖可验证域,人类偏好仍需 RM——但此时 RM 只管「好不好读」,不再承担「对不对」的判断,hack 风险可控。</div></div>
+</div>
+
+<p>注意阶段 3 的一个细节:全领域 SFT 的底座是 <b>V3-Base 而不是阶段 2 的 RL checkpoint</b>——RL 模型只作为数据生成器。这保证了最终模型的通用能力不被推理 RL 阶段的分布偏移拖累,推理能力则完全通过数据注入。</p>
+
+<!-- ============ 5. 蒸馏 ============ -->
+<h2 id="sec-distill"><span class="num">05</span>蒸馏:发现贵,传播便宜</h2>
+
+<p>用阶段 3 的<b>同一批 800k 样本</b>,对 Qwen2.5(1.5B/7B/14B/32B)和 Llama3(8B/70B)做<b>纯 SFT 蒸馏——不含任何 RL 阶段</b>。结果按 AIME 2024 pass@1:</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th>模型</th><th>AIME 2024</th><th>对照</th></tr>
+  <tr><td>Distill-Qwen-7B</td><td class="mono">55.5</td><td>已超 QwQ-32B-Preview(50.0)</td></tr>
+  <tr><td>Distill-Qwen-14B</td><td class="mono">69.7</td><td>—</td></tr>
+  <tr><td><b>Distill-Qwen-32B</b></td><td class="mono"><b>72.6</b></td><td rowspan="2" style="vertical-align:middle"><b>关键对照:</b>对同一个 Qwen-32B 直接做大规模 RL(R1-Zero-Qwen-32B),只有 <b>47.0</b></td></tr>
+  <tr><td>Distill-Llama-70B</td><td class="mono">70.0</td></tr>
+</table>
+</div>
+
+<p>72.6 vs 47.0 这组对照(Table 6)是全文信息量最大的数字之一:<b>让 32B 模型自己做 RL,花了大量算力,效果远不如直接抄 671B 模型的作业</b>。论文的解读:推理模式的「发现」需要足够大的 base model——小模型的表示空间里可能根本搜索不到这些策略;但一旦被大模型发现,推理模式的「传播」非常便宜,纯 SFT 就够。</p>
+
+<div class="sowhat"><b>所以呢:</b>这给整个行业划了一条分工线——推理能力的前沿探索是大厂游戏(强 base + 大规模 RL),但小模型生态可以低成本吃到红利。R1 蒸馏系列开放权重后,直接催生了 2025 年的小模型推理生态;「用强模型生成可验证数据、SFT 小模型」成为标准玩法。论文同时提醒:更进一步的突破仍然需要更强的 base 和更大规模的 RL,蒸馏是搭便车,不是替代引擎。</div>
+
+<!-- ============ 6. 失败的尝试 ============ -->
+<h2 id="sec-failed"><span class="num">06</span>失败的尝试:PRM 与 MCTS 为什么没走通</h2>
+
+<p>论文专门写了一节「Unsuccessful Attempts」(4.2 节),公开划掉了当时社区复现 o1 最热的两条路线。这一节的价值不在结论,而在于它们都失败于<b>同一个病根</b>:对中间步骤的价值判断,本质上不可靠。</p>
+
+<div class="card open">
+  <div class="hd"><span class="tag">尝试 1</span><span class="ttl">PRM(过程奖励模型)</span><span class="sub">给推理的每一步打分——三个理由否决</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p><b>① 「一步」无法定义:</b>通用推理中,细粒度步骤的边界本身就没有明确定义——数学证明里一「步」是一行变换还是一个引理?定义不清,逐步打分就无从谈起。</p>
+    <p><b>② 中间步骤的对错极难判断:</b>用模型自动标注不可靠(判断中间状态是否「在正确的路上」比判断最终答案难得多),人工标注则无法规模化——你需要专家逐步核对海量推理链。</p>
+    <p><b>③ reward hacking 不可避免:</b>只要奖励来自神经网络,大规模 RL 就会找到它的漏洞;重训 RM 又要额外资源、复杂化 pipeline。</p>
+    <p>结论:PRM 在重排序候选答案、引导搜索上有用,但在大规模 RL 里<b>收益不抵开销</b>。</p>
+  </div>
+</div>
+
+<div class="card open">
+  <div class="hd"><span class="tag">尝试 2</span><span class="ttl">MCTS(蒙特卡洛树搜索)</span><span class="sub">模仿 AlphaGo 把解题拆成搜索——两个理由否决</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p><b>① 搜索空间不可比:</b>棋类的动作空间有限且离散;token 生成的搜索空间指数级更大。设最大扩展宽度来控制规模,又容易陷入局部最优。</p>
+    <p><b>② 引导搜索的 value model 恰恰是训不好的那个:</b>MCTS 的效力依赖一个细粒度 value model 来评估中间节点,而这正是前面反复出现的老问题——中间状态没有可靠监督信号。AlphaGo 靠 value network 迭代自我提升的飞轮,在语言推理上转不起来。</p>
+    <p>结论:MCTS 配合预训练 value model 可以改善推理时的表现,但通过 self-search 迭代提升模型本身,仍是巨大挑战。</p>
+  </div>
+</div>
+
+<p>把这两次失败与 R1-Zero 的成功放在一起,能看出一条统一的判断:<b>凡是需要对推理中间过程做可靠价值评估的路线都不可行,凡是只依赖最终结果可验证性的路线都跑通了</b>。GRPO 砍掉 value model、奖励只看最终答案、蒸馏只用最终采样结果——整篇论文是同一个判断的三次应用。这也解释了它对社区的影响:发布后「简单规则奖励 + 大规模 RL」(RLVR)迅速取代 PRM/MCTS 成为 2025 年开源推理模型的事实标准配方。</p>
+
+<!-- ============ 7. 结果与局限 ============ -->
+<h2 id="sec-results"><span class="num">07</span>结果、局限与使用建议</h2>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2501.12948/assets/x1.png" alt="R1 与 o1 系列及蒸馏模型的 benchmark 对比柱状图" loading="lazy">
+  <figcaption>R1(深色)与 OpenAI o1-1217、o1-mini 及蒸馏模型的对比:AIME、MATH-500、Codeforces 上与 o1-1217 互有胜负,GPQA 与 MMLU 略逊。开放权重模型第一次在推理 benchmark 上追平闭源最强。<span class="src">(Figure 1, DeepSeek-R1 原文)</span></figcaption>
+</figure>
+
+<div class="tablewrap">
+<table>
+  <tr><th>Benchmark</th><th>DeepSeek-R1</th><th>OpenAI o1-1217</th></tr>
+  <tr><td>AIME 2024(pass@1)</td><td class="mono"><b>79.8</b></td><td class="mono">79.2</td></tr>
+  <tr><td>MATH-500</td><td class="mono"><b>97.3</b></td><td class="mono">96.4</td></tr>
+  <tr><td>GPQA Diamond</td><td class="mono">71.5</td><td class="mono"><b>75.7</b></td></tr>
+  <tr><td>Codeforces(rating)</td><td class="mono">2029</td><td class="mono"><b>2061</b></td></tr>
+  <tr><td>LiveCodeBench</td><td class="mono"><b>65.9</b></td><td class="mono">63.4</td></tr>
+  <tr><td>SWE-bench Verified</td><td class="mono"><b>49.2</b></td><td class="mono">48.9</td></tr>
+  <tr><td>MMLU</td><td class="mono">90.8</td><td class="mono"><b>91.8</b></td></tr>
+</table>
+</div>
+
+<h3>四个官方局限</h3>
+<div class="card">
+  <div class="hd"><span class="tag">局限</span><span class="ttl">判断 R1 适不适合你的场景</span><span class="sub">论文第 5 节自述,含使用建议</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p><b>① 通用能力:</b>函数调用、多轮对话、复杂角色扮演、结构化 JSON 输出弱于 DeepSeek-V3——推理 RL 的分布偏移有代价,agent 类应用当时更该用 V3。</p>
+    <p><b>② 语言混杂:</b>仅针对中英优化;用其他语言提问时,模型会用英文推理和作答。</p>
+    <p><b>③ prompt 敏感:</b><b>few-shot 示例会持续降低 R1 的性能</b>——这与直觉相反,却与「推理是模型自己搜索出来的」自洽:示例反而干扰它的搜索。官方建议 zero-shot 直接描述问题、指定输出格式。</p>
+    <p><b>④ 软件工程:</b>代码工程任务的评估太慢(要跑完整测试),拖累 RL 采样效率,大规模 RL 未充分应用于 SE 任务,所以 SWE-bench 上相对 V3 提升有限;计划用拒绝采样、异步评估改进。</p>
+  </div>
+</div>
+
+<div class="sowhat"><b>带走一句话:</b>R1 证明了推理能力的获得可以不经过人类示范——只要结果可验证,RL 会自己找到反思与长链思考;而它公开的失败尝试同样有价值,帮全社区省掉了在 PRM 和 MCTS 上重复试错的算力。</div>
+
+<footer>
+  <div>原文与相关资料:</div>
+  <ul>
+    <li>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning · <a href="https://arxiv.org/abs/2501.12948" target="_blank">arXiv:2501.12948</a> · DeepSeek-AI, 2025.01</li>
+    <li>DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models(GRPO 出处)· <a href="https://arxiv.org/abs/2402.03300" target="_blank">arXiv:2402.03300</a> · DeepSeek-AI, 2024.02</li>
+    <li>系列导航:<a href="deepseek-series-reports.html">DeepSeek 系列总览</a> · <a href="deepseek-v3.html">上一篇:DeepSeek-V3</a> · <a href="deepseek-v4/index.html">下一篇:DeepSeek-V4</a></li>
+  </ul>
+  <div style="margin-top:10px">图片来自论文的 ar5iv 版本;所有数字均核对自原文。本页为教学导读,非官方材料。</div>
+</footer>
+
+</div>
+
+<script>
+document.querySelectorAll('.card .hd').forEach(function(hd){
+  hd.addEventListener('click', function(){
+    hd.parentElement.classList.toggle('open');
+  });
+});
+</script>
+</body>
+</html>

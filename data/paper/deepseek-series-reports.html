@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="paper-title" content="DeepSeek Series Technical Reports: DeepSeek LLM · DeepSeekMoE · DeepSeek-V2 · DeepSeek-V3 · DeepSeek-R1 · DeepSeek-V4">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepSeek 系列技术报告 · 总览与串联</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --panel:#f4ead7;
+    --panel-2:#e8dcc7;
+    --line:#d9cbb0;
+    --ink:#2f2a22;
+    --ink-soft:#5a5142;
+    --muted:#8a8068;
+    --accent:#a85f2c;
+    --accent-soft:#e9c9a8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;line-height:1.78;font-size:16px}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .wrap{max-width:940px;margin:0 auto;padding:56px 28px 80px}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:32px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+  h1{font-size:33px;line-height:1.28;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+  .meta{font-size:14px;color:var(--ink-soft)}
+  .meta a{color:var(--ink-soft);border-bottom:1px dashed var(--line)}
+  h2{font-size:23px;margin:56px 0 14px;font-weight:600;letter-spacing:-.005em;scroll-margin-top:80px}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:10px;font-family:"JetBrains Mono",monospace;font-size:18px}
+  p{margin:11px 0}
+  .tldr{background:var(--panel);border-left:3px solid var(--accent);padding:20px 24px;border-radius:4px;margin:10px 0}
+  .tldr h2{margin:0 0 10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .tldr p{margin:7px 0;font-size:15.5px}
+  .sowhat{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;padding:14px 18px;margin:16px 0;font-size:15px;color:var(--ink-soft)}
+  .sowhat b{color:var(--ink)}
+
+  /* timeline */
+  .timeline{margin:24px 0;border-left:2px solid var(--line)}
+  .tl-item{position:relative;padding:8px 0 8px 26px}
+  .tl-item::before{content:"";position:absolute;left:-7px;top:19px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
+  .tl-item .d{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--muted)}
+  .tl-item .n{font-weight:600;font-size:15.5px}
+  .tl-item .n a{border-bottom:none}
+  .tl-item .s{font-size:14px;color:var(--ink-soft)}
+
+  /* chapter card */
+  .chapter{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 26px;margin:22px 0;transition:border-color .25s ease}
+  .chapter:hover{border-color:#cbb88f}
+  .chapter .ch-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .chapter .ch-date{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--muted)}
+  .chapter h3{margin:0;font-size:19px;font-weight:600}
+  .chapter h3 a{border-bottom:none}
+  .chapter .ch-en{font-size:13px;color:var(--muted);font-style:italic;margin-bottom:10px}
+  .chapter .ch-pos{font-size:15px;margin:10px 0}
+  .chapter ul{margin:8px 0;padding-left:22px;font-size:14.5px;color:var(--ink-soft)}
+  .chapter li{margin:5px 0}
+  .chapter li b{color:var(--ink)}
+  .chapter .ch-next{font-size:14px;color:var(--ink-soft);background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:10px 14px;margin:12px 0 6px}
+  .chapter .ch-next b{color:var(--accent)}
+  .chapter .ch-links{margin-top:14px;font-size:14.5px;display:flex;gap:18px;flex-wrap:wrap}
+  .chapter .ch-links .go{font-weight:600}
+  .chapter .stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 2px}
+  .chapter .stat{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-width:110px}
+  .chapter .stat .v{font-family:"JetBrains Mono",monospace;font-size:16.5px;font-weight:600;color:var(--accent);line-height:1.3}
+  .chapter .stat .u{font-size:12px;color:var(--muted);line-height:1.45}
+
+  /* philosophy cards */
+  .phil{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:14px 0}
+  .phil .tag{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--accent);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:99px;margin-right:10px}
+  .phil .t{font-weight:600;font-size:15.5px}
+  .phil p{font-size:14.5px;color:var(--ink-soft);margin:8px 0 0}
+  .phil p b{color:var(--ink)}
+
+  footer{margin-top:70px;border-top:1px solid var(--line);padding-top:24px;font-size:13.5px;color:var(--muted)}
+  footer ul{padding-left:20px;margin:8px 0}
+  footer li{margin:3px 0}
+
+  @media (max-width:880px){
+    h1{font-size:27px}
+    .wrap{padding:36px 18px 60px}
+    .chapter{padding:18px 18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Paper Series · DeepSeek · 总览页</div>
+  <h1>DeepSeek 系列技术报告<br><span style="font-size:20px;font-weight:500;color:var(--ink-soft)">一条「算力经济学」的演进线:从 Scaling Laws 到 V4</span></h1>
+  <div class="meta">
+    六篇单篇详解:
+    <a href="deepseek-llm.html">DeepSeek LLM</a> ·
+    <a href="deepseek-moe.html">DeepSeekMoE</a> ·
+    <a href="deepseek-v2.html">DeepSeek-V2</a> ·
+    <a href="deepseek-v3.html">DeepSeek-V3</a> ·
+    <a href="deepseek-r1.html">DeepSeek-R1</a> ·
+    <a href="deepseek-v4/index.html">DeepSeek-V4</a>
+  </div>
+</header>
+
+<div class="tldr">
+  <h2>TL;DR</h2>
+  <p>DeepSeek 从 2024 年 1 月到 2026 年 5 月发布的六篇技术报告,不是六个孤立的模型,而是一条连续推理链:<b>每一篇都在回答上一篇留下的问题</b>,共同回答同一个大问题——在算力远少于 OpenAI/Google 的前提下,怎么训出同一档次的模型。</p>
+  <p>V1 先把 scaling law 在自己的数据上重新拟合准(发现它根本不是普适常数)→ DeepSeekMoE 用「细粒度专家 + 共享专家」把每 FLOP 的产出提高 2.5 倍 → V2 用 MLA 把 MoE 模型的推理瓶颈(KV cache)砍掉 93% → V3 用四件工程武器把 671B 模型的训练成本压到约 558 万美元 → R1 在这个便宜又强的 base 上,证明<b>纯强化学习就能激励出推理能力</b> → V4 把同一套「压缩 + 算账」的思路推向推理时代的新瓶颈:<b>百万 token 上下文的注意力成本</b>。</p>
+  <p>本页是串联总览:每篇给出「它解决什么、怎么解决、留下什么问题」,深入的机制拆解(公式、原图、消融证据)在各单篇详解页。</p>
+</div>
+
+<!-- ============ 时间线 ============ -->
+<h2><span class="num">01</span>先看全局:五篇报告的接力时间线</h2>
+
+<p>读这个系列的正确姿势不是逐篇看 benchmark,而是盯住每篇「留下的问题」——下一篇的核心创新几乎总是上一篇结论的直接推论。答案不是某一个 trick,而是把「每一分算力花在哪」从头推演了一遍:训练前(scaling law)、架构里(MoE)、推理时(MLA)、训练系统(FP8/DualPipe)、后训练(RL 而非海量标注)。</p>
+
+<div class="timeline">
+  <div class="tl-item">
+    <div class="d">2024.01</div>
+    <div class="n"><a href="deepseek-llm.html">DeepSeek LLM</a> <span style="color:var(--muted);font-weight:400">(7B / 67B dense)</span></div>
+    <div class="s">重做 scaling laws:发现最优分配比例依赖数据质量,Kaplan 与 Chinchilla 之争可能只是数据集之差。</div>
+  </div>
+  <div class="tl-item">
+    <div class="d">2024.01</div>
+    <div class="n"><a href="deepseek-moe.html">DeepSeekMoE</a> <span style="color:var(--muted);font-weight:400">(2B / 16B / 145B)</span></div>
+    <div class="s">细粒度专家切分 + 共享专家隔离,约 40% 计算量打平 LLaMA2-7B。</div>
+  </div>
+  <div class="tl-item">
+    <div class="d">2024.05</div>
+    <div class="n"><a href="deepseek-v2.html">DeepSeek-V2</a> <span style="color:var(--muted);font-weight:400">(236B 总参 / 21B 激活)</span></div>
+    <div class="s">发明 MLA:KV cache 减 93.3%,吞吐 5.76 倍,性能反超 MHA。</div>
+  </div>
+  <div class="tl-item">
+    <div class="d">2024.12</div>
+    <div class="n"><a href="deepseek-v3.html">DeepSeek-V3</a> <span style="color:var(--muted);font-weight:400">(671B 总参 / 37B 激活)</span></div>
+    <div class="s">无辅助损失均衡 + MTP + FP8 + DualPipe,约 $5.576M 训完 14.8T tokens,全程无回滚。</div>
+  </div>
+  <div class="tl-item">
+    <div class="d">2025.01</div>
+    <div class="n"><a href="deepseek-r1.html">DeepSeek-R1</a></div>
+    <div class="s">纯 RL(GRPO + 规则奖励)激励出推理:AIME 15.6% → 79.8%,追平 OpenAI o1。</div>
+  </div>
+  <div class="tl-item">
+    <div class="d">2026.05</div>
+    <div class="n"><a href="deepseek-v4/index.html">DeepSeek-V4</a> <span style="color:var(--muted);font-weight:400">(Pro 1.6T/49B · Flash 284B/13B)</span></div>
+    <div class="s">CSA + HCA 双层混合注意力原生支持 1M 上下文:百万 token 下 KV cache 压到 V3.2 的 10%、FLOPs 27%,开源 SOTA。</div>
+  </div>
+</div>
+
+<!-- ============ 章节卡 ============ -->
+<h2><span class="num">02</span>逐篇串讲:解决什么 → 怎么解决 → 留下什么</h2>
+
+<div class="chapter">
+  <div class="ch-top"><span class="ch-date">2024.01</span><h3><a href="deepseek-llm.html">① DeepSeek LLM:先把 scaling 的「物理定律」搞对</a></h3></div>
+  <div class="ch-en">DeepSeek LLM: Scaling Open-Source Language Models with Longtermism · arXiv:2401.02954</div>
+  <p class="ch-pos"><b>定位:</b>系列的方法论地基。别人照抄 Chinchilla 的算力分配结论,DeepSeek 注意到 Kaplan (0.73/0.27) 和 Chinchilla (0.49/0.51) 互相矛盾——如果 scaling law 是普适定律,不该出现这种事——于是在自己的数据上重新拟合了一遍。</p>
+  <ul>
+    <li><b>算力算准了再拟合:</b>用每 token 真实计算量 M(含 attention 项)替代 6N 近似,小模型上该近似误差高达 50%,而 scaling law 恰恰是从小模型外推的——这可能就是前人分歧的来源。</li>
+    <li><b>scaling law 跟着数据质量走:</b>数据质量越高,新增算力越应该分给更大的模型而不是更多数据(模型侧指数 0.450 → 0.578)。别人的最优配比不能抄。</li>
+    <li><b>超参也有幂律:</b>batch size 和学习率随算力的幂律公式,让 7B/67B 的超参直接外推,大模型训练「只有一次机会」的风险被显著压低。</li>
+  </ul>
+  <div class="stats">
+    <div class="stat"><div class="v">2.0T</div><div class="u">7B/67B 训练 tokens</div></div>
+    <div class="stat"><div class="v">50%</div><div class="u">6N 近似在小模型上的误差</div></div>
+    <div class="stat"><div class="v">42.7 vs 28.7</div><div class="u">HumanEval:67B vs LLaMA-2 70B</div></div>
+  </div>
+  <div class="ch-next"><b>留下的问题:</b>规律搞对了,但 dense 架构每个 token 都要算全部参数——算力账单的大头在架构里,下一篇换架构。</div>
+  <div class="ch-links"><a class="go" href="deepseek-llm.html">阅读详解 →</a><a href="https://arxiv.org/abs/2401.02954" target="_blank">arXiv 原文 ↗</a></div>
+</div>
+
+<div class="chapter">
+  <div class="ch-top"><span class="ch-date">2024.01</span><h3><a href="deepseek-moe.html">② DeepSeekMoE:让每个专家真正「专业化」</a></h3></div>
+  <div class="ch-en">DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models · arXiv:2401.06066</div>
+  <p class="ch-pos"><b>定位:</b>系列 FFN 架构的奠基之作。诊断出 GShard 式 MoE(8 专家选 2)的两个结构性毛病——知识混杂(专家太少被迫身兼数职)和知识冗余(公共知识被每个专家重复学一遍)——并各给一刀。</p>
+  <ul>
+    <li><b>细粒度切分:</b>把每个专家切成 m 份、激活数也乘 m,总参数和计算量严格不变,但组合空间从 120 种暴增到 44 亿种,路由得以把知识精确拆解。</li>
+    <li><b>共享专家隔离:</b>留出永远激活、不走路由的专家,把公共知识「抽干」进去,让路由专家专心学专业知识。消融证据:关掉共享专家,loss 从 1.808 飙到 2.414。</li>
+    <li><b>归因干净的实验设计:</b>所有对比刻意保持总参数和计算量恒定,「屏蔽最优专家」实验直接证明专家更不可替代。</li>
+  </ul>
+  <div class="stats">
+    <div class="stat"><div class="v">40%</div><div class="u">计算量打平 LLaMA2-7B(16B 版)</div></div>
+    <div class="stat"><div class="v">120 → 44 亿</div><div class="u">专家组合空间(切 4 份后)</div></div>
+    <div class="stat"><div class="v">28.5%</div><div class="u">计算量超过 67B dense(145B 版)</div></div>
+  </div>
+  <div class="ch-next"><b>留下的问题:</b>训练算力省了,但总参数暴涨后,推理时的 KV cache 没有变少——长上下文 + 大 batch 下它成了新瓶颈;且 MoE 只扩 FFN,attention 成了短板。下一篇对 attention 动刀。</div>
+  <div class="ch-links"><a class="go" href="deepseek-moe.html">阅读详解 →</a><a href="https://arxiv.org/abs/2401.06066" target="_blank">arXiv 原文 ↗</a></div>
+</div>
+
+<div class="chapter">
+  <div class="ch-top"><span class="ch-date">2024.05</span><h3><a href="deepseek-v2.html">③ DeepSeek-V2:MLA——训练便宜了,推理也要便宜</a></h3></div>
+  <div class="ch-en">DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model · arXiv:2405.04434</div>
+  <p class="ch-pos"><b>定位:</b>系列技术含量最高的单项创新。FFN 沿用 DeepSeekMoE,新东西是 attention 侧的 MLA(Multi-head Latent Attention)——此前 MQA/GQA 靠砍表达能力换显存,MLA 第一次做到两头都要。</p>
+  <ul>
+    <li><b>低秩联合压缩:</b>把所有头的 KV 压进一个 512 维潜在向量(原本 16384 维),推理只缓存小向量。</li>
+    <li><b>精髓是「解压免费」:</b>靠矩阵结合律把上投影矩阵预先吸收进查询和输出投影,推理时根本不用还原 K/V——压缩人人会想,解压免费才是贡献。</li>
+    <li><b>decoupled RoPE:</b>位置编码是随位置变化的旋转矩阵,会破坏吸收技巧;解法是把位置信息拆到一条 64 维小通道单独走 RoPE。</li>
+    <li><b>结果:</b>缓存量只相当于 2.25 组 GQA,消融性能却反超 MHA——低秩潜在空间可能自带正则化收益。</li>
+  </ul>
+  <div class="stats">
+    <div class="stat"><div class="v">−93.3%</div><div class="u">KV cache(vs 67B dense)</div></div>
+    <div class="stat"><div class="v">5.76×</div><div class="u">最大生成吞吐</div></div>
+    <div class="stat"><div class="v">−42.5%</div><div class="u">训练成本</div></div>
+  </div>
+  <div class="ch-next"><b>留下的问题:</b>「MLA + DeepSeekMoE」在 200B 级验证成立。冲 700B 级剩下的全是系统问题:辅助均衡损失伤性能、跨节点通信吃掉一半时间、精度显存要抠到极限。</div>
+  <div class="ch-links"><a class="go" href="deepseek-v2.html">阅读详解 →</a><a href="https://arxiv.org/abs/2405.04434" target="_blank">arXiv 原文 ↗</a></div>
+</div>
+
+<div class="chapter">
+  <div class="ch-top"><span class="ch-date">2024.12</span><h3><a href="deepseek-v3.html">④ DeepSeek-V3:558 万美元训出 671B 的工程集大成</a></h3></div>
+  <div class="ch-en">DeepSeek-V3 Technical Report · arXiv:2412.19437</div>
+  <p class="ch-pos"><b>定位:</b>架构直接继承 V2,报告重心是两个算法创新 + 两个系统创新,共同服务一个目标:每 GPU 小时产出最大化。作为对照,同期 Llama-3.1-405B 的训练消耗约为 V3 的 11 倍 GPU 小时。</p>
+  <ul>
+    <li><b>无辅助损失均衡:</b>辅助 loss 的梯度会污染语言建模目标;V3 改用不进梯度的 bias 调度专家负载——均衡好到训练推理都不用丢 token。</li>
+    <li><b>MTP:</b>训练时顺序多预测一个 token(保持完整因果链,区别于并行多头),推理时顺手变成投机解码,接受率 85–90%,生成提速 1.8 倍。</li>
+    <li><b>FP8 训练:</b>细粒度量化(1×128 / 128×128 分组)把 outlier 关进格子,FP8 与 BF16 loss 曲线几乎重合——首次在超大规模上验证,给全行业发了通行证。</li>
+    <li><b>DualPipe:</b>把与计算 1:1 的 all-to-all 通信几乎完全藏进计算,只用 20 个 SM 跑通信。</li>
+  </ul>
+  <div class="stats">
+    <div class="stat"><div class="v">671B / 37B</div><div class="u">总参 / 激活</div></div>
+    <div class="stat"><div class="v">$5.576M</div><div class="u">2.788M H800 GPU 小时</div></div>
+    <div class="stat"><div class="v">14.8T</div><div class="u">tokens,全程无 loss spike、无回滚</div></div>
+  </div>
+  <div class="ch-next"><b>留下的问题:</b>base 又强又便宜,但行业焦点已转向 o1 式推理。别人靠海量标注 CoT 追,DeepSeek 手里有强 base + 省一半显存的 RL 算法(GRPO)——如果一条人工推理数据都不给呢?</div>
+  <div class="ch-links"><a class="go" href="deepseek-v3.html">阅读详解 →</a><a href="https://arxiv.org/abs/2412.19437" target="_blank">arXiv 原文 ↗</a></div>
+</div>
+
+<div class="chapter">
+  <div class="ch-top"><span class="ch-date">2025.01</span><h3><a href="deepseek-r1.html">⑤ DeepSeek-R1:推理能力可以被「激励」出来,不必被「教」出来</a></h3></div>
+  <div class="ch-en">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning · arXiv:2501.12948</div>
+  <p class="ch-pos"><b>定位:</b>系列的高潮。R1-Zero 对 V3-Base 完全跳过 SFT、直接大规模 RL,只用两条规则奖励(答案对不对 + 格式对不对),反思、自我验证、长链推理全部自发涌现——推理从「标注密集型」变成「算力 + 验证器密集型」。</p>
+  <ul>
+    <li><b>引擎是 GRPO:</b>砍掉与 policy 同尺寸的 value model,用组内奖励归一化直接算 advantage,内存近乎减半——这是 RL 能跑到这个规模的工程前提。</li>
+    <li><b>著名的涌现:</b>回答长度自然增长(模型自己学会用思考时间换正确率)、「aha moment」(模型中途打断自己重新推演)。</li>
+    <li><b>四阶段 pipeline:</b>冷启动 SFT → 推理 RL → 拒绝采样全领域 SFT(80 万样本)→ 全场景 RL,每步都是为了修 R1-Zero 的可用性问题。</li>
+    <li><b>蒸馏结论:</b>大模型涌现的推理模式蒸馏给小模型(Qwen-32B 达 72.6%)远好于小模型自己做 RL(47.0%)——「发现贵,传播便宜」。</li>
+    <li><b>公开划掉两条热门路线:</b>专门一节解释 PRM 和 MCTS 为什么没走通,「规则奖励 + 大规模 RL」从此成为 RLVR 的事实标准。</li>
+  </ul>
+  <div class="stats">
+    <div class="stat"><div class="v">15.6 → 79.8</div><div class="u">AIME 2024 pass@1(%)</div></div>
+    <div class="stat"><div class="v">79.2</div><div class="u">OpenAI o1-1217 同项(被追平)</div></div>
+    <div class="stat"><div class="v">72.6 vs 47.0</div><div class="u">蒸馏 vs 直接 RL(Qwen-32B AIME)</div></div>
+  </div>
+  <div class="ch-next"><b>留下的问题:</b>GRPO + 规则奖励成为开源推理模型的标准配方,但 test-time scaling 把成本压力转移到了推理侧——推理模型要长思考、智能体要跨文档,注意力的二次复杂度让百万 token 上下文实质上不可部署。这是 V4 的主战场。</div>
+  <div class="ch-links"><a class="go" href="deepseek-r1.html">阅读详解 →</a><a href="https://arxiv.org/abs/2501.12948" target="_blank">arXiv 原文 ↗</a></div>
+</div>
+
+<div class="chapter">
+  <div class="ch-top"><span class="ch-date">2026.05</span><h3><a href="deepseek-v4/index.html">⑥ DeepSeek-V4:百万 Token 上下文的算力经济学</a></h3></div>
+  <div class="ch-en">DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence · HuggingFace, 2026.05</div>
+  <p class="ch-pos"><b>定位:</b>把系列一贯的「压缩 + 算账」思路推向推理时代的新瓶颈。两个 MoE 模型(Pro 1.6T 总参/49B 激活,Flash 284B/13B)原生支持 1M token 上下文——解法与当年 MLA 同构:不砍能力,而是沿序列维度压缩 KV,再把「解压/选择」的成本设计到几乎免费。</p>
+  <ul>
+    <li><b>CSA + HCA 双层混合注意力:</b>少数层用「轻压缩(m=4)+ 稀疏 top-k」保留高分辨率远端检索(继承 V3.2 的 DSA 路线),多数层用「重压缩(m'=128)+ 稠密」做粗粒度全局聚合——两种压缩方式分给两类层,互补短板。</li>
+    <li><b>训练稳定性三件套:</b>mHC 把残差混合矩阵约束在双随机矩阵流形上(谱范数 ≤1,非扩张)、Anticipatory Routing、SwiGLU Clamping——1.6T MoE 的稳定性被系统性控住。</li>
+    <li><b>Muon 优化器 + FP4:</b>优化器从 AdamW 换成 Muon;indexer 全路径 FP4、KV 混合精度,量化继续向下探。</li>
+    <li><b>后训练换范式:</b>混合 RL 被「领域专家 GRPO + 多教师 On-Policy Distillation」取代——GRPO 从 R1 的主角变成了 V4 流水线里的一个环节。</li>
+  </ul>
+  <div class="stats">
+    <div class="stat"><div class="v">1M</div><div class="u">原生上下文长度</div></div>
+    <div class="stat"><div class="v">10% / 27%</div><div class="u">KV cache / FLOPs vs V3.2(@1M)</div></div>
+    <div class="stat"><div class="v">120/120</div><div class="u">Putnam-2025(形式化数学)</div></div>
+  </div>
+  <div class="ch-next"><b>留下的问题(作者自述):</b>架构为控风险保留了大量历史 trick,已经太复杂,下一版要「蒸馏出最本质的设计」;两个稳定性偏方为何有效理论上仍说不清,公开出来请社区一起研究。</div>
+  <div class="ch-links"><a class="go" href="deepseek-v4/index.html">阅读详解 →</a><a href="https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/DeepSeek_V4.pdf" target="_blank">原文 PDF ↗</a></div>
+</div>
+
+<!-- ============ 哲学 ============ -->
+<h2><span class="num">03</span>贯穿六篇的设计哲学</h2>
+
+<p>如果只带走一样东西,不该是某个具体技术,而是这条系列反复出现的三个决策模式——它们解释了为什么这些创新出自同一个团队:</p>
+
+<div class="phil">
+  <span class="tag">哲学 1</span><span class="t">不迷信权威结论,在自己的分布上重新验证</span>
+  <p>V1 拒绝直接套用 Chinchilla,重拟合后发现 scaling law 依赖数据质量;R1 拒绝跟随社区对 PRM/MCTS 的追捧,亲自试完再公开划掉。系列里每个「大家都这么做」的默认选项,都被重新审了一遍。</p>
+</div>
+<div class="phil">
+  <span class="tag">哲学 2</span><span class="t">不可信的优化信号,宁可不要</span>
+  <p>V3 把 auxiliary loss 换成不进梯度的 bias 调度,因为均衡目标会污染语言建模梯度;R1 拒绝 neural reward model,因为大规模 RL 下必被 hack。两个决定共享同一个判断:<b>当一个信号可能被优化过程本身腐蚀时,用规则和机制替代它,而不是调小它的权重。</b></p>
+</div>
+<div class="phil">
+  <span class="tag">哲学 3</span><span class="t">训练、推理、系统一起设计,每分算力都算账</span>
+  <p>MLA 的价值一半在「压缩」、一半在「解压免费」(推理视角);MTP 是训练目标,顺手变成推理加速器;DualPipe 用两份参数副本换通信掩盖;V4 更是给硬件厂商算出了「每 GBps 跨卡带宽能掩盖约 6.1 TFLOPs 计算」的置换公式。算法论文和系统论文的边界在这个系列里是刻意模糊的——因为预算约束下,只优化其中一层没有意义。</p>
+</div>
+
+<p style="margin-top:28px">最后值得记住的一组对照:V3 的预训练花了约 <b>558 万美元</b>(2.788M H800 GPU 小时);同期 Llama-3.1-405B 用了约 30.8M H100 GPU 小时。这条从 scaling law 到 V4 的推理链,就是这个数量级差距的完整解释。</p>
+
+<footer>
+  <div>原文(按发布顺序):</div>
+  <ul>
+    <li>DeepSeek LLM: Scaling Open-Source Language Models with Longtermism · <a href="https://arxiv.org/abs/2401.02954" target="_blank">arXiv:2401.02954</a> · DeepSeek-AI, 2024.01 · <a href="deepseek-llm.html">详解页</a></li>
+    <li>DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models · <a href="https://arxiv.org/abs/2401.06066" target="_blank">arXiv:2401.06066</a> · DeepSeek-AI, 2024.01 · <a href="deepseek-moe.html">详解页</a></li>
+    <li>DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models(GRPO 出处)· <a href="https://arxiv.org/abs/2402.03300" target="_blank">arXiv:2402.03300</a> · DeepSeek-AI, 2024.02</li>
+    <li>DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model · <a href="https://arxiv.org/abs/2405.04434" target="_blank">arXiv:2405.04434</a> · DeepSeek-AI, 2024.05 · <a href="deepseek-v2.html">详解页</a></li>
+    <li>DeepSeek-V3 Technical Report · <a href="https://arxiv.org/abs/2412.19437" target="_blank">arXiv:2412.19437</a> · DeepSeek-AI, 2024.12 · <a href="deepseek-v3.html">详解页</a></li>
+    <li>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning · <a href="https://arxiv.org/abs/2501.12948" target="_blank">arXiv:2501.12948</a> · DeepSeek-AI, 2025.01 · <a href="deepseek-r1.html">详解页</a></li>
+    <li>DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence · <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/DeepSeek_V4.pdf" target="_blank">原文 PDF (HuggingFace)</a> · DeepSeek-AI, 2026.05 · <a href="deepseek-v4/index.html">详解页</a></li>
+  </ul>
+  <div style="margin-top:10px">所有数字均核对自各论文 ar5iv 原文。本页为教学导读系列的总览页,非官方材料。</div>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="paper-title" content="DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepSeek-V2 详解 · MLA:把 KV cache 砍掉 93% 还更强</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --panel:#f4ead7;
+    --panel-2:#e8dcc7;
+    --line:#d9cbb0;
+    --ink:#2f2a22;
+    --ink-soft:#5a5142;
+    --muted:#8a8068;
+    --accent:#a85f2c;
+    --accent-soft:#e9c9a8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;line-height:1.78;font-size:16px}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:.9em}
+  .wrap{max-width:940px;margin:0 auto;padding:56px 28px 80px}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:32px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+  .series-nav{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;margin-bottom:18px}
+  .series-nav a{border-bottom:none;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 14px;color:var(--ink-soft)}
+  .series-nav a:hover{border-color:var(--accent);color:var(--accent)}
+  h1{font-size:33px;line-height:1.28;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+  .meta{font-size:14px;color:var(--ink-soft)}
+  .meta a{color:var(--ink-soft);border-bottom:1px dashed var(--line)}
+  h2{font-size:23px;margin:60px 0 14px;font-weight:600;letter-spacing:-.005em;scroll-margin-top:80px}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:10px;font-family:"JetBrains Mono",monospace;font-size:18px}
+  h3{font-size:17.5px;margin:30px 0 10px;font-weight:600}
+  p{margin:11px 0}
+  .tldr{background:var(--panel);border-left:3px solid var(--accent);padding:20px 24px;border-radius:4px;margin:10px 0}
+  .tldr h2{margin:0 0 10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .tldr p{margin:7px 0;font-size:15.5px}
+  .sowhat{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;padding:14px 18px;margin:16px 0;font-size:15px;color:var(--ink-soft)}
+  .sowhat b{color:var(--ink)}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:24px 0;font-size:14.5px}
+  nav.toc .t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  nav.toc ol{margin:0;padding-left:22px}
+  nav.toc li{margin:4px 0}
+  nav.toc a{border-bottom:none}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .metric .v{font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;color:var(--accent);line-height:1.2}
+  .metric .u{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden;transition:border-color .25s ease}
+  .card:hover{border-color:#cbb88f}
+  .card .hd{cursor:pointer;padding:15px 20px;display:flex;align-items:baseline;gap:12px;user-select:none}
+  .card .hd .tag{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--accent);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .card .hd .ttl{font-weight:600;font-size:15.5px}
+  .card .hd .sub{color:var(--ink-soft);font-size:13.5px;flex:1}
+  .card .hd .chev{color:var(--muted);transition:transform .25s ease;font-family:"JetBrains Mono",monospace;margin-left:auto}
+  .card.open .hd .chev{transform:rotate(90deg)}
+  .card .bd{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s ease;padding:0 20px}
+  .card.open .bd{max-height:3200px;opacity:1;padding:2px 20px 18px}
+  .card .bd p{font-size:14.5px;color:var(--ink-soft);margin:9px 0}
+  .card .bd p b{color:var(--ink)}
+
+  figure{margin:20px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+  figure img{max-width:100%;display:block;margin:0 auto;border-radius:4px;background:#fff}
+  figcaption{margin-top:12px;font-size:13.5px;color:var(--ink-soft);text-align:left;line-height:1.65}
+  figcaption .src{color:var(--muted);font-size:12.5px}
+
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+  th{background:var(--panel);font-weight:600}
+  td{background:#fdfaf2}
+  .tablewrap{overflow-x:auto}
+
+  .formula-note{font-size:14px;color:var(--ink-soft);margin:14px 0 4px}
+  .katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0}
+
+  /* MLA 分步编号块 */
+  .mlastep{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 24px;margin:22px 0;position:relative}
+  .mlastep .stepno{position:absolute;top:-13px;left:18px;background:var(--accent);color:var(--bg);font-family:"JetBrains Mono",monospace;font-size:12px;padding:2px 12px;border-radius:99px;letter-spacing:.08em}
+  .mlastep h3{margin:6px 0 10px}
+  .mlastep p{font-size:15px}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .duo .col{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 18px}
+  .duo .col h4{margin:0 0 8px;font-size:14.5px}
+  .duo .col p{font-size:14px;color:var(--ink-soft);margin:7px 0}
+
+  .mini-diagram{background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:14px 16px;margin:14px 0;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--ink-soft);white-space:pre;overflow-x:auto;line-height:1.65}
+
+  footer{margin-top:70px;border-top:1px solid var(--line);padding-top:24px;font-size:13.5px;color:var(--muted)}
+  footer ul{padding-left:20px;margin:8px 0}
+  footer li{margin:3px 0}
+
+  @media (max-width:880px){
+    .metrics{grid-template-columns:1fr 1fr}
+    .duo{grid-template-columns:1fr}
+    h1{font-size:27px}
+    .wrap{padding:36px 18px 60px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Paper Reading · DeepSeek 系列 3/5 · 2024.05</div>
+  <div class="series-nav">
+    <a href="deepseek-series-reports.html">← 系列总览</a>
+    <a href="deepseek-moe.html">上一篇:DeepSeekMoE</a>
+    <a href="deepseek-v3.html">下一篇:DeepSeek-V3 →</a>
+  </div>
+  <h1>DeepSeek-V2 详解<br><span style="font-size:20px;font-weight:500;color:var(--ink-soft)">MLA:把 KV cache 砍掉 93%,性能反而更强</span></h1>
+  <div class="meta">
+    DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model ·
+    <a href="https://arxiv.org/abs/2405.04434" target="_blank">arXiv:2405.04434 ↗</a> · DeepSeek-AI
+  </div>
+</header>
+
+<div class="tldr">
+  <h2>TL;DR</h2>
+  <p>V2 是一个 <b>236B 总参、21B 激活、128K 上下文</b>的 MoE 模型。FFN 侧沿用 DeepSeekMoE,真正的新东西是 attention 侧的 <b>MLA(Multi-head Latent Attention)</b>:把所有头的 KV 联合压缩进一个 512 维的潜在向量,推理时只缓存这个小向量。</p>
+  <p>MLA 的精髓不是「压缩」——低秩近似谁都会想到——而是<b>压缩之后,解压是免费的</b>:靠矩阵结合律,把解压矩阵预先吸收进查询和输出投影,推理时根本不用还原 K、V。唯一的绊脚石是 RoPE(它会夹一个随位置变化的矩阵在中间),于是又发明了 decoupled RoPE 把位置信息单独拆成一条小通道。</p>
+  <p>结果:对比上一代 67B dense,<b>训练成本省 42.5%、KV cache 减 93.3%、最大生成吞吐 5.76 倍</b>,而 MLA 在消融中性能超过 MHA——鱼与熊掌兼得。</p>
+</div>
+
+<nav class="toc">
+  <div class="t">阅读路径</div>
+  <ol>
+    <li><a href="#sec-position">这个模型解决什么问题:三个数字</a></li>
+    <li><a href="#sec-mla">MLA 逐步拆解(重头戏)</a></li>
+    <li><a href="#sec-moe">FFN 侧:DeepSeekMoE 的 V2 配置与路由工程</a></li>
+    <li><a href="#sec-train">训练与 128K 长上下文</a></li>
+    <li><a href="#sec-result">结果与局限</a></li>
+  </ol>
+</nav>
+
+<!-- ============ 1. 定位 ============ -->
+<h2 id="sec-position"><span class="num">01</span>这个模型解决什么问题:三个数字</h2>
+
+<p>上一篇 DeepSeekMoE 已经把「训练算力」问题解决了大半:约 40% 计算量打平同档 dense 模型。但 MoE 制造了一个新问题——总参数暴涨之后,<b>推理时的 KV cache 一点都没省</b>。长上下文 + 大 batch 的服务场景下,显存不是被参数吃掉的,而是被每个 token 攒下的 key/value 缓存吃掉的。V2 的目标就是把「训练便宜」补全成「训练便宜 + 推理也便宜」,给出的答卷是三个数字:</p>
+
+<div class="metrics">
+  <div class="metric"><div class="v">-42.5%</div><div class="u">训练成本(对比 DeepSeek 67B dense)</div></div>
+  <div class="metric"><div class="v">-93.3%</div><div class="u">每 token KV cache</div></div>
+  <div class="metric"><div class="v">5.76×</div><div class="u">最大生成吞吐(含部署优化,如 FP8 KV 量化)</div></div>
+</div>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2405.04434/assets/x2.png" alt="训练成本、KV cache、生成吞吐三联对比条形图" loading="lazy">
+  <figcaption>V2 对比 DeepSeek 67B 的三联账单:训练成本、KV cache、最大生成吞吐。注意 5.76 倍吞吐是「省 93.3% KV cache」的直接下游后果——cache 小了,同样的显存能开数倍的 batch。<span class="src">(Figure 1(b), DeepSeek-V2 原文)</span></figcaption>
+</figure>
+
+<div class="card">
+  <div class="hd"><span class="tag">深入</span><span class="ttl">激活参数 vs 性能:V2 在开源阵营的位置</span><span class="sub">21B 激活进第一梯队</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>以 21B 激活参数,V2 base 达到 MMLU 78.5、GSM8K 79.2、HumanEval 48.8,多数榜与 LLaMA3-70B、Mixtral 8x22B 相当或更强;每次前向只花 21B 的钱,办 70B 的事。</p>
+    <figure style="margin:12px 0">
+      <img src="https://ar5iv.labs.arxiv.org/html/2405.04434/assets/x1.png" alt="MMLU vs 激活参数散点图" loading="lazy">
+      <figcaption>横轴是每 token 激活参数(决定推理成本),纵轴是 MMLU。V2 位于左上角——同等性能下激活参数最少的位置。<span class="src">(Figure 1(a), DeepSeek-V2 原文)</span></figcaption>
+    </figure>
+  </div>
+</div>
+
+<!-- ============ 2. MLA ============ -->
+<h2 id="sec-mla"><span class="num">02</span>MLA 逐步拆解(重头戏)</h2>
+
+<p>MLA 是整个 DeepSeek 系列技术含量最高的单点创新,后来被 V3 原封不动继承。它值得逐步推导一遍——每一步都是对上一步遗留问题的回应,顺序不能乱。</p>
+
+<!-- STEP 0 -->
+<div class="mlastep">
+  <div class="stepno">起点</div>
+  <h3>KV cache 为什么是长上下文推理的房租</h3>
+  <p>自回归生成时,每个新 token 都要对<b>所有历史 token</b> 做注意力。为了不重算,历史 token 的 key 和 value 会缓存在显存里。标准多头注意力(MHA)下,每个 token 每层要缓存全部 \(n_h\) 个头的 K 和 V:</p>
+  \[ \text{每 token 每层缓存} = 2\, n_h d_h \ \text{个元素} \]
+  <p>V2 的配置是 \(n_h=128\) 头、\(d_h=128\) 维、60 层——即每 token 要缓存 \(2 \times 128 \times 128 \times 60 \approx 197\) 万个元素。128K 上下文、几十路并发时,<b>显存不是被 236B 参数吃掉的,而是被这笔「按 token 计费的房租」吃掉的</b>:它直接决定你能开多大 batch、多长上下文,也就直接决定每 GPU 的服务吞吐。</p>
+</div>
+
+<!-- STEP 旧方案 -->
+<div class="mlastep">
+  <div class="stepno">旧方案</div>
+  <h3>MQA / GQA:砍表达能力换显存</h3>
+  <p>此前的通行方案是「让多个头共享同一组 KV」:</p>
+  <div class="duo">
+    <div class="col">
+      <h4>MQA(全共享)</h4>
+      <p>所有 \(n_h\) 个头共用 1 组 KV,缓存降到 \(2 d_h\)——省了 128 倍,但所有头被迫从同一组 KV 里"看世界",表达能力明显受损。</p>
+    </div>
+    <div class="col">
+      <h4>GQA(分组共享)</h4>
+      <p>折中方案:分 \(n_g\) 组(\(1 < n_g < n_h\)),缓存 \(2 n_g d_h\)。省多少、笨多少,按 \(n_g\) 线性可调,但本质仍是<b>直接删自由度</b>。</p>
+    </div>
+  </div>
+  <p>两者共同的问题:省显存的方式是「让 KV 变少」,而 KV 变少 = 模型变笨。性能上都不如 MHA——省下的房租是拿智商付的。</p>
+</div>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2405.04434/assets/x4.png" alt="MHA / GQA / MQA / MLA 四种注意力机制对比示意" loading="lazy">
+  <figcaption>四种注意力机制一图对比。MHA 每头独立 KV(最强最贵);GQA 分组共享;MQA 全共享(最省最弱);MLA 换了思路:不减少 KV 的「份数」,而是把所有头的 KV <b>联合压缩</b>进一个低维潜在向量(图中蓝色),缓存的是向量本身而非 K、V。<span class="src">(Figure 3, DeepSeek-V2 原文)</span></figcaption>
+</figure>
+
+<!-- STEP 1 -->
+<div class="mlastep">
+  <div class="stepno">第 1 步</div>
+  <h3>低秩联合压缩:缓存一个 512 维的「种子」</h3>
+  <p>MLA 的出发点:各个头的 K、V 都是从<b>同一个隐状态</b> \(h_t\) 线性变换出来的,信息本就高度冗余——那不如显式承认这一点,先把 \(h_t\) 压到一个低维潜在向量,再从它「长出」所有头的 K 和 V:</p>
+  \[ c_t^{KV} = W^{DKV} h_t \in \mathbb{R}^{d_c}, \qquad k_t^{C} = W^{UK} c_t^{KV}, \quad v_t^{C} = W^{UV} c_t^{KV} \]
+  <p>\(W^{DKV}\) 是下投影(压缩),\(W^{UK}, W^{UV}\) 是上投影(解压)。推理时<b>只缓存 \(c_t^{KV}\)</b>。V2 取 \(d_c = 512 = 4 d_h\),而全部头的 KV 拼起来是 \(2 n_h d_h = 32768\) 维——K、V 合计压缩 <b>64 倍</b>(单看 K 是 \(16384 \to 512\),32 倍)。</p>
+  <p>但此刻还有一个明显的漏洞:如果每步推理都要先把 \(c^{KV}\) 解压回完整的 K、V 再做注意力,显存是省了,<b>计算反而多了两次矩阵乘法</b>。低秩近似谁都会做,做到这里只是个平庸的 trade-off。</p>
+</div>
+
+<!-- STEP 2 -->
+<div class="mlastep">
+  <div class="stepno">第 2 步</div>
+  <h3>矩阵吸收:解压是免费的(全文精髓)</h3>
+  <p>看注意力分数的计算。第 \(i\) 个头的 query 是 \(q_{t,i} = W^Q_i h_t\),key 是 \(k_{s,i} = W^{UK}_i c_s^{KV}\)。它们的内积:</p>
+  \[ q_{t,i}^{\top} k_{s,i} \;=\; (W^Q_i h_t)^{\top} \,(W^{UK}_i c_s^{KV}) \]
+  <p class="formula-note">转置展开:</p>
+  \[ =\; h_t^{\top} \, (W^Q_i)^{\top} W^{UK}_i \; c_s^{KV} \]
+  <p class="formula-note">注意中间的 \((W^Q_i)^{\top} W^{UK}_i\)——它是<b>两个常量矩阵的乘积,与 token 无关</b>,可以在部署前算好,合并成一个等效查询投影:</p>
+  \[ =\; \big(\underbrace{W^{UK\top}_i W^Q_i}_{\text{预先合并}} h_t\big)^{\top} c_s^{KV} \]
+  <p>也就是说:<b>把 \(W^{UK}\) 「吸收」进 \(W^Q\) 之后,query 直接和潜在向量 \(c^{KV}\) 做内积,K 从头到尾不需要被还原出来</b>。同理,输出侧是 \(W^O \sum_s \alpha_s v_s^C = W^O \sum_s \alpha_s W^{UV} c_s^{KV}\),常量 \(W^{UV}\) 可以吸收进 \(W^O\),V 也不用还原。</p>
+  <p>这就是 MLA 区别于普通低秩近似的地方:<b>压缩省了显存,吸收让解压的计算代价为零</b>。缓存的 512 维向量本身就是注意力的直接操作数,不是需要解码的压缩包。</p>
+  <p style="color:var(--muted);font-size:14px">(顺带一提:V2 对 query 也做了同样的低秩压缩,\(d_c' = 1536\)。但 query 不进缓存,这一步纯粹为了省训练时的激活显存,与推理 KV cache 无关。)</p>
+</div>
+
+<!-- STEP 3 -->
+<div class="mlastep">
+  <div class="stepno">第 3 步</div>
+  <h3>绊脚石:RoPE 会把吸收技巧毁掉</h3>
+  <p>现代 LLM 的位置编码几乎都用 RoPE:对 query 和 key 各乘一个<b>随位置变化的旋转矩阵</b> \(R_t\)。加上 RoPE 后,内积变成:</p>
+  \[ (R_t\, W^Q_i h_t)^{\top} (R_s\, W^{UK}_i c_s^{KV}) \;=\; h_t^{\top} (W^Q_i)^{\top} \underbrace{R_t^{\top} R_s}_{=\,R_{s-t}} W^{UK}_i\, c_s^{KV} \]
+  <p>问题一目了然:\(W^Q\) 和 \(W^{UK}\) 中间现在<b>夹着一个随相对位置 \(s-t\) 变化的矩阵</b>。它不是常量,没法预先合并——每生成一个新 token,\(t\) 变了,等效矩阵就全变了,你得为<b>所有历史 token</b> 重算一遍等效 key。吸收技巧失效,MLA 退化回「缓存小了但每步都要全量重算」的糟糕状态。</p>
+  <p>这是一个真实的设计冲突:<b>低秩压缩要求投影矩阵是可合并的常量,RoPE 偏偏要在中间插一个位置相关的变量</b>。二者在数学上不兼容,不是调参能解决的。</p>
+</div>
+
+<!-- STEP 4 -->
+<div class="mlastep">
+  <div class="stepno">第 4 步</div>
+  <h3>Decoupled RoPE:位置信息单独走一条小通道</h3>
+  <p>既然 RoPE 和压缩通路不兼容,那就<b>不让它们相遇</b>:把注意力拆成两条并行通路,拼接后再算内积——</p>
+  <div class="mini-diagram">query = [ q^C (压缩通路, 无 RoPE, 可吸收)  ;  q^R (位置通路, 带 RoPE) ]
+key   = [ k^C (从 c^KV 解压, 无 RoPE)      ;  k^R (所有头共享, 带 RoPE) ]
+
+score ∝ q^C·k^C  +  q^R·k^R
+        └─ 内容匹配(吸收技巧成立)  └─ 位置匹配(RoPE 正常工作)</div>
+  <p>位置通路很小:每头只有 \(d_h^R = 64\) 维(\(= d_h/2\)),且 <b>rope key 是所有头共享的一个</b>——位置信息本来就不需要每个头各存一份。代价:每 token 每层只多缓存 64 个元素。RoPE 被限制在这条小通道里,压缩通路上的吸收技巧完好无损。</p>
+  <p>回头看,decoupled RoPE 不是一个独立的发明,而是<b>为保住第 2 步的吸收技巧而打的补丁</b>——这也是为什么讲 MLA 必须按这个顺序讲。</p>
+</div>
+
+<!-- STEP 5 -->
+<div class="mlastep">
+  <div class="stepno">结算</div>
+  <h3>账本:2.25 组 GQA 的价格,超过 MHA 的性能</h3>
+  <div class="tablewrap">
+  <table>
+    <tr><th>注意力机制</th><th>每 token 每层 KV cache(元素数)</th><th>V2 配置下的数值</th><th>能力</th></tr>
+    <tr><td>MHA</td><td class="mono">2 n_h · d_h</td><td class="mono">32768</td><td>强</td></tr>
+    <tr><td>GQA(n_g 组)</td><td class="mono">2 n_g · d_h</td><td class="mono">—</td><td>随 n_g 折中</td></tr>
+    <tr><td>MQA</td><td class="mono">2 d_h</td><td class="mono">256</td><td>明显变弱</td></tr>
+    <tr><td><b>MLA</b></td><td class="mono">d_c + d_h^R = 4.5 d_h</td><td class="mono">576</td><td><b>消融中强于 MHA</b></td></tr>
+  </table>
+  </div>
+  <p>MLA 的缓存量 \(4.5 d_h = 2 \times 2.25 \times d_h\),即只相当于 <b>GQA 分 2.25 组</b>的开销——比大多数实用 GQA 配置(常见 8 组)还省——但 7B 规模的消融实验里,MLA 的性能<b>超过了 MHA</b>。一个合理的猜想:低秩潜在空间本身带有正则化收益,强迫所有头共享一个信息瓶颈,反而学到了更好的表示。</p>
+  <p>这就是「93.3% KV cache 削减」和「5.76 倍吞吐」的全部来源:不是工程堆料,是一条「压缩 → 吸收 → 解耦」的数学链。</p>
+</div>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2405.04434/assets/x3.png" alt="DeepSeek-V2 完整架构:MLA + DeepSeekMoE" loading="lazy">
+  <figcaption>V2 完整架构图。上半部分是 DeepSeekMoE(绿色为共享专家,蓝色为细粒度路由专家);下半部分是 MLA——注意推理时需要缓存的只有图中标出的潜在向量 \(c^{KV}\) 和共享的 rope key \(k^R\),完整的 K、V 从始至终不落地。<span class="src">(Figure 2, DeepSeek-V2 原文)</span></figcaption>
+</figure>
+
+<!-- ============ 3. MoE ============ -->
+<h2 id="sec-moe"><span class="num">03</span>FFN 侧:DeepSeekMoE 的 V2 配置与路由工程</h2>
+
+<p>FFN 侧没有新算法——<a href="deepseek-moe.html">DeepSeekMoE</a> 的「细粒度切分 + 共享专家隔离」被直接放大:每层(除第一层)<b>2 个共享专家 + 160 个路由专家,每 token 激活 6 个路由专家</b>,专家中间维度 1536。真正的新内容是把这套架构训在数百卡集群上时的路由工程,核心都是在管住一件事:<b>通信</b>。</p>
+
+<div class="card">
+  <div class="hd"><span class="tag">工程 1</span><span class="ttl">三个均衡损失</span><span class="sub">专家级、设备级,再加新的通信级</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>在 DeepSeekMoE 原有的 expert-level(α₁=0.003,防路由塌缩)和 device-level(α₂=0.05,保设备间计算均衡)之外,V2 新增 <b>communication balance loss</b>(α₃=0.02):均衡的不是「谁算得多」而是「谁<b>收到</b>的 token 多」——设备发送量天然有上限,接收量却可能严重倾斜,某台设备成为通信热点会拖慢整个 step。</p>
+  </div>
+</div>
+<div class="card">
+  <div class="hd"><span class="tag">工程 2</span><span class="ttl">Device-limited routing(M=3)</span><span class="sub">通信开销的硬上限</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>160 个路由专家分布在 8 组设备上,如果一个 token 选中的 6 个专家散落在 6 台设备,通信成本就是 6 份。V2 强制每个 token 的目标专家<b>最多分布在 M=3 个设备</b>上:先选出亲和分数最高的 3 个设备,再在其中做 top-6。论文观察 M≥3 时性能与不受限路由基本持平——用一个几乎免费的约束给通信封了顶。</p>
+  </div>
+</div>
+<div class="card">
+  <div class="hd"><span class="tag">工程 3</span><span class="ttl">Token-dropping,但保留 10% 完整序列</span><span class="sub">训练吞吐与推理一致性的折中</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>即便有均衡损失,训练时仍会有设备瞬时过载。V2 按容量因子约 1.0 丢弃亲和分数最低的溢出 token——但刻意保留<b>约 10% 的训练序列永不丢 token</b>。原因:推理时是不丢 token 的,如果模型从没见过「完整序列」的分布,训练和推理就出现了系统性偏差。这是一个很典型的 DeepSeek 式细节:吞吐要抢,但分布一致性要留活口。</p>
+  </div>
+</div>
+
+<!-- ============ 4. 训练 ============ -->
+<h2 id="sec-train"><span class="num">04</span>训练与 128K 长上下文</h2>
+
+<p>预训练 <b>8.1T tokens</b>(多源高质量语料,中文 token 比英文多约 12%),BBPE tokenizer、词表 100K。长上下文用 <b>YaRN</b> 从 4K 扩到 128K,只额外训练 1000 步(序列长 32K)。这里有一个 MLA 特有的细节:YaRN 这类 RoPE 插值方法,在 V2 里<b>只作用于 decoupled 通路上的共享 rope key</b> \(k^R\)——因为整个架构里携带位置信息的只有这条通道,压缩通路根本没有 RoPE。上一节的解耦设计在这里顺手把长上下文扩展的改动面也缩到了最小。NIAH(大海捞针)测试在 128K 全程通过。</p>
+
+<!-- ============ 5. 结果 ============ -->
+<h2 id="sec-result"><span class="num">05</span>结果与局限</h2>
+
+<p>一句话结论:以 21B 激活参数,V2 base 在当时开源模型中进入第一梯队(MMLU 78.5、C-Eval 81.7),多数榜与 LLaMA3-70B、Mixtral 8x22B 相当或更强;Chat 版经 RL 后 AlpacaEval 2.0 LC 38.9、MT-Bench 8.97,中文对齐(AlignBench 7.91)当时开源最强档。</p>
+
+<div class="sowhat"><b>局限与「所以呢」:</b>论文自述的局限是常规项(知识不能在线更新、可能幻觉、语料以中英为主)。更值得记住的是两点:① 5.76 倍吞吐含部署侧优化(如 FP8 KV 量化),不是纯架构收益;② V2 验证了「MLA + DeepSeekMoE」在 200B 级成立,但也暴露了下一层瓶颈——三个辅助均衡损失的梯度会干扰语言建模目标、跨节点 all-to-all 通信吃掉大量训练时间。这两个问题分别催生了 V3 的 auxiliary-loss-free 均衡和 DualPipe,见<a href="deepseek-v3.html">下一篇</a>。</div>
+
+<footer>
+  <div>原文与相关链接:</div>
+  <ul>
+    <li>DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model · <a href="https://arxiv.org/abs/2405.04434" target="_blank">arXiv:2405.04434</a> · DeepSeek-AI, 2024.05</li>
+    <li>系列导读:<a href="deepseek-series-reports.html">DeepSeek 系列技术报告总览</a> · 上一篇:<a href="deepseek-moe.html">DeepSeekMoE</a> · 下一篇:<a href="deepseek-v3.html">DeepSeek-V3</a></li>
+  </ul>
+  <div style="margin-top:10px">图片来自论文 ar5iv 版本;所有数字均核对自原文。本页为教学导读,非官方材料。</div>
+</footer>
+
+</div>
+
+<script>
+document.querySelectorAll('.card .hd').forEach(function(hd){
+  hd.addEventListener('click', function(){
+    hd.parentElement.classList.toggle('open');
+  });
+});
+</script>
+</body>
+</html>

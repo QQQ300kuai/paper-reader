@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="paper-title" content="DeepSeek LLM: Scaling Open-Source Language Models with Longtermism">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepSeek LLM 详解 · 先把 Scaling 的「物理定律」搞对</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --panel:#f4ead7;
+    --panel-2:#e8dcc7;
+    --line:#d9cbb0;
+    --ink:#2f2a22;
+    --ink-soft:#5a5142;
+    --muted:#8a8068;
+    --accent:#a85f2c;
+    --accent-soft:#e9c9a8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;line-height:1.78;font-size:16px}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:.9em}
+  .wrap{max-width:940px;margin:0 auto;padding:56px 28px 80px}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:32px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+  .serienav{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;margin-bottom:18px;flex-wrap:wrap}
+  .serienav a{border-bottom:none;color:var(--ink-soft)}
+  .serienav a:hover{color:var(--accent)}
+  h1{font-size:33px;line-height:1.28;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+  .meta{font-size:14px;color:var(--ink-soft)}
+  .meta a{color:var(--ink-soft);border-bottom:1px dashed var(--line)}
+  h2{font-size:23px;margin:60px 0 14px;font-weight:600;letter-spacing:-.005em;scroll-margin-top:80px}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:10px;font-family:"JetBrains Mono",monospace;font-size:18px}
+  h3{font-size:17.5px;margin:30px 0 10px;font-weight:600}
+  h4{font-size:15.5px;margin:20px 0 8px;font-weight:600}
+  p{margin:11px 0}
+  .tldr{background:var(--panel);border-left:3px solid var(--accent);padding:20px 24px;border-radius:4px;margin:10px 0}
+  .tldr h2{margin:0 0 10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .tldr p{margin:7px 0;font-size:15.5px}
+  .sowhat{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;padding:14px 18px;margin:16px 0;font-size:15px;color:var(--ink-soft)}
+  .sowhat b{color:var(--ink)}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:24px 0;font-size:14.5px}
+  nav.toc .t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  nav.toc ol{margin:0;padding-left:22px}
+  nav.toc li{margin:4px 0}
+  nav.toc a{border-bottom:none}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .metric .v{font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;color:var(--accent);line-height:1.2}
+  .metric .u{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden;transition:border-color .25s ease}
+  .card:hover{border-color:#cbb88f}
+  .card .hd{cursor:pointer;padding:15px 20px;display:flex;align-items:baseline;gap:12px;user-select:none}
+  .card .hd .tag{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--accent);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .card .hd .ttl{font-weight:600;font-size:15.5px}
+  .card .hd .sub{color:var(--ink-soft);font-size:13.5px;flex:1}
+  .card .hd .chev{color:var(--muted);transition:transform .25s ease;font-family:"JetBrains Mono",monospace;margin-left:auto}
+  .card.open .hd .chev{transform:rotate(90deg)}
+  .card .bd{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s ease;padding:0 20px}
+  .card.open .bd{max-height:3200px;opacity:1;padding:2px 20px 18px}
+  .card .bd p{font-size:14.5px;color:var(--ink-soft);margin:9px 0}
+  .card .bd p b{color:var(--ink)}
+
+  figure{margin:20px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+  figure img{max-width:100%;display:block;margin:0 auto;border-radius:4px;background:#fff}
+  figcaption{margin-top:12px;font-size:13.5px;color:var(--ink-soft);text-align:left;line-height:1.65}
+  figcaption .src{color:var(--muted);font-size:12.5px}
+  .figrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+  .figrow figure{margin:0}
+
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+  th{background:var(--panel);font-weight:600}
+  td{background:#fdfaf2}
+  .tablewrap{overflow-x:auto}
+
+  .quote{background:var(--panel);border-left:3px solid var(--accent-soft);padding:14px 20px;margin:16px 0;border-radius:4px;font-size:14.5px;color:var(--ink-soft)}
+  .quote .en{font-style:italic}
+  .quote .zh{margin-top:8px;font-size:13.5px;color:var(--muted)}
+
+  .formula-note{font-size:14px;color:var(--ink-soft);margin:14px 0 4px}
+  .katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .duo .col{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 18px}
+  .duo .col h4{margin:0 0 8px;font-size:14.5px}
+  .duo .col p{font-size:14px;color:var(--ink-soft);margin:7px 0}
+
+  .mini-diagram{background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:14px 16px;margin:14px 0;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--ink-soft);white-space:pre;overflow-x:auto;line-height:1.65}
+
+  footer{margin-top:70px;border-top:1px solid var(--line);padding-top:24px;font-size:13.5px;color:var(--muted)}
+  footer ul{padding-left:20px;margin:8px 0}
+  footer li{margin:3px 0}
+  .footnav{display:flex;justify-content:space-between;gap:12px;margin-top:16px;font-size:14px;flex-wrap:wrap}
+
+  @media (max-width:880px){
+    .metrics{grid-template-columns:1fr 1fr}
+    .duo{grid-template-columns:1fr}
+    .figrow{grid-template-columns:1fr}
+    h1{font-size:27px}
+    .wrap{padding:36px 18px 60px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="serienav">
+    <a href="deepseek-series-reports.html">← 系列总览:DeepSeek 系列技术报告导读</a>
+    <a href="deepseek-moe.html">下一篇:DeepSeekMoE →</a>
+  </div>
+  <div class="eyebrow">DeepSeek Series · 第 1 篇 · 2024.01</div>
+  <h1>DeepSeek LLM 详解<br><span style="font-size:20px;font-weight:500;color:var(--ink-soft)">先把 Scaling 的「物理定律」在自己的数据上搞对</span></h1>
+  <div class="meta">
+    原文:<a href="https://arxiv.org/abs/2401.02954" target="_blank">DeepSeek LLM: Scaling Open-Source Language Models with Longtermism · arXiv:2401.02954 ↗</a> · DeepSeek-AI
+  </div>
+</header>
+
+<div class="tldr">
+  <h2>TL;DR</h2>
+  <p>这篇报告表面上是发布 7B / 67B 两个 dense 模型,实际上做的是一件更根本的事:<b>把 scaling law 当成需要重新验证的假设,而不是可以直接引用的定律</b>。</p>
+  <p>三个层层递进的发现:① 前人连「算力」本身都算得不准——用参数量 \(N\) 近似每 token 计算量,在小模型上误差高达 50%,而 scaling law 恰恰是从小模型外推的;② 修正后拟合出超参数(batch size、学习率)和模型/数据分配的幂律,支撑 7B/67B 一次训成;③ 最深的洞察:<b>scaling law 的指数跟着数据质量变</b>——数据越好,算力越该分给更大的模型。Kaplan 与 Chinchilla 的著名分歧,可能只是数据集之差。</p>
+  <p>「Longtermism(长期主义)」不是口号:这套「小规模拟合 → 千倍外推」的方法论,是后面 MoE、V2、V3 敢于一把梭大模型的底气。</p>
+</div>
+
+<nav class="toc">
+  <div class="t">阅读路径</div>
+  <ol>
+    <li><a href="#sec-why">为什么要重做 scaling laws:两大权威结论互相矛盾</a></li>
+    <li><a href="#sec-hyper">第一步:把超参数也变成幂律</a></li>
+    <li><a href="#sec-m">第二步:连「算力」都算错了——用 \(M\) 替代 \(6N\)</a></li>
+    <li><a href="#sec-data">第三步:数据质量改变 scaling law 本身(全文最深的洞察)</a></li>
+    <li><a href="#sec-models">7B / 67B:被 scaling law 指导出来的两个模型</a></li>
+    <li><a href="#sec-align">对齐:SFT + DPO</a></li>
+    <li><a href="#sec-eval">清醒的评测:自曝与 GPT-4 的真实差距</a></li>
+    <li><a href="#sec-limits">局限与「所以呢」</a></li>
+  </ol>
+</nav>
+
+<!-- ============ 1. why ============ -->
+<h2 id="sec-why"><span class="num">01</span>为什么要重做 scaling laws:两大权威结论互相矛盾</h2>
+
+<p>2024 年初训开源大模型,标准操作是照抄 LLaMA 架构、照搬 Chinchilla 的算力分配结论。DeepSeek 没有这么做,动机是他们注意到一个让人不安的事实:关于「给定算力 \(C\),应该训多大的模型、用多少数据」这个最基本的问题,两个最权威的答案<b>互相矛盾</b>:</p>
+
+<div class="duo">
+  <div class="col">
+    <h4>OpenAI(Kaplan et al., 2020)</h4>
+    <p>算力增长时,<b>73% 分给模型规模</b>,27% 分给数据(指数 a=0.73 / b=0.27)。结论:模型优先,数据可以少喂。GPT-3 就是按这个思路训的。</p>
+  </div>
+  <div class="col">
+    <h4>DeepMind Chinchilla(Hoffmann et al., 2022)</h4>
+    <p>模型和数据应<b>近似 1:1 平分</b>算力(a=0.49 / b=0.51)。结论:GPT-3 那一代模型全都「训练不足」,同样算力下小一点的模型 + 更多数据更强。</p>
+  </div>
+</div>
+
+<p>两篇都自称拟合出了普适规律,指数却差了近一倍。如果 scaling law 真是「物理定律」,不应该出现这种事。DeepSeek 的判断是:<b>scaling law 是数据集相关的,不是普适常数</b>——原文的说法是数据集的选择「remarkably affects the scaling behavior」。既然如此,别人的系数不能抄,必须在自己的数据分布上从头拟合。此外他们还指出前人对超参数的讨论严重不足:小模型上调好的 batch size 和学习率,凭什么相信它适用于 67B?</p>
+
+<div class="sowhat"><b>所以呢:</b>这决定了整篇报告的结构——它拟合的不是一套而是<b>三套</b> scaling law:超参数的、模型/数据分配的、性能预测的。三套合在一起才构成「大模型只训一次也敢下手」的完整决策链。下面按这个顺序走。</div>
+
+<!-- ============ 2. hyper ============ -->
+<h2 id="sec-hyper"><span class="num">02</span>第一步:把超参数也变成幂律</h2>
+
+<p>大模型训练只有一次机会,不可能对 67B 做网格搜索。DeepSeek 的做法是:在 8 个算力档位(1e17 ~ 3e20 FLOPs)的小模型上做 batch size × 学习率的网格搜索,把最终 loss 落在最优值 0.25% 以内的超参组合都视为「近优」,然后对近优区域的中心拟合幂律:</p>
+
+<p class="formula-note">近优 batch size 随算力幂律增大,近优学习率随算力幂律减小:</p>
+\[ B_{\mathrm{opt}} = 0.2920 \cdot C^{0.3271}, \qquad \eta_{\mathrm{opt}} = 0.3118 \cdot C^{-0.1250} \]
+
+<div class="figrow">
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2401.02954/assets/figures/flops_bsz_fitting.png" alt="batch size 随算力的幂律拟合" loading="lazy">
+    <figcaption>Batch size 的幂律拟合:灰圈是各算力档位上的「近优」超参,蓝星是 7B / 67B 实际外推取值(2304 / 4608)。<span class="src">(Figure 3(a), 原文)</span></figcaption>
+  </figure>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2401.02954/assets/figures/flops_lr_fitting.png" alt="学习率随算力的幂律拟合" loading="lazy">
+    <figcaption>学习率的幂律拟合:算力越大,近优学习率越小,7B / 67B 取 4.2e-4 / 3.2e-4。<span class="src">(Figure 3(b), 原文)</span></figcaption>
+  </figure>
+</div>
+
+<p>两个值得注意的细节。其一,<b>近优超参的空间相当宽</b>:在很大一片 (B, η) 区域内 loss 几乎不变,这意味着不必精确命中最优点,幂律外推落在区域内就够了——大幅降低了「一次性训练」的调参风险。其二,这两条公式回答的是「给定算力怎么选超参」,而不是「给定模型大小怎么选」——超参跟着<b>算力预算</b>走,这与下一节「用计算量而非参数量刻画模型」的思路是一致的。</p>
+
+<div class="card">
+  <div class="hd"><span class="tag">深入</span><span class="ttl">网格搜索长什么样</span><span class="sub">两个算力档位的 loss 地形图</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>原文 Figure 2 展示了 1e17 和 1e20 两个档位的网格搜索结果:横轴 batch size、纵轴学习率,每个点是一次完整训练的最终 loss。可以直观看到「近优区域」是一大片平坦的盆地,且随算力增大,盆地整体向「更大 batch、更小学习率」方向移动——这正是上面两条幂律捕捉的趋势。</p>
+    <div class="figrow">
+      <figure>
+        <img src="https://ar5iv.labs.arxiv.org/html/2401.02954/assets/figures/loss_bs_lr_1e17.png" alt="1e17 FLOPs 档位的超参网格搜索" loading="lazy">
+        <figcaption>1e17 FLOPs 档位。<span class="src">(Figure 2(a), 原文)</span></figcaption>
+      </figure>
+      <figure>
+        <img src="https://ar5iv.labs.arxiv.org/html/2401.02954/assets/figures/loss_bs_lr_1e20.png" alt="1e20 FLOPs 档位的超参网格搜索" loading="lazy">
+        <figcaption>1e20 FLOPs 档位:盆地向右下方(大 batch、小学习率)移动。<span class="src">(Figure 2(b), 原文)</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</div>
+
+<div class="sowhat"><b>所以呢:</b>「超参也服从幂律」意味着调参从玄学变成了外推题。对任何要训大模型的团队,这是可以直接复用的方法论:在小算力档位扫出近优盆地,拟合幂律,大模型直接取值——前提是数据分布和架构与拟合时一致。</div>
+
+<!-- ============ 3. M ============ -->
+<h2 id="sec-m"><span class="num">03</span>第二步:连「算力」都算错了——用 \(M\) 替代 \(6N\)</h2>
+
+<p>要拟合「算力怎么在模型和数据之间分配」,得先定义什么叫「模型的大小」。传统做法用参数量 \(N\),算力近似为 \(C = 6ND\)(\(D\) 是训练 token 数)。DeepSeek 指出:\(N\) 有两种常见取法,<b>都不准</b>:</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th>刻画方式</th><th>每 token 计算量(6 倍规模)</th><th>问题</th></tr>
+  <tr><td>\(6N_1\)(非 embedding 参数)</td><td class="mono">72 · n_layer · d_model²</td><td>完全忽略 attention 的计算</td></tr>
+  <tr><td>\(6N_2\)(含 embedding)</td><td class="mono">72 · n_layer · d_model² + 6 · n_vocab · d_model</td><td>把不参与逐层计算的 vocab 项也算进去</td></tr>
+  <tr><td><b>\(M\)(本文)</b></td><td class="mono">72 · n_layer · d_model² + 12 · n_layer · d_model · l_seq</td><td>含 attention 二次项、不含 vocab 项</td></tr>
+</table>
+</div>
+
+<p>为什么这个修正重要?看误差:一个 8 层、d_model=512 的小模型上,\(6N_1/M = 0.43\)、\(6N_2/M = 1.32\)——<b>偏差接近 50%</b>。大模型上这个误差可以忽略(d_model² 项占绝对主导),但 scaling law 恰恰是从一堆小模型实验外推出来的:<b>小模型上的系统性误差,会直接扭曲拟合出的指数</b>。论文认为这正是 Kaplan 与 Chinchilla 结论分歧的技术原因之一——两家用了不同的 \(N\) 取法,又都在小模型区间引入了不同方向的偏差。</p>
+
+<p>用 \(M\) 替代后,算力就是干净的 \(C = M \cdot D\)。接下来用 IsoFLOP 方法(固定算力、扫不同的模型/数据配比、找 loss 最低点)在自家数据上拟合最优分配:</p>
+
+\[ M_{\mathrm{opt}} = 0.1715 \cdot C^{0.5243}, \qquad D_{\mathrm{opt}} = 5.8316 \cdot C^{0.4757} \]
+
+<p>指数 0.52 / 0.48——在 DeepSeek 的数据上,模型和数据应<b>近似平分</b>算力增量,结论接近 Chinchilla 而远离 Kaplan。</p>
+
+<div class="figrow">
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2401.02954/assets/figures/nosafe_flops_flops_per_token_bpb.png" alt="IsoFLOP 曲线" loading="lazy">
+    <figcaption>IsoFLOP 曲线:每条线固定一个算力档位,横轴扫不同的模型规模(以每 token 计算量 M 计),纵轴是验证集 bits-per-byte。每条线的谷底就是该算力下的最优模型规模。<span class="src">(Figure 4(a), 原文)</span></figcaption>
+  </figure>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2401.02954/assets/figures/nosafe_flops_flops_per_token.png" alt="最优模型规模随算力的幂律" loading="lazy">
+    <figcaption>把每个谷底连起来:最优模型规模 M_opt 随算力的幂律,指数 0.5243。<span class="src">(Figure 4(b), 原文)</span></figcaption>
+  </figure>
+</div>
+
+<p>三套拟合的最终检验是<b>性能预测</b>:用最小仅 1e17 FLOPs 的小模型实验拟合出的曲线,去预测 7B(约 1e22)和 67B(约 1e23)的最终 loss——外推跨度接近千倍到百万倍:</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2401.02954/assets/figures/flops_bpb.png" alt="性能预测曲线:7B/67B 实测点落在小规模实验外推的曲线上" loading="lazy">
+  <figcaption>性能预测曲线:蓝星是 7B / 67B 的实测 loss,几乎精确落在小规模实验外推的预测曲线上。这张图是「这套 scaling law 可信」的最终裁决,也是整个 DeepSeek 系列敢于外推的底气所在。<span class="src">(Figure 5, 原文)</span></figcaption>
+</figure>
+
+<div class="sowhat"><b>所以呢:</b>这一节的方法论教训比结论更值钱:<b>做外推之前,先检查你的自变量有没有系统性测量误差</b>。「算力 = 6N·D」用了四年没人质疑,但它在拟合数据最密集的区间(小模型)恰恰误差最大。一个 50% 的测量偏差,足以让两个顶级团队对同一个问题得出相反的结论。</div>
+
+<!-- ============ 4. data quality ============ -->
+<h2 id="sec-data"><span class="num">04</span>第三步:数据质量改变 scaling law 本身(全文最深的洞察)</h2>
+
+<p>修正了算力度量,还是没完全解释 Kaplan 与 Chinchilla 的分歧。DeepSeek 补上了最后一块拼图:他们用<b>三个质量递增的数据集</b>(早期内部数据 → 当前内部数据 → OpenWebText2)分别重跑整套 IsoFLOP 拟合,得到原文 Table 4:</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th>数据集(质量递增 →)</th><th>模型侧指数 a</th><th>数据侧指数 b</th></tr>
+  <tr><td>早期内部数据</td><td class="mono">0.450</td><td class="mono">0.550</td></tr>
+  <tr><td>当前内部数据</td><td class="mono">0.524</td><td class="mono">0.476</td></tr>
+  <tr><td>OpenWebText2(最高)</td><td class="mono">0.578</td><td class="mono">0.422</td></tr>
+</table>
+</div>
+
+<p>模型侧指数随数据质量<b>单调上升</b>。翻译成人话:<b>数据质量越高,新增算力越应该分给「更大的模型」而不是「更多的数据」</b>。作者给出的直觉解释:高质量数据逻辑更清晰、信息密度更高,同样的 token 量能「喂饱」更大的模型;低质量数据里噪声多,大模型学不到额外的东西,不如多喂几遍数据。</p>
+
+<p>这个发现的漂亮之处在于它<b>统一解释了前人的分歧</b>:Kaplan(a=0.73)用的 WebText2 质量较高,Chinchilla(a=0.49)用的 MassiveText 混合了大量低质网页——不是谁算错了,而是两家的「定律」各自只在自家数据上成立。scaling law 不是物理常数,它是<b>数据分布的函数</b>。</p>
+
+<div class="sowhat"><b>所以呢:</b>两个直接推论。对研究者:引用任何 scaling law 结论时,先问「它是在什么数据上拟合的」。对工程团队:<b>数据清洗的收益会复利</b>——数据质量提升不仅直接降低 loss,还会改变最优配比,让你能在同样算力下养一个更大的模型。这也解释了 DeepSeek 后续版本(V2 的 8.1T、V3 的 14.8T)为什么在扩数据的同时持续重投数据质量:质量决定了 scaling 的斜率。</div>
+
+<!-- ============ 5. models ============ -->
+<h2 id="sec-models"><span class="num">05</span>7B / 67B:被 scaling law 指导出来的两个模型</h2>
+
+<p>两个模型的所有关键决策——超参、规模、配比——都来自上面三套拟合,而不是拍脑袋:</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th></th><th>DeepSeek 7B</th><th>DeepSeek 67B</th></tr>
+  <tr><td>层数</td><td class="mono">30</td><td class="mono">95</td></tr>
+  <tr><td>d_model</td><td class="mono">4096</td><td class="mono">8192</td></tr>
+  <tr><td>注意力头</td><td class="mono">32</td><td class="mono">64(GQA,8 组 KV)</td></tr>
+  <tr><td>上下文</td><td class="mono">4096</td><td class="mono">4096</td></tr>
+  <tr><td>batch size / 学习率</td><td class="mono">2304 / 4.2e-4</td><td class="mono">4608 / 3.2e-4</td></tr>
+  <tr><td>训练 tokens</td><td class="mono">2.0T</td><td class="mono">2.0T</td></tr>
+</table>
+</div>
+
+<p>架构大体沿 LLaMA(RMSNorm / SwiGLU / RoPE 等常规配置,原文未逐项展开),两处值得注意的偏离:67B 用 <b>GQA</b> 控制推理时的 KV cache 开销——这个「推理成本要在架构阶段就考虑」的意识,在 V2 会升级成 MLA;以及 67B 选择<b>加深(95 层)而非加宽</b>,论文提到深度带来的收益在他们的实验中更稳。</p>
+
+<h3>Multi-step 学习率调度:为「长期主义」服务的工程选择</h3>
+<p>与业界默认的 cosine 调度不同,DeepSeek 用<b>阶梯式(multi-step)调度</b>:2000 步 warmup 到峰值,训完 80% tokens 后降到峰值的 31.6%,90% 后降到 10%。为什么放着平滑的 cosine 不用?因为 cosine 的形状依赖「总步数」——你必须提前决定训多少,中途改主意就废了;而阶梯式调度下,<b>第一阶段的 checkpoint 可以直接复用</b>:想继续加数据训练(continual training),从平台期的 checkpoint 接着来即可,不用从头再训。</p>
+
+<div class="figrow">
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2401.02954/assets/figures/loss_step_cosine.png" alt="multi-step 与 cosine 调度的 loss 曲线对比" loading="lazy">
+    <figcaption>Multi-step(阶梯)与 cosine 调度的训练曲线:中途形状不同,最终 loss 基本一致。<span class="src">(Figure 1(a), 原文)</span></figcaption>
+  </figure>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2401.02954/assets/figures/loss_diff_step.png" alt="不同阶梯比例的调度对比" loading="lazy">
+    <figcaption>调整各阶段占比对最终 loss 影响很小——调度的具体形状不敏感,可复用性才是选它的理由。<span class="src">(Figure 1(b), 原文)</span></figcaption>
+  </figure>
+</div>
+
+<div class="sowhat"><b>所以呢:</b>「最终 loss 一样,选可复用的那个」——这是标题里 Longtermism 最具体的注脚:训练产物不是一次性的模型,而是一条可以持续追加投资的资产线。后来 V2/V3 的快速迭代,部分建立在这类看似不起眼的工程决策上。</div>
+
+<p>结果一句话:67B base 全面超过 LLaMA-2 70B,优势最大的三项是代码(HumanEval 42.7 vs 28.7)、数学(GSM8K 63.4 vs 58.4)、中文(C-Eval 66.1 vs 51.4)。</p>
+
+<!-- ============ 6. align ============ -->
+<h2 id="sec-align"><span class="num">06</span>对齐:SFT + DPO</h2>
+
+<p>对齐流程相对常规,但几个数字和细节值得记录:</p>
+<p><b>SFT</b>:约 150 万条中英文指令数据,构成刻意偏向硬技能——数学 46.6%、代码 22.2%、通用语言任务 31.2%,另有 30 万条安全数据。7B 训 4 个 epoch,<b>67B 只训 2 个</b>(lr 5e-6):更大的模型对 SFT 数据过拟合更快,多训反而伤。另一个实际问题是<b>重复生成</b>:重复率与数学 SFT 数据的占比相关(数学题的答案格式高度模板化),解法是两阶段微调——先全量数据、再用纯对话数据收尾。</p>
+<p><b>DPO</b>:偏好数据覆盖创意写作、问答、指令跟随等多语言 prompt,训 1 个 epoch。效果符合 DPO 的定位:开放式生成能力显著提升(MT-Bench 8.35 → <b>8.76</b>,约与 GPT-3.5-turbo 相当),标准 benchmark 几乎不掉——用很小的代价买到了「聊天体验」。中文对齐上,AlignBench 6.69 超过当时的 ChatGPT(6.08),不及 GPT-4(7.53)。</p>
+
+<div class="card">
+  <div class="hd"><span class="tag">细节</span><span class="ttl">system prompt 的规模效应</span><span class="sub">一个容易被忽略的涌现现象</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>加 system prompt 后,7B 的评测分数反而<b>下降</b>,67B 却显著<b>提升</b>。也就是说「理解并遵循元指令」这个能力本身是随规模涌现的——小模型会被 system prompt 干扰,大模型才能利用它。对部署方的实际含义:给小模型堆复杂 system prompt 可能适得其反。</p>
+  </div>
+</div>
+
+<!-- ============ 7. eval ============ -->
+<h2 id="sec-eval"><span class="num">07</span>清醒的评测:自曝与 GPT-4 的真实差距</h2>
+
+<p>这篇报告在评测上的姿态在当时相当少见。作者明确声明<b>没有在 SFT 阶段刻意堆多选题数据刷榜</b>,并指出堆两千万级中文多选题可以把 C-Eval 这类榜单分数刷得很高、但不代表真实能力(该数字出自原文附录讨论,建议以原文为准)。为了自证,他们用了两类<b>模型没见过的 held-out 测试</b>:</p>
+
+<div class="metrics">
+  <div class="metric"><div class="v">17.5%</div><div class="u">LeetCode 真题 pass@1(GPT-4:48.4%)</div></div>
+  <div class="metric"><div class="v">58 分</div><div class="u">匈牙利高中数学考试(GPT-4:68 分)</div></div>
+  <div class="metric"><div class="v">8.76</div><div class="u">MT-Bench(DPO 后,≈ GPT-3.5-turbo)</div></div>
+</div>
+
+<p>结论很诚实:在标准榜单上超过 LLaMA-2 70B、追平 GPT-3.5,但在未见过的新题上与 GPT-4 仍有肉眼可见的代差。</p>
+
+<div class="sowhat"><b>所以呢:</b>「榜单分数 ≠ 泛化能力」这件事今天已是共识,但 2024 年初主动用 held-out 测试自曝短板的开源报告屈指可数。这个评测姿态贯穿了整个系列——到 R1 时他们同样公开写出失败的尝试。读系列报告时可以给这些数字更高的信任权重。</div>
+
+<!-- ============ 8. limits ============ -->
+<h2 id="sec-limits"><span class="num">08</span>局限与「所以呢」</h2>
+
+<p>原文自述的局限:预训练后知识静态、无法在线更新;会产生幻觉与非事实内容;初版中文数据覆盖不够全面;中英之外的语言能力有限。此外从系列视角回看,这篇报告自己留下了一个更大的问题:</p>
+
+<div class="quote">
+  <div class="en">Dense 架构下,每个 token 都要激活全部 67B 参数——scaling law 告诉你算力该怎么分,但没有回答「每 FLOP 的产出还能不能更高」。</div>
+  <div class="zh">这正是同月发布的下一篇 DeepSeekMoE 的出发点:换一种参数组织方式,让 40% 的计算量买到同样的能力。</div>
+</div>
+
+<p>如果只带走三句话:<b>① scaling law 不是常数,它是数据分布的函数,别人的系数不能抄;② 外推之前先检查自变量的测量误差(6N vs M);③ 超参、配比、性能都可以幂律外推,大模型的「一次性训练」因此变成可管理的工程,而非赌博。</b></p>
+
+<footer>
+  <div>原文与相关链接:</div>
+  <ul>
+    <li>DeepSeek LLM: Scaling Open-Source Language Models with Longtermism · <a href="https://arxiv.org/abs/2401.02954" target="_blank">arXiv:2401.02954</a> · DeepSeek-AI, 2024.01</li>
+    <li>对比文献:Kaplan et al., Scaling Laws for Neural Language Models · <a href="https://arxiv.org/abs/2001.08361" target="_blank">arXiv:2001.08361</a></li>
+    <li>对比文献:Hoffmann et al., Training Compute-Optimal Large Language Models (Chinchilla) · <a href="https://arxiv.org/abs/2203.15556" target="_blank">arXiv:2203.15556</a></li>
+  </ul>
+  <div style="margin-top:10px">图片来自论文的 ar5iv 版本;数字均核对自原文。本页为教学导读,非官方材料。</div>
+  <div class="footnav">
+    <a href="deepseek-series-reports.html">← 系列总览</a>
+    <a href="deepseek-moe.html">下一篇:DeepSeekMoE →</a>
+  </div>
+</footer>
+
+</div>
+
+<script>
+document.querySelectorAll('.card .hd').forEach(function(hd){
+  hd.addEventListener('click', function(){
+    hd.parentElement.classList.toggle('open');
+  });
+});
+</script>
+</body>
+</html>

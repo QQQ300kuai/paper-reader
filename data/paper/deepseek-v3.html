@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="paper-title" content="DeepSeek-V3 Technical Report">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepSeek-V3 详解 · 558 万美元训出 671B 的四件工程武器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+  :root{
+    --bg:#fbf6ea;
+    --panel:#f4ead7;
+    --panel-2:#e8dcc7;
+    --line:#d9cbb0;
+    --ink:#2f2a22;
+    --ink-soft:#5a5142;
+    --muted:#8a8068;
+    --accent:#a85f2c;
+    --accent-soft:#e9c9a8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",system-ui,sans-serif;line-height:1.78;font-size:16px}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+  a:hover{border-bottom-color:var(--accent)}
+  code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:.9em}
+  .wrap{max-width:940px;margin:0 auto;padding:56px 28px 80px}
+  .series-nav{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;margin-bottom:26px;color:var(--muted)}
+  .series-nav a{border-bottom:none;color:var(--ink-soft)}
+  .series-nav a:hover{color:var(--accent)}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:32px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+  h1{font-size:33px;line-height:1.28;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+  .meta{font-size:14px;color:var(--ink-soft)}
+  .meta a{color:var(--ink-soft);border-bottom:1px dashed var(--line)}
+  h2{font-size:23px;margin:60px 0 14px;font-weight:600;letter-spacing:-.005em;scroll-margin-top:80px}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:10px;font-family:"JetBrains Mono",monospace;font-size:18px}
+  h3{font-size:17.5px;margin:30px 0 10px;font-weight:600}
+  h4{font-size:15.5px;margin:20px 0 8px;font-weight:600}
+  p{margin:11px 0}
+  .tldr{background:var(--panel);border-left:3px solid var(--accent);padding:20px 24px;border-radius:4px;margin:10px 0}
+  .tldr h2{margin:0 0 10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .tldr p{margin:7px 0;font-size:15.5px}
+  .sowhat{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;padding:14px 18px;margin:16px 0;font-size:15px;color:var(--ink-soft)}
+  .sowhat b{color:var(--ink)}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:24px 0;font-size:14.5px}
+  nav.toc .t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  nav.toc ol{margin:0;padding-left:22px}
+  nav.toc li{margin:4px 0}
+  nav.toc a{border-bottom:none}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .metric .v{font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;color:var(--accent);line-height:1.2}
+  .metric .u{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden;transition:border-color .25s ease}
+  .card:hover{border-color:#cbb88f}
+  .card .hd{cursor:pointer;padding:15px 20px;display:flex;align-items:baseline;gap:12px;user-select:none}
+  .card .hd .tag{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--accent);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .card .hd .ttl{font-weight:600;font-size:15.5px}
+  .card .hd .sub{color:var(--ink-soft);font-size:13.5px;flex:1}
+  .card .hd .chev{color:var(--muted);transition:transform .25s ease;font-family:"JetBrains Mono",monospace;margin-left:auto}
+  .card.open .hd .chev{transform:rotate(90deg)}
+  .card .bd{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s ease;padding:0 20px}
+  .card.open .bd{max-height:3200px;opacity:1;padding:2px 20px 18px}
+  .card .bd p{font-size:14.5px;color:var(--ink-soft);margin:9px 0}
+  .card .bd p b{color:var(--ink)}
+
+  figure{margin:20px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+  figure img{max-width:100%;display:block;margin:0 auto;border-radius:4px;background:#fff}
+  figcaption{margin-top:12px;font-size:13.5px;color:var(--ink-soft);text-align:left;line-height:1.65}
+  figcaption .src{color:var(--muted);font-size:12.5px}
+
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+  th{background:var(--panel);font-weight:600}
+  td{background:#fdfaf2}
+  .tablewrap{overflow-x:auto}
+
+  .quote{background:var(--panel);border-left:3px solid var(--accent-soft);padding:14px 20px;margin:16px 0;border-radius:4px;font-size:14.5px;color:var(--ink-soft)}
+  .quote .en{font-style:italic}
+  .quote .zh{margin-top:8px;font-size:13.5px;color:var(--muted)}
+
+  .formula-note{font-size:14px;color:var(--ink-soft);margin:14px 0 4px}
+  .katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .duo .col{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 18px}
+  .duo .col h4{margin:0 0 8px;font-size:14.5px}
+  .duo .col p{font-size:14px;color:var(--ink-soft);margin:7px 0}
+
+  .mini-diagram{background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:14px 16px;margin:14px 0;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--ink-soft);white-space:pre;overflow-x:auto;line-height:1.65}
+
+  footer{margin-top:70px;border-top:1px solid var(--line);padding-top:24px;font-size:13.5px;color:var(--muted)}
+  footer ul{padding-left:20px;margin:8px 0}
+  footer li{margin:3px 0}
+
+  @media (max-width:880px){
+    .metrics{grid-template-columns:1fr 1fr}
+    .duo{grid-template-columns:1fr}
+    h1{font-size:27px}
+    .wrap{padding:36px 18px 60px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="series-nav">
+  <a href="deepseek-series-reports.html">← 系列总览</a>
+  <span>·</span>
+  <a href="deepseek-v2.html">上一篇:DeepSeek-V2</a>
+  <span>·</span>
+  <a href="deepseek-r1.html">下一篇:DeepSeek-R1 →</a>
+</div>
+
+<header class="top">
+  <div class="eyebrow">DeepSeek Series · 04 / 05</div>
+  <h1>DeepSeek-V3 详解<br><span style="font-size:20px;font-weight:500;color:var(--ink-soft)">558 万美元训出 671B:两个算法创新 + 两个系统创新</span></h1>
+  <div class="meta">
+    原文:<a href="https://arxiv.org/abs/2412.19437" target="_blank">DeepSeek-V3 Technical Report · arXiv:2412.19437 ↗</a> · DeepSeek-AI · 2024.12
+  </div>
+</header>
+
+<div class="tldr">
+  <h2>TL;DR</h2>
+  <p>V3 的架构(MLA + DeepSeekMoE)几乎原封不动继承 V2,这篇报告真正的主角是<b>训练效率</b>:671B 总参、37B 激活的模型,在 14.8T tokens 上只花了 2.788M H800 GPU 小时(约 $5.576M),全程没有一次不可恢复的 loss spike、没有一次回滚。</p>
+  <p>做到这一点靠四件武器:<b>无辅助损失的负载均衡</b>(均衡不再跟语言建模抢梯度)、<b>Multi-Token Prediction</b>(训练信号更密,顺手变成 1.8 倍推理加速)、<b>FP8 混合精度训练</b>(首次在超大规模上验证)、<b>DualPipe</b>(把 1:1 的通信时间几乎全部藏进计算)。每一件都是「同一分算力挤出更多产出」的账。</p>
+  <p>作为对照:同期 Llama-3.1-405B 用了约 30.8M H100 GPU 小时——约 11 倍于 V3,而 V3 是当时最强开源模型。</p>
+</div>
+
+<nav class="toc">
+  <div class="t">阅读路径</div>
+  <ol>
+    <li><a href="#sec-overview">总账:钱花在哪、省在哪</a></li>
+    <li><a href="#sec-arch">架构:继承 V2,只动了均衡策略</a></li>
+    <li><a href="#sec-balance">创新一 · 无辅助损失的负载均衡</a></li>
+    <li><a href="#sec-mtp">创新二 · Multi-Token Prediction</a></li>
+    <li><a href="#sec-fp8">创新三 · FP8 混合精度训练</a></li>
+    <li><a href="#sec-dualpipe">创新四 · DualPipe 流水线并行</a></li>
+    <li><a href="#sec-post">后训练:与 R1 互相成就的闭环</a></li>
+    <li><a href="#sec-hardware">给硬件厂商的愿望清单</a></li>
+    <li><a href="#sec-limits">局限与所以呢</a></li>
+  </ol>
+</nav>
+
+<!-- ============ 1. 总账 ============ -->
+<h2 id="sec-overview"><span class="num">01</span>总账:钱花在哪、省在哪</h2>
+
+<div class="metrics">
+  <div class="metric"><div class="v">671B / 37B</div><div class="u">总参数 / 每 token 激活参数(MoE)</div></div>
+  <div class="metric"><div class="v">14.8T</div><div class="u">预训练 tokens,全程无不可恢复 loss spike、无回滚</div></div>
+  <div class="metric"><div class="v">$5.576M</div><div class="u">总训练成本(按 H800 租价 $2/GPU 小时折算)</div></div>
+</div>
+
+<p>报告 Table 1 把成本拆得很细,这种透明度在大模型报告里少见:</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th>阶段</th><th>H800 GPU 小时</th><th>折算成本</th></tr>
+  <tr><td>预训练(14.8T tokens)</td><td class="mono">2,664K</td><td class="mono">$5.328M</td></tr>
+  <tr><td>上下文扩展(→128K)</td><td class="mono">119K</td><td class="mono">$0.238M</td></tr>
+  <tr><td>后训练(SFT + RL)</td><td class="mono">5K</td><td class="mono">$0.01M</td></tr>
+  <tr><td><b>合计</b></td><td class="mono"><b>2,788K</b></td><td class="mono"><b>$5.576M</b></td></tr>
+</table>
+</div>
+
+<p>两点注意:官方明确声明这个数字<b>不含前期研究与消融实验的成本</b>,它是「最后一次成功训练」的账单,不是项目总投入;其次 H800 是 H100 的出口管制降配版(互联带宽被砍),这份成绩是在<b>更差的硬件</b>上做出来的——这也解释了为什么报告在系统层下了如此重的工夫,以及为什么最后专门写了一节向硬件厂商喊话。</p>
+
+<div class="sowhat"><b>所以呢:</b>V3 的四个创新不是并列的炫技清单,而是同一道算术题的四个解法:「H800 集群、预算有限,怎么把每 GPU 小时的有效产出最大化?」——均衡问题浪费专家容量(创新一)、训练信号密度不够(创新二)、算力被精度锁死一半(创新三)、时间被通信吃掉一半(创新四)。下面逐个拆。</div>
+
+<!-- ============ 2. 架构 ============ -->
+<h2 id="sec-arch"><span class="num">02</span>架构:继承 V2,只动了均衡策略</h2>
+
+<p>V3 的基础架构与 V2 相同:attention 侧用 MLA(推理时只缓存低维潜在向量,KV cache 相当于 2.25 组 GQA 但性能强于 MHA),FFN 侧用 DeepSeekMoE(1 个共享专家 + 256 个细粒度路由专家,每 token 激活 8 个)。这两个机制的详细拆解见<a href="deepseek-v2.html">上一篇 V2 详解</a>,这里不重复。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.19437/assets/x2.png" alt="DeepSeek-V3 基础架构:MLA + DeepSeekMoE" loading="lazy">
+  <figcaption>V3 基础架构总览:左侧 MLA 只缓存蓝色的压缩潜在向量,右侧 DeepSeekMoE 由绿色共享专家与大量细粒度路由专家组成。与 V2 的差异不在图里,而在路由的均衡方式——这正是下一节的主角。<span class="src">(Figure 2, DeepSeek-V3 原文)</span></figcaption>
+</figure>
+
+<p>规模从 V2 的 236B 提到 671B,路由专家从 160 个增加到 256 个。规模上去之后,V2 遗留的一个问题被放大了:<b>为了负载均衡而加的三个辅助损失,本身在伤害模型。</b></p>
+
+<!-- ============ 3. aux-loss-free ============ -->
+<h2 id="sec-balance"><span class="num">03</span>创新一 · 无辅助损失的负载均衡</h2>
+
+<h3>问题:均衡目标在跟语言建模抢梯度</h3>
+<p>MoE 的路由如果放任自流,token 会挤向少数「明星专家」(routing collapse):明星专家过载、其他专家白养,专家并行的计算效率也被拖垮。传统解法(GShard 一脉,V2 也在用)是加 auxiliary loss 惩罚不均衡。但这个 loss 通过梯度起作用——它在<b>直接修改模型的路由决策</b>,逼模型选那些「为了均衡该选」而非「为了预测下一个 token 该选」的专家。原文说得直白:auxiliary loss 太大会明显损害模型性能。于是所有人都在调那个尴尬的权重:调大了伤模型,调小了不均衡。</p>
+
+<h3>解法:把均衡从梯度里拿出来</h3>
+<p>V3 的思路是釜底抽薪:<b>均衡不该是一个训练目标,它该是一个调度问题。</b>给每个专家 \(i\) 配一个偏置 \(b_i\),它只做一件事:</p>
+
+<div class="duo">
+  <div class="col">
+    <h4>b<sub>i</sub> 参与的:top-K 选择</h4>
+    <p>路由时用 \(s_{i,t} + b_i\) 排序决定哪些专家入选。过载的专家 \(b_i\) 被调低,自然少接活;欠载的被调高,自然多接活。</p>
+  </div>
+  <div class="col">
+    <h4>b<sub>i</sub> 不参与的:一切数值计算</h4>
+    <p>真正乘到专家 FFN 输出上的 gating 权重仍由<b>原始的</b> \(s_{i,t}\) 计算。\(b_i\) 不进前向数值、不产生梯度——语言建模目标完全感觉不到它的存在。</p>
+  </div>
+</div>
+
+<p>\(b_i\) 的调节完全在训练循环之外:每个 step 结束后统计这一批的专家负载,过载的减 \(\gamma\)、欠载的加 \(\gamma\)。\(\gamma\)(bias 更新速度)在前 14.3T tokens 取 0.001,最后 0.5T tokens 归零让路由稳定下来。它像一个挂在训练旁边的流量调度器——用控制论的手段解决控制问题,把梯度还给语言建模。</p>
+
+<h3>三个配套细节</h3>
+<p><b>兜底的序列级均衡损失</b>:仍保留一个极小的 sequence-wise balance loss(\(\alpha = 0.0001\)),只防单条序列内部的极端不均衡——batch 级均衡由 bias 负责,序列级极端情况由它兜底,分工明确。<b>Node-limited routing</b>:每个 token 最多被派发到 \(M = 4\) 个节点,把跨节点通信的上界锁死(与 DualPipe 配合,见创新四)。<b>不丢 token</b>:因为均衡效果足够好,V3 训练和推理都<b>不做 token dropping</b>——对比 V2 还需要容量因子和丢弃策略,这是均衡质量的直接证据。</p>
+
+<div class="card">
+  <div class="hd"><span class="tag">附带发现</span><span class="ttl">不加均衡损失,专家反而更「专业」了</span><span class="sub">附录 C / Figure 9</span><span class="chev">▸</span></div>
+  <div class="bd">
+    <p>报告附录对比了 aux-loss-free 与 aux-loss-based 模型在不同领域数据上的专家负载分布:aux-loss-free 模型表现出<b>更强的专家专业化模式</b>——不同领域激活明显不同的专家组合。</p>
+    <p>回头看这非常合理:auxiliary loss 在梯度层面强推「人人平等」,恰恰在抹平专家的分工;把均衡改成路由层面的流量调度后,专家可以放心分化,均衡靠调度器兜底。DeepSeekMoE 追求的「专家专业化」,到 V3 才算彻底松了绑。</p>
+  </div>
+</div>
+
+<!-- ============ 4. MTP ============ -->
+<h2 id="sec-mtp"><span class="num">04</span>创新二 · Multi-Token Prediction:多看一步,不破坏因果链</h2>
+
+<p>标准语言模型每个位置只有一个训练信号:预测下一个 token。MTP 的直觉是让模型在训练时同时预测更远的 token——监督信号更密集(同一次前向榨出更多梯度),而且逼着内部表示「提前规划」,而不是只顾眼前一步。</p>
+
+<h3>与 Meta 并行多头方案的关键区别</h3>
+<p>Meta 的 Gloeckle et al. (2024) 用 \(D\) 个<b>独立并行的输出头</b>,从同一个隐状态同时猜第 \(t{+}1\) 到 \(t{+}D\) 个 token——猜第 \(t{+}2\) 个时,并不知道第 \(t{+}1\) 个是什么,因果链是断的。V3 的 MTP 是<b>顺序的</b>:第 \(k\) 个 MTP 模块接过第 \(k{-}1\) 深度的表示,并拼上真实的下一个 token 的 embedding,再往前推一步——<b>每个预测深度都保持完整的因果链</b>,预测远处 token 时用的信息和主模型逐 token 生成时一致。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.19437/assets/x3.png" alt="V3 的 MTP 实现:顺序预测,每个深度保持完整因果链" loading="lazy">
+  <figcaption>MTP 模块结构:embedding 层和输出头与主模型<b>共享</b>(几乎不增参数),每个深度只有一个独立的 Transformer block 和一个投影矩阵 \(M_k \in \mathbb{R}^{d \times 2d}\)(把上一深度表示与下个 token 的 embedding 拼接后投影回 \(d\) 维)。注意信息流是从左到右串行的——这就是「保持完整因果链」的含义。<span class="src">(Figure 3, DeepSeek-V3 原文)</span></figcaption>
+</figure>
+
+<p class="formula-note">训练时每个深度 \(k\) 各算一个交叉熵损失 \(\mathcal{L}_{\text{MTP}}^{k}\),取平均后乘权重 \(\lambda\) 作为附加目标:</p>
+\[ \mathcal{L}_{\text{MTP}} = \frac{\lambda}{D} \sum_{k=1}^{D} \mathcal{L}_{\text{MTP}}^{k} \]
+<p>V3 的实际配置很克制:\(D = 1\)(只多预测一步),\(\lambda\) 前 10T tokens 取 0.3、其余 4.8T 取 0.1——MTP 是主目标的助推器,不能喧宾夺主。</p>
+
+<h3>推理时:白送的 1.8 倍加速</h3>
+<p>MTP 模块推理时有两种用法:<b>直接扔掉</b>——主模型完全独立工作,不损失任何东西;或者留下来做<b>投机解码</b>(speculative decoding)——MTP 头先猜下一个 token,主模型验证,猜对就白赚一步。V3 实测第二个 token 的接受率在各类生成主题下稳定在 <b>85%–90%</b>,由此带来约 <b>1.8 倍</b>的生成速度(TPS)。一个训练期的辅助目标,顺手变成了部署期的加速器——这是「训练、推理一起设计」哲学的典型样本。</p>
+
+<!-- ============ 5. FP8 ============ -->
+<h2 id="sec-fp8"><span class="num">05</span>创新三 · FP8 混合精度训练:首次在超大规模上验证</h2>
+
+<p>用 8 bit 浮点做矩阵乘法,Tensor Core 吞吐直接翻倍、显存和通信减半——诱惑巨大,但此前没人敢在 600B 级的正式训练里用,因为 FP8 动态范围太窄:激活里零星的 outlier 会把整个张量的缩放因子拉高,其余数值全被挤进量化误差里。V3 的方案分三层:</p>
+
+<h3>细粒度量化:把 outlier 关进自己的格子</h3>
+<p>传统做法整个张量共享一个缩放因子,一颗老鼠屎坏一锅汤。V3 把缩放粒度切小:<b>激活按 1×128 的 tile</b>(每个 token 每 128 个 channel 一组)、<b>权重按 128×128 的 block</b> 分组,各组独立缩放。outlier 只污染自己所在的小格子,别的组照常用足 8 bit 精度——效果上等价于在组之间共享指数位,用极小的元数据开销换回动态范围。也因为有了细粒度缩放兜底,V3 的所有张量统一用 <b>E4M3</b> 格式(4 位指数 3 位尾数),不再像以往方案那样给梯度单开动态范围更大的 E5M2。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.19437/assets/x7.png" alt="FP8 细粒度量化与提升累加精度示意" loading="lazy">
+  <figcaption>左:激活按 1×128 tile、权重按 128×128 block 独立缩放。右:提升累加精度的做法——Tensor Core 上每累加 \(N_C = 128\) 个元素,就把部分和搬到 CUDA Core 的 FP32 寄存器里做全精度累加。<span class="src">(Figure 7, DeepSeek-V3 原文)</span></figcaption>
+</figure>
+
+<h3>累加精度:H800 的坑与绕法</h3>
+<p>一个容易被忽略的硬件事实:H800 Tensor Core 的 FP8 矩阵乘<b>累加精度是受限的</b>(约只保留 14 bit),对 K 维动辄上万的大矩阵乘,累加误差会滚雪球。V3 的绕法:Tensor Core 上每累加 <b>128 个元素</b>就把部分和拷贝到 <b>CUDA Core 的 FP32 寄存器</b>做全精度累加。\(N_C = 128\) 是实验出的甜点——再小开销明显,再大精度不够。这个 workaround 后来直接变成了硬件愿望清单里的一条(见第 08 节)。</p>
+
+<h3>哪些地方坚决不省</h3>
+<p>FP8 只用在计算量最大的 GEMM 上;<b>embedding、输出头、MoE 门控、normalization、attention 算子</b>全部保持高精度——这些模块要么对数值敏感、要么计算占比小,省它们的精度得不偿失。另外几笔显存账:optimizer 一阶/二阶矩用 BF16 存(而非 FP32)、反向要用的激活以 FP8 缓存、MoE 派发通信前先量化成 FP8。最终验证(附录 Figure 10):FP8 与 BF16 的训练 loss 曲线几乎重合,<b>相对误差 &lt; 0.25%</b>。</p>
+
+<div class="sowhat"><b>所以呢:</b>这是 FP8 训练第一次在超大规模模型上被公开验证可行,等于给全行业发了通行证——此后「FP8 预训练」从论文话题变成了各家 infra 的排期项。方法论上值得学的是它的分层思路:<b>误差来源在哪一层(量化 / 累加 / 敏感模块),就在哪一层单独治,不搞一刀切。</b></div>
+
+<!-- ============ 6. DualPipe ============ -->
+<h2 id="sec-dualpipe"><span class="num">06</span>创新四 · DualPipe:把一半的通信时间藏进计算</h2>
+
+<h3>问题:计算通信比 1:1</h3>
+<p>256 个路由专家分布在不同节点上,每个 token 前向要经历「all-to-all 派发 → 专家计算 → all-to-all 收回」。在 V3 的规模下,<b>计算和通信的时间比约 1:1</b>——什么都不做的话,集群一半时间在等网络。而 H800 恰恰是互联带宽被砍过的卡,这个问题被硬件放大。</p>
+
+<h3>解法:重排 + 双向流水线</h3>
+<p>DualPipe 做了两层事。第一层,把每个计算 chunk 拆成四个组件——attention、all-to-all dispatch、MLP、all-to-all combine——然后手工重排<b>一对前向和反向 chunk</b> 的组件顺序,让一个 chunk 的通信恰好躲在另一个 chunk 的计算后面;通信本身只分配 <b>20 个 SM</b> 专门执行,就能打满 InfiniBand + NVLink 带宽,其余 SM 全力算数。第二层,流水线调度改成<b>双向</b>:micro-batch 从流水线两端同时喂入,气泡(设备空转)从 ZB1P 方案的 \((PP{-}1)(F{+}B{-}2W)\) 压到 \((\frac{PP}{2}{-}1)(F{\&}B{+}B{-}3W)\)。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.19437/assets/x5.png" alt="DualPipe 双向流水线调度示例:8 个 PP rank、20 个 micro-batch" loading="lazy">
+  <figcaption>DualPipe 调度示例(8 个流水级、20 个 micro-batch):橙色为前向、绿色为反向,micro-batch 从两端同时进入流水线;被黑框圈出的成对前向/反向块内部,通信组件与计算组件互相掩盖。注意图中几乎没有空白(气泡)。<span class="src">(Figure 5, DeepSeek-V3 原文)</span></figcaption>
+</figure>
+
+<p>代价是诚实标注的:双向调度要求<b>维护两份模型参数副本</b>——用显存换时间。在 MoE 模型上这笔交易划算:参数副本按专家并行摊到各卡,而省下的是全局 50% 的墙钟时间。配合前面的 node-limited routing(M=4 锁死通信上界),V3 做到了<b>计算与通信几乎完全重叠</b>——这也是「近乎线性扩展」和 $5.576M 账单的系统层支柱。</p>
+
+<!-- ============ 7. 后训练 ============ -->
+<h2 id="sec-post"><span class="num">07</span>后训练:与 R1 互相成就的闭环</h2>
+
+<p>V3 后训练(SFT + RL)只花了 5K GPU 小时,但里面藏着一个当时容易被忽略、现在看是伏笔的设计:<b>从 R1 系列模型反向蒸馏推理能力。</b></p>
+
+<p>流程:先基于 V3 训练数学、代码等领域的专家模型,用 R1 风格为每条数据生成两种样本——「问题 + 原始回答」和「系统提示 + 问题 + R1 式长推理回答」;RL 阶段用高温采样让模型自己融合两种模式,再经拒绝采样筛出高质量数据训练最终的 V3。消融实验(Table 9,基于 V2.5)量化了这步的价值与代价:</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th>指标</th><th>无 R1 蒸馏</th><th>有 R1 蒸馏</th></tr>
+  <tr><td>LiveCodeBench-CoT (Pass@1)</td><td class="mono">31.1</td><td class="mono"><b>37.4</b></td></tr>
+  <tr><td>MATH-500 (EM)</td><td class="mono">74.6</td><td class="mono"><b>83.2</b></td></tr>
+  <tr><td>MATH-500 平均回复长度 (tokens)</td><td class="mono">769</td><td class="mono">1510</td></tr>
+</table>
+</div>
+
+<p>精度大涨,回复长度也接近翻倍——<b>准确率与简洁性的权衡是刻意调节的旋钮</b>,不是免费午餐。通用场景则用 self-rewarding(constitutional AI 思路,以 V3 自身的投票结果作为反馈源)补充偏好信号。于是 V3 和 R1 构成一个闭环:<b>V3 给 R1 提供强 base,R1 把涌现出的推理模式反哺给 V3</b>——两篇报告实际是同一个故事的两半。</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2412.19437/assets/x1.png" alt="DeepSeek-V3 与主流模型的 benchmark 对比" loading="lazy">
+  <figcaption>V3(最左深色柱)与 GPT-4o、Claude-3.5-Sonnet、Qwen2.5-72B、Llama-3.1-405B 的对比:数学(MATH-500 90.2)和代码竞赛大幅领先,MMLU-Pro 持平第一梯队。<span class="src">(Figure 1, DeepSeek-V3 原文)</span></figcaption>
+</figure>
+
+<p>benchmark 一句话:V3 是当时最强开源模型——数学(MATH-500 90.2 vs GPT-4o 74.6)和代码竞赛断档领先,MMLU 88.5 与 GPT-4o / Claude-3.5-Sonnet 持平,Arena-Hard 首个破 85 的开源模型;短板同样明确:GPQA-Diamond(59.1 vs Claude 65.0)和工程类任务(SWE-bench Verified 42.0)仍逊于 Claude-3.5-Sonnet。</p>
+
+<!-- ============ 8. 硬件愿望清单 ============ -->
+<h2 id="sec-hardware"><span class="num">08</span>给硬件厂商的愿望清单</h2>
+
+<p>报告 3.5 节在技术报告里极为罕见:一整节直接向硬件厂商提需求。它值得单独一读,因为每一条都对应前面某个「本不该存在的软件 workaround」:</p>
+
+<div class="card open">
+  <div class="hd"><span class="tag">通信</span><span class="ttl">做专用通信协处理器,把 all-to-all 从 SM 上卸载</span><span class="chev">▸</span></div>
+  <div class="bd"><p>V3 现在要烧 20 个宝贵的 SM 专门跑通信(对应 DualPipe 一节)。愿望:通信该由专用硬件处理,并统一 InfiniBand(节点间)与 NVLink(节点内)的编程接口——read/write/multicast/reduce 一套原语走天下,计算核心全部还给计算。</p></div>
+</div>
+<div class="card open">
+  <div class="hd"><span class="tag">精度</span><span class="ttl">Tensor Core 原生支持细粒度缩放的分组 MMA,并提高 FP8 累加精度</span><span class="chev">▸</span></div>
+  <div class="bd"><p>V3 的 tile/block 缩放要靠软件把部分和搬到 CUDA Core 做 FP32 累加(对应 FP8 一节的 \(N_C=128\) workaround)。愿望:Tensor Core 应能直接接收分组缩放因子、在核内完成反量化累加;FP8 累加精度(现约 14 bit)应该提高。后来 NVIDIA Blackwell 的 microscaling 格式支持,与这份清单方向一致。</p></div>
+</div>
+<div class="card open">
+  <div class="hd"><span class="tag">访存</span><span class="ttl">把 FP8 cast 与 TMA 访问融合为单条指令</span><span class="chev">▸</span></div>
+  <div class="bd"><p>量化/反量化目前是独立的读写回合,白白消耗访存带宽。愿望:类型转换在数据搬运的路上顺便完成。</p></div>
+</div>
+
+<div class="sowhat"><b>所以呢:</b>这份清单的潜台词是:V3 的系统创新有一半是在<b>为硬件缺陷打补丁</b>。它后来直接影响了业界对 MoE 时代硬件设计的讨论——当一个用户能把你的硬件用到这个深度,他的抱怨就是路线图。</div>
+
+<!-- ============ 9. 局限 ============ -->
+<h2 id="sec-limits"><span class="num">09</span>局限与所以呢</h2>
+
+<p>官方在第 6 节承认的主要局限是<b>推理部署单元太大</b>:为了保证吞吐,推荐部署方案 prefill 阶段最小要 4 节点 32 GPU,decode 阶段最小要 40 节点 320 GPU——个人和小团队根本跑不动。生成速度虽已是 V2 的 2 倍以上,仍有提升空间;作者把希望寄托在更先进的硬件上自然缓解。另有一个部署小细节:decode 时把共享专家当作第 9 个必选路由专家处理,让通信调度更均匀。</p>
+
+<p>把 V3 放回系列主线:它把「基础能力强、训练便宜」推到了头,但 2024 年底行业焦点已经转向 o1 式推理模型。V3 留给下一篇的正是那个问题——<b>手里有一个便宜的强 base,推理能力能不能不靠海量人工标注、纯靠强化学习激励出来?</b>答案在 <a href="deepseek-r1.html">DeepSeek-R1 详解</a>。</p>
+
+<footer>
+  <div>原文与相关链接:</div>
+  <ul>
+    <li>DeepSeek-V3 Technical Report · <a href="https://arxiv.org/abs/2412.19437" target="_blank">arXiv:2412.19437</a> · DeepSeek-AI, 2024.12</li>
+    <li>系列导航:<a href="deepseek-series-reports.html">系列总览</a> · <a href="deepseek-v2.html">上一篇 DeepSeek-V2</a> · <a href="deepseek-r1.html">下一篇 DeepSeek-R1</a></li>
+  </ul>
+  <div style="margin-top:10px">图片来自论文 ar5iv 版本(Figure 1/2/3/5/7);所有数字均核对自原文。本页为教学导读,非官方材料。</div>
+</footer>
+
+</div>
+
+<script>
+document.querySelectorAll('.card .hd').forEach(function(hd){
+  hd.addEventListener('click', function(){
+    hd.parentElement.classList.toggle('open');
+  });
+});
+</script>
+</body>
+</html>
