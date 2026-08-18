@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="MUSE-Autoskill: Self-Evolving Agents via Skill Creation, Memory, Management, and Evaluation">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MUSE-Autoskill:让智能体学会自己攒经验</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters: [{left: '\\(', right: '\\)', display: false}, {left: '\\[', right: '\\]', display: true}]})"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-card: #f4ead7;
+  --bg-deep: #e8dcc7;
+  --line: #ddcfb4;
+  --ink: #3a3226;
+  --ink-soft: #6b5f4c;
+  --accent: #b3541e;
+  --accent-soft: #f3e0d0;
+  --ok: #4a6b3a;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", "Noto Sans SC", sans-serif;
+  font-size: 16.5px;
+  line-height: 1.85;
+}
+code { font-family: var(--mono); font-size: 0.86em; background: var(--bg-deep); padding: 1px 6px; border-radius: 4px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179,84,30,.35); }
+a:hover { border-bottom-color: var(--accent); }
+strong { font-weight: 700; }
+
+/* ---------- 顶部导航 ---------- */
+nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251,246,234,.94); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+  padding: 0 20px;
+}
+.nav-inner { max-width: 1020px; margin: 0 auto; display: flex; align-items: center; gap: 20px; height: 54px; overflow-x: auto; white-space: nowrap; }
+.nav-brand { font-weight: 800; font-size: 15px; letter-spacing: .02em; }
+.nav-brand code { background: none; padding: 0; color: var(--accent); }
+nav a.nl { font-size: 13.5px; color: var(--ink-soft); border-bottom: none; padding: 4px 2px; }
+nav a.nl:hover { color: var(--accent); }
+nav a.src { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; }
+
+/* ---------- 布局 ---------- */
+main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+section { margin-bottom: 72px; }
+h1 { font-size: 34px; line-height: 1.35; font-weight: 900; letter-spacing: -.01em; }
+h2 { font-size: 25px; font-weight: 800; margin-bottom: 20px; padding-top: 8px; }
+h2 .sec-no { color: var(--accent); font-family: var(--mono); font-size: 17px; margin-right: 10px; }
+h3 { font-size: 18.5px; font-weight: 700; margin: 30px 0 12px; }
+p { margin-bottom: 16px; }
+.muted { color: var(--ink-soft); }
+
+/* ---------- 页头 ---------- */
+.hero { padding: 26px 0 8px; }
+.hero .kicker { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: .08em; margin-bottom: 14px; }
+.hero .orig-title { margin-top: 12px; font-size: 15px; color: var(--ink-soft); }
+.hero .meta { margin-top: 8px; font-size: 14px; color: var(--ink-soft); }
+
+/* ---------- TL;DR ---------- */
+.tldr {
+  margin-top: 30px; background: var(--bg-card);
+  border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  border-radius: 10px; padding: 22px 26px;
+}
+.tldr .label { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--accent); letter-spacing: .1em; margin-bottom: 10px; }
+.tldr p { margin-bottom: 10px; }
+.tldr p:last-child { margin-bottom: 0; }
+
+/* ---------- metric cards ---------- */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric { background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 14px; }
+.metric .num { font-size: 28px; font-weight: 800; color: var(--accent); font-family: var(--mono); }
+.metric .num small { font-size: 14px; font-weight: 600; }
+.metric .desc { font-size: 13.5px; color: var(--ink-soft); line-height: 1.6; margin-top: 6px; }
+
+/* ---------- 可展开卡片 ---------- */
+.cards { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+.card { background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.card-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; user-select: none; }
+.card-head:hover { background: var(--bg-deep); }
+.card-head .tag { flex-shrink: 0; font-family: var(--mono); font-size: 12px; font-weight: 600; background: var(--bg-deep); border-radius: 5px; padding: 2px 9px; color: var(--ink-soft); }
+.card.open .card-head .tag { background: var(--accent-soft); color: var(--accent); }
+.card-head .t { font-weight: 700; font-size: 15.5px; }
+.card-head .s { font-size: 13.5px; color: var(--ink-soft); margin-left: auto; text-align: right; }
+.card-head .chev { flex-shrink: 0; color: var(--ink-soft); transition: transform .25s; font-size: 12px; }
+.card.open .chev { transform: rotate(90deg); }
+.card-body { max-height: 0; opacity: 0; transition: max-height .35s ease, opacity .3s ease; overflow: hidden; }
+.card.open .card-body { max-height: 1400px; opacity: 1; }
+.card-body-inner { padding: 4px 22px 20px; border-top: 1px dashed var(--line); }
+.card-body-inner p { font-size: 15px; margin: 12px 0; }
+
+/* ---------- 流程小图 ---------- */
+.miniflow { display: flex; align-items: stretch; gap: 0; margin: 14px 0 6px; flex-wrap: wrap; }
+.mf-node { background: var(--bg); border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 13px; font-size: 13px; line-height: 1.5; text-align: center; align-self: center; }
+.mf-node b { display: block; font-size: 13.5px; }
+.mf-node.hi { border-color: var(--accent); background: var(--accent-soft); }
+.mf-node.dim { opacity: .55; border-style: dashed; }
+.mf-arrow { align-self: center; padding: 0 8px; color: var(--ink-soft); font-size: 15px; }
+.mf-arrow small { display: block; font-size: 10.5px; text-align: center; line-height: 1.2; }
+
+/* ---------- 循环图 ---------- */
+.loop3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 22px 0 8px; align-items: stretch; }
+.loop3 .lnode { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px 18px; position: relative; }
+.loop3 .lnode .k { font-family: var(--mono); font-size: 11.5px; color: var(--accent); letter-spacing: .08em; margin-bottom: 6px; }
+.loop3 .lnode h4 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.loop3 .lnode p { font-size: 13.5px; color: var(--ink-soft); margin: 0; }
+.loop3 .lnode:not(:last-child)::after {
+  content: '→'; position: absolute; right: -22px; top: 50%; transform: translateY(-50%);
+  font-size: 18px; color: var(--ink-soft); z-index: 2;
+}
+.loop3-wrap { position: relative; }
+.loop3-wrap .backarrow { text-align: center; font-size: 12.5px; color: var(--ink-soft); margin-top: 8px; }
+
+/* ---------- 三阶段步骤 ---------- */
+.steps { counter-reset: step; margin: 24px 0; }
+.step { display: flex; gap: 18px; padding: 20px 0; border-top: 1px dashed var(--line); }
+.step:last-child { border-bottom: 1px dashed var(--line); }
+.step .no {
+  counter-increment: step; flex-shrink: 0;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-weight: 600; font-size: 15px; margin-top: 3px;
+}
+.step .no::before { content: counter(step); }
+.step h4 { font-size: 16.5px; font-weight: 700; margin-bottom: 8px; }
+.step p { font-size: 15px; margin-bottom: 10px; }
+.step p:last-child { margin-bottom: 0; }
+
+/* ---------- 图 ---------- */
+figure { margin: 26px 0; }
+figure img { max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #fff; display: block; }
+figcaption { font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; margin-top: 10px; padding: 0 6px; }
+figcaption b { color: var(--ink); }
+
+/* ---------- 引用块 ---------- */
+.quote { background: var(--bg-card); border-left: 3px solid var(--line); border-radius: 0 8px 8px 0; padding: 14px 20px; margin: 18px 0; font-size: 15px; }
+.quote .en { font-style: italic; color: var(--ink-soft); }
+.quote .zh { margin-top: 6px; }
+
+/* ---------- 对比双栏 ---------- */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+.duo .panel { border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; background: var(--bg-card); }
+.duo .panel h4 { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.duo .panel p, .duo .panel li { font-size: 14.5px; }
+.duo .panel ul { padding-left: 18px; }
+.duo .panel li { margin-bottom: 6px; }
+.duo .panel.bad h4 { color: var(--ink-soft); }
+.duo .panel.good { border-color: var(--accent); }
+.duo .panel.good h4 { color: var(--accent); }
+
+/* ---------- 表格 ---------- */
+.tbl-wrap { overflow-x: auto; margin: 20px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 9px 14px; text-align: left; }
+th { background: var(--bg-deep); font-weight: 700; font-size: 13.5px; }
+td.num { font-family: var(--mono); font-size: 13px; }
+tr.hi td { background: var(--accent-soft); font-weight: 600; }
+
+/* ---------- 提示块 ---------- */
+.note { display: flex; gap: 12px; background: var(--accent-soft); border-radius: 10px; padding: 16px 20px; margin: 20px 0; font-size: 15px; }
+.note .ico { flex-shrink: 0; }
+.note p { margin: 0; }
+.note p + p { margin-top: 8px; }
+
+/* ---------- DAG 上下文图 ---------- */
+.dag { display: flex; align-items: center; gap: 6px; margin: 22px 0 6px; flex-wrap: wrap; }
+.dag .dn { width: 40px; height: 40px; border-radius: 8px; background: var(--bg); border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 12px; color: var(--ink-soft); flex-shrink: 0; }
+.dag .dn.merged { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; width: auto; padding: 0 14px; border-style: dashed; }
+.dag .dn.now { background: var(--accent); color: #fff; border-color: var(--accent); }
+.dag .darr { color: var(--ink-soft); font-size: 14px; }
+.dag-cap { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+
+/* ---------- 柱状图 ---------- */
+.barchart { margin: 22px 0 4px; }
+.bar-group { margin-bottom: 20px; }
+.bar-group:last-child { margin-bottom: 0; }
+.bar-group-title { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-bottom: 9px; letter-spacing: .02em; }
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+.bar-row .bl { width: 128px; flex-shrink: 0; font-size: 12.5px; color: var(--ink-soft); text-align: right; }
+.bar-row .bt { flex: 1; background: var(--bg-deep); border-radius: 5px; height: 18px; overflow: hidden; }
+.bar-row .bf { height: 100%; background: var(--line); border-radius: 5px; }
+.bar-row.hi .bl { color: var(--ink); font-weight: 700; }
+.bar-row.hi .bf { background: var(--accent); }
+.bar-row .bv { width: 58px; flex-shrink: 0; font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.bar-row.hi .bv { color: var(--accent); font-weight: 700; }
+
+/* ---------- 局限性列表 ---------- */
+.limit-list { margin: 20px 0; }
+.limit-item { display: flex; gap: 16px; padding: 16px 0; border-top: 1px dashed var(--line); }
+.limit-item:last-child { border-bottom: 1px dashed var(--line); }
+.limit-item .lno { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); font-family: var(--mono); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+.limit-item h4 { font-size: 15.5px; font-weight: 700; margin-bottom: 6px; }
+.limit-item p { font-size: 14.5px; margin: 0; }
+
+footer { border-top: 1px solid var(--line); padding: 28px 24px 48px; }
+.footer-inner { max-width: 860px; margin: 0 auto; font-size: 14px; color: var(--ink-soft); line-height: 2; }
+
+@media (max-width: 880px) {
+  .metrics, .duo, .loop3 { grid-template-columns: 1fr; }
+  .loop3 .lnode:not(:last-child)::after { content: '↓'; right: 50%; top: auto; bottom: -20px; transform: translateX(50%); }
+  .loop3 .lnode { margin-bottom: 20px; }
+  .card-head .s { display: none; }
+  h1 { font-size: 27px; }
+  .miniflow { flex-direction: column; align-items: stretch; }
+  .mf-arrow { transform: rotate(90deg); padding: 4px 0; align-self: center; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-brand"><code>MUSE</code> 导读</span>
+    <a class="nl" href="#problem">问题</a>
+    <a class="nl" href="#related">已有方案</a>
+    <a class="nl" href="#method">MUSE 方法</a>
+    <a class="nl" href="#insight">有意思的点</a>
+    <a class="nl" href="#results">实验结论</a>
+    <a class="nl" href="#limits">局限性</a>
+    <a class="src" href="https://arxiv.org/abs/2605.27366" target="_blank">原文 ↗</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ============ 页头 ============ -->
+<div class="hero">
+  <div class="kicker">PAPER READING · BYTEDANCE INC. & ROCHESTER INSTITUTE OF TECHNOLOGY · 2026</div>
+  <h1>MUSE-Autoskill:让智能体<br>学会自己攒经验</h1>
+  <p class="orig-title">原文:<em>MUSE-Autoskill: Self-Evolving Agents via Skill Creation, Memory, Management, and Evaluation</em> — Huawei Lin, Peng Li, Jie Song, Fuxin Jiang, Tieying Zhang · <a href="https://arxiv.org/abs/2605.27366" target="_blank">阅读原文 arXiv ↗</a></p>
+  <p class="meta">阅读本页约需 9 分钟</p>
+
+  <div class="tldr">
+    <div class="label">TL;DR · 30 秒版本</div>
+    <p>LLM 智能体靠"技能"(skill,一份可复用的操作手册)来解决复杂任务,但现有的自动生成技能的方法,大多把技能当成<strong>一次性、写完就扔的静态产物</strong>——生成时看不到真实运行环境,写完不测试,用完也不积累经验。</p>
+    <p><strong>MUSE-Autoskill 的做法:把"创建—评估—执行—记忆—管理"五个阶段串成一个闭环</strong>,让技能变成会被单元测试把关、会积累专属笔记、会被持续精炼/合并/淘汰的"活资产",而不是一次性输出。</p>
+    <p><strong>所以呢:</strong>在 SkillsBench 上,MUSE 自己生成的技能在成功覆盖的任务上准确率达到 <strong>85.24%</strong>,反超了人工编写的技能(81.17%);把这些机器生成的技能原封不动搬给另一个智能体 Hermes 用,准确率能到 <strong>51.90%</strong>——技能第一次被证明可以像一份写得足够好的说明书一样,跨模型复用。</p>
+  </div>
+</div>
+
+<!-- ============ 问题 ============ -->
+<section id="problem">
+  <h2><span class="sec-no">01</span>问题:技能为什么会"用完就忘"</h2>
+
+  <p>今天的 LLM 智能体(Agent)越来越多地被要求完成复杂的真实任务——调用工具、读写文件、跑代码、查数据库。把每次任务都从零想清楚做法太浪费,于是"技能"(skill)成了一个自然的抽象:把一套反复出现的操作(比如"如何解析这种格式的日志文件")打包成一份可复用的说明书,下次直接拿来用,而不必重新摸索命令、文件格式和校验步骤。</p>
+
+  <p>问题是,现有的"自动生成技能"系统大多只做了这件事的一半。论文把缺口归纳为四点:</p>
+
+  <div class="duo">
+    <div class="panel bad">
+      <h4>① 创建—使用错位</h4>
+      <p>技能是脱离运行环境生成的——写技能的时候看不到智能体真正会遇到的上下文,写出来的东西容易文不对题。</p>
+    </div>
+    <div class="panel bad">
+      <h4>② 没有专属记忆</h4>
+      <p>技能用了很多次之后积累的"坑"(比如某个输入格式的怪癖、某种边界情况会失败),没有地方沉淀下来,下次还会踩同一个坑。</p>
+    </div>
+  </div>
+  <div class="duo">
+    <div class="panel bad">
+      <h4>③ 不经测试就上线</h4>
+      <p>技能写完直接可用,没有单元测试之类的验证环节把关,质量全凭生成时那一次"运气"。</p>
+    </div>
+    <div class="panel bad">
+      <h4>④ 上下文处理粗糙</h4>
+      <p>对话历史是一条拉平的流水账,任务一长就被截断或溢出,早期的关键信息可能直接丢失。</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <span class="ico">⚠️</span>
+    <p><strong>读者最容易一带而过的地方:</strong>为什么"没有单元测试"是个大问题?因为自动生成技能这件事本身就有作弊空间——如果没有验证环节,一份看起来合理但实际跑不通(甚至默默给出错误结果)的技能,会被注册进技能库,后续每次调用都在传播这个错误。MUSE 的解法很直接:<strong>技能生成后必须先在沙箱里跑通自己的单元测试,测试不过就不能进技能库</strong>,这也是它和大多数前作最本质的区别。</p>
+  </div>
+
+  <p>论文提出的立场是:技能不应该是"生成一次就完事"的输出,而应该是<strong>长期存在、会随经验演化、可被测试的资产</strong>——这正是 MUSE-Autoskill(Memory-Utilizing Skill Evolution)这个名字里 "Evolution" 的含义。</p>
+</section>
+
+<!-- ============ 已有方案 ============ -->
+<section id="related">
+  <h2><span class="sec-no">02</span>已有方案卡在哪</h2>
+
+  <p>技能生命周期可以拆成五个阶段:<strong>创建、记忆、管理、评估、精炼</strong>。论文用这五个维度去衡量每一种前作,发现几乎所有方法都只覆盖其中一两个阶段。点开下面的卡片看每条路线具体做了什么。</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-head" onclick="toggleCard(this)">
+        <span class="tag">路线 A</span>
+        <span class="t">Voyager(Minecraft 可执行代码库)</span>
+        <span class="s">覆盖:创建 + 自我验证</span>
+        <span class="chev">▶</span>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="miniflow">
+          <div class="mf-node"><b>探索环境</b>遇到新目标</div>
+          <div class="mf-arrow">→</div>
+          <div class="mf-node"><b>生成可执行代码</b>作为技能</div>
+          <div class="mf-arrow">→</div>
+          <div class="mf-node"><b>自我验证</b>存入库</div>
+        </div>
+        <p>在 Minecraft 环境里维护一个不断增长的可执行代码技能库,是"自动生成技能"这条路线最早的代表作,证明了 LLM 智能体确实可以自己写工具供自己复用。</p>
+        <p><strong>卡在哪:</strong>技能是代码,和游戏环境高度绑定,没有跨任务、跨智能体的记忆积累机制,更谈不上后续的合并、剪枝或跨模型迁移。</p>
+      </div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" onclick="toggleCard(this)">
+        <span class="tag">路线 B</span>
+        <span class="t">AutoSkill / EvoSkill(对话轨迹提炼技能)</span>
+        <span class="s">覆盖:创建 + 部分精炼</span>
+        <span class="chev">▶</span>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="miniflow">
+          <div class="mf-node"><b>历史对话轨迹</b></div>
+          <div class="mf-arrow">→</div>
+          <div class="mf-node"><b>提炼为模型无关</b>的插件式技能</div>
+          <div class="mf-arrow">→</div>
+          <div class="mf-node dim">失败时分析<br>并提出修改</div>
+        </div>
+        <p>AutoSkill 从对话和交互轨迹中提炼技能,做成一个不依赖具体模型的插件层;EvoSkill 更进一步,分析执行失败原因,提出新技能或修改建议,并用帕累托前沿(Pareto-frontier)来筛选保留哪些技能。</p>
+        <p><strong>卡在哪:</strong>论文指出,这类方法"没有结构化的按技能记忆、没有单元测试驱动的评估、也没有由测试反馈自动触发的精炼"——精炼是有的,但不是被测试结果系统性触发的闭环。</p>
+      </div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" onclick="toggleCard(this)">
+        <span class="tag">路线 C</span>
+        <span class="t">Anthropic Agent Skills(便携技能文件夹)</span>
+        <span class="s">覆盖:标准化格式,评估靠人工</span>
+        <span class="chev">▶</span>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="miniflow">
+          <div class="mf-node"><b>人工编写</b><br>SKILL.md + 脚本</div>
+          <div class="mf-arrow">→</div>
+          <div class="mf-node"><b>渐进式披露</b>加载给智能体</div>
+        </div>
+        <p>把技能标准化为一个便携文件夹:一份定义接口的 SKILL.md,加上可选的脚本和资源文件,按需渐进式加载给智能体使用。论文称这是"和我们的技能格式最接近的实践范例"——MUSE 的技能包结构直接沿用了这套格式。</p>
+        <p><strong>卡在哪:</strong>格式定义得很好,但评估和精炼环节完全交给人工——没有自动化的单元测试把关,也没有失败后自动修订的机制。</p>
+      </div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" onclick="toggleCard(this)">
+        <span class="tag">路线 D</span>
+        <span class="t">RL 类方法(Skill1 等)</span>
+        <span class="s">覆盖:创建 + 精炼,但需要训练</span>
+        <span class="chev">▶</span>
+      </div>
+      <div class="card-body"><div class="card-body-inner">
+        <div class="miniflow">
+          <div class="mf-node"><b>技能选择 / 使用 / 蒸馏</b></div>
+          <div class="mf-arrow">→</div>
+          <div class="mf-node"><b>共享任务结果奖励</b>联合优化</div>
+        </div>
+        <p>把技能演化整体建模成一个强化学习问题,技能的选择、使用、蒸馏在同一个任务结果奖励下联合优化,能在训练过的环境里拿到很强的效果。</p>
+        <p><strong>卡在哪:</strong>技能的行为和训练出来的那个特定策略绑死了——离开训练环境或者换一个底座模型,技能大概率不能直接用,和"训练无关、即插即用"的目标背道而驰。</p>
+      </div></div>
+    </div>
+  </div>
+
+  <p>把这四条路线摆在一起看,共同的缺口是论文原文的这句话:<strong>"没有一种方法同时支持结构化的按技能记忆、单元测试驱动的评估,以及由测试反馈自动触发的精炼"</strong>。MUSE-Autoskill 想做的,就是<strong>在同一个训练无关(training-free)的框架里,把五个阶段第一次串成一个真正的闭环</strong>。</p>
+</section>
+
+<!-- ============ MUSE 方法 ============ -->
+<section id="method">
+  <h2><span class="sec-no">03</span>MUSE-Autoskill 怎么做</h2>
+
+  <h3>3.1 智能体的基本循环:Planning → Action → Observation</h3>
+  <p>MUSE-Autoskill 本身是一个标准的 ReAct 式智能体,在"规划—行动—观察"三个阶段之间循环推进任务,技能生命周期就架设在这个循环之上。</p>
+
+  <div class="loop3-wrap">
+    <div class="loop3">
+      <div class="lnode">
+        <div class="k">PLANNING</div>
+        <h4>规划</h4>
+        <p>拆解问题、选择策略,决定下一步是否要调用某个已有技能。</p>
+      </div>
+      <div class="lnode">
+        <div class="k">ACTION</div>
+        <h4>行动</h4>
+        <p>执行这一步——可能是检索并调用技能库里的技能,也可能是调用内置工具(如创建新技能、搜索网页)。</p>
+      </div>
+      <div class="lnode">
+        <div class="k">OBSERVATION</div>
+        <h4>观察</h4>
+        <p>收集并分析执行结果,评估任务进度,反过来指导下一轮规划。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>3.2 技能生命周期:五个阶段串成一个闭环</h3>
+  <p>每个技能都被打包成一个标准目录,遵循 Anthropic Agent Skills 的格式:一份定义接口(名称、描述、输入输出)的 <code>SKILL.md</code>,外加可选的 <code>scripts/</code>(可执行代码)、<code>tests/</code>(验证用例)、<code>resources/</code>(辅助数据)。真正让 MUSE 与众不同的,是这个目录从"诞生"到"被淘汰"要走完的五个阶段。</p>
+
+  <figure>
+    <img src="https://arxiv.org/html/2605.27366v2/overview.png" alt="MUSE-Autoskill Agent 架构图">
+    <figcaption><b>图 1</b>(原文 Figure 2)MUSE-Autoskill 的整体架构:技能被组织进创建、记忆、管理、评估、精炼的统一生命周期,使智能体能够在时间维度上持续生成、精炼、复用技能,并不断积累经验。</figcaption>
+  </figure>
+
+  <div class="steps">
+    <div class="step">
+      <div class="no"></div>
+      <div>
+        <h4>创建(Creation)——现有技能不够用时才动手</h4>
+        <p>当智能体发现手头没有合适的技能时,才会提出一份高层规格说明(目的、输入、期望输出),系统据此先生成 <code>SKILL.md</code> 定义接口,再规划内部结构(要不要脚本、要不要测试),最后生成完整的可执行技能包。<strong>关键在于"按需创建"——不是提前批量生产一堆技能,而是在真实运行上下文里、真正卡住的那一刻才生成</strong>,这正好对上了第 01 节里"创建—使用错位"的缺口。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="no"></div>
+      <div>
+        <h4>评估(Evaluation)——测试不过,不能进库</h4>
+        <p>对于带代码的技能,系统会在沙箱里跑 <code>tests/</code> 目录下新写的单元测试,<strong>只有全部通过,技能才会被注册进技能库</strong>;测试失败会触发 <code>update_skill</code>,把报错信息喂回去让智能体带着错误轨迹重新修订。对没有代码、纯流程性的技能,则退而求其次,用沙箱执行结果和源轨迹的运行时反馈作为较弱但仍然有用的验证信号。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="no"></div>
+      <div>
+        <h4>执行(Execution)——就在 ReAct 循环里用</h4>
+        <p>技能的调用不是外挂,而是复用智能体本来就有的一套沙箱生命周期工具(建沙箱、跑命令、上传下载文件、关沙箱)。智能体读 <code>SKILL.md</code> 理解接口和标准操作流程,决定要不要读取脚本或资源,然后在隔离的沙箱里执行——每次调用的副作用和资源占用都被限制在这个沙箱内,不会互相污染。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="no"></div>
+      <div>
+        <h4>记忆(Memory)——三层,分别管"这个技能""这次任务""所有任务"</h4>
+        <p>这是应对第 01 节"没有专属记忆"缺口的核心设计,拆成三层:</p>
+        <ul style="padding-left:20px; font-size:15px; margin-bottom:0;">
+          <li style="margin-bottom:8px;"><strong>技能级记忆:</strong>每个技能自带一份 <code>.memory.md</code>,随着多次使用不断追加笔记——已知的失败模式、输入格式的怪癖、性能上的坑。</li>
+          <li style="margin-bottom:8px;"><strong>短期记忆:</strong>当前任务的上下文,包括中间推理步骤和执行结果,随任务变长而自适应压缩(见 3.3)。</li>
+          <li><strong>长期记忆:</strong>跨会话持久保存的通用结论和环境特性,不参与压缩,永久保留。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <div class="no"></div>
+      <div>
+        <h4>管理(Management)——精炼、合并、剪枝</h4>
+        <p>技能库不是只增不减的仓库,而是靠三种机制持续维护质量:<strong>精炼</strong>(测试失败或运行结果出错时,依据错误反馈修订或重新生成)、<strong>合并</strong>(把功能重叠的技能整合)、<strong>剪枝</strong>(淘汰长期不用或反复失败的技能)。</p>
+      </div>
+    </div>
+  </div>
+
+  <p>把五个阶段串起来看,单次任务里真正决定"接下来发生什么"的是一个简单的分支:遇到子任务时,Master Agent 先查技能库,命中就直接用,没命中才现场造一个——而"造"这条分支必须先过单元测试这一关才能真正进库。</p>
+
+  <div class="miniflow">
+    <div class="mf-node hi">Master Agent<br>ReAct 循环中<br>判断"需要一个技能"</div>
+    <div class="mf-arrow">→<small>查询</small></div>
+    <div class="mf-node">Skill Bank<br>按元数据检索匹配技能</div>
+  </div>
+  <div class="duo">
+    <div class="panel good">
+      <h4>✓ 命中已有技能</h4>
+      <p>直接取出该技能包,读 <code>SKILL.md</code> 理解接口和标准操作流程,在沙箱里调用执行,把结果带回观察阶段。</p>
+    </div>
+    <div class="panel">
+      <h4>✗ 未命中,派发 Skill Creator</h4>
+      <p>Skill Creator 依据高层规格合成新技能包(<code>SKILL.md</code> + 可选 <code>scripts/</code>、<code>tests/</code>)→ 沙箱里跑通单元测试才允许注册进 Skill Bank → 注册后立刻可被当前任务调用,不必等到下一次任务。</p>
+    </div>
+  </div>
+  <p class="dag-cap muted">示意图(参考原文 Figure 3「MUSE-Autoskill 端到端流程」重绘,非原图)。</p>
+
+  <h3>3.3 上下文管理:把对话历史存成一张 DAG,而不是一条流水账</h3>
+  <p>第 01 节提到的第④个缺口——"拉平的对话历史一长就崩"——MUSE 用一个结构上的改动来解决:<strong>把每一轮 ReAct 对话存成 DAG(有向无环图)里的一个节点</strong>,而不是简单地往一个数组末尾追加。每个节点记录这一步的模型回复、工具调用、观察结果和 token 用量。每个节点携带两套指针:一套是<strong>可变的 <code>parent_id</code></strong>,决定"现在真正发给 LLM 的那条活跃链路"是什么样;另一套是<strong>不可变的 <code>history_prev</code>/<code>history_next</code></strong>,记录完整、从不删改的历史。</p>
+
+  <p>当活跃链路太长时,MUSE 用两级自适应压缩来瘦身——但<strong>压缩只作用在"发给 LLM 看"的那条活跃链路上,完整历史永远保留</strong>,这意味着任何时候都能追溯或跨会话恢复到压缩前的完整现场。</p>
+
+  <div class="dag">
+    <div class="dn">n1</div><div class="darr">→</div>
+    <div class="dn">n2</div><div class="darr">→</div>
+    <div class="dn">n3</div><div class="darr">→</div>
+    <div class="dn merged">n4…n7 压缩为摘要</div><div class="darr">→</div>
+    <div class="dn now">n8</div>
+  </div>
+  <p class="dag-cap muted">示意:活跃链路里 n4–n7 这几个中间节点被 Level-2 合并成一个摘要节点发给 LLM,但 n1–n8 的原始内容都完整保留在不可变历史里,并未被真正删除。</p>
+
+  <div class="duo">
+    <div class="panel">
+      <h4>Level-1:单节点压缩</h4>
+      <p>扫描活跃链路,发现某个节点自己的 token 占用超过单节点阈值,就把这个节点的内容原地替换成一份精简摘要,同时保留它在链路里的位置(轮次边界不变)。</p>
+    </div>
+    <div class="panel">
+      <h4>Level-2:链路压缩</h4>
+      <p>如果 Level-1 之后总长度还是超预算,就把一段连续的中间节点整体合并成一个新的"合成摘要节点",进一步压缩总长度。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 有意思的点 ============ -->
+<section id="insight">
+  <h2><span class="sec-no">04</span>三个值得单独拿出来说的发现</h2>
+
+  <h3>发现一:自己生成的技能,不但更准,还更省</h3>
+  <p>直觉上,机器自动生成的技能应该是人工编写技能的"平替"——凑合能用,但比不过专家手写。论文的成本对比表(Table 6)推翻了这个直觉:在 MUSE-Autoskill 自身成功覆盖技能的 47 个任务上,<strong>自造技能的准确率(85.2%)反超人写技能(81.2%)</strong>,同时消耗的 token 更少(49.9 万 vs 63.8 万,少 22%)、耗时更短(434.7 秒 vs 755.7 秒,少 42%)、所需轮次更少(15 轮 vs 20 轮)。</p>
+  <svg viewBox="0 0 420 220" width="100%" style="max-width:460px; display:block; margin:22px auto 6px; font-family:'JetBrains Mono',monospace;">
+    <defs>
+      <marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+        <polygon points="0 0, 7 3, 0 6" fill="#6b5f4c"/>
+      </marker>
+    </defs>
+    <line x1="50" y1="14" x2="50" y2="188" stroke="#6b5f4c" stroke-width="1.5"/>
+    <line x1="50" y1="188" x2="400" y2="188" stroke="#6b5f4c" stroke-width="1.5"/>
+    <text x="14" y="24" font-size="11" fill="#6b5f4c">准确率 ↑</text>
+    <text x="336" y="206" font-size="11" fill="#6b5f4c">耗时 / token →</text>
+    <circle cx="310" cy="140" r="6" fill="#ddcfb4" stroke="#6b5f4c" stroke-width="1.5"/>
+    <text x="238" y="132" font-size="11.5" fill="#3a3226">人工技能(638K token · 755.7s)</text>
+    <circle cx="150" cy="60" r="7" fill="#b3541e"/>
+    <text x="158" y="52" font-size="11.5" fill="#b3541e" font-weight="700">自造技能(499K token · 434.7s)</text>
+    <line x1="304" y1="134" x2="162" y2="66" stroke="#6b5f4c" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+    <text x="150" y="100" font-size="10.5" fill="#6b5f4c">左上移动 = 更准 + 更省</text>
+  </svg>
+  <p class="dag-cap muted" style="text-align:center; margin-top:-8px;">示意图(参考原文 Figure 5「生成技能的帕累托前沿」重绘,坐标为示意而非精确比例)。</p>
+
+  <div class="note">
+    <span class="ico">💡</span>
+    <p><strong>所以呢:</strong>这不是说机器写得比人聪明,而是机器生成的技能是"对症下药"的——它是从智能体自己刚刚成功解决这个任务的真实轨迹里蒸馏出来的,天然贴合这个智能体后续调用时的习惯和上下文,而人写的技能是通用说明书,需要智能体自己去适配。论文也诚实指出:这个对比是"同任务自我评估"(在生成技能的同一个任务上评估),存在高估同任务收益的风险,但跨任务、跨智能体的验证(见发现二)排除了这只是死记硬背的可能。</p>
+  </div>
+
+  <h3>发现二:为什么 MUSE 生成的技能能跨模型用,而别人的不太行</h3>
+  <p>把各家自动生成的技能原封不动地搬给另一个智能体 Hermes 用,结果差异很大(Table 5):</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>技能来源</th><th>迁移到 Hermes 后的准确率</th><th>相对 Hermes 无技能基线</th></tr></thead>
+      <tbody>
+        <tr><td>Hermes 无技能</td><td class="num">37.24%</td><td class="num">—</td></tr>
+        <tr><td>人工编写技能</td><td class="num">48.02%</td><td class="num">+10.78 pp</td></tr>
+        <tr><td>Codex 生成的技能</td><td class="num">37.01%</td><td class="num" style="color:var(--ink-soft)">−0.23 pp(几乎无效)</td></tr>
+        <tr><td>Claude Code 生成的技能</td><td class="num">45.97%</td><td class="num">+8.73 pp</td></tr>
+        <tr class="hi"><td>MUSE-Autoskill 生成的技能</td><td class="num">51.90%</td><td class="num">+14.66 pp</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Codex 生成的技能迁移给 Hermes 之后基本没用,MUSE 生成的技能反而比人工技能效果还好。论文的技能包解剖表(Table 7)给出了线索——各家生成技能的"体裁"完全不同:</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>技能来源</th><th>SKILL.md 中位行数</th><th>只有 SKILL.md 无脚本占比</th><th>带脚本 scripts/ 占比</th></tr></thead>
+      <tbody>
+        <tr><td>人工编写(SkillsBench 原生)</td><td class="num">165</td><td class="num">65.1%</td><td class="num">27.0%</td></tr>
+        <tr><td>Codex 生成</td><td class="num">128</td><td class="num">14.0%</td><td class="num">46.0%</td></tr>
+        <tr><td>Claude Code 生成</td><td class="num">89</td><td class="num">19.1%</td><td class="num">72.3%</td></tr>
+        <tr class="hi"><td>MUSE-Autoskill 生成</td><td class="num">310</td><td class="num">90.0%</td><td class="num">8.0%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    <span class="ico">💡</span>
+    <p><strong>所以呢:</strong>Codex 和 Claude Code 更倾向于把知识"编译"进可执行脚本(分别 46% 和 72.3% 带脚本),这类技能本质上是绑定在特定工具调用习惯上的程序,换一个智能体常常读不懂怎么正确调用它;MUSE 反过来,90% 的技能只有一份写得很长(中位 310 行,是人工技能的近两倍)、以自然语言讲清楚标准操作流程的 <code>SKILL.md</code>。<strong>自然语言说明书比可执行代码更容易被"读懂"</strong>,这正是它能跨智能体迁移、甚至比人工技能表现更好的关键原因。</p>
+  </div>
+
+  <h3>发现三:自造技能没有作弊,但会带着benchmark的"路径依赖"</h3>
+  <p>论文对 35(原文口径为 47)个自造技能做了人工审计,结论是<strong>"没有一个技能硬编码了验证器期望的输出,也没有根据任务 ID 做分支判断"</strong>——说明高分不是靠"看题作弊"拿到的。但审计也如实指出:<strong>相当一部分技能里带着针对这套 benchmark 的具体假设,比如写死的文件名、目录路径、数值范围</strong>。这些技能拿去解决和当初生成场景高度相似的任务会很稳,但换一个目录结构或文件命名习惯的真实环境,可能就需要智能体自己再调整。这也是论文局限性里提到、需要更广泛基准验证的地方。</p>
+</section>
+
+<!-- ============ 实验结论 ============ -->
+<section id="results">
+  <h2><span class="sec-no">05</span>实验结论一句话</h2>
+
+  <p>评测用了两个基准:<strong>SkillsBench</strong>(75 个跨四大领域的真实任务:科学工程、数据分析、文档处理、运维规划)和 <strong>SkillLearnBench</strong>(6 个领域共 100 个验证实例)。四个智能体(MUSE-Autoskill、Codex、Claude Code、Hermes)统一用同一版 GPT-5.5 作为底座模型对比,排除了"模型更强"这个混淆因素。</p>
+
+  <div class="barchart">
+    <div class="bar-group">
+      <div class="bar-group-title">SkillsBench(75 任务)· 无技能</div>
+      <div class="bar-row"><span class="bl">Hermes</span><span class="bt"><span class="bf" style="width:37.24%"></span></span><span class="bv">37.24%</span></div>
+      <div class="bar-row"><span class="bl">Claude Code</span><span class="bt"><span class="bf" style="width:42.43%"></span></span><span class="bv">42.43%</span></div>
+      <div class="bar-row"><span class="bl">Codex</span><span class="bt"><span class="bf" style="width:44.80%"></span></span><span class="bv">44.80%</span></div>
+      <div class="bar-row hi"><span class="bl">MUSE-Autoskill</span><span class="bt"><span class="bf" style="width:46.95%"></span></span><span class="bv">46.95%</span></div>
+    </div>
+    <div class="bar-group">
+      <div class="bar-group-title">SkillsBench(75 任务)· 配人工技能</div>
+      <div class="bar-row"><span class="bl">Hermes</span><span class="bt"><span class="bf" style="width:48.02%"></span></span><span class="bv">48.02%</span></div>
+      <div class="bar-row"><span class="bl">Claude Code</span><span class="bt"><span class="bf" style="width:56.15%"></span></span><span class="bv">56.15%</span></div>
+      <div class="bar-row"><span class="bl">Codex</span><span class="bt"><span class="bf" style="width:57.58%"></span></span><span class="bv">57.58%</span></div>
+      <div class="bar-row hi"><span class="bl">MUSE-Autoskill</span><span class="bt"><span class="bf" style="width:59.67%"></span></span><span class="bv">59.67%</span></div>
+    </div>
+  </div>
+  <p class="dag-cap muted" style="margin-top:-4px;">图(参考原文 Figure 1 数据,按 Table 2 数字重新绘制)四个智能体在 SkillsBench 上的整体准确率,MUSE-Autoskill 无论有没有技能加持都排第一。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="num">59.67<small>%</small></div>
+      <div class="desc">配上人工编写技能后,SkillsBench 全 75 任务准确率——四个智能体里最高,领先第二名(Codex 57.58%)</div>
+    </div>
+    <div class="metric">
+      <div class="num">85.24<small>%</small></div>
+      <div class="desc">自造技能在成功覆盖的任务子集上的准确率,反超同一子集上人工技能的 81.17%</div>
+    </div>
+    <div class="metric">
+      <div class="num">51.90<small>%</small></div>
+      <div class="desc">MUSE 生成的技能迁移给 Hermes 使用后的准确率,是四家技能来源里迁移效果最好的</div>
+    </div>
+  </div>
+
+  <p>无论有没有技能加持,MUSE-Autoskill 在两个基准的整体排名上都排第一;在四个领域里,MUSE 在文档处理、运维规划、科学工程三个领域拿到最优,唯独数据分析领域略输给 Claude Code(52.59% vs 51.48%)。论文没有在正文里过度美化——技能覆盖率并非 100%:MUSE 和 Codex 在 75 个任务里都只能为 47 个成功生成可用技能,Claude Code 是 44 个;剩下的任务往往涉及更复杂的科学计算或系统操作环境,论文承认这里的瓶颈是"能不能覆盖",而不是"生成质量高不高"。</p>
+</section>
+
+<!-- ============ 局限性 ============ -->
+<section id="limits">
+  <h2><span class="sec-no">06</span>局限性:作者自己承认了什么</h2>
+
+  <p>MUSE-Autoskill 的效果确实亮眼,但论文在 Limitations 部分对自己的局限说得相当具体,不该被摘要里的漂亮数字盖过去——这些边界条件直接决定了这套结果在多大范围内可信。</p>
+
+  <div class="limit-list">
+    <div class="limit-item">
+      <div class="lno">1</div>
+      <div>
+        <h4>评测覆盖不全:75 / 94</h4>
+        <p>SkillsBench 全集有 94 个任务,论文只评测了四个智能体都能在本地跑通的 75 个;被排除的 19 个任务往往需要更复杂的 Docker 环境。<strong>论文明确写道这些被排除的任务"可能更难"</strong>——也就是说,当前的领先幅度是在一个偏简单的子集上测出来的。</p>
+      </div>
+    </div>
+    <div class="limit-item">
+      <div class="lno">2</div>
+      <div>
+        <h4>自造技能覆盖率不到七成,且只蒸馏自单条轨迹</h4>
+        <p>MUSE 和 Codex 在 75 个任务里都只成功生成了 47 个可用技能(Claude Code 44 个);第 04 节"自造技能反超人工技能"的结论,<strong>只在这部分被覆盖到的任务上成立</strong>。而且每个技能都只从单独一条成功轨迹里蒸馏出来,没有多轨迹交叉验证。</p>
+      </div>
+    </div>
+    <div class="limit-item">
+      <div class="lno">3</div>
+      <div>
+        <h4>"同任务自评估"协议可能高估收益</h4>
+        <p>每个自造技能都是<strong>在生成它的同一个任务上</strong>重新评估的——尽管验证器是确定性的、技能本身没被喂进任何任务专属的标准答案,论文仍坦承这套协议"可能夸大同任务内的收益"。此外,SkillLearnBench 用的是完全独立的单次运行协议,论文建议把它当作旁证,不要和 SkillsBench 的数字直接合并解读;跨 runtime 的 token 统计也不完整,只能当诊断性参考,不是精确的成本核算。</p>
+      </div>
+    </div>
+    <div class="limit-item">
+      <div class="lno">4</div>
+      <div>
+        <h4>跨智能体迁移只验证了一个方向,单任务置信区间偏宽</h4>
+        <p>第 04 节里"技能能跨模型用"的结论,<strong>只测试了把各家技能迁移给 Hermes 这一个方向</strong>;四个智能体两两之间的完整迁移矩阵还没测过。另外每个任务只跑 5 次独立运行,单任务层面的置信区间仍然偏宽,更广泛的基准验证还需要跟进。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <span class="ico">⚠️</span>
+    <p><strong>最值得记住的一条:生成的技能可能带着"幻觉"。</strong>原文明确写道,自动生成的技能、或调用技能时的推理,可能编造不成立的事实,依赖脆弱的文件路径 / API 假设,或是过拟合了某一条源轨迹的启发式规则(呼应第 04 节里"部分技能写死了 benchmark 特定的文件名和路径"这一审计发现)。单元测试、沙箱执行、验证器反馈和"泄题"检查能<strong>降低但不能消除</strong>这个风险——论文自己的建议是:真要把这套系统用到高风险的生产场景,或者要在团队间共享技能、暴露给终端用户之前,<strong>还需要更强的溯源追踪、对抗性测试和人工复核</strong>。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <p><strong>原文:</strong><a href="https://arxiv.org/abs/2605.27366" target="_blank">MUSE-Autoskill: Self-Evolving Agents via Skill Creation, Memory, Management, and Evaluation</a> · Huawei Lin, Peng Li, Jie Song, Fuxin Jiang, Tieying Zhang(ByteDance Inc. & Rochester Institute of Technology)</p>
+    <p>本页为中文导读,架构图取自原论文(arXiv:2605.27366v2, Figure 2);流程图与权衡关系图为参考原文 Figure 3 / Figure 5 重绘的示意图,非原图。数字与表格取自原文 Table 2–8 及摘要;完整局限性讨论见第 06 节,细节以原文及其附录为准。</p>
+  </div>
+</footer>
+
+<script>
+function toggleCard(head) {
+  head.parentElement.classList.toggle('open');
+}
+</script>
+</body>
+</html>
