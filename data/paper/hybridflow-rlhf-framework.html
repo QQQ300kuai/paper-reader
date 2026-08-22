@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="HybridFlow: A Flexible and Efficient RLHF Framework">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>两种控制器的合体:HybridFlow 如何让 RLHF 训练又快又灵活</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters: [{left: '\\(', right: '\\)', display: false}, {left: '\\[', right: '\\]', display: true}]})"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-card: #f4ead7;
+  --bg-deep: #e8dcc7;
+  --line: #ddcfb4;
+  --ink: #3a3226;
+  --ink-soft: #6b5f4c;
+  --accent: #4a6b5c;
+  --accent-soft: #e2ebe4;
+  --danger: #a83a3a;
+  --danger-soft: #f1ddd6;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", "Noto Sans SC", sans-serif;
+  font-size: 16.5px;
+  line-height: 1.85;
+}
+code { font-family: var(--mono); font-size: 0.86em; background: var(--bg-deep); padding: 1px 6px; border-radius: 4px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(74,107,92,.35); }
+a:hover { border-bottom-color: var(--accent); }
+strong { font-weight: 700; }
+
+nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251,246,234,.94); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+  padding: 0 20px;
+}
+.nav-inner { max-width: 1020px; margin: 0 auto; display: flex; align-items: center; gap: 20px; height: 54px; overflow-x: auto; white-space: nowrap; }
+.nav-brand { font-weight: 800; font-size: 15px; letter-spacing: .02em; }
+.nav-brand code { background: none; padding: 0; color: var(--accent); }
+nav a.nl { font-size: 13.5px; color: var(--ink-soft); border-bottom: none; padding: 4px 2px; }
+nav a.nl:hover { color: var(--accent); }
+nav a.src { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; flex-shrink: 0; }
+
+main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+section { margin-bottom: 72px; }
+h1 { font-size: 32px; line-height: 1.35; font-weight: 900; letter-spacing: -.01em; }
+h2 { font-size: 24px; font-weight: 800; margin-bottom: 20px; padding-top: 8px; }
+h2 .sec-no { color: var(--accent); font-family: var(--mono); font-size: 16px; margin-right: 10px; }
+h3 { font-size: 18px; font-weight: 700; margin: 30px 0 12px; }
+p { margin-bottom: 16px; }
+ul.plain, ol.plain { padding-left: 22px; margin-bottom: 16px; }
+ul.plain li, ol.plain li { margin-bottom: 8px; }
+.muted { color: var(--ink-soft); }
+
+.hero { padding: 26px 0 8px; }
+.hero .kicker { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: .08em; margin-bottom: 14px; }
+.hero .orig-title { margin-top: 12px; font-size: 15px; color: var(--ink-soft); }
+.hero .meta { margin-top: 8px; font-size: 14px; color: var(--ink-soft); }
+
+.tldr {
+  margin-top: 30px; background: var(--bg-card);
+  border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  border-radius: 10px; padding: 22px 26px;
+}
+.tldr .label { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--accent); letter-spacing: .1em; margin-bottom: 10px; }
+.tldr p { margin-bottom: 10px; }
+.tldr p:last-child { margin-bottom: 0; }
+
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric { background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 14px; }
+.metric .num { font-size: 26px; font-weight: 800; color: var(--accent); font-family: var(--mono); }
+.metric .num small { font-size: 13px; font-weight: 600; }
+.metric .desc { font-size: 13.5px; color: var(--ink-soft); line-height: 1.6; margin-top: 6px; }
+
+.cards { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+.card { background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.card-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; user-select: none; }
+.card-head:hover { background: var(--bg-deep); }
+.card-head .tag { flex-shrink: 0; font-family: var(--mono); font-size: 12px; font-weight: 600; background: var(--bg-deep); border-radius: 5px; padding: 2px 9px; color: var(--ink-soft); }
+.card.open .card-head .tag { background: var(--accent-soft); color: var(--accent); }
+.card-head .t { font-weight: 700; font-size: 15.5px; }
+.card-head .s { font-size: 13px; color: var(--ink-soft); margin-left: auto; text-align: right; }
+.card-head .chev { flex-shrink: 0; color: var(--ink-soft); transition: transform .25s; font-size: 12px; }
+.card.open .chev { transform: rotate(90deg); }
+.card-body { max-height: 0; opacity: 0; transition: max-height .4s ease, opacity .3s ease; overflow: hidden; }
+.card.open .card-body { max-height: 2400px; opacity: 1; }
+.card-body-inner { padding: 4px 22px 22px; border-top: 1px dashed var(--line); }
+.card-body-inner p { font-size: 15px; margin: 12px 0; }
+
+.steps { counter-reset: step; margin: 24px 0; }
+.step { display: flex; gap: 18px; padding: 20px 0; border-top: 1px dashed var(--line); }
+.step:last-child { border-bottom: 1px dashed var(--line); }
+.step .no {
+  counter-increment: step; flex-shrink: 0;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-weight: 600; font-size: 15px; margin-top: 3px;
+}
+.step .no::before { content: counter(step); }
+.step h4 { font-size: 16.5px; font-weight: 700; margin-bottom: 8px; }
+.step p { font-size: 15px; margin-bottom: 10px; }
+.step p:last-child { margin-bottom: 0; }
+
+figure { margin: 26px 0; }
+figure img { max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #fff; display: block; margin: 0 auto; }
+figcaption { font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; margin-top: 10px; padding: 0 6px; }
+figcaption b { color: var(--ink); }
+
+.quote { background: var(--bg-card); border-left: 3px solid var(--line); border-radius: 0 8px 8px 0; padding: 14px 20px; margin: 18px 0; font-size: 15px; }
+.quote .en { font-style: italic; color: var(--ink-soft); }
+.quote .zh { margin-top: 6px; }
+
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+.duo .panel { border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; background: var(--bg-card); }
+.duo .panel h4 { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.duo .panel p, .duo .panel li { font-size: 14.5px; }
+.duo .panel ul { padding-left: 18px; }
+.duo .panel li { margin-bottom: 6px; }
+.duo .panel.bad h4 { color: var(--danger); }
+.duo .panel.good { border-color: var(--accent); }
+.duo .panel.good h4 { color: var(--accent); }
+
+.tbl-wrap { overflow-x: auto; margin: 20px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 9px 14px; text-align: left; }
+th { background: var(--bg-deep); font-weight: 700; font-size: 13.5px; }
+td.num { font-family: var(--mono); font-size: 13px; }
+tr.hi td { background: var(--accent-soft); font-weight: 600; }
+
+.note { display: flex; gap: 12px; background: var(--accent-soft); border-radius: 10px; padding: 16px 20px; margin: 20px 0; font-size: 15px; }
+.note.warn { background: var(--danger-soft); }
+.note .ico { flex-shrink: 0; }
+.note p { margin: 0; }
+.note p + p { margin-top: 8px; }
+
+.miniflow { display: flex; align-items: stretch; gap: 0; margin: 14px 0 6px; flex-wrap: wrap; }
+.mf-node { background: var(--bg); border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 13px; font-size: 13px; line-height: 1.5; text-align: center; align-self: center; }
+.mf-node b { display: block; font-size: 13.5px; }
+.mf-node.hi { border-color: var(--accent); background: var(--accent-soft); }
+.mf-arrow { align-self: center; padding: 0 8px; color: var(--ink-soft); font-size: 15px; }
+.mf-arrow small { display: block; font-size: 10.5px; text-align: center; line-height: 1.2; }
+
+footer { border-top: 1px solid var(--line); padding: 28px 24px 48px; }
+.footer-inner { max-width: 860px; margin: 0 auto; font-size: 14px; color: var(--ink-soft); line-height: 2; }
+
+@media (max-width: 880px) {
+  .metrics, .duo { grid-template-columns: 1fr; }
+  .card-head .s { display: none; }
+  h1 { font-size: 25px; }
+  .miniflow { flex-direction: column; align-items: stretch; }
+  .mf-arrow { transform: rotate(90deg); padding: 4px 0; align-self: center; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-brand"><code>HybridFlow</code> 导读</span>
+    <a class="nl" href="#problem">问题</a>
+    <a class="nl" href="#existing">已有方案</a>
+    <a class="nl" href="#insight">核心洞察</a>
+    <a class="nl" href="#api">分层 API</a>
+    <a class="nl" href="#engine">3D-HybridEngine</a>
+    <a class="nl" href="#mapping">自动设备编排</a>
+    <a class="nl" href="#discuss">取舍</a>
+    <a class="nl" href="#results">实测结果</a>
+    <a class="src" href="https://arxiv.org/abs/2409.19256v2" target="_blank">原文 ↗</a>
+  </div>
+</nav>
+
+<main>
+
+<div class="hero">
+  <div class="kicker">PAPER READING · SYSTEMS FOR LLM · ARXIV 2409.19256</div>
+  <h1>两种控制器的合体:<br>HybridFlow 如何让 RLHF 训练又快又灵活</h1>
+  <p class="orig-title">原文:<em>HybridFlow: A Flexible and Efficient RLHF Framework</em> — Guangming Sheng, Chi Zhang, Zilingfeng Ye, Xibin Wu, Wang Zhang, Ru Zhang, Yanghua Peng, Haibin Lin, Chuan Wu · <a href="https://arxiv.org/abs/2409.19256v2" target="_blank">阅读原文 arXiv ↗</a></p>
+  <p class="meta">阅读本页约需 16 分钟 · 系统 / 基础设施方向,面向已经了解 RLHF 训练流程、想搞懂"训练框架为什么慢、怎么做快"的读者</p>
+
+  <div class="tldr">
+    <div class="label">TL;DR · 30 秒版本</div>
+    <p>RLHF(基于人类反馈的强化学习)训练要同时跑 4 个大模型(actor、critic、reference、reward),而且不同模型之间要来回传数据、切换角色。已有的训练框架要么是"一个总控制器指挥一切"(灵活但调度开销大),要么是"每个模型自己跑自己的固定脚本"(快但换个算法就要重写一堆代码)。</p>
+    <p><strong>HybridFlow 的做法是把这两种范式叠在一起用</strong>:模型和模型之间的协调用"总控制器"(单控制器),换算法、加数据依赖都很轻松;每个模型内部的分布式计算继续用各自高效的"多控制器"执行,不损失速度。作者还专门设计了 <strong>3D-HybridEngine</strong>,解决了 actor 模型在"训练"和"生成"之间切换时权重搬运浪费显存、浪费带宽的问题。</p>
+    <p><strong>所以呢:</strong>在 PPO、ReMax、Safe-RLHF 三种主流 RLHF 算法、7B 到 70B 模型规模上,HybridFlow 比 DeepSpeed-Chat、OpenRLHF、NeMo-Aligner 这些现有系统快 <strong>1.53×~20.57×</strong>,而且新增一种 RLHF 算法只需要几行代码——这篇论文后来演化出的开源项目 <a href="https://github.com/volcengine/verl" target="_blank">verl</a> 已经成为业界主流的 RLHF/RL 训练框架之一。</p>
+  </div>
+</div>
+
+<section id="problem">
+  <h2><span class="sec-no">01</span>为什么 RLHF 训练框架不好写?</h2>
+
+  <p>把一个 LLM 用 RLHF 对齐,流程听起来简单:模型生成一批回答,打分,再根据分数更新模型。但把这句话拆开看,PPO 版本的 RLHF 每一轮迭代其实要动用<strong>四个独立的大模型</strong>:</p>
+
+  <ul class="plain">
+    <li><strong>actor</strong>——负责生成回答,也是最终要更新、拿去部署的模型;</li>
+    <li><strong>critic</strong>——给每个 token 位置估计"价值"(value),用来算优势函数;</li>
+    <li><strong>reference</strong>——保持初始策略不变的一份拷贝,用来算 KL 惩罚防止跑偏;</li>
+    <li><strong>reward model</strong>——给生成的完整回答打一个标量分数。</li>
+  </ul>
+
+  <p>一轮迭代分三个阶段:① <strong>生成</strong>——actor 用一批 prompt 生成回答;② <strong>准备</strong>——critic、reference、reward model 各自对这批回答做一次前向,产出 value、KL 惩罚、reward;③ <strong>训练</strong>——把上面的中间结果拼成训练数据,更新 actor 和 critic。ReMax、Safe-RLHF 等变体模型数量和依赖关系又各不相同。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2409.19256/assets/fig_dataflow_2.svg" alt="PPO、ReMax、Safe-RLHF 三种 RLHF 算法的数据流图">
+    <figcaption><b>图 1(原文 Figure 1):</b>PPO、ReMax、Safe-RLHF 三种 RLHF 算法的数据流图。①②③ 分别对应生成、准备、训练三个阶段。可以看到即使同属 RLHF,模型数量、调用顺序、数据依赖也完全不同——这正是"框架要足够灵活"的原因。</figcaption>
+  </figure>
+
+  <p>作者把这套流程形式化为一张<strong>有向无环图(DAG)</strong>:每个节点是某个模型的一次计算,每条边是节点之间的数据依赖。这个抽象本身并不新——传统强化学习(比如 CNN/MLP 玩 Atari)早就是这么建模的。<strong>但 RLHF 的 DAG 难在两点</strong>,这也是读者最容易低估复杂度的地方:</p>
+
+  <ol class="plain">
+    <li>DAG 里的<strong>每一个节点都不是一次简单的算子调用,而是一个千亿参数模型的分布式计算</strong>——需要张量并行(TP)、流水线并行(PP)、数据并行(DP)组合起来的"3D 并行"才能跑得动,而且不同模型往往要用不同的并行策略(比如生成阶段偏好更大的 DP、更小的 TP/PP,训练阶段则相反)。</li>
+    <li>节点之间的边不是简单传个张量,而是<strong>多对多的数据重分片(resharding)</strong>——A 模型用它自己的并行方式产出结果,要重新切分、搬运,才能喂给用另一种并行方式跑的 B 模型。</li>
+  </ol>
+
+  <p><strong>所以呢:</strong>一个能打的 RLHF 框架,既要能灵活表达"任意模型、任意依赖关系"的 DAG(否则每换一种算法都要重写系统),又要让每个节点内部跑得跟专门优化过的单模型训练系统一样快(否则再灵活也没用,因为节点计算本身才是大头)。这两个目标在直觉上是矛盾的——下一节会看到,现有系统正是在这两者之间各取一段,顾此失彼。</p>
+</section>
+
+<section id="existing">
+  <h2><span class="sec-no">02</span>已有方案卡在哪:两种"控制器范式"</h2>
+
+  <p>要理解 HybridFlow 的核心想法,得先弄清楚分布式系统里的一对经典对立概念:<strong>单控制器(single-controller)</strong>和<strong>多控制器(multi-controller)</strong>范式。它们的区别不是"用几台机器",而是"谁来决定下一步做什么"。</p>
+
+  <div class="cards">
+    <div class="card" id="c-single">
+      <div class="card-head" onclick="toggleCard('c-single')">
+        <span class="tag">单控制器范式</span>
+        <span class="t">一个总管发号施令,灵活但调度慢</span>
+        <span class="chev">▶</span>
+      </div>
+      <div class="card-body">
+        <div class="card-body-inner">
+          <p>典型代表是传统 RL 框架 RLLib、RLLib Flow:一个中心化的控制进程知道整个 DAG 长什么样,负责把节点分派给不同进程执行,并协调执行顺序。这种模式下,<strong>换一种 DAG(新算法、新依赖关系)只需要改控制进程里的调度逻辑</strong>,非常灵活,很适合传统 RL 里那种几十 MB 大小的小网络(CNN/MLP)。</p>
+          <p><strong>卡在哪:</strong>RLHF 里每个节点是一个千亿参数的 LLM,一次前向/反向要拆成成千上万个底层算子分发到几十上百张 GPU 上执行。如果还是让一个中心控制器逐个算子地去调度、协调这些分布式加速器,<strong>调度开销会随着算子数量线性增长,大到无法忽略</strong>——这不是"能不能实现"的问题,而是"实现出来也跑不快"的问题。</p>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="c-multi">
+      <div class="card-head" onclick="toggleCard('c-multi')">
+        <span class="tag">多控制器范式</span>
+        <span class="t">各管各的,跑得快但改不动</span>
+        <span class="chev">▶</span>
+      </div>
+      <div class="card-body">
+        <div class="card-body-inner">
+          <p>这是现有 RLHF 系统(DeepSpeed-Chat、OpenRLHF、NeMo-Aligner)的选择:每张 GPU 上跑一个独立的控制进程,各自管理自己那部分模型的计算,模型之间用点对点通信(P2P)直接协调数据依赖。因为没有中心控制器插手,<strong>下发计算指令的开销几乎为零</strong>,这也是它们能把 LLM 计算跑满的原因。</p>
+          <p><strong>卡在哪:</strong>数据依赖是"硬编码"在每个进程的代码里的——A 进程知道自己要往哪几个 rank 发送数据,B 进程知道自己要从哪几个 rank 接收。<strong>一旦要改动一个节点的角色或依赖关系(比如把 critic 从"总在训练"改成"隔几步才更新"),所有跟它有数据往来的节点代码都要跟着改</strong>,几乎没有代码复用性,新算法的开发成本很高。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <span class="ico">💡</span>
+    <p>把这两种范式换个比喻理解:单控制器像一个事必躬亲的总经理,连每个员工每天做什么都亲自安排——足够灵活,但员工一多,总经理光是"安排"这件事本身就成了瓶颈。多控制器像每个部门按固定 SOP 自转——效率高,但 SOP 是写死的,想调整部门间的协作方式就得把相关 SOP 全部重写一遍。</p>
+  </div>
+</section>
+
+<section id="insight">
+  <h2><span class="sec-no">03</span>核心洞察:控制器范式不必"整个系统二选一"</h2>
+
+  <p>作者的关键观察是:<strong>单控制器的调度开销来自"节点内部"的算子级调度,而不是"节点之间"的协调</strong>。RLHF 的 DAG 里,节点数量(几个模型 × 几个阶段)是个位数,但每个节点内部的算子数量可以是百万级。也就是说,如果只在"模型之间"用单控制器、在"模型内部"用多控制器,就能同时拿到两边的好处——这正是 HybridFlow 名字里 "Hybrid" 的含义。</p>
+
+  <div class="miniflow">
+    <div class="mf-node hi"><b>模型间(inter-node)</b>单控制器协调<br><small class="muted">数据依赖 / 算法逻辑 / 换算法只改这层</small></div>
+    <div class="mf-arrow">⇕<small>解耦</small></div>
+    <div class="mf-node hi"><b>模型内(intra-node)</b>多控制器执行<br><small class="muted">3D 并行计算 / P2P 通信 / 保持原有效率</small></div>
+  </div>
+
+  <p>具体来说:每个模型的分布式计算(前向、反向、生成、优化器更新)被封装成一组"原语 API",这些 API 内部仍然是多控制器执行——直接复用 Megatron-LM、FSDP 这些成熟框架里的计算代码,一点效率都不损失。而<strong>模型与模型之间的调用顺序、数据怎么从 A 传到 B,则交给单控制器,写成一个普通的单进程 Python 程序</strong>,读起来就像串行调用几个函数一样直白。</p>
+
+  <div class="quote">
+    <div class="zh">"我们的关键观察是:在节点间(inter-node)层面使用单控制器范式,能灵活表达各种数据依赖并以最小开销协调节点间的数据重分片;而在节点内(intra-node)计算中集成多控制器范式,能大幅提升计算效率。"</div>
+  </div>
+
+  <p><strong>怀疑者会在哪里卡住?</strong>一个自然的疑问是:单控制器不是被证明有调度开销吗,怎么放在"模型间"就没事了?答案是<strong>开销的大小取决于被调度对象的数量和粒度</strong>——单控制器在这里只需要发起"调用 actor.generate_sequences()"这样几个粗粒度的 RPC,而不是去调度 actor 内部的每一个矩阵乘法;真正的算子级调度仍然发生在各模型自己的多控制器进程里,和单控制器无关。粗粒度调用的开销是常数级的,不会随模型变大、并行度变高而增长。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2409.19256/assets/fig_programming_rlhf_withcode_test.png" alt="现有 RLHF 系统的多控制器范式与 HybridFlow 的混合编程模型对比">
+    <figcaption><b>图 2(原文 Figure 2):</b>(a)现有 RLHF 系统整体采用多控制器范式,写一个新算法需要在多个分布式进程里分别改代码、手动对齐通信。(b)HybridFlow 用单控制器写出一份类似单机脚本的 RLHF 逻辑,底层每个模型仍按多控制器方式做分布式计算——图右侧的代码片段展示了这种"看起来像单进程脚本"的写法。</figcaption>
+  </figure>
+</section>
+
+<section id="api">
+  <h2><span class="sec-no">04</span>分层 API:怎么把"洞察"落成可用的编程模型</h2>
+
+  <p>光有洞察还不够,得让用户真的能几行代码写出一个 RLHF 算法。HybridFlow 提供了三层抽象,分别解决"模型内部怎么跑""模型之间怎么传数据""模型放在哪些 GPU 上"三个问题。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2409.19256/assets/fig_architecture.svg" alt="HybridFlow 整体架构图">
+    <figcaption><b>图 4(原文 Figure 4):</b>HybridFlow 整体架构。用户输入模型规格、设备放置方案、并行策略,单控制器程序据此初始化各模型和虚拟化的资源池(ResourcePool),再把具体计算派发给各设备上的多控制器执行。</figcaption>
+  </figure>
+
+  <h3>4.1 模型内:把分布式计算包成一个"模型类"</h3>
+  <p>HybridFlow 提供基类 <code>3DParallelWorker</code>(以及对应 FSDP、ZeRO 版本的 <code>FSDPWorker</code>、<code>ZeROWorker</code>),负责按给定设备完成模型权重的分布式初始化、建立 3D 并行分组。在此基础上,针对 actor / critic / reference / reward 四种角色分别提供模型类,把各自的前向反向、自回归生成、优化器更新封装成 <code>generate_sequences</code>、<code>compute_values</code>、<code>update_actor</code> 这样的 API。这些 API 的内部实现基本就是直接搬运 Megatron-LM 之类框架里现成的训练脚本——<strong>没有重新发明分布式训练,只是套了一层统一的接口</strong>。</p>
+
+  <h3>4.2 模型间:用"传输协议"统一数据重分片</h3>
+  <p>模型之间的数据搬运——比如 actor 按自己的并行方式生成了一批回答,要喂给按另一种并行方式部署的 critic——本质上都是"从源模型收集数据、按目标模型的并行布局重新分发"。HybridFlow 把这个模式抽象成<strong>传输协议(transfer protocol)</strong>:每个协议包含一个 <code>collect</code> 函数(如何从各个数据并行组里把输出汇总到单控制器)和一个 <code>distribute</code> 函数(如何把输入按目标模型的并行分组重新分发下去)。通过 <code>@register</code> 装饰器把某个协议绑定到某个模型 API 上,数据重分片的复杂度就完全对用户透明了。论文提供了 <code>3D_PROTO</code>、<code>DP_PROTO</code>、<code>ONE_TO_ALL</code> 等 8 种协议,覆盖大多数场景,用户也可以自定义。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2409.19256/assets/fig_api_code_with_figures_highlight_box.svg" alt="分层 API 示意:模型初始化代码与两模型间异步数据重分片">
+    <figcaption><b>图 5(原文 Figure 5):</b>(a)一个模型如何配置 3D 并行参数、申请资源池、初始化 <code>3DParallelWorker</code>。(b)两个模型之间通过 <code>3D_PROTO</code> 里的 collect / distribute 函数完成异步数据重分片——注意这里的调用在用户代码里就是普通的函数调用,底层的"收集—重分发"逻辑被协议对象吃掉了。</figcaption>
+  </figure>
+
+  <h3>4.3 放置与调度:资源池 + 异步执行</h3>
+  <p><code>ResourcePool</code> 类把一组 GPU 设备虚拟化成一个可分配的资源单位。同一个 <code>ResourcePool</code> 实例被多个模型类使用,这些模型就会共享(colocate)同一批 GPU;用不同的 <code>ResourcePool</code> 实例,模型就分布在不同 GPU 上。当模型分布在不同设备上时,<strong>只要输入数据就绪就自动触发执行</strong>——单控制器对 actor 的调用会立即返回一个"数据 future",随即把这个 future 按传输协议分发给下一个模型,不必等 actor 真正执行完;而共享同一批 GPU 的模型则按调用顺序依次执行,避免资源争抢。</p>
+
+  <p><strong>所以呢:</strong>有了这三层抽象,实现一个 RLHF 算法就变成了"用几行 Python 调用模型 API"这么简单的事——PPO 的完整数据流(生成、算 value/reward/KL、算优势函数、更新 actor 和 critic)只需要约 8 行代码。要适配 Safe-RLHF(多一个 cost model 评估安全偏好、给 actor 加预训练损失),只需在 PPO 代码基础上加 5 行;要适配 ReMax(去掉 critic,多一次贪心解码算 baseline reward),则是删掉 critic 相关调用、加一次 actor 生成调用。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2409.19256/assets/fig_ppo_saferlhf_remax_test.svg" alt="PPO、ReMax、Safe-RLHF 三种算法的实现代码对比,展示了增删的代码行">
+    <figcaption><b>图 6(原文 Figure 6):</b>PPO、ReMax、Safe-RLHF 三种算法的实际实现代码对比。可以直观看到从 PPO 切到另外两种算法,用户只需要增删寥寥几行——这背后是"模型计算"和"数据传输"被彻底解耦的结果,改算法逻辑不需要碰任何分布式实现细节。</figcaption>
+  </figure>
+</section>
+
+<section id="engine">
+  <h2><span class="sec-no">05</span>3D-HybridEngine:训练和生成怎么无缝切换而不浪费显存</h2>
+
+  <p>分层 API 解决了"灵活表达 DAG"的问题,但 RLHF 里计算量最大的部分——<strong>actor 模型的训练和生成</strong>——还有一个更棘手的细节需要单独设计。</p>
+
+  <p>为了不让 actor 模型在显存里存两份(一份训练用、一份生成用),HybridFlow 把训练和生成都放在同一批 GPU 上、复用同一份权重、按顺序执行。问题是:<strong>训练和生成对"怎么切并行"的偏好完全不同</strong>——生成阶段的计算量小、更看重吞吐,通常想要更小的 TP/PP(减少通信)、更大的 DP(多开几个副本并发跑);训练阶段则相反,通常需要更大的 TP/PP 来放下优化器状态和梯度。于是每一轮迭代,权重都要在两种并行布局之间"倒一次手"。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2409.19256/assets/fig_hybrid_one_iter_2.png" alt="3D-HybridEngine 在一轮 RLHF 迭代内的工作流程">
+    <figcaption><b>图 7(原文 Figure 7):</b>3D-HybridEngine 在一轮迭代内的工作流程:① 汇聚上一轮训练更新后的 actor 权重;② 把 prompt 分发到各生成副本;③ 生成结束后在每个 micro DP 组内做 all-gather;④ 按训练阶段的并行配置重新切分权重;⑤ 用重新分片好的权重和数据计算 loss、更新 actor。</figcaption>
+  </figure>
+
+  <h3>朴素做法为什么浪费</h3>
+  <p>最直接的做法(DeepSpeed-Chat 采用的方式)是:训练结束后,在<strong>全部</strong> GPU 之间做一次 all-gather,把完整的模型权重收集到每张卡上,再按生成阶段的并行布局重新切分、丢弃用不到的部分。这样做有两个代价:</p>
+  <ul class="plain">
+    <li><strong>通信量大</strong>——all-gather 的规模是整个训练并行组(TP×PP×DP),几乎是全量通信;</li>
+    <li><strong>显存有冗余</strong>——生成阶段结束后,有些 GPU 上同时保留着"训练用的权重分片"和"生成用的权重分片",因为两者对不上,没法互相复用,峰值显存等于整个模型大小 M,还有额外的冗余部分。</li>
+  </ul>
+
+  <h3>HybridFlow 的巧思:让生成分组"对齐"训练分组</h3>
+  <p>作者观察到,浪费的根源在于<strong>生成阶段的并行分组和训练阶段的并行分组,在 GPU 编号上没有对齐</strong>——如果按传统方法(连续编号分 PP/TP 组,按固定间隔分 DP 组)来划生成阶段的组,那么某张 GPU 在训练时持有的权重分片和它在生成时应该持有的权重分片,大概率是两码事,只能靠 all-gather 全量同步再各取所需。</p>
+  <p>HybridFlow 反过来设计生成阶段的分组方式:<strong>让每张 GPU 在生成阶段负责的权重分片,尽量和它在训练阶段本来就持有的分片重叠</strong>——具体做法是按 <code>t/t_g</code>、<code>p/p_g</code> 的固定间隔来划生成阶段的 TP/PP 组(而不是连续编号),再沿着生成维度顺序划出多个 micro DP 组。这样一来,<strong>每张 GPU 在切换到生成阶段时,不需要接收整份新权重,只需要在自己所在的、规模小得多的 micro DP 组内做一次局部 all-gather</strong>,并且可以直接复用自己手头已有的训练权重分片作为生成分片的一部分,不需要额外占用显存保留两份。</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>指标</th><th>DeepSpeed-Chat</th><th>HybridFlow-V(朴素分组)</th><th>HybridFlow(对齐分组)</th></tr></thead>
+      <tbody>
+        <tr><td>通信量</td><td class="num">\(\frac{tpd-1}{tpd}M\)</td><td class="num">\(\frac{tp-1}{tp}M\)</td><td class="num">\(\frac{tp-t_gp_g}{t_gp_gtp}M\)</td></tr>
+        <tr><td>峰值显存</td><td class="num">\(M\)</td><td class="num">\(M\)</td><td class="num">\(\frac{1}{t_gp_g}M\)</td></tr>
+        <tr class="hi"><td>冗余显存</td><td class="num">\(\frac{1}{tpd}M\)</td><td class="num">\(\frac{1}{tp}M\)</td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="font-size:13.5px;">注:M 为 actor 模型权重大小;t、p、d 分别为训练阶段的 TP、PP、DP 并行度;\(t_g\)、\(p_g\) 为生成阶段的 TP、PP 并行度。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2409.19256/assets/fig_hybrid_comm_compare.svg" alt="2 台各 4 卡机器上的 actor 权重重分片对比图">
+    <figcaption><b>图 8(原文 Figure 8):</b>2 台各 4 卡机器上的 actor 权重重分片示意。可以直观看到 HybridFlow 的对齐分组方式让每张 GPU 只需要在小范围的 micro DP 组内同步,而不是全局同步。</figcaption>
+  </figure>
+
+  <p><strong>所以呢:</strong>这一节的价值不是"又发明了一种并行策略",而是揭示了一个通用原则——<strong>当同一份权重要在两种并行布局之间切换时,切换代价不是固定的,而是取决于两套分组方式在物理 GPU 编号上"对不对得上"</strong>。只要肯为下游布局精心设计分组规则,就能把原本要全量搬运的权重,变成只需局部同步,零冗余存储。实测中,这套设计把切换开销平均降低了 55.2%,在 70B 模型上最高降低 89.1%。</p>
+</section>
+
+<section id="mapping">
+  <h2><span class="sec-no">06</span>自动设备编排:模型该放哪、并行策略该怎么定</h2>
+
+  <p>HybridFlow 的编程模型让"模型放哪些 GPU 上""每个模型用什么并行策略"变成了用户输入的两个自由变量。自由是好事,但对用户来说,这也意味着一个不小的调参负担——PPO 涉及 4 个模型,光是"哪些模型共享 GPU、哪些独立"这一项,就有 15 种不同的分组方式(等价于把 4 个模型分到若干个不相交集合里,这是组合数学里的贝尔划分问题)。</p>
+
+  <p>论文给出一个搜索算法,自动找出让<strong>每轮 RLHF 迭代端到端延迟最小</strong>的设备编排方案。搜索分两层:</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="no"></div>
+      <div>
+        <h4>先定"共享方案",再定"给多少卡"</h4>
+        <p>对每一种模型分组方式(比如"actor 和 critic 共享一组 GPU,reference 和 reward 各自独立"),先根据模型显存占用算出这组 GPU 的最小可行数量 <code>A_min</code>(不能再少,否则装不下),再从 <code>A_min</code> 开始逐步增加卡数,枚举所有可行的设备分配方案。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="no"></div>
+      <div>
+        <h4>对每种设备分配,搜最优并行策略</h4>
+        <p>给定一组 GPU 数量和模型的计算负载(输入输出形状、是训练/推理/生成),<code>auto_parallel</code> 模块借助一个延迟模拟器 <code>simu</code>,搜索这批 GPU 上让该模型执行延迟最小的并行策略(TP/PP/DP 的具体取值)。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="no"></div>
+      <div>
+        <h4>汇总成端到端延迟,取最优</h4>
+        <p><code>d_cost</code> 模块按 DAG 里的每个阶段累加延迟:同一组共享 GPU 上、处于同一阶段的多个模型(比如 PPO 训练阶段里的 actor 和 critic)延迟是<strong>相加</strong>的,因为它们排队顺序执行;不同 GPU 组之间的模型如果同处一个阶段,则可以<strong>并行</strong>执行,该阶段耗时取各组里的最大值。把所有阶段耗时加总,就是这套编排方案的端到端延迟估计。</p>
+      </div>
+    </div>
+  </div>
+
+  <p>这个搜索的最坏情况复杂度是 \(O\big(\frac{(N-1)!}{(k-1)!(N-k)!}\big)\)(k 个模型分配 N 张 GPU 的整数划分问题),但作者对已经算过的"某个模型在某种卡数下的最优并行策略"做了缓存,避免同一个模型在不同分组方案里被重复搜索,实际运行时间是可接受的(见 §8 实验,几秒到几十秒量级)。</p>
+
+  <p><strong>所以呢:</strong>这一步的意义在于,把"要不要把模型放一起""要不要拆开"这件事从"靠经验拍脑袋"变成了可以自动求解的优化问题——尤其是在集群规模变化(小到 8 卡、大到 128 卡)时,最优编排方案往往会发生质变(下一节的实验会看到,小集群和大集群的最优策略截然相反),自动化搜索比人工调参更可靠。</p>
+</section>
+
+<section id="discuss">
+  <h2><span class="sec-no">07</span>三个值得记住的设计取舍</h2>
+
+  <p>论文在 Discussion 部分总结了几点从大量实验里提炼出的经验规律,比具体数字更值得记住:</p>
+
+  <div class="duo">
+    <div class="panel good">
+      <h4>🖥️ 小集群:全放一起(colocate)</h4>
+      <p>集群规模较小时(比如 16~64 卡),把所有模型放在同一批 GPU 上顺序执行,通常是最优策略——此时 GPU 数量本来就不富裕,拆开反而导致每个模型分到的卡更少、单个阶段延迟更长,得不偿失。</p>
+    </div>
+    <div class="panel good">
+      <h4>🔀 大集群:把 actor/critic 拆开(split)</h4>
+      <p>集群规模变大(比如 96~128 卡,配合较大模型)后,把 actor 和 critic 分布在不同 GPU 组上、允许它们并行执行,反而更快——此时卡足够多,拆分带来的并行收益超过了额外通信的代价。</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <span class="ico">📌</span>
+    <p><strong>给 actor 分配更多 GPU 通常是提升整体吞吐的关键</strong>,因为生成阶段(actor 主导)往往是延迟最长的瓶颈环节;而容错、断点续训方面,HybridFlow 与已有 checkpointing 方案正交,单控制器天然适合统一协调各模型的 checkpoint 时机。论文也提到,同样的 RLHF 数据流可以推广到对齐之外的场景,比如用代码沙盒替代 reward model,做数学推理或代码生成的强化学习训练。</p>
+  </div>
+</section>
+
+<section id="results">
+  <h2><span class="sec-no">08</span>实测结果:一句话版本</h2>
+
+  <p>作者在 PPO、ReMax、Safe-RLHF 三种算法、7B~70B 四档模型规模上,与 DeepSpeed-Chat、OpenRLHF、NeMo-Aligner 三个现有系统做了端到端吞吐对比:</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="num">1.53×<small>~20.57×</small></div>
+      <div class="desc">全部场景下相对三个基线系统的吞吐提升范围</div>
+    </div>
+    <div class="metric">
+      <div class="num">3.67×<small>均值</small></div>
+      <div class="desc">相对 DeepSpeed-Chat 的平均提升(最高 7.84×)</div>
+    </div>
+    <div class="metric">
+      <div class="num">12.52×<small>均值</small></div>
+      <div class="desc">相对 NeMo-Aligner 的平均提升(最高 20.57×)</div>
+    </div>
+    <div class="metric">
+      <div class="num">66.8%</div>
+      <div class="desc">8 卡到更多卡的平均强扩展效率,三种算法均值</div>
+    </div>
+    <div class="metric">
+      <div class="num">55.2%</div>
+      <div class="desc">3D-HybridEngine 带来的训练/生成切换开销平均降幅</div>
+    </div>
+    <div class="metric">
+      <div class="num">89.1%</div>
+      <div class="desc">70B 模型上切换开销降幅的最高值(约合 78.2 秒)</div>
+    </div>
+  </div>
+
+  <p>论文没有报告明显的负面 limitation,但值得注意的是这些数字都建立在<strong>同构 GPU 集群</strong>假设上——自动编排算法虽然理论上可推广到异构设备,但论文并未做异构集群的实测;另外资源共享目前仍以"顺序执行"为主,没有真正利用 GPU 内部的并行时分复用能力,留出了进一步优化空间。</p>
+</section>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    原文:<em>HybridFlow: A Flexible and Efficient RLHF Framework</em>,Guangming Sheng 等,字节跳动 & 香港大学(HKU),2024。
+    <a href="https://arxiv.org/abs/2409.19256v2" target="_blank">arXiv:2409.19256 ↗</a> ·
+    开源实现:<a href="https://github.com/volcengine/verl" target="_blank">volcengine/verl ↗</a>
+  </div>
+</footer>
+
+<script>
+function toggleCard(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+</script>
+
+</body>
+</html>
