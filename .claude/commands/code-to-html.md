@@ -6,7 +6,7 @@
 
 **⚠️ 调用关系只是骨架,功能叙事才是血肉。** "a 文件调用 b 文件然后 c 文件"这种描述读者看完等于没看——他知道了箭头方向,却不知道**这一步在干什么、为了达成什么目的**。每讲一个调用 / 模块 / 步骤,必须同时回答:**它做了什么事(把什么变成什么)、为什么需要这一步、在整个流程里它承上启下接的是谁**。调用关系是为了支撑功能叙事而存在的,不是终点。一句合格的描述长这样:"入口 `parsePDF()` 先把 PDF 拆成页 → 因为后续分析按页并行,所以这里要先切块 → 切好的页交给 `extractText()` 抽文字";不合格的长这样:"`main.py` 调用 `parser.py` 调用 `extractor.py`"。
 
-输出的页面放入 /Users/f/data/code/paper-reader/data/open-source-project
+输出的页面放入 /Users/f/data/code/core-project/paper-reader/data/open-source-project
 
 ## 输入输出
 
