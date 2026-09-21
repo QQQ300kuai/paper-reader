@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>滇西 · 7天自驾环线（大理进出 · 2人）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sea:#2F7E8C; --sea-d:#1F5964;
+  --mount:#3F6152; --mount-d:#2B4439;
+  --camellia:#C4473D; --camellia-d:#933128;
+  --sun:#E4A23B; --sun-d:#B87D1F;
+  --paper:#F5F1E8; --paper-2:#ECE5D4; --foam:#FBF0D3;
+  --ink:#252A2B; --ink-2:#586062; --line:#D8D0BC; --white:#FFFDF8;
+  --shadow:0 8px 24px rgba(40,50,45,.10); --shadow-s:0 3px 10px rgba(40,50,45,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Noto Sans SC",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.75;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:880px;margin:0 auto;padding:0 22px;}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.25;}
+
+nav.top{position:sticky;top:0;z-index:50;background:rgba(245,241,232,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);}
+nav.top .wrap{display:flex;align-items:center;gap:18px;height:54px;overflow-x:auto;}
+nav.top .brand{font-family:"Noto Serif SC",serif;font-weight:900;color:var(--sea-d);white-space:nowrap;font-size:16px;}
+nav.top a{color:var(--ink-2);text-decoration:none;font-size:13.5px;white-space:nowrap;font-weight:500;}
+nav.top a:hover{color:var(--camellia);}
+
+.hero{position:relative;min-height:400px;display:flex;align-items:flex-end;overflow:hidden;
+  background:
+   radial-gradient(circle at 78% 22%,rgba(255,214,140,.85) 0,rgba(255,214,140,0) 22%),
+   linear-gradient(180deg,#9CC7CF 0%,#CFE3DC 42%,#E9E2C9 62%);}
+.hero svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:62%;}
+.hero .ht{position:relative;z-index:2;padding:60px 22px 40px;max-width:880px;margin:0 auto;width:100%;color:#fff;}
+.hero .kicker{display:inline-block;background:var(--camellia);color:#fff;font-size:12.5px;letter-spacing:3px;padding:5px 14px;border-radius:30px;margin-bottom:14px;font-weight:700;}
+.hero h1{font-size:clamp(30px,6vw,50px);font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.35);}
+.hero h1 em{font-style:normal;color:#FFE0A0;}
+.hero p{margin-top:10px;font-size:clamp(14px,2.4vw,17px);text-shadow:0 1px 8px rgba(0,0,0,.4);}
+
+section{padding:48px 0;}
+.sec-tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:1px;color:var(--mount);margin-bottom:8px;}
+.sec-tag .dot{width:8px;height:8px;border-radius:50%;background:var(--sun);}
+h2.sec{font-size:clamp(23px,4.5vw,32px);font-weight:900;margin-bottom:6px;}
+h2.sec span{color:var(--camellia);}
+.lead{color:var(--ink-2);font-size:15.5px;max-width:720px;}
+
+.tldr{background:var(--white);border:1px solid var(--line);border-left:6px solid var(--camellia);border-radius:14px;padding:20px 24px;box-shadow:var(--shadow-s);}
+.tldr h3{font-size:17px;margin-bottom:8px;color:var(--camellia-d);}
+.tldr p{color:var(--ink-2);font-size:14.5px;}
+.tldr p+p{margin-top:7px;}
+
+/* route strip */
+.route{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:22px 18px;box-shadow:var(--shadow-s);margin-top:22px;overflow-x:auto;}
+.route ol{list-style:none;display:flex;align-items:flex-start;min-width:680px;}
+.route li{flex:1;text-align:center;position:relative;}
+.route li:not(:last-child)::after{content:"";position:absolute;top:17px;left:50%;width:100%;height:3px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px);}
+.route .nd{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-family:"Noto Serif SC",serif;font-size:14px;background:var(--sea);}
+.route li:nth-child(2) .nd{background:var(--mount);}
+.route li:nth-child(3) .nd{background:var(--sun-d);}
+.route li:nth-child(4) .nd{background:var(--camellia);}
+.route li:nth-child(5) .nd{background:var(--sun-d);}
+.route li:nth-child(6) .nd{background:var(--sea-d);}
+.route b{display:block;font-size:14.5px;}
+.route small{display:block;font-size:12px;color:var(--ink-2);line-height:1.4;}
+.route .seg{margin-top:4px;font-size:11.5px;color:var(--camellia-d);font-weight:700;}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px;}
+.stat{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center;box-shadow:var(--shadow-s);}
+.stat b{display:block;font-family:"Noto Serif SC",serif;font-size:22px;color:var(--sea-d);}
+.stat span{font-size:12.5px;color:var(--ink-2);}
+
+/* day cards */
+.day{background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-s);overflow:hidden;margin-bottom:26px;}
+.day-head{display:flex;align-items:center;gap:16px;padding:17px 22px;color:#fff;}
+.h1{background:linear-gradient(120deg,var(--sea),var(--sea-d));}
+.h2{background:linear-gradient(120deg,var(--mount),var(--mount-d));}
+.h3{background:linear-gradient(120deg,var(--sun),var(--sun-d));}
+.h4{background:linear-gradient(120deg,var(--camellia),var(--camellia-d));}
+.h5{background:linear-gradient(120deg,#D98A2F,#A4611A);}
+.h6{background:linear-gradient(120deg,#5C7F72,var(--mount-d));}
+.h7{background:linear-gradient(120deg,#4F8FA0,var(--sea-d));}
+.day-head .num{font-family:"Noto Serif SC",serif;font-weight:900;font-size:30px;line-height:1;}
+.day-head .t b{display:block;font-family:"Noto Serif SC",serif;font-size:19px;font-weight:900;}
+.day-head .t span{font-size:13px;opacity:.95;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:14px 22px 0;}
+.chip{font-size:12.5px;background:var(--paper-2);color:var(--ink-2);border-radius:20px;padding:3px 12px;}
+.chip b{color:var(--ink);font-weight:700;}
+.day-body{padding:6px 22px 18px;}
+.stop{display:flex;gap:14px;padding:13px 0;border-bottom:1px dashed var(--line);}
+.stop:last-child{border-bottom:none;}
+.stop .time{flex:0 0 62px;font-weight:700;color:var(--camellia);font-size:13.5px;padding-top:2px;}
+.stop .c{flex:1;}
+.stop .c h4{font-size:15.5px;font-weight:700;margin-bottom:3px;}
+.stop .c h4 .pin{color:var(--mount);font-weight:500;font-size:12.5px;margin-left:6px;}
+.stop .c p{font-size:13.8px;color:var(--ink-2);}
+.tip{margin-top:7px;font-size:12.8px;background:var(--foam);border-radius:8px;padding:7px 11px;color:#7a5a1a;}
+.tip b{color:var(--camellia-d);}
+.warn{margin-top:7px;font-size:12.8px;background:#FBE6E2;border-radius:8px;padding:7px 11px;color:#7d2d25;}
+.warn b{color:var(--camellia-d);}
+
+/* grids */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px;}
+.card{background:var(--white);border:1px solid var(--line);border-radius:13px;padding:15px 18px;box-shadow:var(--shadow-s);}
+.card h4{font-size:15px;font-family:"Noto Serif SC",serif;color:var(--sea-d);margin-bottom:6px;}
+.card ul{list-style:none;}
+.card li{font-size:13.6px;color:var(--ink-2);padding:3px 0 3px 16px;position:relative;}
+.card li::before{content:"";position:absolute;left:0;top:13px;width:6px;height:6px;border-radius:50%;background:var(--sun);}
+.card p{font-size:13.6px;color:var(--ink-2);}
+
+table.alt{width:100%;border-collapse:collapse;margin-top:16px;background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13.6px;box-shadow:var(--shadow-s);}
+table.alt th,table.alt td{padding:10px 14px;text-align:left;border-bottom:1px dashed var(--line);vertical-align:top;}
+table.alt th{background:var(--paper-2);color:var(--mount-d);font-size:13px;}
+table.alt tr:last-child td{border-bottom:none;}
+.scroll{overflow-x:auto;}
+
+footer{background:var(--ink);color:#D6DAD6;padding:30px 0;text-align:center;font-size:12.5px;}
+footer b{color:var(--sun);}
+footer .cr{margin-top:8px;font-size:11.5px;opacity:.7;}
+
+@media(max-width:680px){
+  .grid2{grid-template-columns:1fr;}
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .stop{flex-direction:column;gap:2px;}
+  .stop .time{flex:none;}
+}
+</style>
+</head>
+<body>
+
+<nav class="top"><div class="wrap">
+  <span class="brand">滇西自驾</span>
+  <a href="#overview">总览</a>
+  <a href="#days">逐日行程</a>
+  <a href="#alt">备选方案</a>
+  <a href="#drive">驾驶须知</a>
+  <a href="#prep">行前清单</a>
+</div></nav>
+
+<header class="hero">
+  <svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 300V190C90 140 170 90 260 120C330 60 420 40 500 105C580 70 660 100 730 140C820 90 930 70 1020 130C1090 100 1150 130 1200 150V300Z" fill="#7FA898" opacity=".75"/>
+    <path d="M0 300V230C120 190 210 170 320 205C420 150 520 160 610 200C720 170 830 165 940 205C1040 180 1130 190 1200 215V300Z" fill="#4E7A69"/>
+    <path d="M0 300V265C160 245 300 250 450 268C620 245 800 250 960 268C1070 255 1140 258 1200 266V300Z" fill="#2F7E8C"/>
+  </svg>
+  <div class="ht">
+    <span class="kicker">大理进 · 大理出 · 2 人自驾</span>
+    <h1>滇西 <em>7 天</em> 环线</h1>
+    <p>大理 → 巍山 → 保山 → 腾冲 → 瑞丽 → 大理，一路从白族古镇开到中缅边境</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 总览 -->
+<section id="overview">
+  <div class="sec-tag"><span class="dot"></span>OVERVIEW</div>
+  <h2 class="sec">路线<span>总览</span></h2>
+  <p class="lead">前半程往西南推进：古镇、抗战遗址、火山温泉；后半程一头扎到瑞丽，再用一天高速拉回大理。节奏是“两头松、中间紧”，最累的是 D5 和 D6。</p>
+
+  <div class="tldr" style="margin-top:22px">
+    <h3>一句话版本</h3>
+    <p>D1 大理慢热 → D2 巍山+保山 → D3 到腾冲 → D4 腾冲玩一整天 → D5 赶去瑞丽 → D6 长途回大理 → D7 洱海收尾、航班离开。</p>
+    <p><b>前提</b>：返程航班在 D7 下午 3 点之后。若是上午航班，请看下方“备选方案”。</p>
+  </div>
+
+  <div class="route">
+    <ol>
+      <li><div class="nd">大理</div><b>D1</b><small>喜洲 · 洱海</small><div class="seg">→ 约 1h</div></li>
+      <li><div class="nd">巍</div><b>D2</b><small>巍山古城</small><div class="seg">→ 约 2–2.5h</div></li>
+      <li><div class="nd">保</div><b>D2 宿</b><small>保山</small><div class="seg">→ 约 2h+</div></li>
+      <li><div class="nd">腾</div><b>D3–D4</b><small>和顺 · 热海</small><div class="seg">→ 约 4.5–5h</div></li>
+      <li><div class="nd">瑞</div><b>D5–D6</b><small>瑞丽</small><div class="seg">→ 约 6.5–7h</div></li>
+      <li><div class="nd">大理</div><b>D6–D7</b><small>洱海 · 机场</small></li>
+    </ol>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>~1500km</b><span>全程估算</span></div>
+    <div class="stat"><b>6 晚</b><span>大理 · 保山 · 腾冲×2 · 瑞丽 · 大理</span></div>
+    <div class="stat"><b>~7h</b><span>最长单日车程（D6）</span></div>
+    <div class="stat"><b>9–10月</b><span>雨季尾声，早晚偏凉</span></div>
+  </div>
+</section>
+
+<!-- 逐日 -->
+<section id="days" style="padding-top:8px">
+  <div class="sec-tag"><span class="dot"></span>DAY BY DAY</div>
+  <h2 class="sec">逐日<span>行程</span></h2>
+  <p class="lead" style="margin-bottom:26px">车程时间均为估算（含正常限速，不含休息），出发前请用高德/百度导航按实际日期再核一遍。</p>
+
+  <!-- D1 -->
+  <article class="day">
+    <div class="day-head h1"><div class="num">D1</div><div class="t"><b>落地取车 · 喜洲 · 洱海日落</b><span>热身日，不排满</span></div></div>
+    <div class="chips"><span class="chip">车程 <b>约 1h</b></span><span class="chip">住 <b>喜洲 / 大理古城</b></span></div>
+    <div class="day-body">
+      <div class="stop"><div class="time">落地</div><div class="c">
+        <h4>机场取车 · 上路前检查<span class="pin">大理凤仪机场</span></h4>
+        <p>取车后先绕车一圈：四条轮胎胎压、雨刮、灯光、油量/电量、有无异响。</p>
+        <div class="tip"><b>提示：</b>如果车放了一段时间，重点看电瓶和胎压；保险、年检也顺手确认一下有没有过期。</div>
+      </div></div>
+      <div class="stop"><div class="time">下午</div><div class="c">
+        <h4>喜洲古镇<span class="pin">白族民居 · 稻田</span></h4>
+        <p>逛严家大院和老街，尝一块喜洲粑粑（破酥的、玫瑰的都试试）。秋收前后稻田偏金黄，视天气而定。</p>
+      </div></div>
+      <div class="stop"><div class="time">傍晚</div><div class="c">
+        <h4>洱海边看日落</h4>
+        <p>喜洲往南回古城方向，沿洱海西岸找个点停车看日落，天气好时苍山、洱海、晚霞同框。</p>
+      </div></div>
+      <div class="stop"><div class="time">晚上</div><div class="c">
+        <h4>白族菜</h4>
+        <p>酸辣鱼、砂锅鱼、乳扇、饵块类小吃。早点休息，明天开始连续赶路。</p>
+      </div></div>
+    </div>
+  </article>
+
+  <!-- D2 -->
+  <article class="day">
+    <div class="day-head h2"><div class="num">D2</div><div class="t"><b>巍山古城 → 保山</b><span>上午逛古城，下午走大保高速</span></div></div>
+    <div class="chips"><span class="chip">车程 <b>约 3–4h（分两段）</b></span><span class="chip">住 <b>保山市区</b></span></div>
+    <div class="day-body">
+      <div class="stop"><div class="time">08:30</div><div class="c">
+        <h4>大理 → 巍山<span class="pin">约 1h</span></h4>
+        <p>早点出发，避开古城的旅游团。</p>
+      </div></div>
+      <div class="stop"><div class="time">09:30</div><div class="c">
+        <h4>巍山古城<span class="pin">拱辰楼 · 星拱楼 · 老街</span></h4>
+        <p>明清风貌的古城，游客比大理古城少很多，慢慢逛 2–3 小时刚好。</p>
+        <div class="tip"><b>吃：</b>巍山耙肉饵丝、烤饵块，午饭就在古城里解决。</div>
+      </div></div>
+      <div class="stop"><div class="time">14:00</div><div class="c">
+        <h4>巍山 → 保山<span class="pin">约 2–2.5h</span></h4>
+        <p>大保高速上会过澜沧江、怒江大桥，桥高谷深，风景不错，但别在桥上停车拍照。</p>
+        <div class="tip"><b>加油/充电：</b>出巍山前补满，后面山区服务区间隔较长。</div>
+      </div></div>
+      <div class="stop"><div class="time">晚上</div><div class="c">
+        <h4>保山市区休整</h4>
+        <p>住下后随便逛逛，吃本地饵丝、小粑粑一类的小吃，不用安排景点，养精神。</p>
+      </div></div>
+    </div>
+  </article>
+
+  <!-- D3 -->
+  <article class="day">
+    <div class="day-head h3"><div class="num">D3</div><div class="t"><b>保山 → 腾冲 · 和顺古镇</b><span>滇西抗战线索（可选）+ 入住古镇</span></div></div>
+    <div class="chips"><span class="chip">车程 <b>约 2h（直达）/ 更长（含松山）</b></span><span class="chip">住 <b>和顺古镇</b></span></div>
+    <div class="day-body">
+      <div class="stop"><div class="time">08:00</div><div class="c">
+        <h4>可选：松山战役遗址<span class="pin">滇西抗战</span></h4>
+        <p>松山在保山东南、怒江对岸，<b>和去腾冲的方向不顺路，会绕行</b>。想看抗战遗址、有半天余量再去。</p>
+        <div class="warn"><b>先核对：</b>出发前用导航查“保山 → 松山 → 腾冲”的实际里程和时间。如果总车程超过 5 小时，就直接省掉，改看 D4 的国殇墓园。</div>
+      </div></div>
+      <div class="stop"><div class="time">直达</div><div class="c">
+        <h4>保山 → 腾冲<span class="pin">约 2h，走保腾高速</span></h4>
+        <p>不去松山的话，中午前就能到，可以在腾冲市区吃午饭再入住。</p>
+        <div class="tip"><b>吃：</b>腾冲大救驾（炒饵块）、饵丝、土锅子，是本地代表性的味道。</div>
+      </div></div>
+      <div class="stop"><div class="time">下午</div><div class="c">
+        <h4>入住和顺古镇 · 慢逛<span class="pin">双虹桥 · 洗衣亭</span></h4>
+        <p>放下行李，傍晚沿河边慢逛，古镇灯光亮起后更好看。</p>
+      </div></div>
+    </div>
+  </article>
+
+  <!-- D4 -->
+  <article class="day">
+    <div class="day-head h4"><div class="num">D4</div><div class="t"><b>腾冲一日 · 古镇 + 热海温泉</b><span>本次行程唯一不赶车的一天</span></div></div>
+    <div class="chips"><span class="chip">车程 <b>市内短途</b></span><span class="chip">住 <b>和顺 / 热海</b></span></div>
+    <div class="day-body">
+      <div class="stop"><div class="time">上午</div><div class="c">
+        <h4>和顺古镇 · 图书馆<span class="pin">元龙阁 · 和顺图书馆</span></h4>
+        <p>趁清早人少，把古镇逛完；和顺图书馆是乡村图书馆里很有名的一座，值得进去坐一会。</p>
+      </div></div>
+      <div class="stop"><div class="time">午后</div><div class="c">
+        <h4>国殇墓园（二选一：北海湿地）<span class="pin">腾冲市区</span></h4>
+        <p>国殇墓园纪念滇西抗战阵亡将士，安静肃穆，建议留出 1–1.5 小时。想放松点，可以换成北海湿地看草甸。</p>
+      </div></div>
+      <div class="stop"><div class="time">傍晚</div><div class="c">
+        <h4>热海景区 · 泡温泉<span class="pin">大滚锅 · 温泉酒店</span></h4>
+        <p>看火山地热的蒸汽和大滚锅，然后泡温泉解一下前三天的疲劳。</p>
+        <div class="tip"><b>提示：</b>带好泳衣和拖鞋；今晚早睡，明天要赶 5 小时的路。</div>
+      </div></div>
+      <div class="stop"><div class="time">备选</div><div class="c">
+        <h4>火山地质公园（大空山）</h4>
+        <p>喜欢徒步、看火山口的可以换成这里，离市区有一段距离，要多留路上时间。</p>
+      </div></div>
+    </div>
+  </article>
+
+  <!-- D5 -->
+  <article class="day">
+    <div class="day-head h5"><div class="num">D5</div><div class="t"><b>腾冲 → 芒市 → 瑞丽</b><span>赶路日，全程走高速</span></div></div>
+    <div class="chips"><span class="chip">车程 <b>约 4.5–5h</b></span><span class="chip">住 <b>瑞丽</b></span></div>
+    <div class="day-body">
+      <div class="stop"><div class="time">08:00</div><div class="c">
+        <h4>腾冲 → 芒市<span class="pin">约 3h</span></h4>
+        <p>经龙陵方向走高速，途中隧道和桥多，注意限速和车距。</p>
+      </div></div>
+      <div class="stop"><div class="time">12:00</div><div class="c">
+        <h4>芒市午饭 · 短暂休整</h4>
+        <p>吃一顿傣味，饭后活动一下腿脚，也可以顺路看看树包塔一类的小景点，不要停太久。</p>
+      </div></div>
+      <div class="stop"><div class="time">14:00</div><div class="c">
+        <h4>芒市 → 瑞丽<span class="pin">约 1–1.5h</span></h4>
+        <p>下午 3–4 点到瑞丽，入住后不用再开长途。</p>
+      </div></div>
+      <div class="stop"><div class="time">傍晚</div><div class="c">
+        <h4>瑞丽江边 · 夜市<span class="pin">傣味</span></h4>
+        <p>撒撒、菠萝饭、泡鲁达，都是当地特色。</p>
+        <div class="warn"><b>提醒：</b>瑞丽玉石店很多，不懂行不要冲动购买，尤其别被路边“捡漏”“翡翠原石”的人拉走。</div>
+      </div></div>
+    </div>
+  </article>
+
+  <!-- D6 -->
+  <article class="day">
+    <div class="day-head h6"><div class="num">D6</div><div class="t"><b>瑞丽 → 大理</b><span>本次最长车程，早点出发</span></div></div>
+    <div class="chips"><span class="chip">车程 <b>约 6.5–7h（含休息约 8–9h）</b></span><span class="chip">住 <b>大理古城 / 下关</b></span></div>
+    <div class="day-body">
+      <div class="stop"><div class="time">07:30</div><div class="c">
+        <h4>早起看边境（只选一个）<span class="pin">一寨两国 或 姐告</span></h4>
+        <p>时间只够去一处近的。一寨两国在村寨里，界碑就在民居之间，很有意思；姐告是边贸区，更热闹。</p>
+        <div class="warn"><b>关键时间：</b>最迟 <b>10:30–11:00</b> 上高速，这样晚上 7 点前能到大理。看景点看晚了就直接放弃，别硬撑。</div>
+      </div></div>
+      <div class="stop"><div class="time">途中</div><div class="c">
+        <h4>保山附近午饭 · 休息<span class="pin">下午 2 点左右</span></h4>
+        <p>大瑞高速基本全程高速，这段最容易疲劳，每 2 小时休息一次。</p>
+      </div></div>
+      <div class="stop"><div class="time">晚上</div><div class="c">
+        <h4>回到大理 · 住古城或下关</h4>
+        <p>晚饭吃点清淡的，放松一下。</p>
+        <div class="tip"><b>选址：</b>如果 D7 航班偏早，住机场方向更省事；下午的航班则住古城更舒服。</div>
+      </div></div>
+    </div>
+  </article>
+
+  <!-- D7 -->
+  <article class="day">
+    <div class="day-head h7"><div class="num">D7</div><div class="t"><b>洱海收尾 · 航班离开</b><span>缓冲日，别排远景点</span></div></div>
+    <div class="chips"><span class="chip">车程 <b>短途</b></span><span class="chip">建议航班 <b>15:00 之后</b></span></div>
+    <div class="day-body">
+      <div class="stop"><div class="time">上午</div><div class="c">
+        <h4>洱海边喝咖啡 · 古城买特产</h4>
+        <p>鲜花饼、乳扇、茶叶等，买完就走，不再开山路。</p>
+      </div></div>
+      <div class="stop"><div class="time">中午</div><div class="c">
+        <h4>吃午饭，回机场</h4>
+        <p>提前 2–3 小时到机场；这次的车是自己的，别忘了提前定好车怎么处理（停机场、送回原处，或托人开走）。</p>
+      </div></div>
+    </div>
+  </article>
+</section>
+
+<!-- 备选 -->
+<section id="alt" style="padding-top:8px">
+  <div class="sec-tag"><span class="dot"></span>PLAN B</div>
+  <h2 class="sec">备选<span>方案</span></h2>
+  <p class="lead">按航班、体力、天气选一个更合适的版本。</p>
+
+  <div class="scroll">
+  <table class="alt">
+    <tr><th>情况</th><th>调整方式</th></tr>
+    <tr><td><b>不想赶瑞丽（轻松版）</b></td><td>D5 腾冲 → 芒市（约 3h）住一晚，下午泡温泉、逛芒市；D6 芒市 → 大理（约 5–6h），下午到，还能在洱海边看日落。</td></tr>
+    <tr><td><b>D7 航班在上午</b></td><td>D6 不去看边境，中午前出发；或者把瑞丽整个砍掉，用轻松版；D6 住机场附近。</td></tr>
+    <tr><td><b>天气不好、山路有雾</b></td><td>D5、D6 每天最多开 6 小时，宁可少一个景点也别夜间走山路。</td></tr>
+    <tr><td><b>想多一天缓冲</b></td><td>把 D2 的保山换成在巍山住一晚，D3 早点出发，整体节奏更松。</td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- 驾驶 -->
+<section id="drive" style="padding-top:8px">
+  <div class="sec-tag"><span class="dot"></span>ON THE ROAD</div>
+  <h2 class="sec">驾驶<span>须知</span></h2>
+  <div class="grid2">
+    <div class="card"><h4>路况</h4><ul>
+      <li>大瑞高速沿线隧道、桥梁多，限速变化频繁，注意测速。</li>
+      <li>雨季末期山区多雾、小雨，能见度低就开雾灯、降速、加大车距。</li>
+      <li>尽量白天赶路，19:00 之前到目的地。</li>
+    </ul></div>
+    <div class="card"><h4>补给</h4><ul>
+      <li>油/电量低于一半就主动补，不要等到快没了。</li>
+      <li>电车请提前查好沿途快充站，尤其是保山—龙陵—芒市段和 D6 返程。</li>
+      <li>路上备好水、零食，车载充电器和手机支架。</li>
+    </ul></div>
+    <div class="card"><h4>边境地区</h4><ul>
+      <li>瑞丽段有边境检查站，随身带身份证，配合检查即可。</li>
+      <li>不越界、不拍摄检查设施，景区里的界碑位置按提示拍照。</li>
+    </ul></div>
+    <div class="card"><h4>换手</h4><ul>
+      <li>两个人都有驾照的话，D5、D6 轮流开，每 2 小时换一次。</li>
+      <li>导航用高德，出发前下载离线地图，山区信号不稳。</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 清单 -->
+<section id="prep" style="padding-top:8px">
+  <div class="sec-tag"><span class="dot"></span>CHECKLIST</div>
+  <h2 class="sec">行前<span>清单</span></h2>
+  <div class="grid2">
+    <div class="card"><h4>车辆</h4><ul>
+      <li>胎压、备胎、千斤顶</li>
+      <li>雨刮、灯光、刹车、电瓶</li>
+      <li>保险和年检有效期</li>
+      <li>车内应急：三脚架、灭火器、充气泵</li>
+    </ul></div>
+    <div class="card"><h4>证件与钱</h4><ul>
+      <li>身份证、驾驶证、行驶证</li>
+      <li>手机支付为主，带少量现金</li>
+      <li>返程机票和酒店订单截图</li>
+    </ul></div>
+    <div class="card"><h4>衣物</h4><ul>
+      <li>薄外套 / 冲锋衣（早晚凉、易下雨）</li>
+      <li>防晒（紫外线强）：帽子、墨镜、防晒霜</li>
+      <li>泳衣、拖鞋（腾冲泡温泉）</li>
+      <li>一双好走的鞋（古城石板路、遗址步行）</li>
+    </ul></div>
+    <div class="card"><h4>预订</h4><ul>
+      <li>D1、D2、D3、D5 的住宿提前订好，国庆前后尤其要早订。</li>
+      <li>D4 热海温泉如果要住温泉酒店，早订更划算。</li>
+      <li>景区门票、开放时间出发前再核一次。</li>
+    </ul></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><b>滇西 7 天自驾环线</b> · 大理进出 · 2 人</div>
+    <div class="cr">里程、车程、开放时间均为估算与常识性信息，出发前请以导航和景区官方信息为准。</div>
+  </div>
+</footer>
+
+</body>
+</html>
