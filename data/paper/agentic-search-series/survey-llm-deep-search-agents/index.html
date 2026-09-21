@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="A Survey of LLM-based Deep Search Agents: Paradigm, Optimization, Evaluation, and Challenges">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM 深度搜索智能体综述 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+code { font-size: 0.9em; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+
+/* series nav (由主 agent 注入,样式预留) */
+.seriesnav { background: var(--bg-3); border-bottom: 1px solid var(--line); font-size: 13px; }
+.seriesnav-inner { max-width: 860px; margin: 0 auto; padding: 9px 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a { color: var(--ink-soft); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2); white-space: nowrap;
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+h1 { font-size: 42px; line-height: 1.2; margin: 0 0 18px; font-weight: 700; letter-spacing: -0.02em; }
+h1 .en { display: block; font-size: 19px; color: var(--ink-mute); font-weight: 500; margin-top: 8px; letter-spacing: 0; line-height: 1.4; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr { background: var(--bg-2); border-left: 3px solid var(--accent); padding: 22px 26px; border-radius: 4px; margin: 32px 0; }
+.tldr-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 28px; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+h2 .num { display: inline-block; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 16px; font-weight: 500; margin-right: 12px; vertical-align: middle; }
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+ul { margin: 0 0 16px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: white; padding: 16px; border-radius: 6px; border: 1px solid var(--line); }
+figure.svgfig .svgbox { background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; }
+figure.svgfig svg { display: block; width: 100%; height: auto; min-width: 560px; }
+figcaption { text-align: left; font-size: 13.5px; color: var(--ink-soft); margin-top: 12px; padding: 0 4px; line-height: 1.65; }
+figcaption .src { color: var(--ink-mute); display: block; margin-top: 4px; font-size: 12.5px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-tag { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); font-weight: 500; letter-spacing: 0.04em; margin-bottom: 4px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+.card-body p { margin: 0 0 8px; }
+.card-body p:last-child { margin: 0; }
+
+/* expandable */
+details.exp { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; transition: background 0.2s; }
+details.exp[open] { background: var(--bg); }
+details.exp > summary { cursor: pointer; padding: 16px 22px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+'; display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600; flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; background: var(--bg-3); padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-2); border-radius: 6px; overflow: hidden; min-width: 560px; }
+table.cmp th, table.cmp td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td:first-child { font-weight: 600; white-space: nowrap; }
+
+/* metrics */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.metric .big { font-size: 34px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* formula */
+.eq { background: var(--code-bg); padding: 14px 18px; border-radius: 6px; margin: 16px 0; border: 1px solid var(--line); overflow-x: auto; text-align: center; font-size: 15px; }
+
+/* note */
+.note { background: var(--bg-3); padding: 14px 18px; border-radius: 6px; font-size: 14px; color: var(--ink-soft); margin: 18px 0; border-left: 3px solid var(--accent-soft); }
+.note strong { color: var(--ink); }
+.note.opinion { background: var(--bg-2); border-left-style: dashed; }
+
+/* judge timeline */
+.tl { position: relative; margin: 24px 0; padding-left: 28px; }
+.tl::before { content: ''; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+.tl-item { position: relative; margin-bottom: 18px; }
+.tl-item::before { content: ''; position: absolute; left: -26px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+.tl-item h4 { margin: 0 0 4px; color: var(--ink); }
+.tl-item p { margin: 0; font-size: 14.5px; color: var(--ink-soft); }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 60px; font-size: 13px; color: var(--ink-mute); text-align: center; }
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 30px; }
+  h1 .en { font-size: 16px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .topnav .brand .sub { display: none; }
+}
+</style>
+</head>
+<body>
+<style>
+.as-seriesnav{background:#ece0c7;border-bottom:1px solid #e0d2b4;font:13px/1.6 'Inter','Noto Sans SC',-apple-system,sans-serif}
+.as-seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.as-seriesnav .lbl{color:#8a7e66;font-weight:500;margin-right:2px}
+.as-seriesnav a{color:#5b5142;text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent}
+.as-seriesnav a:hover{border-color:#e0d2b4;background:#f4ead7}
+.as-seriesnav a.current{background:#b35c1e;color:#fbf6ea;font-weight:600}
+.as-seriesnav .grp{color:#8a7e66;font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 2px 0 8px;white-space:nowrap}
+@media (max-width:880px){.as-seriesnav-inner{padding:9px 16px}}
+</style>
+<div class="as-seriesnav"><div class="as-seriesnav-inner">
+<span class="lbl">系列 · Agentic Search</span>
+<a href="../index.html">总览</a>
+<span class="grp">阶段 0 · 地图</span>
+<a class="current" href="index.html">综述</a>
+<span class="grp">阶段 1 · 范式</span>
+<a href="../webthinker/index.html">WebThinker</a>
+<a href="../search-r1/index.html">Search-R1</a>
+<span class="grp">阶段 2 · 训练</span>
+<a href="../how-to-train-deep-research-agent/index.html">How to Train</a>
+<a href="../deepresearcher/index.html">DeepResearcher</a>
+<a href="../websailor/index.html">WebSailor</a>
+<span class="grp">阶段 3 · 评测</span>
+<a href="../browsecomp/index.html">BrowseComp</a>
+<span class="grp">阶段 4 · 前沿</span>
+<a href="../quest/index.html">QUEST</a>
+<a href="../over-searching/index.html">Over-Searching</a>
+<a href="../marco-deepresearch/index.html">Marco DeepResearch</a>
+</div></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">LLM 深度搜索智能体综述 <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2508.05668" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">ACL 2026 Main · arXiv 2508.05668 · 综述</div>
+  <h1>
+    搜索智能体这门新学科的一张地图
+    <span class="en">A Survey of LLM-based Deep Search Agents: Paradigm, Optimization, Evaluation, and Challenges</span>
+  </h1>
+  <div class="authors">Yunjia Xi, Jianghao Lin, Yongzhao Xiao, Zheli Zhou, Rong Shan, Te Gao, Jiachen Zhu, Weiwen Liu, Yong Yu, Weinan Zhang · 上海交通大学、中南大学</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>OpenAI / Gemini / Perplexity 的 Deep Research 让「让 LLM 自己上网查资料」成了热门方向，但相关论文爆炸式增长、术语混乱（Agentic RAG、Deep Research、Search-enhanced Reasoning 各叫各的）。这篇综述给出一张统一的地图：<strong>搜索智能体 = 能理解用户意图、自主规划、从多种来源多轮动态检索并整合信息的 LLM agent</strong>，然后沿四个问题把已有工作切开：<strong>怎么搜、怎么优化、怎么用、怎么评</strong>。</p>
+    <p>最值得记住的是「怎么优化」这条主线：<strong>免调优（人写工作流）→ SFT（模仿轨迹）→ RL（在环境里探索、靠结果奖励学习）</strong>，实际最常见的是「SFT 热启动 + RL」的混合。搜索结构上则从固定子查询走向由上下文动态生成的查询，从并行走向顺序与混合。</p>
+    <p>它也点出了领域最大的隐忧：目前 RL 的奖励大多来自有标准答案的封闭式 QA，而真实用户问题多是没有唯一答案的开放式问题——训练信号、评测标准都还没跟上。</p>
+  </div>
+</header>
+
+<!-- ============ 01 ============ -->
+<section>
+  <h2><span class="num">01</span>从「搜出一堆链接」到「自己去查」</h2>
+  <p class="section-lede">综述先回答一个前置问题：搜索智能体和我们熟悉的 RAG 到底差在哪？</p>
+
+  <p>论文把搜索范式的演进画成三代（见下图）。<strong>第一代</strong>是传统网页搜索：用户输入关键词，系统返回一串文档列表，筛选与整合全靠人。<strong>第二代</strong>是 LLM 增强搜索：LLM 帮忙改写查询、或者把结果总结成一段话（也就是传统 RAG），但整个流程是静态的——通常只检索一轮，或者按固定规则迭代。<strong>第三代</strong>才是搜索智能体：由 agent 自己控制整个搜索过程，检索变成它可以主动发起的一个动作，来源也不再局限于网页，还可以是私有数据库、agent 自己的记忆和经验。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2508.05668/assets/search_agent-intro4.png" alt="搜索范式演进：(a) 传统网页搜索，(b) LLM 增强搜索，(c) 搜索智能体" loading="lazy">
+    <figcaption>
+      这张图在说什么：三条路径都从「用户意图」出发。(a) 规则改写查询，去网页搜，输出文档列表；(b) 由 LLM 改写查询，搜网页或本地数据，输出生成的答案；(c) 由 agent 通过「动态规划」在网页、本地数据、私有记忆等多种来源上反复搜索（图中的回环箭头），最后才生成答案。关键差别在那个回环：前两代是「一次性流水线」，第三代是「决策循环」。
+      <span class="src">Figure 1 from the original paper（经 ar5iv 引用）</span>
+    </figcaption>
+  </figure>
+
+  <div class="note"><strong>一个容易被忽略的点：</strong>论文特别提到，早期 LLM 增强搜索里也有「顺序迭代」（如按句子或思考步骤触发检索），但那是<em>规则驱动</em>的，而不是 <em>agent 驱动</em>的。区别不在于「搜了几轮」，而在于<strong>「什么时候搜、搜什么」由谁决定</strong>——这个判断权从人写的规则转移到了模型手里，是整篇综述所有分类的隐含主轴。</div>
+
+  <h3>任务形式化：一个「规划—反思—行动」循环</h3>
+  <p>综述给出的形式化很简洁，值得先看。直觉是：agent 先制定一个初始计划，然后每一步根据看到的新信息和历史来修订计划、再执行动作（搜索或浏览），直到觉得信息够了，再从所有观察里挑出证据、生成回答。</p>
+  <div class="eq">
+    \(\pi_0 = \mathrm{Plan}(q, C)\)，
+    \(\pi_{t+1} = \mathrm{Reflect}(o_t, h_t, \pi_t)\)，
+    \(a_{t+1} = \mathrm{Act}(\pi_{t+1})\)<br>
+    \(E = \mathrm{Select}(q, O)\)，
+    \(\hat{y}_q = \mathrm{Generate}(q, E)\)
+  </div>
+  <p>其中 \(q\) 是用户意图，\(C\) 是上下文，\(o_t\) 是第 \(t\) 步的观察（例如检索到的内容），\(h_t\) 是此前轨迹，\(O\) 是整段过程收集到的全部观察，\(E\) 是筛出来的证据集。<strong>所以呢？</strong>这个形式化把「搜索」从一个函数调用变成了一个带状态的序列决策问题——这正是后面可以用 RL 来优化它的原因。</p>
+</section>
+
+<!-- ============ 02 ============ -->
+<section>
+  <h2><span class="num">02</span>这张地图怎么读：四个问题</h2>
+  <p class="section-lede">整篇综述的骨架就是下面这张总览图。读懂它，就等于拿到了目录。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2508.05668/assets/search_agent-3.png" alt="搜索智能体总览：怎么搜、怎么优化、怎么用、怎么评" loading="lazy">
+    <figcaption>
+      这张图在说什么：中间是核心——搜索智能体在「意图」与「Web」之间往返。四周是四个象限。<strong>Sec. 3 怎么搜</strong>：并行、顺序、混合三种搜索结构；<strong>Sec. 4 怎么优化</strong>：左边免调优（单 agent / 多 agent / 测试时扩展），右边调优（SFT 用模仿数据，RL 用反馈）；<strong>Sec. 5 怎么用</strong>：内部（工具使用、记忆、推理）与外部（金融、医药、生物、助手、代码等）；<strong>Sec. 6 怎么评</strong>：数据集（难题 QA、事实核查、开放式 QA、多跳 QA、领域数据集）与裁判（规则 → LLM → Agent 作为裁判）。
+      <span class="src">Figure 2 from the original paper（经 ar5iv 引用）</span>
+    </figcaption>
+  </figure>
+
+  <div class="metrics">
+    <div class="metric"><div class="big">3</div><div class="lbl">种搜索结构：并行 / 顺序 / 混合</div></div>
+    <div class="metric"><div class="big">3</div><div class="lbl">条优化路线：免调优 / SFT / RL（外加两者混合）</div></div>
+    <div class="metric"><div class="big">6</div><div class="lbl">类开放挑战：信息源融合、检索不完美、多模态、定制化 RL、基础设施、自我进化</div></div>
+  </div>
+
+  <p>作者在 GitHub 仓库 Awesome-Search-Agent-Papers 里也用同一套分类整理论文：早期迭代检索、免调优、SFT、RL 四类。下面按这张图的顺序展开，重点放在「怎么优化」，因为那是这个领域变化最快、也最影响读者判断的部分。</p>
+</section>
+
+<!-- ============ 03 ============ -->
+<section>
+  <h2><span class="num">03</span>怎么搜：查询是怎么被「决定」出来的</h2>
+  <p class="section-lede">搜索智能体的核心不是搜索引擎，而是<strong>下一个查询由谁、依据什么产生</strong>。综述按「查询的组织结构」分成三类。</p>
+
+  <figure class="svgfig">
+    <div class="svgbox">
+    <svg viewBox="0 0 780 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="并行、顺序、混合三种搜索结构示意">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a7e66"/></marker>
+        <marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b35c1e"/></marker>
+      </defs>
+      <g font-family="Inter, Noto Sans SC, sans-serif" font-size="12" text-anchor="middle">
+        <!-- panel 1 -->
+        <text x="130" y="22" font-size="14" font-weight="700" fill="#2a2418">并行</text>
+        <rect x="95" y="34" width="70" height="26" rx="6" fill="#fbf6ea" stroke="#b35c1e"/><text x="130" y="52" fill="#2a2418">意图</text>
+        <line x1="115" y1="60" x2="60" y2="104" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <line x1="130" y1="60" x2="130" y2="104" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <line x1="145" y1="60" x2="200" y2="104" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <rect x="30" y="106" width="60" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="60" y="124" fill="#5b5142">查询 1</text>
+        <rect x="100" y="106" width="60" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="130" y="124" fill="#5b5142">查询 2</text>
+        <rect x="170" y="106" width="60" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="200" y="124" fill="#5b5142">查询 3</text>
+        <line x1="60" y1="132" x2="115" y2="172" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <line x1="130" y1="132" x2="130" y2="172" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <line x1="200" y1="132" x2="145" y2="172" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <rect x="95" y="174" width="70" height="26" rx="6" fill="#fbf6ea" stroke="#e0d2b4"/><text x="130" y="192" fill="#5b5142">汇总</text>
+        <text x="130" y="228" fill="#8a7e66">一开始就定好所有查询</text>
+        <!-- panel 2 -->
+        <text x="390" y="22" font-size="14" font-weight="700" fill="#2a2418">顺序</text>
+        <rect x="355" y="34" width="70" height="26" rx="6" fill="#fbf6ea" stroke="#b35c1e"/><text x="390" y="52" fill="#2a2418">意图</text>
+        <line x1="390" y1="60" x2="390" y2="84" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <rect x="355" y="86" width="70" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="390" y="104" fill="#5b5142">查询 1</text>
+        <line x1="390" y1="112" x2="390" y2="136" stroke="#b35c1e" marker-end="url(#arA)"/>
+        <text x="452" y="128" fill="#b35c1e" font-size="11">看结果 · 反思</text>
+        <rect x="355" y="138" width="70" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="390" y="156" fill="#5b5142">查询 2</text>
+        <line x1="390" y1="164" x2="390" y2="188" stroke="#b35c1e" marker-end="url(#arA)"/>
+        <rect x="355" y="190" width="70" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="390" y="208" fill="#5b5142">查询 3 …</text>
+        <text x="390" y="240" fill="#8a7e66">下一步取决于上一步结果</text>
+        <!-- panel 3 -->
+        <text x="650" y="22" font-size="14" font-weight="700" fill="#2a2418">混合（树 / 图）</text>
+        <rect x="615" y="34" width="70" height="26" rx="6" fill="#fbf6ea" stroke="#b35c1e"/><text x="650" y="52" fill="#2a2418">意图</text>
+        <line x1="635" y1="60" x2="590" y2="90" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <line x1="665" y1="60" x2="710" y2="90" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <rect x="560" y="92" width="60" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="590" y="110" fill="#5b5142">节点 A</text>
+        <rect x="680" y="92" width="60" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="710" y="110" fill="#5b5142">节点 B</text>
+        <line x1="590" y1="118" x2="590" y2="150" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <line x1="700" y1="118" x2="675" y2="150" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <line x1="720" y1="118" x2="740" y2="150" stroke="#8a7e66" marker-end="url(#ar)"/>
+        <rect x="560" y="152" width="60" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="590" y="170" fill="#5b5142">节点 C</text>
+        <rect x="645" y="152" width="60" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="675" y="170" fill="#5b5142">节点 D</text>
+        <rect x="715" y="152" width="50" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="740" y="170" fill="#5b5142">节点 E</text>
+        <path d="M645,165 C625,195 600,195 592,180" fill="none" stroke="#b35c1e" stroke-dasharray="4 3" marker-end="url(#arA)"/>
+        <text x="650" y="208" fill="#b35c1e" font-size="11">图结构可回溯、修正</text>
+        <text x="650" y="240" fill="#8a7e66">多路径同时探索，再汇聚</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>
+      这张图在说什么（导读自制，依据论文 Sec. 3 的描述）：并行结构一次性把意图拆成多条查询再汇总；顺序结构每一步都看上一步结果再决定下一步（橙色箭头表示「观察—反思」）；混合结构像一棵树或一张图，多条路径并行展开，图结构还允许回溯并修正之前的决定。
+    </figcaption>
+  </figure>
+
+  <h3>并行：先想好，再一起搜</h3>
+  <p>把一个查询改写成多个同时执行。综述分出两种动机：<strong>分解式</strong>（意图复杂或模糊，先拆成子问题，走「规划—执行—验证」）与<strong>多样化式</strong>（同一个意图有多种合理问法，改写成一组不同查询以覆盖更多视角，例如用束搜索生成候选查询、或用 LLM 生成的伪答案当查询）。它的弱点很直接：<strong>所有查询在看到任何结果之前就定了，遇到意外无法调整</strong>。综述把它描述为从 LLM 增强搜索过渡而来的早期形态。</p>
+
+  <h3>顺序：边搜边想</h3>
+  <p>由前一步的结果和反思决定要不要搜、搜什么。综述区分了两种驱动力：<strong>反思驱动</strong>（搜 → 生成答案 → 评估质量 → 决定是否继续，循环到满意）和<strong>主动性驱动</strong>（agent 根据用户意图、检索结果和此前推理自行判断何时触发搜索）。后者既可以靠人写的启发式提示来引导，也可以通过微调——模仿专家轨迹，或在环境里自主探索——学出来。</p>
+
+  <h3>混合：树与图</h3>
+  <p>同时沿多条路径探索，提高覆盖到正确答案的概率。<strong>树结构</strong>里每个节点是一次检索，可并行展开多个后继，最终答案靠投票或奖励模型在多条路径中选出（常配合 MCTS）；<strong>图结构</strong>允许任意连接，可以回溯、修正早先的决定，例如把问题分解成 DAG，按依赖关系遍历。</p>
+
+  <div class="note"><strong>综述的趋势判断（也是本节的「所以呢」）：</strong>搜索正从「固定子查询」走向「由上下文动态生成的查询」，从并行走向顺序与混合。<strong>免调优的系统偏爱混合结构</strong>——因为 agent 本身不够聪明，只能靠多路径冗余来提高命中率；<strong>微调后的模型则倾向把这种灵活性内化进顺序结构</strong>——模型自己学会了何时回头、何时换方向，就不必再靠外部结构堆冗余，效率和效果都更好。换言之，「结构复杂度」在免调优阶段是外挂的，在调优阶段被吸收进了模型参数。</div>
+</section>
+
+<!-- ============ 04 ============ -->
+<section>
+  <h2><span class="num">04</span>怎么优化：三条路线，以及它们为什么会走到一起</h2>
+  <p class="section-lede">这是全文最重要的一节。核心问题只有一个：<strong>让模型学会「何时搜、搜什么、怎么整合」的知识，从哪里来？</strong>三条路线的答案不同。</p>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr><th>路线</th><th>「怎么搜」的知识来自</th><th>典型手段</th><th>导读者提示的局限</th></tr></thead>
+      <tbody>
+        <tr><td>免调优</td><td>人的经验与预定义工作流</td><td>提示词驱动的单 agent、多 agent 分工、测试时扩展</td><td>模型本身没变，上限受限于人设计的流程</td></tr>
+        <tr><td>SFT</td><td>高质量搜索与推理轨迹（模仿）</td><td>蒸馏、拒绝采样自我提升、为 RL 热启动</td><td>需要轨迹数据；只会模仿见过的行为</td></tr>
+        <tr><td>RL</td><td>与环境交互得到的反馈（探索）</td><td>端到端训练规划、搜索、反思、生成；多目标奖励</td><td>奖励设计难；算法尚无共识</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:13px;color:var(--ink-mute);margin-top:-12px">表中「局限」一列为导读者归纳，综述正文没有用同样的措辞逐项列出；前三列依据综述 Sec. 4。</p>
+
+  <h3>路线一：免调优——把人的经验写进流程</h3>
+  <p>不改模型参数，靠人的知识和预定义工作流指挥 agent。综述观察到三种演进：</p>
+  <ul>
+    <li><strong>单 agent</strong>：一个 agent 包办规划、查询、答案合成。由于纯提示词很难让单个 agent 动态掌控全流程，这类系统常采用结构化的固定工作流，例如「搜索 → 生成答案 → 评估 → 再决定是否搜」的迭代精炼循环。</li>
+    <li><strong>多 agent</strong>：把复杂检索任务拆给分工明确的角色——规划 agent（控制流程、决定终止）、搜索 agent（取证据）、生成 agent（写答案），有的还加浏览器、评估、记忆 agent。流程控制多为固定的接力顺序，也有的用中心化的 supervisor 动态分派。</li>
+    <li><strong>测试时扩展（TTS）</strong>：给推理阶段更多算力。综述强调搜索智能体有<em>两条扩展轴</em>：一条是和 o1 / R1 一样的<strong>推理侧</strong>扩展（想得更久），另一条是搜索特有的<strong>搜索侧</strong>扩展（允许更多次与外部环境的交互）。综述引用的观察是：搜索智能体的表现随最大允许搜索次数<strong>平滑上升</strong>。近期工作尝试两条轴一起加，并借助自洽性（SC）、Best-of-N、MCTS 等成熟推理扩展技术。</li>
+  </ul>
+  <p><strong>所以呢？</strong>搜索次数是一条和「模型更大」「思考更长」并列的独立扩展轴——这解释了为什么 Deep Research 类产品愿意花几分钟乃至更久去反复搜索。</p>
+
+  <h3>路线二：调优——让模型自己学</h3>
+  <p>调优路线让 agent 通过<strong>模仿</strong>（SFT）和<strong>探索</strong>（RL）自动学会下一步该做什么。</p>
+
+  <details class="exp" open>
+    <summary>SFT：把轨迹「灌」进模型<span class="exp-tag">模仿</span></summary>
+    <div class="exp-body">
+      <p>用高质量的推理 + 搜索轨迹或动作直接训练。可以只优化某个组件（如查询改写、反思，标注多来自强 LLM），也可以训练完整的「推理—搜索」端到端流程：让 LLM 与环境交互产生合成轨迹，再用<strong>拒绝采样</strong>过滤——最基本的标准是答案是否被 LLM 判定为与标准答案一致，更细的标准还包括多样性、信息量、效率，有时还会混入通用 SFT 数据以保住通用能力。</p>
+      <p>综述把 SFT 在这个领域的角色总结为三个：<strong>蒸馏</strong>（把强教师模型精心提示得到的数据传给小模型）、<strong>自我改进</strong>（用自己生成并筛选过的轨迹迭代重训）、<strong>为 RL 做准备</strong>（热启动，也用于训练下游 RL 需要的奖励模型）。</p>
+    </div>
+  </details>
+
+  <details class="exp" open>
+    <summary>RL：让模型在搜索环境里试错<span class="exp-tag">探索</span></summary>
+    <div class="exp-body">
+      <p>早期 RL 工作多是优化某个具体组件（如检索器、重排序）；<strong>越来越明显的趋势是端到端训练整条链路</strong>——规划、搜索、反思、生成一起优化，综述举的例子包括 Search-R1、R1-Searcher 等。商业的 OpenAI、Gemini Deep Research 据称也用了专有的 RL 实现（综述原文：incorporated proprietary RL implementations）。</p>
+      <p><strong>算法层面：</strong>主要沿用 PPO、GRPO、Reinforce++ 这类通用算法。有些研究比较过不同算法，但综述明确指出<strong>目前没有共识说哪个最好</strong>。</p>
+      <p><strong>奖励层面（更关键）：</strong>格式正确和答案正确几乎是标配，此外还会加入效率、多样性、证据质量、检索增益等目标，以及冗余与长度惩罚。奖励的来源有三类：<strong>规则验证</strong>（有标准答案的题）、<strong>结果奖励模型 ORM</strong>（通常用 LLM 判断没有标准答案的结果）、<strong>过程奖励模型 PRM</strong>（评估搜索轨迹里每一步的效用）。</p>
+    </div>
+  </details>
+
+  <h3>路线三：混合——SFT 热启动，RL 精修</h3>
+  <p>综述指出实际最稳的做法是把两者串起来。<strong>为什么要先 SFT 再 RL？</strong>综述给出的理由是：SFT 让模型先适应任务并学会正确的输出格式，为 RL 提供合理初始化；没有这一步，RL 从零探索会把大量采样浪费在格式错误和无效动作上（这一句的推理是导读者补充，综述原文强调的是「适应任务与格式、提供良好初始化」）。更进一步的做法包括：</p>
+  <ul>
+    <li><strong>SFT 与 RL 迭代循环</strong>：用上一轮 RL 产出的高质量 rollout 去做 SFT，给下一轮 RL 更好的起点。</li>
+    <li><strong>广义 EM 框架</strong>：迭代地探索并优化轨迹。</li>
+    <li><strong>对比学习</strong>：学会何时该触发检索。</li>
+    <li><strong>额外预训练任务</strong>：在 SFT 和 RL 之前加一个「检索增强的掩码预测」任务，夯实基础能力。</li>
+  </ul>
+
+  <figure class="svgfig">
+    <div class="svgbox">
+    <svg viewBox="0 0 780 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SFT 热启动加 RL 的迭代训练流程">
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a7e66"/></marker>
+        <marker id="ar2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b35c1e"/></marker>
+      </defs>
+      <g font-family="Inter, Noto Sans SC, sans-serif" font-size="13" text-anchor="middle">
+        <rect x="20" y="70" width="120" height="56" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+        <text x="80" y="94" fill="#2a2418" font-weight="600">基座 LLM</text>
+        <text x="80" y="112" fill="#8a7e66" font-size="11">还不会搜索</text>
+        <line x1="140" y1="98" x2="195" y2="98" stroke="#8a7e66" marker-end="url(#ar2)"/>
+
+        <rect x="200" y="70" width="170" height="56" rx="8" fill="#ece0c7" stroke="#e0d2b4"/>
+        <text x="285" y="94" fill="#2a2418" font-weight="600">SFT 热启动</text>
+        <text x="285" y="112" fill="#5b5142" font-size="11">学格式 · 学基本搜索动作</text>
+        <line x1="370" y1="98" x2="425" y2="98" stroke="#8a7e66" marker-end="url(#ar2)"/>
+
+        <rect x="430" y="56" width="190" height="84" rx="8" fill="#f4ead7" stroke="#b35c1e"/>
+        <text x="525" y="80" fill="#2a2418" font-weight="600">RL 端到端优化</text>
+        <text x="525" y="100" fill="#5b5142" font-size="11">在搜索环境中 rollout</text>
+        <text x="525" y="118" fill="#5b5142" font-size="11">规则 / ORM / PRM 给奖励</text>
+        <line x1="620" y1="98" x2="665" y2="98" stroke="#8a7e66" marker-end="url(#ar2)"/>
+
+        <rect x="670" y="70" width="95" height="56" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+        <text x="717" y="94" fill="#2a2418" font-weight="600">搜索智能体</text>
+        <text x="717" y="112" fill="#8a7e66" font-size="11">按需搜索</text>
+
+        <path d="M525,140 C525,200 285,200 285,130" fill="none" stroke="#b35c1e" stroke-dasharray="5 4" marker-end="url(#ar2a)"/>
+        <text x="405" y="196" fill="#b35c1e" font-size="12">迭代变体：高质量 rollout 回流成为下一轮 SFT 数据</text>
+        <text x="390" y="34" fill="#8a7e66" font-size="12">虚线为综述所述「SFT 与 RL 迭代循环」的一种做法，并非所有工作都有</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>
+      这张图在说什么（导读自制，依据综述 Sec. 4.2 的「Mixed Approaches」）：主流路径是 SFT 先让模型「入门」，再由 RL 靠奖励精修；虚线是综述提到的迭代变体——RL 跑出来的好轨迹再喂回 SFT，作为下一轮更强的初始化。
+    </figcaption>
+  </figure>
+
+  <div class="note opinion"><strong>导读者视角（非综述原话）：</strong>三条路线并不是互相替代，而是「知识来源」的一条光谱：从人写规则，到模型模仿他人，再到模型自己试错。混合路线之所以流行，说明模仿提供了「起点」，探索提供了「上限」。但要注意，RL 这一环的效果高度依赖奖励信号，而这正是综述在「挑战」里反复强调的短板（见第 07 节）。</div>
+</section>
+
+<!-- ============ 05 ============ -->
+<section>
+  <h2><span class="num">05</span>怎么用：对外查资料，对内查自己</h2>
+  <p class="section-lede">这一节篇幅不长，但有一个别处少见的视角：「搜索」的对象不一定是外部世界。</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-tag">EXTERNAL · 外部应用</div>
+      <div class="card-title">在各行业里做深度信息获取</div>
+      <div class="card-body">
+        <p>最突出的是 AI 助手里的 <strong>Deep Research</strong>：跨多个来源穷尽式检索、整合大量分散信息、输出结构化的专业报告。2025 年以来有 OpenAI、Perplexity、Gemini 的商业产品，也有开源项目。其他领域包括电商、金融、代码、医药、生物、化学，以及作为教学与科研助手收集资料。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-tag">INTERNAL · 内部应用</div>
+      <div class="card-title">用「搜索」增强 agent 自己</div>
+      <div class="card-body">
+        <p><strong>工具使用</strong>：工具越来越多时，用多轮推理 + 搜索来选出最合适的工具。<strong>记忆</strong>：用户交互不断积累后，记忆变得庞大，从模糊意图中提取查询、在记忆里深度检索。<strong>推理</strong>：把 agent 自我进化中积累的经验当作内部检索源，与外部知识结合。</p>
+      </div>
+    </div>
+  </div>
+
+  <p>综述的判断是：搜索智能体目前<strong>主要用于问答（QA）</strong>，但正在向更广的外部领域和内部能力扩展，最终会走向「外部知识获取」与「内部自我优化」的融合。<strong>所以呢？</strong>「搜索」这个动作正在被泛化为「在任意信息源里按需取用」，这也是它和传统信息检索拉开距离的地方。</p>
+</section>
+
+<!-- ============ 06 ============ -->
+<section>
+  <h2><span class="num">06</span>怎么评：从有标准答案，到没有标准答案</h2>
+  <p class="section-lede">评测这一节的主线是一个矛盾：容易评的任务不够难，够真实的任务又很难评。</p>
+
+  <h3>数据集：四类</h3>
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-tag">CLOSED-ENDED · 封闭式 QA</div>
+      <div class="card-title">有确定答案，易评但需加难度</div>
+      <div class="card-body">
+        <p>NQ、TriviaQA 这类简单问答不足以考察多轮搜索，所以出现了更难的三类：<strong>多跳 QA</strong>（需综合多个来源、迭代检索）、<strong>挑战性 QA</strong>（长程问题、长尾知识、大量干扰信息）、<strong>事实核查</strong>（天然需要迭代搜索、浏览和对比不同来源，并从纯文本走向长文事实性、非结构化数据和多模态）。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-tag">OPEN-ENDED · 开放式 QA</div>
+      <div class="card-title">没有唯一正确答案</div>
+      <div class="card-body">
+        <p>对应 Deep Research 的目标：就一个宽泛主题写出全面、高质量的研究报告。数据集涵盖多视角或非事实类问题、专家级研究任务，有的还含多模态查询。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-tag">DOMAIN-SPECIFIC · 领域数据集</div>
+      <div class="card-title">专业领域的信息获取与难题</div>
+      <div class="card-body">
+        <p>两个子类：专业领域的信息检索（金融、商业、医学、农业等，需整合领域知识）；特定领域的难题（数学、物理、代码，常是专家级或奥赛级），后者既要内部推理，也要借助外部信息与先验经验。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-tag">METRICS · 指标</div>
+      <div class="card-title">看结果，也看过程</div>
+      <div class="card-body">
+        <p>封闭式任务以成功率为主：EM、F1、Accuracy、Pass@k。也会评推理链质量与检索质量（Precision、Recall、NDCG、MAP）。开放式任务需要多维指标：要点覆盖、信息量、广度与深度、连贯性、可读性、引用准确性，或用 Arena 式两两对比的胜率。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>裁判的三代演进</h3>
+  <p>「谁来判断答得好不好」本身也在进化。这条线和第 01 节的三代搜索范式几乎平行：</p>
+  <div class="tl">
+    <div class="tl-item"><h4>规则裁判 Rule-based</h4><p>用 EM、F1 对照预定义标准答案。问题是无法识别语义等价——事实正确但措辞不同的答案会被判错。</p></div>
+    <div class="tl-item"><h4>LLM 作为裁判 LLM-as-a-Judge</h4><p>让 LLM 评判准确性和质量。对封闭式任务与标准答案相关性好；对开放式任务则依据预设的定性标准和专家参考报告。</p></div>
+    <div class="tl-item"><h4>Agent 作为裁判 Agent-as-a-Judge</h4><p>搜索本身是多步推理与动态交互，于是用专门的 agent 评估整个搜索过程及其输出，比只看结果的 LLM 裁判更深入。综述称这一范式「正在获得关注」。</p></div>
+    <div class="tl-item"><h4>人工评估</h4><p>仍是细致判断的金标准，但成本高，通常只用于少量样本，来校验基于 LLM 的评估。</p></div>
+  </div>
+
+  <div class="note"><strong>综述的评测批评：</strong>现有基准主要衡量效率和信息准确性，而搜索智能体真正的核心能力——<em>有效检索、综合、区分可信与不可信信息</em>——很少被直接考察。未来的评测应纳入来源引用可靠性，以及区分可信与不可信信息的能力。</div>
+</section>
+
+<!-- ============ 07 ============ -->
+<section>
+  <h2><span class="num">07</span>挑战与方向：领域的六个开放问题</h2>
+  <p class="section-lede">综述最后列出六类挑战。其中「定制化 RL」与前面的优化、评测两节直接相连，值得优先读。</p>
+
+  <details class="exp" open>
+    <summary>定制化强化学习：奖励从哪来<span class="exp-tag">最关键</span></summary>
+    <div class="exp-body">
+      <p><strong>算法层：</strong>搜索任务有长程规划、反馈不完美、agent 存在知识边界等特点，与标准 RL 框架并不完全契合，需要能处理迭代搜索中的稀疏奖励、学会生成好查询、并决定何时以及如何调用外部信息源的新算法。</p>
+      <p><strong>奖励层：</strong>当前基于 RL 的搜索智能体大多依赖易验证的封闭式问题（如事实 QA）的奖励信号。但很多真实用户问题是开放式的，没有唯一答案。什么叫「好答案」、如何奖励复杂的信息发现与综合过程，是尚未解决的难题。</p>
+      <p><strong>所以呢？</strong>这意味着现在 RL 训练出来的搜索能力，很可能是在「有标准答案的问题」上被塑造的；能否泛化到写研究报告这类开放任务，是一个悬而未决的问题。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>检索不完美：会搜，更要会判断<span class="exp-tag">可信度</span></summary>
+    <div class="exp-body"><p>互联网上信息充满噪声、偏见甚至虚假内容。挑战是让 agent 不止「取回」，还要「批判性评估」：需要更先进的信息验证与事实核查机制，提升 agent 的「怀疑精神」。</p></div>
+  </details>
+
+  <details class="exp">
+    <summary>拓宽并融合信息源<span class="exp-tag">数据</span></summary>
+    <div class="exp-body"><p>现有 agent 主要用浏览器和公开网页数据。下一步要接入更多私有与专有数据，并从 agent 的外部环境延伸到其内部知识库。这需要融合异构数据（文本、图像、结构化数据等），尤其要解决多个来源相互矛盾时的冲突消解。</p></div>
+  </details>
+
+  <details class="exp">
+    <summary>从文本走向多模态<span class="exp-tag">模态</span></summary>
+    <div class="exp-body"><p>多数搜索智能体以文本为中心，而真实世界是多模态的。两方面：一是搜索基础设施要支持多模态查询（如按文字描述搜图、按动作搜视频）；二是 agent 自身要能跨文本、图像、音频、视频做理解与推理。</p></div>
+  </details>
+
+  <details class="exp">
+    <summary>稳健的基础设施<span class="exp-tag">工程</span></summary>
+    <div class="exp-body"><p>提升 RL 采样效率（采样计算开销大，拖慢训练）；建设高召回的近似检索系统以加快信息获取；实现带优先级的调度来高效处理并发搜索任务，并按实时任务状态动态调度请求。</p></div>
+  </details>
+
+  <details class="exp">
+    <summary>搜索智能体的自我进化<span class="exp-tag">远景</span></summary>
+    <div class="exp-body"><p>让 agent 在无需持续人工干预下不断学习、适应并改进自己的搜索策略：识别自身局限、提出改进假设、再通过与环境交互检验。综述称其为最终前沿。</p></div>
+  </details>
+
+  <div class="note"><strong>综述自述的局限：</strong>它主要覆盖学术论文，对商业应用着墨较少——OpenAI、Google、Perplexity 通常不公开 Deep Research 的技术细节。这留下了一个作者自己也提出的问题：学术界的研究方向与观察到的效果，是否真的与现实商业部署一致？</div>
+</section>
+
+<!-- ============ 08 ============ -->
+<section>
+  <h2><span class="num">08</span>怎么用好这张地图</h2>
+  <p class="section-lede">综述本身是「分类 + 趋势」，读完之后，可以带着这几个问题去读单篇论文。</p>
+
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">读到一篇新工作时先定位</div>
+      <div class="card-body">它的搜索结构是并行、顺序还是混合？优化属于免调优、SFT、RL 还是混合？评测用封闭式还是开放式、谁来当裁判？三问就能放进这张地图。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">警惕「只在封闭 QA 上」的结论</div>
+      <div class="card-body">综述提醒：RL 奖励与很多基准都依赖有标准答案的问题。看到 EM / F1 提升时，要问它能否迁移到开放式的深度研究任务。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">时间与覆盖范围</div>
+      <div class="card-body">这是 2025 年 8 月的 arXiv 版本，反映当时的进展；这个领域变化极快，具体方法名请对照作者持续更新的 GitHub 论文列表。</div>
+    </div>
+  </div>
+
+  <p>本系列后续的论文，大多可以落进这张地图里的某个格子——比如聚焦 RL 训练、聚焦奖励设计、聚焦评测基准或聚焦深度研究系统。带着上面这套「定位」去读，会更容易看出每篇工作在整个领域里真正新在哪。</p>
+</section>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2508.05668" target="_blank" rel="noopener">A Survey of LLM-based Deep Search Agents: Paradigm, Optimization, Evaluation, and Challenges</a> · Xi et al. · Shanghai Jiao Tong University · ACL 2026 Main · arXiv 2508.05668</p>
+  <p><a href="https://arxiv.org/abs/2508.05668" target="_blank" rel="noopener">阅读原文 ↗</a> · <a href="https://github.com/YunjiaXi/Awesome-Search-Agent-Papers" target="_blank" rel="noopener">作者维护的论文列表（GitHub）↗</a></p>
+  <p>本页为中文导读，基于 arXiv 版本整理；两张原图来自原论文（经 ar5iv 引用），另两张示意图为导读者自制。细节请以原文为准。</p>
+</footer>
+
+</div>
+</body>
+</html>

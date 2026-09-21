@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="BrowseComp: A Simple Yet Challenging Benchmark for Browsing Agents">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrowseComp · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+code { font-size: 0.9em; background: var(--code-bg); padding: 1px 6px; border-radius: 3px; }
+
+/* series nav (injected by the site) */
+.seriesnav { background: var(--bg-3); border-bottom: 1px solid var(--line); font-size: 13px; }
+.seriesnav-inner { max-width: 860px; margin: 0 auto; padding: 9px 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a { color: var(--ink-soft); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav { position: sticky; top: 0; z-index: 50; background: rgba(251, 246, 234, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topnav-inner { max-width: 860px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src { font-size: 13px; color: var(--accent); text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-2); white-space: nowrap; }
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+h1 { font-size: 44px; line-height: 1.15; margin: 0 0 18px; font-weight: 700; letter-spacing: -0.02em; }
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; line-height: 1.35; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr { background: var(--bg-2); border-left: 3px solid var(--accent); padding: 22px 26px; border-radius: 4px; margin: 32px 0; }
+.tldr-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 28px; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; }
+h2 .num { display: inline-block; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 16px; font-weight: 500; margin-right: 12px; vertical-align: middle; }
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+ul { margin: 0 0 16px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+.svgwrap { overflow-x: auto; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.svgwrap svg { display: block; width: 100%; height: auto; min-width: 640px; }
+figcaption { text-align: center; font-size: 13px; color: var(--ink-mute); margin-top: 12px; padding: 0 12px; line-height: 1.65; }
+svg text { font-family: 'Inter', 'Noto Sans SC', sans-serif; fill: #2a2418; }
+svg .mute { fill: #8a7e66; }
+svg .soft { fill: #5b5142; }
+svg .acc { fill: #b35c1e; }
+svg .accw { fill: #fbf6ea; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+.card .ans { margin-top: 10px; font-size: 13px; color: var(--accent); font-weight: 600; }
+
+/* expandable */
+details.exp { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; transition: background 0.2s; }
+details.exp[open] { background: var(--bg); }
+details.exp > summary { cursor: pointer; padding: 16px 22px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before { content: '+'; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 14px; font-weight: 600; flex-shrink: 0; }
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; background: var(--bg-3); padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+pre.code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; font-size: 12.5px; line-height: 1.6; overflow-x: auto; margin: 12px 0; color: var(--ink-soft); white-space: pre-wrap; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-2); border-radius: 6px; overflow: hidden; }
+table.cmp th, table.cmp td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+table.cmp td.n, table.cmp th.n { text-align: right; font-family: 'JetBrains Mono', monospace; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.metric .num { font-size: 32px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+
+/* compare panel */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 24px 0; }
+.panel { border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; background: var(--bg-2); }
+.panel h4 { margin-top: 0; color: var(--ink); font-size: 15px; }
+.panel.yes { border-left: 3px solid var(--accent); }
+.panel.no { border-left: 3px solid var(--ink-mute); }
+.panel ul { font-size: 14px; color: var(--ink-soft); margin: 8px 0 0; }
+
+/* note / quote */
+.note { background: var(--bg-3); padding: 14px 18px; border-radius: 6px; font-size: 14px; color: var(--ink-soft); margin: 18px 0; border-left: 3px solid var(--accent-soft); }
+.note strong { color: var(--ink); }
+.quote { border-left: 3px solid var(--accent); padding: 4px 0 4px 18px; margin: 22px 0; color: var(--ink-soft); }
+.quote .zh { display: block; margin-top: 6px; font-size: 14px; color: var(--ink-mute); }
+.mine { font-size: 12px; font-weight: 600; color: var(--ink-mute); background: var(--bg-3); border-radius: 999px; padding: 1px 9px; margin-right: 6px; white-space: nowrap; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 60px; font-size: 13px; color: var(--ink-mute); text-align: center; }
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2, .duo { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<style>
+.as-seriesnav{background:#ece0c7;border-bottom:1px solid #e0d2b4;font:13px/1.6 'Inter','Noto Sans SC',-apple-system,sans-serif}
+.as-seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.as-seriesnav .lbl{color:#8a7e66;font-weight:500;margin-right:2px}
+.as-seriesnav a{color:#5b5142;text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent}
+.as-seriesnav a:hover{border-color:#e0d2b4;background:#f4ead7}
+.as-seriesnav a.current{background:#b35c1e;color:#fbf6ea;font-weight:600}
+.as-seriesnav .grp{color:#8a7e66;font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 2px 0 8px;white-space:nowrap}
+@media (max-width:880px){.as-seriesnav-inner{padding:9px 16px}}
+</style>
+<div class="as-seriesnav"><div class="as-seriesnav-inner">
+<span class="lbl">系列 · Agentic Search</span>
+<a href="../index.html">总览</a>
+<span class="grp">阶段 0 · 地图</span>
+<a href="../survey-llm-deep-search-agents/index.html">综述</a>
+<span class="grp">阶段 1 · 范式</span>
+<a href="../webthinker/index.html">WebThinker</a>
+<a href="../search-r1/index.html">Search-R1</a>
+<span class="grp">阶段 2 · 训练</span>
+<a href="../how-to-train-deep-research-agent/index.html">How to Train</a>
+<a href="../deepresearcher/index.html">DeepResearcher</a>
+<a href="../websailor/index.html">WebSailor</a>
+<span class="grp">阶段 3 · 评测</span>
+<a class="current" href="index.html">BrowseComp</a>
+<span class="grp">阶段 4 · 前沿</span>
+<a href="../quest/index.html">QUEST</a>
+<a href="../over-searching/index.html">Over-Searching</a>
+<a href="../marco-deepresearch/index.html">Marco DeepResearch</a>
+</div></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">BrowseComp <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2504.12516" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">arXiv 2504.12516 · OpenAI · 2025.4 · Agentic Search 系列</div>
+  <h1>
+    难找，但一眼能验：给浏览型 agent 出一套「竞赛题」
+    <span class="en">BrowseComp: A Simple Yet Challenging Benchmark for Browsing Agents</span>
+  </h1>
+  <div class="authors">Jason Wei, Zhiqing Sun, Spencer Papay, Scott McKinney, Jeffrey Han, Isa Fulford, Hyung Won Chung, Alex Tachard Passos, William Fedus, Amelia Glaese · OpenAI<br>
+  <a href="https://arxiv.org/abs/2504.12516" target="_blank" rel="noopener">阅读原文（arXiv）↗</a> · <a href="https://openai.com/index/browsecomp/" target="_blank" rel="noopener">OpenAI 发布页 ↗</a> · <a href="https://github.com/openai/simple-evals" target="_blank" rel="noopener">simple-evals ↗</a></div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>此前的搜索问答基准（TriviaQA、HotpotQA 一类）问的多是「人花十分钟就能搜到」的事实，被新一代模型刷得差不多饱和，已经分不出 agent 的高下。BrowseComp 想造一批<strong>真正需要在网上翻很多很多页面</strong>的题，共 1,266 道。</p>
+    <p>关键的出题思路是<strong>「先有答案、再倒推问题」</strong>：出题人先选一个已知的事实（一个人、一件事、一篇论文），再把它的若干「搜索空间很大、但组合起来几乎唯一」的特征写成约束。这样答案是<strong>短字符串、唯一、易于核对</strong>，而找到它却要在海量候选里硬搜。这就是「难找但易验证」。</p>
+    <p>难度有数据：人类出题团队的成员在不能用 AI 的前提下、最多搜两小时，只解出 <strong>29.2%</strong>；GPT-4o 不联网只有 0.6%，OpenAI o1 是 9.9%，专门训练过的 Deep Research 达到 <strong>51.5%</strong>。它测的是<strong>持久性与创造性的搜索策略</strong>，并不测长答案写作、歧义澄清等真实用户场景。读完本页，你应该能看懂后面论文表格里那个「BrowseComp: xx%」到底意味着什么，以及它<strong>不</strong>意味着什么。</p>
+  </div>
+</header>
+
+<!-- ============ 01 ============ -->
+<section>
+  <h2><span class="num">01</span>为什么需要一个新基准</h2>
+  <p class="section-lede">当 AI 从聊天机器人变成会自己上网的 agent，评测得跟着变，但旧的题目已经没有区分度了。</p>
+
+  <p>论文的引言先讲了一个直觉：人在互联网上找信息其实很笨拙——记忆有限、会分心会疲劳、一次只能盯一件事、无法并行。机器原则上没有这些限制，「一个足够强的智能应当能从开放网络里取回任何描述清楚的信息，哪怕要翻上千个网页」。问题是，我们怎么衡量这种能力？</p>
+
+  <p>以往的信息检索类基准（论文引的有 TriviaQA、HotpotQA、FEVER、Wizard of Wikipedia、ELI5、GAIA 等）有一个共同点：<strong>它们考的信息，大多是一个人搜索十分钟以内就能找到的</strong>。这类题对今天的带检索的语言模型来说，已经「饱和」了：分数挤在天花板附近，好模型和更好的模型看不出差别。</p>
+
+  <div class="note"><strong>所以呢？</strong>一个基准只有在「顶尖系统也会错很多」的时候才有指导意义。BrowseComp 的定位很明确：不追求覆盖真实用户会问的所有问题，而是专门造「难到现有 agent 也会失败」的题，去区分谁真的会持久、有策略地搜索。</div>
+
+  <p>但难题有一个天然矛盾：题越难，越难判断答案对不对，也越难保证「答案唯一」。如果每道题都要专家花几小时核对，基准就没法大规模使用。BrowseComp 的整个设计，就是围绕化解这个矛盾展开的。</p>
+</section>
+
+<!-- ============ 02 ============ -->
+<section>
+  <h2><span class="num">02</span>核心思路：难找，但易验证</h2>
+  <p class="section-lede">论文原话是 “easy to verify, but hard to solve”。理解这一句，就理解了这个基准。</p>
+
+  <div class="quote">
+    “To create challenging questions, we encouraged trainers to start with a fact, and then create an inverted question, where the answer is hard to find but easy to verify.”
+    <span class="zh">原文（第 2.1 节）：为了造出有挑战的题，我们鼓励标注员从一个事实出发，再写一个「倒过来」的问题，让答案难找、却容易验证。</span>
+  </div>
+
+  <h3>一个具体的例子</h3>
+  <p>论文给出题人的示范题是：<em>「2018 到 2023 年间发表在 EMNLP 上的哪篇论文，第一作者本科毕业于 Dartmouth College，第四作者本科毕业于 University of Pennsylvania？」</em>答案是 <em>Frequency Effects on Syntactic Rule Learning in Transformers</em>。</p>
+
+  <p>如果你是解题者，手上只有这个问题，你能怎么办？EMNLP 这几年发表了成千上万篇论文；要用暴力法，就得逐篇查每位作者的本科学校。可如果给你答案，验证只需要几次搜索：看这篇论文的第一作者和第四作者的本科学校，对上号就行。<strong>解和验之间的代价，差了几个数量级。</strong></p>
+
+  <figure>
+    <div class="svgwrap">
+      <svg viewBox="0 0 820 360" role="img" aria-label="出题、解题、验证三者的不对称示意图">
+        <!-- top: question crafting -->
+        <text x="20" y="26" font-size="14" font-weight="700">出题人的方向（倒推）</text>
+        <rect x="20" y="40" width="170" height="64" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+        <text x="105" y="66" font-size="13" text-anchor="middle" font-weight="600">① 已知的种子</text>
+        <text x="105" y="88" font-size="12" text-anchor="middle" class="soft">一篇具体的 EMNLP 论文</text>
+        <path d="M190 72 H228" stroke="#8a7e66" stroke-width="1.5" fill="none"/><path d="M228 72 l-6 -4 v8 z" fill="#8a7e66"/>
+        <rect x="230" y="40" width="240" height="64" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+        <text x="350" y="66" font-size="13" text-anchor="middle" font-weight="600">② 挑「搜索空间大」的特征</text>
+        <text x="350" y="88" font-size="12" text-anchor="middle" class="soft">一作本科 Dartmouth · 四作本科 UPenn</text>
+        <path d="M470 72 H508" stroke="#8a7e66" stroke-width="1.5" fill="none"/><path d="M508 72 l-6 -4 v8 z" fill="#8a7e66"/>
+        <rect x="510" y="40" width="290" height="64" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+        <text x="655" y="66" font-size="13" text-anchor="middle" font-weight="600">③ 组合成一个问题，隐去种子</text>
+        <text x="655" y="88" font-size="12" text-anchor="middle" class="soft">「哪篇论文的一作…四作…？」</text>
+
+        <!-- divider -->
+        <line x1="20" y1="132" x2="800" y2="132" stroke="#e0d2b4" stroke-dasharray="4 4"/>
+
+        <!-- bottom: solver vs verifier -->
+        <text x="20" y="160" font-size="14" font-weight="700">解题 vs 验证（同一道题，工作量不对称）</text>
+
+        <text x="20" y="190" font-size="13" font-weight="600" class="acc">解题：从问题找答案</text>
+        <rect x="20" y="200" width="780" height="44" rx="8" fill="#ece0c7" stroke="#e0d2b4"/>
+        <!-- many small boxes -->
+        <g fill="#d68b53" opacity="0.75">
+          <rect x="32" y="212" width="26" height="20" rx="3"/><rect x="64" y="212" width="26" height="20" rx="3"/><rect x="96" y="212" width="26" height="20" rx="3"/><rect x="128" y="212" width="26" height="20" rx="3"/><rect x="160" y="212" width="26" height="20" rx="3"/><rect x="192" y="212" width="26" height="20" rx="3"/><rect x="224" y="212" width="26" height="20" rx="3"/><rect x="256" y="212" width="26" height="20" rx="3"/><rect x="288" y="212" width="26" height="20" rx="3"/><rect x="320" y="212" width="26" height="20" rx="3"/><rect x="352" y="212" width="26" height="20" rx="3"/><rect x="384" y="212" width="26" height="20" rx="3"/>
+        </g>
+        <text x="425" y="227" font-size="12" class="soft">… 数千篇候选论文，逐篇查每位作者的本科学校 …</text>
+        <text x="20" y="266" font-size="12" class="mute">暴力法要检查的对象数量，随候选空间线性增长；需要「猜」哪个角度切入才能少查。</text>
+
+        <text x="20" y="300" font-size="13" font-weight="600" class="acc">验证：从答案回到条件</text>
+        <rect x="20" y="310" width="780" height="34" rx="8" fill="#ece0c7" stroke="#e0d2b4"/>
+        <rect x="32" y="317" width="150" height="20" rx="3" fill="#b35c1e"/>
+        <text x="107" y="331" font-size="11.5" text-anchor="middle" class="accw" font-weight="600">一作 → Dartmouth ✓</text>
+        <rect x="192" y="317" width="150" height="20" rx="3" fill="#b35c1e"/>
+        <text x="267" y="331" font-size="11.5" text-anchor="middle" class="accw" font-weight="600">四作 → UPenn ✓</text>
+        <text x="360" y="331" font-size="12" class="soft">只需几次搜索，对上就算对</text>
+      </svg>
+    </div>
+    <figcaption>自制示意图（原论文没有对应插图），依据论文第 2.1 节的 EMNLP 示例。上层是出题人的倒推流程：先有论文，再写条件；下层对比同一道题的两种工作量：解题要在数千候选里翻，验证只要核对答案身上的两个事实。</figcaption>
+  </figure>
+
+  <h3>为什么这个不对称是关键</h3>
+  <p>这个设计一次性买到了三样东西：</p>
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">难度可控</div>
+      <div class="card-body">只要挑的特征足够「宽」（学校、年份、会议这类各自都有海量取值的条件），组合起来的候选就很大，没有直觉捷径。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">答案短而唯一</div>
+      <div class="card-body">答案是一个论文标题、一场比赛、一个角色名，一个短字符串。评测时不用评「写得好不好」，只用判「是不是这个」。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">评测成本低</div>
+      <div class="card-body">用一个 LLM 对照参考答案判断语义是否等价即可（下面细讲），不需要人工阅卷，也不需要 rubric。</div>
+    </div>
+  </div>
+
+  <details class="exp">
+    <summary>为什么「短且唯一的答案」对自动评测这么重要？<span class="exp-tag">展开</span></summary>
+    <div class="exp-body">
+      <p><strong>论文怎么评分。</strong>因为每道题的参考答案都只是一小段字符串，评分直接交给一个 AI 模型，判断「预测答案与参考答案是否语义等价」。所用的评分 prompt 与 Humanity’s Last Exam（HLE）相同（论文附录 B）。模型输出被要求写成三段：<code>Explanation</code>、<code>Exact Answer</code>、<code>Confidence</code>（0%–100% 的自信分，附录 A）。</p>
+      <p><strong>评分 prompt 的设计要点。</strong>评分模型被明确告知：先抽取出最终精确答案，再<em>只</em>比较它与标准答案有没有实质差异；「不要试图自己解题，不要为别的答案辩护」。这意味着评分者不需要具备找答案的能力，只需要做匹配，这正是「易验证」在工程上的落点，也是评分可以用同一个模型批量跑的原因。</p>
+      <p><strong>如果答案很长会怎样。</strong>长答案（一篇综述、一段分析）就没有唯一的正确形式，评分要么靠人，要么靠带主观性的 rubric，成本高且噪声大。BrowseComp 显式放弃了这个场景，用「短答案」换来了大规模、低噪声的自动评测。这是论文自己承认的取舍（见第 06 节）。</p>
+      <p><strong>沿用 SimpleQA 的出题规范。</strong>出题指令大体继承自作者们此前的 SimpleQA：事实性问题、单一无争议的短答案、答案不随时间变化、有证据支撑。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============ 03 ============ -->
+<section>
+  <h2><span class="num">03</span>题目是怎么造出来的</h2>
+  <p class="section-lede">整套数据完全由人类标注员（trainers）手工创作，并用几道「关卡」保证真的够难、答案够可靠。</p>
+
+  <figure>
+    <div class="svgwrap">
+      <svg viewBox="0 0 820 250" role="img" aria-label="BrowseComp 出题流程">
+        <g font-size="13">
+          <rect x="6" y="20" width="148" height="88" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+          <text x="80" y="46" text-anchor="middle" font-weight="700" class="acc">1 选种子</text>
+          <text x="80" y="68" text-anchor="middle" font-size="12" class="soft">一个人、事件</text>
+          <text x="80" y="86" text-anchor="middle" font-size="12" class="soft">或作品</text>
+
+          <rect x="170" y="20" width="148" height="88" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+          <text x="244" y="46" text-anchor="middle" font-weight="700" class="acc">2 找特征</text>
+          <text x="244" y="68" text-anchor="middle" font-size="12" class="soft">每个特征取值空间</text>
+          <text x="244" y="86" text-anchor="middle" font-size="12" class="soft">都很大</text>
+
+          <rect x="334" y="20" width="148" height="88" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+          <text x="408" y="46" text-anchor="middle" font-weight="700" class="acc">3 倒写问题</text>
+          <text x="408" y="68" text-anchor="middle" font-size="12" class="soft">把特征拼成约束，</text>
+          <text x="408" y="86" text-anchor="middle" font-size="12" class="soft">隐去种子本身</text>
+
+          <rect x="498" y="20" width="148" height="88" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+          <text x="572" y="46" text-anchor="middle" font-weight="700" class="acc">4 难度关卡</text>
+          <text x="572" y="68" text-anchor="middle" font-size="12" class="soft">模型、Google、</text>
+          <text x="572" y="86" text-anchor="middle" font-size="12" class="soft">人类三道检查</text>
+
+          <rect x="662" y="20" width="152" height="88" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+          <text x="738" y="46" text-anchor="middle" font-weight="700" class="acc">5 唯一性把关</text>
+          <text x="738" y="68" text-anchor="middle" font-size="12" class="soft">确信没有别的答案，</text>
+          <text x="738" y="86" text-anchor="middle" font-size="12" class="soft">否则加约束</text>
+        </g>
+        <g stroke="#8a7e66" stroke-width="1.5" fill="#8a7e66">
+          <path d="M154 64 H166" fill="none"/><path d="M166 64 l-5 -3.5 v7 z" stroke="none"/>
+          <path d="M318 64 H330" fill="none"/><path d="M330 64 l-5 -3.5 v7 z" stroke="none"/>
+          <path d="M482 64 H494" fill="none"/><path d="M494 64 l-5 -3.5 v7 z" stroke="none"/>
+          <path d="M646 64 H658" fill="none"/><path d="M658 64 l-5 -3.5 v7 z" stroke="none"/>
+        </g>
+        <!-- feedback loop -->
+        <path d="M572 108 V140 H408 V112" fill="none" stroke="#b35c1e" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <path d="M408 112 l-3.5 6 h7 z" fill="#b35c1e"/>
+        <text x="490" y="132" text-anchor="middle" font-size="11.5" class="acc">被解出来了：改题</text>
+        <path d="M738 108 V172 H408" fill="none" stroke="#b35c1e" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <text x="600" y="190" text-anchor="middle" font-size="11.5" class="acc">别人 10 分钟内找到了别的答案：改题</text>
+        <text x="20" y="226" font-size="12" class="mute">两条虚线是论文描述的反馈：难度不够或答案不唯一，都会把题打回给出题人修改（第 2.1 节）。</text>
+      </svg>
+    </div>
+    <figcaption>自制流程图，依据论文第 2 节整理：出题流程是「选种子 → 找宽特征 → 倒写 → 过难度关 → 保唯一」，两道反馈回路让不合格的题回到出题人手里。</figcaption>
+  </figure>
+
+  <h3>难度关卡：三道检查</h3>
+  <p>论文说，最有特色的标准就是「极难」，具体靠三道检查来推动出题人：</p>
+  <ul>
+    <li><strong>模型解不出</strong>：出题人要验证 GPT-4o（带浏览与不带浏览）、OpenAI o1，以及一个早期版本的 Deep Research 都答不对。</li>
+    <li><strong>Google 上搜不到</strong>：做五次简单的 Google 搜索，确认答案不在前几页结果里。</li>
+    <li><strong>人也解不出</strong>：任务应该难到「另一个人在十分钟内解不出」。这条<em>并没有被严格执行</em>，只对一部分题让第二位标注员尝试；被解出率超过 40% 的题，要求出题人修改。</li>
+  </ul>
+
+  <div class="note"><strong>一个要留意的细节：</strong>「难」是相对于当时那几个具体模型定义的。题目是在「GPT-4o、o1、早期 Deep Research 都答不出」这个筛子下留下来的。这是论文写明的事实；至于它对后续模型评测意味着什么，见第 06 节。</div>
+
+  <h3>唯一性：「很可能」而不是「保证」</h3>
+  <p>倒推出题有一个代价：你能确定<em>自己给的答案是对的</em>，却无法确定<em>没有别的答案</em>。要确认 EMNLP 例子里没有别的论文满足条件，得把所有论文查一遍。论文的说法很坦率：是「likely but not guaranteed to have all valid answers」。</p>
+  <p>缓解办法是双重的：其一，出题人必须对自己的题材足够熟悉，有把握没有其他答案，没把握就多加约束（例子里，Dartmouth 是小学校，出题人熟悉这个领域，知道同期没有第二个 Dartmouth 出身的人在 EMNLP 发过论文）；其二，如果另一位标注员在十分钟内找到了不同于参考答案的合法答案，就把反馈发回给出题人修改。</p>
+
+  <h3>三道样题</h3>
+  <p>下面是论文表 1 里的三道题（中文为本页译述；题面请以原文为准）。注意它们的共同形状：<strong>一串各自很宽泛的约束</strong>叠在一起，没有一个可以直接拿去搜。</p>
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">足球赛</div>
+      <div class="card-body">1990 到 1994 年（含）之间，有一场由巴西籍裁判执法的足球赛：共 4 张黄牌，两队各 2 张，其中 3 张不是在上半场出的；共 4 次换人，其中一次是因伤，发生在前 25 分钟内。哪两支球队踢的？</div>
+      <div class="ans">答案：Ireland v Romania</div>
+    </div>
+    <div class="card">
+      <div class="card-title">虚构角色</div>
+      <div class="card-body">一个偶尔打破第四面墙、以幽默著称的虚构角色；背景故事里有「无私的苦行者」帮忙；他有一部 1960 到 1980 年代播出、不到 50 集的电视剧。他是谁？</div>
+      <div class="ans">答案：Plastic Man</div>
+    </div>
+    <div class="card">
+      <div class="card-title">论文标题</div>
+      <div class="card-body">2023 年 6 月以前发表的一篇论文，提到文化传统、科学过程与烹饪创新；三位作者，其中一位是西孟加拉邦的助理教授，另一位有博士学位。论文标题是什么？</div>
+      <div class="ans">答案：The Fundamentals of Bread Making: The Science of Bread</div>
+    </div>
+  </div>
+  <p>论文还请读者不要在网上以明文或图片形式公开这些样题，并在数据里放入 canary string（<code>browsecomp:26b5c67b-…</code>），方便训练语料过滤、也避免 agent 在评测时直接检索到答案，这是对「基准泄漏」的一种防御。</p>
+
+  <h3>题目分布</h3>
+  <p>出题人被鼓励写自己感兴趣的主题，认为这样体验更好、数据质量更高。话题由一个提示过的 ChatGPT 事后分类。可以看到分布相当散：影视、科技、艺术、历史、体育、音乐都有，没有被某一个领域垄断。</p>
+
+  <figure>
+    <div class="svgwrap">
+      <svg viewBox="0 0 820 330" role="img" aria-label="BrowseComp 题目话题分布条形图">
+        <g font-size="13">
+          <text x="150" y="30" text-anchor="end">TV shows &amp; movies</text><rect x="160" y="16" width="379" height="20" rx="3" fill="#b35c1e"/><text x="546" y="31" class="soft" font-size="12">205</text>
+          <text x="150" y="62" text-anchor="end">Other</text><rect x="160" y="48" width="364" height="20" rx="3" fill="#d68b53"/><text x="531" y="63" class="soft" font-size="12">197</text>
+          <text x="150" y="94" text-anchor="end">Science &amp; technology</text><rect x="160" y="80" width="320" height="20" rx="3" fill="#d68b53"/><text x="487" y="95" class="soft" font-size="12">173</text>
+          <text x="150" y="126" text-anchor="end">Art</text><rect x="160" y="112" width="235" height="20" rx="3" fill="#d68b53"/><text x="402" y="127" class="soft" font-size="12">127</text>
+          <text x="150" y="158" text-anchor="end">History</text><rect x="160" y="144" width="231" height="20" rx="3" fill="#d68b53"/><text x="398" y="159" class="soft" font-size="12">125</text>
+          <text x="150" y="190" text-anchor="end">Sports</text><rect x="160" y="176" width="228" height="20" rx="3" fill="#d68b53"/><text x="395" y="191" class="soft" font-size="12">123</text>
+          <text x="150" y="222" text-anchor="end">Music</text><rect x="160" y="208" width="215" height="20" rx="3" fill="#d68b53"/><text x="382" y="223" class="soft" font-size="12">116</text>
+          <text x="150" y="254" text-anchor="end">Video games</text><rect x="160" y="240" width="131" height="20" rx="3" fill="#d68b53"/><text x="298" y="255" class="soft" font-size="12">71</text>
+          <text x="150" y="286" text-anchor="end">Geography</text><rect x="160" y="272" width="130" height="20" rx="3" fill="#d68b53"/><text x="297" y="287" class="soft" font-size="12">70</text>
+          <text x="150" y="318" text-anchor="end">Politics</text><rect x="160" y="304" width="109" height="20" rx="3" fill="#d68b53"/><text x="276" y="319" class="soft" font-size="12">59</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>对应论文 Figure 2（原图是饼图，这里按其给出的题数重画为条形图；十项合计 1,266 题）。这张图说的是：BrowseComp 不是某个垂类的考试，题材以出题人的个人兴趣为准，因此偏「通识 + 冷门细节」，影视类最多（205 题）。</figcaption>
+  </figure>
+
+  <p>另外，数据集最初有 1,287 题；作者检查了 Deep Research 通过率为 0% 的 118 题，发现其中 21 题的标注答案格式不符、表述含糊或推理上有误，将其删除，得到最终的 <strong>1,266 题</strong>。</p>
+</section>
+
+<!-- ============ 04 ============ -->
+<section>
+  <h2><span class="num">04</span>到底有多难</h2>
+  <p class="section-lede">论文用两组数据回答：人类做得怎样，模型做得怎样。</p>
+
+  <h3>人类：两小时里，只有不到三成能解出</h3>
+  <p>让人类当基线的设计如下：由同一批标注员来做题，但<strong>不能做自己出的那批</strong>；看不到答案；不许用 ChatGPT、Claude、Perplexity、Grok、Gemini 等 AI 助手；如果搜了两小时仍无进展，可以标记「解不出」然后放弃。（1,266 题中有 11 题因故未被尝试，实际统计 1,255 题。）</p>
+
+  <div class="metrics">
+    <div class="metric"><div class="num">70.8<span class="unit">%</span></div><div class="lbl">888 / 1,255：花两小时后放弃</div></div>
+    <div class="metric"><div class="num">29.2<span class="unit">%</span></div><div class="lbl">367 / 1,255：人类给出了答案</div></div>
+    <div class="metric"><div class="num">86.4<span class="unit">%</span></div><div class="lbl">317 / 367：人类答案与参考答案一致</div></div>
+  </div>
+
+  <figure>
+    <div class="svgwrap">
+      <svg viewBox="0 0 820 190" role="img" aria-label="人类做题结果堆叠条">
+        <text x="20" y="24" font-size="13" font-weight="600">1,255 道被尝试的题</text>
+        <rect x="20" y="36" width="552" height="34" rx="4" fill="#ece0c7" stroke="#e0d2b4"/>
+        <text x="296" y="58" font-size="13" text-anchor="middle" class="soft">放弃 888 题（70.8%）</text>
+        <rect x="572" y="36" width="228" height="34" rx="4" fill="#b35c1e"/>
+        <text x="686" y="58" font-size="13" text-anchor="middle" class="accw" font-weight="600">解出 367（29.2%）</text>
+        <path d="M572 74 L20 122 M800 74 L800 122" stroke="#8a7e66" stroke-dasharray="3 3" fill="none"/>
+        <text x="20" y="118" font-size="13" font-weight="600">其中「解出」的 367 题</text>
+        <rect x="20" y="130" width="780" height="34" rx="4" fill="#ece0c7" stroke="#e0d2b4"/>
+        <rect x="20" y="130" width="674" height="34" rx="4" fill="#d68b53"/>
+        <text x="357" y="152" font-size="13" text-anchor="middle" class="accw" font-weight="600">与参考答案一致 317（86.4%）</text>
+        <text x="747" y="152" font-size="12" text-anchor="middle" class="soft">不一致 50</text>
+      </svg>
+    </div>
+    <figcaption>把论文表 2 画成两条堆叠条：上条是「放弃 vs 解出」，下条把「解出」再拆成「答案与参考一致 vs 不一致」。信息是：多数题连有经验的标注员两小时都拿不下；即便拿下，也有约 14% 与参考答案对不上（50 题是 367−317 的推算值）。</figcaption>
+  </figure>
+
+  <p>论文还给了解题耗时的直方图（Figure 3）：解出的题耗时分布很宽，有不到一小时的，也有很多要两三个小时；放弃的题按规则都是试了大约两小时才放弃。</p>
+
+  <div class="note"><strong>怎么理解这个人类基线（论文自己的提醒）：</strong>这些标注员对数据集很熟，但不是「竞赛级的网络搜索者」；很多被放弃的题，有充足时间的资深人士（比如侦探、调查记者）也许能解出。所以 29.2% 是「一批受过训练的标注员、限时两小时」的成绩，<strong>不是人类能力上限</strong>。</div>
+
+  <h3>模型：联网不够，还得会推理与搜索策略</h3>
+  <p>论文评测了一组 OpenAI 模型。同时给出「准确率」与「校准误差」（模型自报信心与真实正确率的偏差，越高越不可靠）：</p>
+
+  <figure>
+    <div class="svgwrap">
+      <svg viewBox="0 0 820 250" role="img" aria-label="OpenAI 各模型在 BrowseComp 上的准确率">
+        <g font-size="13">
+          <text x="200" y="36" text-anchor="end">GPT-4o（不联网）</text><rect x="210" y="22" width="5" height="22" fill="#d68b53"/><text x="224" y="38" class="soft" font-size="12">0.6%</text>
+          <text x="200" y="76" text-anchor="end">GPT-4o + 浏览</text><rect x="210" y="62" width="15" height="22" fill="#d68b53"/><text x="234" y="78" class="soft" font-size="12">1.9%</text>
+          <text x="200" y="116" text-anchor="end">GPT-4.5（不联网）</text><rect x="210" y="102" width="7" height="22" fill="#d68b53"/><text x="226" y="118" class="soft" font-size="12">0.9%</text>
+          <text x="200" y="156" text-anchor="end">OpenAI o1（不联网）</text><rect x="210" y="142" width="79" height="22" fill="#d68b53"/><text x="298" y="158" class="soft" font-size="12">9.9%</text>
+          <text x="200" y="196" text-anchor="end" font-weight="700">Deep Research</text><rect x="210" y="182" width="412" height="22" fill="#b35c1e"/><text x="632" y="198" class="acc" font-size="13" font-weight="700">51.5%</text>
+        </g>
+        <line x1="210" y1="14" x2="210" y2="214" stroke="#8a7e66"/>
+        <text x="210" y="238" font-size="11.5" class="mute">0</text>
+        <text x="610" y="238" font-size="11.5" class="mute" text-anchor="middle">50%</text>
+        <text x="800" y="238" font-size="11.5" class="mute" text-anchor="end">条长按准确率线性比例</text>
+      </svg>
+    </div>
+    <figcaption>论文表 3 的准确率画成条形图。这张图说的是：没有强推理也没有搜索工具的模型，几乎全军覆没（接近 0%）；只加浏览工具，提升有限（0.6% 到 1.9%）；只有推理没有浏览的 o1 明显更好（9.9%）；而「专门训练来持久浏览」的 Deep Research 直接跳到 51.5%。</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr><th>模型</th><th class="n">准确率 (%)</th><th class="n">校准误差 (%)</th></tr></thead>
+      <tbody>
+        <tr><td>GPT-4o</td><td class="n">0.6</td><td class="n">69</td></tr>
+        <tr><td>GPT-4o w/ browsing</td><td class="n">1.9</td><td class="n">82</td></tr>
+        <tr><td>GPT-4.5</td><td class="n">0.9</td><td class="n">68</td></tr>
+        <tr><td>OpenAI o1</td><td class="n">9.9</td><td class="n">65</td></tr>
+        <tr><td><span class="hl">Deep Research</span></td><td class="n"><span class="hl">51.5</span></td><td class="n">91</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><strong>怎么读这张表。</strong>论文给出三层含义：</p>
+  <ul>
+    <li><strong>浏览工具本身不够。</strong>GPT-4o 开了搜索，只从 0.6% 到 1.9%。工具在手，但不知道该往哪搜、怎么组合线索，也没用。</li>
+    <li><strong>推理能力有独立贡献。</strong>o1 不联网就有 9.9%，论文解释为部分答案可以靠模型内部知识加推理「推」出来。</li>
+    <li><strong>「训练成会持久搜索」是决定性差别。</strong>Deep Research 靠自主搜索、综合多来源、根据看到的东西改变搜索方向，做到约一半。</li>
+  </ul>
+  <div class="note"><strong>必须记住的脚注：</strong>论文在表 3 下面明确写了，Deep Research 模型的训练数据里<em>专门包含教它做 BrowseComp 类任务的数据</em>。所以 51.5% 不是「零样本泛化」，而是「针对这类任务训练过之后」的成绩，跨系统比较时这一点很重要。</div>
+
+  <h3>越会搜索的模型，越自信地错</h3>
+  <p>论文还让模型在答案后面给一个 0 到 100% 的信心分，然后算校准误差。结果是：有浏览能力的模型（GPT-4o w/ browsing、Deep Research）的校准误差更高（82% 和 91%），论文推测「访问网络工具可能让模型对错误答案更自信」，与 OpenAI 此前对 Deep Research 的观察一致：它难以准确表达不确定性。</p>
+  <p>所以呢？在需要「可信」的信息检索场景里，光看准确率不够：一个 51.5% 准确、但信心分不可靠的 agent，用户没法从它的口气里判断哪一半可以信。</p>
+</section>
+
+<!-- ============ 05 ============ -->
+<section>
+  <h2><span class="num">05</span>难度的形状：算力、并行采样与「其实能解」</h2>
+  <p class="section-lede">除了「多难」，论文还想知道：这些题的难度长什么样？加算力有用吗？</p>
+
+  <h3>算力越多，分数越高</h3>
+  <p>论文的 Figure 1 用早期版本的 Deep Research，在不同的浏览投入下各跑一次完整评测：准确率随测试时算力（对数刻度）<strong>平滑上升</strong>。这与预期一致：题目需要翻很多网页，多给一点预算，就能多探索一些路径。（该图纵轴大约到 60%，未给出可核对的逐点数值，此处不摘录。）</p>
+
+  <h3>并行 64 次再挑一个：能挑对，因为「验证比找答案容易」</h3>
+  <p>作者对每题生成 64 个回答（每个带自信分），试了三种汇总方式：</p>
+  <div class="cards cols-3">
+    <div class="card"><div class="card-title">Majority voting</div><div class="card-body">选出现次数最多的答案。</div></div>
+    <div class="card"><div class="card-title">Weighted voting</div><div class="card-body">零样本让模型给自己的答案打信心分，按信心加权投票。</div></div>
+    <div class="card"><div class="card-title">Best-of-N</div><div class="card-body">在全部样本里直接取信心分最高的那个答案。</div></div>
+  </div>
+  <p>三种方法都比单次尝试好 <strong>15% 到 25%</strong>（原文措辞如此，论文正文未说明是相对提升还是绝对百分点，以原文 Figure 4 为准），其中 Best-of-N 一直最高。</p>
+  <p>论文对这个结果的解释，正好回扣第 02 节：<strong>因为 BrowseComp 是「验证比找答案容易」的基准，模型应该能分辨自己什么时候答对了</strong>。这里有个微妙之处：校准误差很高（信心分的绝对值不准），但信心分的<em>相对高低</em>仍然是有用的信号——模型经常「知道」自己答对了，只是不擅长把它换算成一个准确的概率。</p>
+
+  <h3>难度分布：有 16% 每次都对，有 14% 一次都不对</h3>
+  <div class="metrics">
+    <div class="metric"><div class="num">16<span class="unit">%</span></div><div class="lbl">Deep Research 64 次全对（通过率 100%）的题</div></div>
+    <div class="metric"><div class="num">14<span class="unit">%</span></div><div class="lbl">64 次全错（通过率 0%）的题</div></div>
+    <div class="metric"><div class="num">1,266<span class="unit">题</span></div><div class="lbl">每题跑 64 次，统计 Deep Research 与 o1 的通过率分布（论文 Figure 5）</div></div>
+  </div>
+  <p>中间大量的题介于两者之间，说明「难」不是均匀的：有些题稳定被解，有些题看运气，有些题彻底没戏。</p>
+  <p>更有意思的是「0% 通过率」那一批：作者把<em>正确答案告诉</em> Deep Research，让它去找支持性的网页证据，<strong>大多数情况下它做到了</strong>。这说明这些题不是不可解，而是「没有线索的情况下极难破开」，恰恰是「难找、易验证」的又一次体现。论文的结论：这些任务考的不只是检索，更是<strong>策略性的坚持、灵活的检索改写，以及把分散在多个来源的碎片线索拼起来的能力</strong>。</p>
+</section>
+
+<!-- ============ 06 ============ -->
+<section>
+  <h2><span class="num">06</span>它测什么，不测什么</h2>
+  <p class="section-lede">论文自己的定位很克制：BrowseComp 是一个「不完整但有用」的基准。</p>
+
+  <div class="quote">
+    “Analogous to how programming competitions are a useful proxy for general coding helpfulness, BrowseComp can be seen as measuring an important but limited subset of core browsing capability.”
+    <span class="zh">原文（第 1 节）：就像编程竞赛是衡量通用编码能力的一个有用代理，BrowseComp 衡量的是核心浏览能力中「重要但有限」的一个子集。</span>
+  </div>
+
+  <div class="duo">
+    <div class="panel yes">
+      <h4>它测的（论文第 2.4 节）</h4>
+      <ul>
+        <li><strong>对网络内容做事实推理</strong>：要能判断一条网页信息是否满足题里的某个约束，是否可信。</li>
+        <li><strong>持久性与浏览深度</strong>：答案难找，需要不断尝试、回溯、换路径，而不是搜两下就交卷。</li>
+        <li><strong>搜索的创造性</strong>：很多题用暴力法太慢甚至不可行，必须想出聪明的切入点（例如先从最稀有的约束下手）才能在合理时间内找到。</li>
+      </ul>
+    </div>
+    <div class="panel no">
+      <h4>它没测的（论文明确承认 + 页面补充）</h4>
+      <ul>
+        <li><strong>长答案生成</strong>：答案是一个短字符串，不考写报告、做综述。（论文明确）</li>
+        <li><strong>歧义消解</strong>：真实用户的问题常常含糊，需要追问澄清；BrowseComp 的题目是「说得很清楚」的。（论文明确）</li>
+        <li><strong>常见查询分布</strong>：它「不追求衡量常见查询上的表现」。（论文明确）</li>
+        <li><strong>多模态与交互</strong>：论文把「通过图像、视频、音频或交互式网页找信息」列为未来基准的方向，即本基准以文本网页为主。（论文明确）</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>怀疑者会在哪里卡住</h3>
+  <p>下面这些是读者应有的追问。前三条论文本身有回应，后面标 <span class="mine">页面补充</span> 的是本页作者的推论，不是论文的结论。</p>
+
+  <details class="exp">
+    <summary>「答案是不是真的唯一？」<span class="exp-tag">论文有回应</span></summary>
+    <div class="exp-body">
+      <p>论文承认无法保证。它靠出题人的领域熟悉度、第二位标注员的十分钟试解，以及事后剔除 21 道有问题的题来缓解。这意味着仍可能有个别题存在合法的替代答案，使得得分被略微低估。以论文的表述，这个基准是「likely but not guaranteed」。</p>
+    </div>
+  </details>
+  <details class="exp">
+    <summary>「人类基线是不是太弱？」<span class="exp-tag">论文有回应</span></summary>
+    <div class="exp-body">
+      <p>论文承认这批标注员不是竞赛级搜索者，29.2% 不是人类上限。它提供的是「受过训练的普通标注员，两小时」这个可复现的参照点，用来说明「不是人人都能十分钟搜到」，而不是给出人类极限。</p>
+    </div>
+  </details>
+  <details class="exp">
+    <summary>「分数高就代表会上网了吗？」<span class="exp-tag">论文有回应</span></summary>
+    <div class="exp-body">
+      <p>论文用编程竞赛作类比：CodeForces 上的强者大概率写代码也强，但不保证。同理，BrowseComp 高分说明「非常擅长定位难找的信息」，「不保证泛化到所有需要浏览的任务」。</p>
+    </div>
+  </details>
+  <details class="exp">
+    <summary><span class="mine">页面补充</span>「难度是不是被出题流程『定制』出来的？」<span class="exp-tag">推论</span></summary>
+    <div class="exp-body">
+      <p>题目要通过「GPT-4o、o1、早期 Deep Research 都答不出」才被保留，这是一种对抗式筛选：保留下来的是<em>这几个模型的弱点</em>。对于风格与它们差异较大的系统，题目的「相对难度」可能不同。论文没有讨论这一点，这是本页的推论，读者可自行判断其权重。</p>
+    </div>
+  </details>
+  <details class="exp">
+    <summary><span class="mine">页面补充</span>「评分员是模型，会不会出错？」<span class="exp-tag">推论</span></summary>
+    <div class="exp-body">
+      <p>评分靠 LLM 判语义等价（HLE 的评分 prompt）。答案是短字符串，这个判断通常简单，但边界情形（缩写、别名、日期格式）仍可能有噪声。跨论文比较分数时，评分模型是否一致，是一个隐含变量。</p>
+    </div>
+  </details>
+  <details class="exp">
+    <summary><span class="mine">页面补充</span>「题目会不会泄漏？」<span class="exp-tag">推论</span></summary>
+    <div class="exp-body">
+      <p>论文用 canary string 和「请勿明文公开样题」来防泄漏。但这类措施只能降低、不能消除风险，随着基准被广泛使用，训练污染、答案被网页转载的风险会累积，需要在长期使用中留意。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============ 07 ============ -->
+<section>
+  <h2><span class="num">07</span>读后面论文时：BrowseComp 分数意味着什么</h2>
+  <p class="section-lede">这一节是本页作者的阅读建议，把上面的事实翻译成「看到一个 BrowseComp 数字时该问什么」。</p>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr><th style="width:26%">看到的现象</th><th>它大概意味着</th></tr></thead>
+      <tbody>
+        <tr><td>分数接近 0%–2%</td><td>像 GPT-4o、GPT-4.5 那样，没有多步搜索能力：不是「知识不够」，而是根本没有能力持续追线索。（参考表 3）</td></tr>
+        <tr><td>分数在 10% 上下</td><td>已经有一定推理或工具能力，能靠内部知识加少量检索解出一些「可推出」的题（参考 o1 的 9.9%）。</td></tr>
+        <tr><td>分数在 50% 上下</td><td>已经能像论文里的 Deep Research 那样，反复搜索、改写查询、回溯并综合多来源。</td></tr>
+        <tr><td>同一系统分数因设置而变</td><td>论文显示：算力预算、并行采样次数（1 到 64）、汇总方式（多数投票、加权投票、Best-of-N）都会显著改变分数。所以「BrowseComp: xx%」必须问清是<strong>单次</strong>还是<strong>多次汇总</strong>，给了多少工具调用与时间预算。</td></tr>
+        <tr><td>训练用了类似数据</td><td>论文脚注提示：Deep Research 的训练包含 BrowseComp 类任务数据。后来的系统若也是针对这类「难找易验」题做训练，分数反映的是「这一类技能」，不是通用上网能力。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><span class="mine">页面补充</span>另外三个跨论文比较时值得核对的变量（论文没有逐一讨论，是评测通用常识）：使用的是完整 1,266 题还是子集；评分模型是否相同；agent 的上下文管理与工具集是否可比。差这些，分数不一定可直接比较。</p>
+
+  <div class="note"><strong>一句话总结：</strong>BrowseComp 分数高，代表这个 agent 擅长「拿一堆宽泛线索、在开放网络里持续地、有策略地找到一个特定答案」；它不代表这个 agent 会写好报告、会澄清用户意图，或在日常查询上表现好。</div>
+</section>
+
+<!-- ============ 08 ============ -->
+<section>
+  <h2><span class="num">08</span>延伸：中文版 BrowseComp-ZH</h2>
+  <p class="section-lede">BrowseComp 的题目以英文网络为主；后续有工作把同样的思路搬到中文互联网。</p>
+
+  <p><a href="https://arxiv.org/abs/2504.19314" target="_blank" rel="noopener">BrowseComp-ZH: Benchmarking Web Browsing Ability of Large Language Models in Chinese</a>（arXiv 2504.19314，Peilin Zhou 等）的摘要给出：</p>
+  <ul>
+    <li>共 <strong>289 道多跳（multi-hop）题</strong>，覆盖 <strong>11 个领域</strong>（例如影视、科技、法律、医学）。</li>
+    <li>沿用「从一个简短、客观、易验证的答案（日期、数字、专有名词）倒推出题」的思路。</li>
+    <li>评测了 20 多个语言模型与 agentic 搜索系统：许多准确率不足 10%，只有少数超过 20%，表现最好的 OpenAI Deep Research 约 <strong>42.9%</strong>。</li>
+  </ul>
+  <p>论文的动机之一是：英文基准忽略了中文信息生态里的语言、基础设施与审查等特殊因素。以上信息取自其摘要与检索摘要，具体构造细节与数字请以该论文原文为准。</p>
+</section>
+
+</div>
+
+<footer>
+  <div class="container">
+    <p>原文：<a href="https://arxiv.org/abs/2504.12516" target="_blank" rel="noopener">BrowseComp: A Simple Yet Challenging Benchmark for Browsing Agents ↗ 阅读原文</a> · Jason Wei 等 · OpenAI · arXiv 2504.12516</p>
+    <p><a href="https://openai.com/index/browsecomp/" target="_blank" rel="noopener">OpenAI 发布页</a> · <a href="https://github.com/openai/simple-evals" target="_blank" rel="noopener">github.com/openai/simple-evals</a></p>
+    <p>本页为中文导读，图 1、图 2、图 3、图 4、图 5 均为依据论文数字自制的示意图；标注「页面补充」的内容是导读作者的推论，不是原文结论。核心数字以原论文为准。</p>
+  </div>
+</footer>
+
+</body>
+</html>

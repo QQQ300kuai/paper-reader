@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search-R1 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body)"></script>
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+code { font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+
+/* series nav (injected by the series host; styles kept for consistency) */
+.seriesnav { background: var(--bg-3); border-bottom: 1px solid var(--line); font-size: 13px; }
+.seriesnav-inner { max-width: 860px; margin: 0 auto; padding: 9px 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a { color: var(--ink-soft); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 246, 234, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topnav-inner {
+  max-width: 860px; margin: 0 auto; padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src {
+  font-size: 13px; color: var(--accent); text-decoration: none;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-2); white-space: nowrap;
+}
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+h1 { font-size: 44px; line-height: 1.15; margin: 0 0 18px; font-weight: 700; letter-spacing: -0.02em; }
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; line-height: 1.35; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 20px; }
+.tldr { background: var(--bg-2); border-left: 3px solid var(--accent); padding: 22px 26px; border-radius: 4px; margin: 28px 0; }
+.tldr-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 28px; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+h2 .num { display: inline-block; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 16px; font-weight: 500; margin-right: 12px; vertical-align: middle; }
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+ul, ol { margin: 0 0 16px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: white; padding: 16px; border-radius: 6px; border: 1px solid var(--line); }
+figure.compact img { padding: 8px; max-width: 560px; width: 100%; }
+figcaption { text-align: center; font-size: 13px; color: var(--ink-mute); margin-top: 12px; padding: 0 12px; line-height: 1.65; }
+figcaption strong { color: var(--ink-soft); }
+.fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.fig-row figure { margin: 0; }
+
+/* equations */
+.eq { background: var(--code-bg); padding: 16px 18px; border-radius: 6px; margin: 18px 0; font-size: 15px; overflow-x: auto; text-align: center; border: 1px solid var(--line); }
+.eq-note { font-size: 13px; color: var(--ink-mute); text-align: center; margin: -8px 0 18px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; transition: background 0.2s; }
+details.exp[open] { background: var(--bg); }
+details.exp > summary { cursor: pointer; padding: 16px 22px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before {
+  content: '+'; display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg);
+  font-size: 14px; font-weight: 600; flex-shrink: 0;
+}
+details.exp[open] > summary::before { content: '−'; }
+.exp-tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; background: var(--bg-3); padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-2); border-radius: 6px; overflow: hidden; }
+table.cmp th, table.cmp td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl, table.cmp td.hl { color: var(--accent); font-weight: 600; }
+table.cmp.num td, table.cmp.num th { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+table.cmp.num td:first-child, table.cmp.num th:first-child { text-align: left; font-family: inherit; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.metric .big { font-size: 32px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; font-weight: 500; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+.metric .lbl .mute { color: var(--ink-mute); }
+
+/* note */
+.note { background: var(--bg-3); padding: 14px 18px; border-radius: 6px; font-size: 14px; color: var(--ink-soft); margin: 18px 0; border-left: 3px solid var(--accent-soft); }
+.note strong { color: var(--ink); }
+
+/* prompt / code block */
+pre.block { background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; font-size: 13px; line-height: 1.7; overflow-x: auto; margin: 18px 0; white-space: pre-wrap; word-break: break-word; }
+.src-tag { font-size: 12px; color: var(--ink-mute); margin: -8px 0 18px; }
+
+/* trajectory demo */
+.traj-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 20px 0 10px; }
+.traj-bar .hint { font-size: 13px; color: var(--ink-mute); }
+.toggle { font-family: inherit; font-size: 13px; font-weight: 500; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink-soft); cursor: pointer; transition: background 0.2s, color 0.2s; }
+.toggle:hover { background: var(--bg-3); }
+.toggle[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.traj { border: 1px solid var(--line); background: var(--bg-2); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.seg { display: grid; grid-template-columns: 96px 1fr 84px; gap: 12px; align-items: start; padding: 9px 12px; border-radius: 6px; font-size: 13.5px; line-height: 1.6; background: var(--bg); border: 1px solid var(--line); transition: opacity 0.25s, background 0.25s; }
+.seg .tag { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 500; color: var(--ink-mute); padding-top: 2px; }
+.seg .txt { color: var(--ink-soft); word-break: break-word; }
+.seg .flag { font-family: 'JetBrains Mono', monospace; font-size: 11px; text-align: center; padding: 2px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-mute); visibility: hidden; }
+.seg.gen { border-left: 3px solid var(--accent); }
+.seg.gen .tag { color: var(--accent); font-weight: 600; }
+.seg.ret { background: var(--bg-3); border-style: dashed; }
+.seg.ctx { background: transparent; border-style: dashed; }
+.traj.show-mask .flag { visibility: visible; }
+.traj.show-mask .seg.gen .flag { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.traj.show-mask .seg.ret { opacity: 0.55; }
+.legend { display: flex; gap: 18px; margin-top: 12px; font-size: 12.5px; color: var(--ink-mute); flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* loop flow */
+.flow { display: grid; gap: 10px; margin: 20px 0; }
+.flow-row { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; }
+.flow-row .n { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 13px; color: var(--bg); background: var(--accent); width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.flow-row .t { font-size: 14.5px; color: var(--ink-soft); }
+.flow-row .t strong { display: block; color: var(--ink); margin-bottom: 2px; }
+.flow-row.alt { background: var(--bg); }
+
+/* role cards */
+.role-card { display: grid; grid-template-columns: 120px 1fr; gap: 18px; padding: 16px 20px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; }
+.role-card .glyph { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--accent); font-weight: 600; text-align: center; background: var(--bg); border: 1px dashed var(--accent-soft); border-radius: 6px; padding: 10px 4px; display: flex; align-items: center; justify-content: center; line-height: 1.5; }
+.role-card h4 { margin: 0 0 4px; color: var(--ink); font-size: 15px; }
+.role-card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+/* two-column compare */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.duo .col { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.duo .col h4 { margin: 0 0 8px; color: var(--ink); font-size: 15px; }
+.duo .col ul { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 60px; font-size: 13px; color: var(--ink-mute); text-align: center; }
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .topnav-inner { padding: 12px 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .fig-row { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .role-card { grid-template-columns: 1fr; }
+  .duo { grid-template-columns: 1fr; }
+  .seg { grid-template-columns: 1fr; gap: 4px; }
+  .seg .flag { justify-self: start; }
+  figure img { padding: 8px; }
+}
+</style>
+</head>
+<body>
+<style>
+.as-seriesnav{background:#ece0c7;border-bottom:1px solid #e0d2b4;font:13px/1.6 'Inter','Noto Sans SC',-apple-system,sans-serif}
+.as-seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.as-seriesnav .lbl{color:#8a7e66;font-weight:500;margin-right:2px}
+.as-seriesnav a{color:#5b5142;text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent}
+.as-seriesnav a:hover{border-color:#e0d2b4;background:#f4ead7}
+.as-seriesnav a.current{background:#b35c1e;color:#fbf6ea;font-weight:600}
+.as-seriesnav .grp{color:#8a7e66;font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 2px 0 8px;white-space:nowrap}
+@media (max-width:880px){.as-seriesnav-inner{padding:9px 16px}}
+</style>
+<div class="as-seriesnav"><div class="as-seriesnav-inner">
+<span class="lbl">系列 · Agentic Search</span>
+<a href="../index.html">总览</a>
+<span class="grp">阶段 0 · 地图</span>
+<a href="../survey-llm-deep-search-agents/index.html">综述</a>
+<span class="grp">阶段 1 · 范式</span>
+<a href="../webthinker/index.html">WebThinker</a>
+<a class="current" href="index.html">Search-R1</a>
+<span class="grp">阶段 2 · 训练</span>
+<a href="../how-to-train-deep-research-agent/index.html">How to Train</a>
+<a href="../deepresearcher/index.html">DeepResearcher</a>
+<a href="../websailor/index.html">WebSailor</a>
+<span class="grp">阶段 3 · 评测</span>
+<a href="../browsecomp/index.html">BrowseComp</a>
+<span class="grp">阶段 4 · 前沿</span>
+<a href="../quest/index.html">QUEST</a>
+<a href="../over-searching/index.html">Over-Searching</a>
+<a href="../marco-deepresearch/index.html">Marco DeepResearch</a>
+</div></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">Search-R1 <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2503.09516" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">arXiv 2503.09516 · UIUC · UMass Amherst · Google Cloud AI Research</div>
+  <h1>
+    让模型在强化学习里，自己学会「想一想、搜一搜、再想一想」
+    <span class="en">Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning</span>
+  </h1>
+  <div class="authors">Bowen Jin, Hansi Zeng, Zhenrui Yue, Jinsung Yoon, Sercan Ö. Arık, Dong Wang, Hamed Zamani, Jiawei Han · 首次提交于 2025 年 3 月 12 日（本页依据 ar5iv 上的版本）</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>让 LLM 用搜索引擎，常见做法有两种：要么一次检索塞进上下文（RAG），要么靠提示词或人工标注的轨迹教它调用工具。前者不会「多轮追问」，后者需要大量高质量轨迹，很难规模化。DeepSeek-R1-Zero 已经证明，<strong>只用最终答案对不对这一个奖励，就能用强化学习（RL）逼出推理能力</strong>——但那是纯「脑内」推理，没有外部搜索。</p>
+    <p>Search-R1 把搜索引擎当成 RL 环境的一部分：模型一边生成，一边用 <code>&lt;search&gt;query&lt;/search&gt;</code> 发起检索，检索结果被包进 <code>&lt;information&gt;</code> 塞回上下文，再接着推理，直到写出 <code>&lt;answer&gt;</code>。训练时有两个关键做法：<strong>对检索回来的 token 做 loss mask（只优化模型自己生成的 token）</strong>，以及<strong>只用最终答案的 Exact Match 作为奖励</strong>。</p>
+    <p>结果：在 7 个问答数据集上，相对同设定的 RAG 基线，Qwen2.5-7B 平均相对提升 41%，Qwen2.5-3B 提升 20%。PPO 稳定、GRPO 收敛快；模型训练中会越来越多地调用搜索。后来一大批 RL 搜索 agent，基本都是在这套骨架上换数据、换奖励、换算法或换工具。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>问题：模型知道要搜，却不会「好好搜」</h2>
+  <p class="section-lede">LLM 有两个老毛病：不知道最新或长尾的知识，复杂问题上推理也会出错。接搜索引擎能补前者，但「怎么搜」本身就是一门要学的手艺。</p>
+
+  <p>看一个多跳问题：「Curious 这款女士香水是某位歌手推出的，这位歌手出生在哪个城市和州？」要答对，得先搜出香水属于谁，再搜这个人的出生地。第二次搜什么，取决于第一次搜到了什么。这就是<strong>推理和检索必须交错进行</strong>的场景。论文把现有做法归为几类，先看它们各自卡在哪：</p>
+
+  <details class="exp">
+    <summary>RAG：先检索一次，再生成<span class="exp-tag">one-shot retrieval</span></summary>
+    <div class="exp-body">
+      <p><strong>做法</strong>：把用户问题当查询，取回几段文档，拼在问题前面，交给 LLM 生成答案。流程固定，工程上简单。</p>
+      <p><strong>卡在哪</strong>：检索只发生一次，查询就是原始问题本身。多跳问题里，第一次检索往往只能命中第一跳，后面的信息拿不到；检索到不相关内容时，模型也没法自己决定「换个问法再搜」。论文指出这类方法容易检索到不相关信息、或提供不了足够有用的上下文。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>把搜索当工具：提示词驱动或监督微调<span class="exp-tag">IRCoT / ReAct / Toolformer</span></summary>
+    <div class="exp-body">
+      <p><strong>做法</strong>：IRCoT 和 ReAct 通过提示词引导模型交替推理和调用搜索；Toolformer 则用监督微调（SFT）教模型调用搜索。</p>
+      <p><strong>卡在哪</strong>：提示词方法依赖模型「本来就会」，模型没被训练过怎么和搜索引擎配合，效果往往不理想；SFT 方法需要高质量的标注轨迹，而这类轨迹很难大规模获得。论文原话是：这些方法依赖难以规模化获得的高质量标注轨迹。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>DeepSeek-R1-Zero：纯 RL 逼出推理，但没有搜索<span class="exp-tag">RL with outcome reward</span></summary>
+    <div class="exp-body">
+      <p><strong>做法</strong>：不给示范轨迹，用规则化的结果奖励（答案对不对）直接对基座模型做 RL，模型自己长出了长链推理。</p>
+      <p><strong>卡在哪</strong>：它的推理只用模型参数里的知识（论文称之为 parametric reasoning）。RL 能不能同样教会模型「什么时候搜、搜什么、搜回来怎么用」，在当时是个开放问题。这正是 Search-R1 要回答的。</p>
+    </div>
+  </details>
+
+  <p>作者把「把搜索引擎接进 RL」的难点归纳为三条，后面每一节基本都在回答其中之一：</p>
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">① 稳定性</div>
+      <div class="card-body">检索回来的文本夹在生成序列里，RL 该怎么对待它？处理不好，优化会不稳定。→ 第 04 节 loss mask</div>
+    </div>
+    <div class="card">
+      <div class="card-title">② 多轮交错</div>
+      <div class="card-body">模型要能根据问题难度决定搜几次、每次搜什么。→ 第 03 节 rollout 与轨迹格式</div>
+    </div>
+    <div class="card">
+      <div class="card-title">③ 奖励设计</div>
+      <div class="card-body">不清楚只有最终答案对错的简单奖励，能否教出有意义且一致的搜索行为。→ 第 05 节</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 核心框架 ============ -->
+<section>
+  <h2><span class="num">02</span>核心思想：搜索引擎是环境的一部分</h2>
+  <p class="section-lede">在普通的 RLHF / R1 式训练里，一条回答 <em>y</em> 的每个 token 都由策略模型自己采样。Search-R1 改了一件事：<em>y</em> 里混进了搜索引擎返回的文本。</p>
+
+  <p>先说直觉：把「推理 + 搜索」看成一个游戏。模型每一步要么继续写想法，要么发出一个搜索请求；搜索引擎像游戏环境一样，收到请求后返回一段文本，模型再基于新的状态继续走。最后只在游戏结束时打分：答案对，得 1 分，不对，得 0 分。RL 要做的，就是让模型学会哪些「走法」（什么时候搜、怎么写查询、怎么读结果）更容易得分。</p>
+
+  <p>形式上，论文把标准 RL 目标里的策略 <em>π<sub>θ</sub>(y|x)</em> 换成「带搜索引擎的策略」：</p>
+  <div class="eq">
+    \[
+    \max_{\pi_\theta}\;\mathbb{E}_{x\sim\mathcal{D},\,y\sim\pi_\theta(\cdot\mid x;\mathcal{R})}\big[r_\phi(x,y)\big]\;-\;\beta\,\mathbb{D}_{\mathrm{KL}}\big[\pi_\theta(y\mid x;\mathcal{R})\,\|\,\pi_{\mathrm{ref}}(y\mid x;\mathcal{R})\big]
+    \]
+  </div>
+  <p>读法：<em>x</em> 是问题，<em>𝓡</em> 是搜索引擎，<em>y</em> 是「模型生成 + 检索结果」交错而成的整条轨迹，<em>r<sub>φ</sub></em> 是奖励，KL 项让策略不要偏离参考模型太远。和原来的式子唯一的区别，就是所有的策略都多了一个 <em>;𝓡</em>：轨迹不再是模型独自写出来的，而是模型和搜索引擎共同产生的。论文用 <em>π<sub>θ</sub>(·|x) ⊗ 𝓡</em> 表示这种「交错的检索与推理」。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2503.09516/assets/main.svg" alt="Search-R1 with PPO and GRPO, original Figure 1" loading="lazy">
+    <figcaption><strong>Figure 1（原论文）</strong>· 上半是 PPO，下半是 GRPO。共同点：左侧的 Rollout Module 里，Policy LLM 和 Search Engine 相互交替（一上一下的箭头），产出带检索内容的完整轨迹。区别在右侧：PPO 需要 Value LLM 估计价值、再和 Reward Model 与 Reference LLM 的信号一起做 GAE 得到优势 A；GRPO 则对同一问题采样 G 条轨迹，直接在组内比较奖励算出各自的优势，不需要 Value LLM。</figcaption>
+  </figure>
+
+  <div class="note">
+    <strong>所以呢</strong>：这一改动让「搜索」从一个外挂流水线变成了<strong>可以被 RL 直接优化的动作</strong>。模型什么时候搜、搜几次、怎么写查询，不再由人写死，而是被最终得分反向塑造。这也是之后各种 RL 搜索 agent 共享的基本结构。
+  </div>
+</section>
+
+<!-- ============ 轨迹格式 ============ -->
+<section>
+  <h2><span class="num">03</span>推理—搜索—推理：轨迹长什么样</h2>
+  <p class="section-lede">Search-R1 用一套很朴素的标签，把「想、搜、看、答」四种内容切开。这套标签既是模型的输出格式，也是训练时区分「谁写的」的依据。</p>
+
+  <h3>训练模板：只约束结构，不约束内容</h3>
+  <p>模型看到的提示词只有下面这一段（论文 Table 1，问题占位符会被替换成具体问题）：</p>
+  <pre class="block">Answer the given question. You must conduct reasoning inside &lt;think&gt; and &lt;/think&gt; first every time you get new information. After reasoning, if you find you lack some knowledge, you can call a search engine by &lt;search&gt; query &lt;/search&gt;, and it will return the top searched results between &lt;information&gt; and &lt;/information&gt;. You can search as many times as you want. If you find no further external knowledge needed, you can directly provide the answer inside &lt;answer&gt; and &lt;/answer&gt; without detailed illustrations. For example, &lt;answer&gt; xxx &lt;/answer&gt;. Question: question.</pre>
+  <p class="src-tag">来源：原论文 Table 1（Template for Search-R1）</p>
+  <p>值得注意的是它<strong>没有</strong>做什么：没有要求「必须反思」「必须搜索」「先分解问题」。作者的解释是，刻意只约束结构、不引入内容偏置，才能看到 RL 自己学出来的行为，不被模板带偏。</p>
+
+  <div class="role-card">
+    <div class="glyph">&lt;think&gt;<br>…&lt;/think&gt;</div>
+    <div><h4>推理（模型生成）</h4><p>每次拿到新信息后先想一想：我已经知道什么、还缺什么。</p></div>
+  </div>
+  <div class="role-card">
+    <div class="glyph">&lt;search&gt;<br>…&lt;/search&gt;</div>
+    <div><h4>搜索请求（模型生成）</h4><p>系统一旦看到 <code>&lt;/search&gt;</code>，就会暂停生成，抽出查询去调搜索引擎。</p></div>
+  </div>
+  <div class="role-card">
+    <div class="glyph">&lt;information&gt;<br>…&lt;/information&gt;</div>
+    <div><h4>检索结果（搜索引擎返回，不是模型生成）</h4><p>由系统拼接进上下文，模型下一步生成时可以读到它。注意它是「环境的输出」，后面 loss mask 针对的就是这一段。</p></div>
+  </div>
+  <div class="role-card">
+    <div class="glyph">&lt;answer&gt;<br>…&lt;/answer&gt;</div>
+    <div><h4>最终答案（模型生成）</h4><p>写出后 rollout 结束，答案会被抽出来与标准答案比对，得到奖励。</p></div>
+  </div>
+
+  <h3>一次 rollout 是怎么跑起来的</h3>
+  <p>论文的 Algorithm 1 描述了 rollout 循环。把它翻成白话：模型一边逐 token 生成，一边盯着三种「停止信号」，遇到就暂停，交给系统处理，再继续。</p>
+
+  <div class="flow">
+    <div class="flow-row"><div class="n">1</div><div class="t"><strong>接着生成，直到遇到停止标记</strong>模型基于「问题 + 已有全部内容」逐 token 生成，直到产出 <code>&lt;/search&gt;</code>、<code>&lt;/answer&gt;</code> 或 <code>&lt;eos&gt;</code> 之一。</div></div>
+    <div class="flow-row"><div class="n">2</div><div class="t"><strong>如果刚才发出了搜索</strong>系统解析 <code>&lt;search&gt;</code> 与 <code>&lt;/search&gt;</code> 之间的查询 q，调用搜索引擎 <em>𝓡(q)</em>，把结果包成 <code>&lt;information&gt;…&lt;/information&gt;</code> 追加进序列，回到第 1 步。</div></div>
+    <div class="flow-row"><div class="n">3</div><div class="t"><strong>如果刚才给出了答案</strong>直接返回整条轨迹，rollout 结束。</div></div>
+    <div class="flow-row alt"><div class="n">!</div><div class="t"><strong>如果两者都不是（格式不合法）</strong>系统追加一句 “My action is not correct. Let me rethink.”，让模型重来。每完成一次上述动作，计数加一。</div></div>
+    <div class="flow-row alt"><div class="n">B</div><div class="t"><strong>动作预算</strong>动作次数达到上限 B 就停止；论文实验里 B 设为 4，默认每次检索返回 top-3 段落。</div></div>
+  </div>
+
+  <h3>一条真实轨迹（论文 Table 9）</h3>
+  <p>下面是论文里那个 Curious 香水例子，模型是 Qwen2.5-7B-Base 训出来的 Search-R1，我把每段内容缩写了。对照一下不搜索的 R1 基线：它直接在 <code>&lt;think&gt;</code> 里凭记忆断言「歌手是 Beyoncé，出生在 Houston, Texas」，答案 Houston 是错的。</p>
+
+  <div class="traj-bar">
+    <span class="hint">点右侧按钮，看训练时哪些片段会参与 loss（下一节的主角）。</span>
+    <button class="toggle" id="maskToggle" type="button" aria-pressed="false">显示 loss mask</button>
+  </div>
+  <div class="traj" id="traj">
+    <div class="seg ctx"><span class="tag">question</span><span class="txt">Curious is a women’s fragrance by a singer born in what city and state?</span><span class="flag">上下文 · 输入</span></div>
+    <div class="seg gen"><span class="tag">&lt;think&gt;</span><span class="txt">I need to find out which city and state a singer, by whom the women’s fragrance “Curious” was created, was born in.</span><span class="flag">I = 1</span></div>
+    <div class="seg gen"><span class="tag">&lt;search&gt;</span><span class="txt">Curious fragrance information</span><span class="flag">I = 1</span></div>
+    <div class="seg ret"><span class="tag">&lt;information&gt;</span><span class="txt">Doc 1 (Curious (fragrance)): Curious is a women’s fragrance by Britney Spears for Elizabeth Arden … released in September 2004 …</span><span class="flag">I = 0</span></div>
+    <div class="seg gen"><span class="tag">&lt;think&gt;</span><span class="txt">I need to find out which city and state Britney Spears, the singer behind “Curious” fragrance, was born in.</span><span class="flag">I = 1</span></div>
+    <div class="seg gen"><span class="tag">&lt;search&gt;</span><span class="txt">Britney Spears birthplace</span><span class="flag">I = 1</span></div>
+    <div class="seg ret"><span class="tag">&lt;information&gt;</span><span class="txt">Doc 1 (Britney Spears): … Spears was born in McComb, Mississippi, the second child of Lynne Irene Bridges and James Parnell Spears …</span><span class="flag">I = 0</span></div>
+    <div class="seg gen"><span class="tag">&lt;think&gt;</span><span class="txt">Since Britney Spears was born in McComb, Mississippi, I need to find out which city and state that is.</span><span class="flag">I = 1</span></div>
+    <div class="seg gen"><span class="tag">&lt;search&gt;</span><span class="txt">McComb, Mississippi location</span><span class="flag">I = 1</span></div>
+    <div class="seg ret"><span class="tag">&lt;information&gt;</span><span class="txt">Doc 1 (McComb, Mississippi): McComb is a city in Pike County, Mississippi, United States … founded in 1872 …</span><span class="flag">I = 0</span></div>
+    <div class="seg gen"><span class="tag">&lt;think&gt;</span><span class="txt">I have found that Britney Spears was born in McComb, Mississippi. Since the question asks for the city and state, I just need to confirm the state, which I already know from the previous search.</span><span class="flag">I = 1</span></div>
+    <div class="seg gen"><span class="tag">&lt;answer&gt;</span><span class="txt">McComb, Mississippi</span><span class="flag">I = 1</span></div>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--accent)"></i>模型生成（参与 loss）</span>
+    <span><i style="background:var(--bg-3);border:1px dashed var(--ink-mute)"></i>搜索引擎返回（不参与 loss，但仍在上下文里）</span>
+    <span><i style="border:1px dashed var(--ink-mute)"></i>输入问题</span>
+  </div>
+  <p style="margin-top:16px">这条轨迹里，第三次搜索之后模型其实已经知道答案（Britney Spears 出生在 McComb, Mississippi），却又做了一次「McComb, Mississippi location」的搜索来核实。论文把这称为 self-verification，并指出这和无检索 RL 里观察到的「验证式推理」是一类现象——没人教它验证，它从奖励里自己学到了。</p>
+
+  <div class="note">
+    <strong>图注补充</strong>：这张轨迹图是我根据论文 Table 9 整理并标注的（原文为文本表格，没有图），I = 1 / 0 对应下一节公式里的 <em>I(y<sub>t</sub>)</em>。
+  </div>
+</section>
+
+<!-- ============ loss mask ============ -->
+<section>
+  <h2><span class="num">04</span>为什么要对检索回来的 token 做 loss mask</h2>
+  <p class="section-lede">这是 Search-R1 相对「把 R1 直接接上搜索」最重要的一个工程细节，也是最容易被读者一带而过的地方。</p>
+
+  <h3>做法本身很简单</h3>
+  <p>PPO 和 GRPO 的 loss 默认是在整条序列的每个 token 上算的。但在 Search-R1 里，序列里有两类 token：模型自己生成的，和搜索引擎返回的。论文的做法是：<strong>只在模型自己生成的 token 上算策略梯度，检索 token 被排除在优化之外</strong>。落实到公式里，就是给每个 token 一个指示函数 <em>I(y<sub>t</sub>)</em>：</p>
+  <div class="eq">
+    \[
+    \mathcal{J}_{\mathrm{PPO}}(\theta)=\mathbb{E}\!\left[\frac{1}{\sum_{t=1}^{|y|}I(y_t)}\sum_{t:\,I(y_t)=1}\min\!\Big(\rho_t A_t,\ \mathrm{clip}(\rho_t,\,1-\epsilon,\,1+\epsilon)\,A_t\Big)\right],\quad \rho_t=\frac{\pi_\theta(y_t\mid x,y_{&lt;t};\mathcal{R})}{\pi_{\mathrm{old}}(y_t\mid x,y_{&lt;t};\mathcal{R})}
+    \]
+  </div>
+  <p class="eq-note">\(I(y_t)=1\) 表示第 t 个 token 由 LLM 生成，\(I(y_t)=0\) 表示它是检索结果。求和只走 \(I=1\) 的位置，归一化也只除以模型生成的 token 数。GRPO 的目标同样带 \(I\)，且 KL 项也只在这些 token 上计算。</p>
+
+  <p>要抓住的一点是：mask 只作用于 <strong>loss</strong>，不作用于<strong>上下文</strong>。检索结果依然留在序列里，模型后续生成时仍然能读到它、依赖它；只是不再要求模型去「学会生成」这些文字。</p>
+
+  <h3>为什么这么做？</h3>
+  <p>论文对原因只给了一句话：对检索 token 也做同样的优化，会导致 unintended learning dynamics（意料之外的学习动态）。它没有展开机理。下面是我基于 RL 原理做的解读，请当作合理推断而不是原文结论：</p>
+  <ul>
+    <li><strong>检索 token 不是模型的「决定」。</strong>策略梯度的逻辑是：模型做了某个选择，结果好就提高这个选择的概率。检索文本是环境返回的、模型没有选择过；对它们做梯度更新，等于在训练模型去「预测维基百科的下一个词」，这与「答对问题」无关，还会把训练信号稀释。</li>
+    <li><strong>检索内容体量大，容易压过真正的决策。</strong>每次检索返回若干段落（默认 top-3），而模型写的 <code>&lt;search&gt;</code> 只是一个短查询。不 mask 的话，序列里绝大多数 token 是环境文本，它们的梯度会淹没查询和推理 token 的信号。</li>
+    <li><strong>这些文本不来自策略分布。</strong>PPO/GRPO 的重要性比 <em>π<sub>θ</sub>/π<sub>old</sub></em> 建立在「这些 token 是策略采样得到」的假设上，对外部文本套用它没有意义。</li>
+  </ul>
+
+  <h3>证据：mask 到底有多大影响</h3>
+  <p>论文做了消融（Qwen2.5-7B-Base，PPO）：去掉 mask 后，7 个数据集的平均 EM 从 <strong>0.431 降到 0.343</strong>；在 Qwen2.5-3B-Base 上是 <strong>0.303 降到 0.262</strong>。论文还给了训练曲线：</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2503.09516/assets/Search-R1_qwen7b-loss-mask.svg" alt="Retrieved token loss masking study on Qwen2.5-7b-base, original Figure 3(b)" loading="lazy" style="max-width:520px">
+    <figcaption><strong>Figure 3(b)（原论文）</strong>· Qwen2.5-7B-Base 上，蓝线是带 mask，橙线是不带 mask 的训练奖励曲线。前 200 步两者差距不算大，但带 mask 的更高、更平稳；不带 mask 的橙线在最后几步（约 220 步之后）急剧崩掉。它说明 mask 的好处不止是最终分数，更是<strong>防止训练崩溃</strong>。</figcaption>
+  </figure>
+
+  <div class="note">
+    <strong>所以呢</strong>：把 RL 接入「有外部环境输出」的场景时，要先分清哪些 token 是策略的动作、哪些是环境的反馈，只优化前者。这个原则后来几乎成了 RL 搜索 agent、RL 工具调用 agent 的默认做法，读别的论文时可以留意它们是否也有类似的 mask 设计。
+  </div>
+</section>
+
+<!-- ============ 奖励 ============ -->
+<section>
+  <h2><span class="num">05</span>只用最终答案的奖励，为什么就够</h2>
+  <p class="section-lede">直觉上，教模型「搜得好」应该给搜索过程打分：查询写得准不准、检索到的文档相不相关、有没有多余的搜索。Search-R1 一样都没做。</p>
+
+  <p>它的奖励只有一个规则函数——最终答案与标准答案的精确匹配（Exact Match）：</p>
+  <div class="eq">
+    \[
+    r_\phi(x,y)=\mathrm{EM}(a_{\text{pred}},\,a_{\text{gold}})
+    \]
+  </div>
+  <p class="eq-note">\(a_{\text{pred}}\) 是从 <code>&lt;answer&gt;</code> 标签里抽出的答案，\(a_{\text{gold}}\) 是标准答案。对就是 1，错就是 0。</p>
+  <p>论文还明确写了两个「不做」：<strong>不加格式奖励</strong>（DeepSeek-R1 用过，作者观察到模型已经能很好地遵守格式，留给未来工作）；<strong>不训练神经网络奖励模型</strong>（理由是大规模 RL 里 LLM 对奖励形式很敏感，且额外训练成本高、流程复杂）。</p>
+
+  <h3>「够」的证据和依据是什么</h3>
+  <p>先说清楚：这是一个<strong>经验性</strong>结论，不是推导出来的。论文的证据是：只靠这一个奖励，训练出的模型在 7 个数据集的平均 EM 上超过 RAG、IRCoT、Search-o1 等基线，训练过程中有效搜索次数上升，还出现了自我验证这类没人教过的行为。下面几点是我对「为什么会成立」的理解：</p>
+  <ul>
+    <li><strong>搜索行为和得分强相关。</strong>这些任务的答案来自维基百科，搜得准就能答对，搜得不准就答不对。答案对错本身就是「搜索质量」的一个很强的间接信号。</li>
+    <li><strong>信用分配由算法的基线承担。</strong>论文里 PPO 的 GAE 参数是 λ=γ=1（附录 B.2）。在奖励只出现在轨迹末尾、KL 惩罚很小（β=0.001）的情况下，各个 token 的优势大致是「最终得分减去价值函数对当前状态的预估」：最终奖励被广播给所有生成的 token，critic 负责给出每一步的基线。GRPO 则是用同一个问题的多条轨迹的平均奖励当基线。也就是说，没有过程奖励，也能区分「这一步之后得分提高了」还是「降低了」。</li>
+    <li><strong>没有过程奖励，也就没有被「奖励作弊」的入口。</strong>如果给「检索到了包含答案的文档」打分，模型可能学会去刷这个指标而不是真的答对。规则化的最终结果奖励难以被投机。这一点是我的推断，论文只说明了避免神经奖励模型的原因。</li>
+  </ul>
+
+  <h3>怀疑者会卡在哪</h3>
+  <ul>
+    <li><strong>奖励很稀疏。</strong>多轮里只有最后一个 0/1，早期模型答对率低时信号很弱。图 2(c) 的训练奖励从较低的起点（约 0.1 多）慢慢爬升，正说明有一段「摸索期」。</li>
+    <li><strong>EM 只适合短的、有唯一标准答案的问题。</strong>它要求抽出的答案与标准答案精确匹配；开放式长回答、没有唯一标准答案的任务，这套奖励并不直接适用（这一点是我的推断，论文没有专门讨论）。</li>
+    <li><strong>只在这一类任务上验证过。</strong>论文明确把「更复杂的奖励机制」列入了未来工作。</li>
+  </ul>
+</section>
+
+<!-- ============ PPO vs GRPO ============ -->
+<section>
+  <h2><span class="num">06</span>PPO 和 GRPO：稳还是快</h2>
+  <p class="section-lede">Search-R1 是一个和具体 RL 算法解耦的框架，论文把两种主流算法都实现了一遍，并做了对比。</p>
+
+  <div class="duo">
+    <div class="col">
+      <h4>PPO（actor-critic）</h4>
+      <ul>
+        <li>需要额外训练一个 <strong>Value LLM（critic）</strong>，用 GAE 估计每个 token 的优势</li>
+        <li>critic 要先热身，才能给出有用的基线，所以<strong>起步慢</strong></li>
+        <li>训练更<strong>稳定</strong>，论文里未见奖励崩溃</li>
+        <li>本文默认使用</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h4>GRPO（group relative）</h4>
+      <ul>
+        <li>不需要 critic；对同一个问题采样 G 条轨迹，用<strong>组内平均奖励</strong>当基线</li>
+        <li>省掉热身，<strong>收敛更快</strong></li>
+        <li>KL 项直接加在 loss 里，而不是塞进奖励</li>
+        <li>训练久了可能出现<strong>奖励崩溃</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <p>GRPO 的「组内相对」是什么意思？直觉：不去学一个函数来回答「这条轨迹应该得多少分」，而是直接看「这条轨迹比同一个问题下其它几条平均好多少」。一种常见的写法是把组内奖励标准化：</p>
+  <div class="eq">
+    \[
+    \hat{A}_{i}=\frac{r_i-\mathrm{mean}(\{r_1,\dots,r_G\})}{\mathrm{std}(\{r_1,\dots,r_G\})}
+    \]
+  </div>
+  <p class="eq-note">这是 GRPO 的通行写法；本文正文只说 \(\hat A_{i,t}\) 「基于组内相对奖励计算」，没有展开公式，具体以原文和 GRPO 原论文为准。附录里 GRPO 每个问题采样 5 条（G=5）。</p>
+
+  <div class="fig-row">
+    <figure class="compact">
+      <img src="https://ar5iv.labs.arxiv.org/html/2503.09516/assets/Search-R1_qwen-3b-base-ppo-grpo-new.svg" alt="PPO vs GRPO training reward, original Figure 2(a)" loading="lazy">
+      <figcaption><strong>Figure 2(a)（原论文）</strong>· PPO（蓝）与 GRPO（橙）的训练奖励曲线（图中的曲线对应 Qwen2.5-3B-Base）。GRPO 起步快得多：100 步时奖励已到约 0.38，PPO 要到三百步左右才接近同一水平；但 GRPO 在 230 步左右突然掉到接近 0，就是文中所说的 reward collapse。PPO 慢一些，但一直稳到 500 步。</figcaption>
+    </figure>
+    <div>
+      <h4>最终成绩：没有绝对赢家</h4>
+      <p style="font-size:14.5px">论文的结论是，两者最终的训练奖励相近。但看 7 个数据集的平均 EM，各设置下互有胜负（论文 Table 3）：</p>
+      <div class="tbl-wrap" style="margin-top:8px">
+        <table class="cmp num">
+          <thead><tr><th>设置</th><th>PPO</th><th>GRPO</th></tr></thead>
+          <tbody>
+            <tr><td>7B-Base</td><td class="hl">0.431</td><td>0.350</td></tr>
+            <tr><td>7B-Instruct</td><td>0.385</td><td class="hl">0.396</td></tr>
+            <tr><td>3B-Base</td><td>0.303</td><td class="hl">0.312</td></tr>
+            <tr><td>3B-Instruct</td><td>0.325</td><td class="hl">0.336</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>所以呢</strong>：这里要读出的不是「PPO 更好」，而是一个取舍：想省资源、想快，用 GRPO，但要盯着奖励曲线、保存检查点（论文里训练崩溃时会回退到最近的稳定检查点）；想稳，用 PPO，代价是多一个 critic 和更慢的起步。论文默认选 PPO，主要原因是稳定性。
+  </div>
+
+  <details class="exp">
+    <summary>附录里的一个有趣发现：GRPO 的组大小<span class="exp-tag">Appendix H</span></summary>
+    <div class="exp-body">
+      <p>作者在 Qwen2.5-7B-Base 上对比了 GRPO 的组大小 1、3、5。组越大，收敛越快，但崩溃的风险也越高；组大小为 1 时 GRPO 退化成最朴素的 REINFORCE，反而训练最稳，对没见过的任务泛化更好。</p>
+      <p>7 个数据集平均 EM：size=1 为 0.410，size=3 为 0.363，size=5 为 0.350。也就是说「速度与稳定性」的取舍在组大小这个旋钮上同样存在。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============ 与 R1 的关系 ============ -->
+<section>
+  <h2><span class="num">07</span>它和 DeepSeek-R1 式纯 RL 是什么关系</h2>
+  <p class="section-lede">论文自己的定位是：Search-R1 可以看作 DeepSeek-R1-Zero 的延伸，把 R1-Zero 聚焦的「参数内推理」推广到「搜索增强的推理」。</p>
+
+  <p>两者的共同灵魂是同一个：<strong>不给示范轨迹，只用规则化的最终结果奖励做 RL，让行为自己长出来</strong>。Search-R1 沿用了 R1 的这套训练哲学，不训练神经奖励模型、用规则判对错。但为了把搜索接进来，它改动或新增了几处：</p>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr><th>维度</th><th>DeepSeek-R1-Zero 式（本文的「R1」基线）</th><th>Search-R1</th></tr></thead>
+      <tbody>
+        <tr><td>知识来源</td><td>只有模型参数</td><td>参数 + 检索到的外部文档</td></tr>
+        <tr><td>轨迹结构</td><td>一段 think，然后 answer</td><td>多轮 think → search → information → think …→ answer</td></tr>
+        <tr><td>谁来生成 token</td><td>全部由策略模型采样</td><td>模型 + 搜索引擎，需要对检索 token 做 loss mask</td></tr>
+        <tr><td>奖励</td><td>规则化奖励（含格式奖励）</td><td>只用最终答案 EM；不含格式奖励</td></tr>
+        <tr><td>RL 算法</td><td>GRPO</td><td>PPO / GRPO 都支持，默认 PPO</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>论文的实验里，「R1」是一个公平对照组：用同样的数据、同样的模型、同样的 RL 方法，只是不接搜索引擎。7B 上 R1-base 的平均 EM 是 0.276，Search-R1-base 是 0.431；3B 上分别是 0.229 和 0.303。这说明增益并不只是「RL 训练本身」带来的，让模型学会检索才是关键。</p>
+
+  <p>还有一个和 R1-Zero 类似的现象：<strong>基座模型也能训出来</strong>。论文比较了 Base 和 Instruct 模型：Instruct 起步更高、收敛更快，但训练结束时的奖励非常接近。也就是说，RL 可以把两者的差距拉平，不必先做指令微调。</p>
+
+  <div class="fig-row">
+    <figure class="compact">
+      <img src="https://ar5iv.labs.arxiv.org/html/2503.09516/assets/Search-R1_qwen-7b-response.svg" alt="Response length and train reward, original Figure 2(c)" loading="lazy">
+      <figcaption><strong>Figure 2(c)（原论文）</strong>· Qwen2.5-7B-Base 的响应长度（蓝，左轴）和训练奖励（红，右轴）。长度先降后升再稳定：前约 100 步，模型先学会砍掉多余的废话，奖励只小幅上升；之后模型开始频繁调用搜索，检索内容让序列变长，奖励也显著上升。</figcaption>
+    </figure>
+    <figure class="compact">
+      <img src="https://ar5iv.labs.arxiv.org/html/2503.09516/assets/Search-R1_qwen-7b-valid-search.svg" alt="Number of valid search calls and train reward, original Figure 2(d)" loading="lazy">
+      <figcaption><strong>Figure 2(d)（原论文）</strong>· 同一次训练中的有效搜索次数（蓝，左轴）与训练奖励（红，右轴）。有效搜索次数从大约 1.3 次一路涨到接近 2 次，与奖励同步上升：没有人规定「要多搜」，模型是从奖励里发现多搜更划算的。</figcaption>
+    </figure>
+  </div>
+
+  <div class="note">
+    <strong>读后续论文的一个抓手</strong>：几乎所有 RL 搜索 agent 都可以拆成四个旋钮：训练数据（问题从哪来、多难）、奖励（EM、LLM 裁判、过程奖励）、RL 算法与稳定性技巧、环境（搜索工具是什么、能不能多种工具、网页怎么读）。Search-R1 给的是最小配置：NQ+HotpotQA、EM、PPO/GRPO、维基百科检索。看别的论文时，只需要对照它改了哪个旋钮。
+  </div>
+</section>
+
+<!-- ============ 实验 ============ -->
+<section>
+  <h2><span class="num">08</span>实验结论与局限</h2>
+  <p class="section-lede">实验设置很克制：所有方法用同一个检索器、同一个语料、同一批训练数据、同样的预训练模型，比较才公平。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="big">41<span class="unit">%</span></div>
+      <div class="lbl">Qwen2.5-7B 相对 RAG 基线的平均提升<br><span class="mute">Avg EM 0.431 vs RAG 0.304</span></div>
+    </div>
+    <div class="metric">
+      <div class="big">20<span class="unit">%</span></div>
+      <div class="lbl">Qwen2.5-3B 相对 RAG 基线的平均提升<br><span class="mute">Avg EM 0.325（Instruct）vs RAG 0.270</span></div>
+    </div>
+    <div class="metric">
+      <div class="big">0.479</div>
+      <div class="lbl">Qwen2.5-14B-Base 的 7 数据集平均 EM<br><span class="mute">论文附录 C：模型越大，收益越明显</span></div>
+    </div>
+  </div>
+  <p>百分比是论文摘要口径下的相对提升；这里给出的 Avg EM 取自 Table 2，具体是取哪一个变体来算，以原文为准。</p>
+
+  <p><strong>设置</strong>：用 Qwen2.5-3B / 7B（Base 和 Instruct）；检索用 2018 年维基百科 dump + E5 检索器，每次返回 3 段；训练集是 NQ 和 HotpotQA 合并；评测 7 个数据集，其中 NQ、HotpotQA 是域内（in-domain），TriviaQA、PopQA、2WikiMultiHopQA、Musique、Bamboogle 是域外（out-of-domain）。PPO 训练 500 步，单机 8×H100，最大动作预算 B=4。</p>
+
+  <details class="exp">
+    <summary>看 7B 的分数明细（论文 Table 2 节选）<span class="exp-tag">Qwen2.5-7B · EM</span></summary>
+    <div class="exp-body">
+      <div class="tbl-wrap">
+        <table class="cmp num">
+          <thead><tr><th>方法</th><th>NQ</th><th>TriviaQA</th><th>PopQA</th><th>HotpotQA</th><th>2wiki</th><th>Musique</th><th>Bamboogle</th><th>Avg</th></tr></thead>
+          <tbody>
+            <tr><td>Direct Inference</td><td>0.134</td><td>0.408</td><td>0.140</td><td>0.183</td><td>0.250</td><td>0.031</td><td>0.120</td><td>0.181</td></tr>
+            <tr><td>Search-o1</td><td>0.151</td><td>0.443</td><td>0.131</td><td>0.187</td><td>0.176</td><td>0.058</td><td>0.296</td><td>0.206</td></tr>
+            <tr><td>RAG</td><td>0.349</td><td>0.585</td><td>0.392</td><td>0.299</td><td>0.235</td><td>0.058</td><td>0.208</td><td>0.304</td></tr>
+            <tr><td>R1-base（无搜索 RL）</td><td>0.297</td><td>0.539</td><td>0.202</td><td>0.242</td><td>0.273</td><td>0.083</td><td>0.296</td><td>0.276</td></tr>
+            <tr><td>Search-R1-base</td><td class="hl">0.480</td><td class="hl">0.638</td><td class="hl">0.457</td><td class="hl">0.433</td><td class="hl">0.382</td><td class="hl">0.196</td><td class="hl">0.432</td><td class="hl">0.431</td></tr>
+            <tr><td>Search-R1-instruct</td><td>0.393</td><td>0.610</td><td>0.397</td><td>0.370</td><td>0.414</td><td>0.146</td><td>0.368</td><td>0.385</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>看点：提升不只出现在训练用过的 NQ 和 HotpotQA 上，域外的 2Wiki、Musique、Bamboogle 也大幅领先，说明学到的是「怎么搜」而不是记住了训练集。</p>
+    </div>
+  </details>
+
+  <h3>值得注意的边界</h3>
+  <ul>
+    <li><strong>模型大小有影响。</strong>论文自己指出，7B 相对次优基线（RAG）的领先幅度比 3B 大得多，「越大的模型越会学搜索」。3B 上多跳数据集的优势很弱：Bamboogle 上 3B 的 Search-R1-base 只有 0.088，低于 Search-o1 的 0.320。</li>
+    <li><strong>检索段落数不是越多越好。</strong>附录 G 在 7B-Base 上比较了 top-k=1、3、5：平均 EM 分别是 0.375、0.431、0.400。k=5 一开始学得最快，之后奖励回落、不稳定；论文推测是引入了更多噪声段落，让模型学到「检索内容常常没用」。</li>
+    <li><strong>失败案例真实存在。</strong>论文附录 J 列出了失败案例：有的是没能把复杂问题拆开、被不相关的检索段落带偏（Weezer 首张专辑一例），有的是检索信息不足或有误导（Steve Cochran 那一例，模型最后凭空给出了 Sam Peckinpah 这个错误答案）。</li>
+    <li><strong>范围有限。</strong>任务是短答案的维基百科问答，指标是 EM；论文把更复杂的奖励、按不确定性动态检索、多种工具组合、多模态列为未来方向。</li>
+  </ul>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">09</span>读完之后，带走什么</h2>
+  <p>如果只记一句话：<strong>把搜索引擎放进 RL 的环境里，只在模型自己写的 token 上算 loss，用最终答案的对错当唯一的奖励，模型就能自己学会多轮「想、搜、看、答」。</strong></p>
+  <ol>
+    <li><strong>轨迹格式</strong>：<code>&lt;think&gt;</code> / <code>&lt;search&gt;</code> / <code>&lt;information&gt;</code> / <code>&lt;answer&gt;</code> 四种标签，把「谁写的」标得清清楚楚，这是后面所有设计的基础。</li>
+    <li><strong>loss mask</strong>：环境返回的 token 只当上下文，不当训练目标；去掉它平均 EM 掉了近 9 个点（0.431 到 0.343），还会训练崩溃。</li>
+    <li><strong>outcome reward</strong>：最简单的 EM 奖励就足以教会搜索，信用分配交给 PPO 的 critic 或 GRPO 的组内基线。</li>
+    <li><strong>PPO 与 GRPO</strong>：一个稳、一个快，这一对取舍在后续工作里反复出现。</li>
+    <li><strong>与 R1 的关系</strong>：训练哲学不变（无示范、规则奖励），把环境从「只有模型」扩展成「模型 + 工具」。</li>
+  </ol>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2503.09516" target="_blank" rel="noopener">Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning · arXiv:2503.09516</a> · Jin et al.</p>
+  <p>代码与模型：<a href="https://github.com/PeterGriffinJin/Search-R1" target="_blank" rel="noopener">github.com/PeterGriffinJin/Search-R1</a></p>
+  <p>论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/2503.09516" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有；文中标注「我的解读」或「我的推断」之处不是原文结论</p>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('maskToggle');
+  var traj = document.getElementById('traj');
+  if (!btn || !traj) return;
+  btn.addEventListener('click', function () {
+    var on = traj.classList.toggle('show-mask');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = on ? '隐藏 loss mask' : '显示 loss mask';
+  });
+})();
+</script>
+</body>
+</html>

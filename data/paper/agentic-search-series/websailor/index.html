@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="WebSailor: Navigating Super-human Reasoning for Web Agent">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebSailor · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}]})"></script>
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+code { font-size: 0.9em; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+
+/* series nav (injected by the series index) */
+.seriesnav { background: var(--bg-3); border-bottom: 1px solid var(--line); font-size: 13px; }
+.seriesnav-inner { max-width: 860px; margin: 0 auto; padding: 9px 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a { color: var(--ink-soft); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav { position: sticky; top: 0; z-index: 50; background: rgba(251, 246, 234, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topnav-inner { max-width: 860px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src { font-size: 13px; color: var(--accent); text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-2); white-space: nowrap; }
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+h1 { font-size: 44px; line-height: 1.15; margin: 0 0 18px; font-weight: 700; letter-spacing: -0.02em; }
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 20px; }
+.tldr { background: var(--bg-2); border-left: 3px solid var(--accent); padding: 22px 26px; border-radius: 4px; margin: 32px 0; }
+.tldr-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 28px; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; }
+h2 .num { display: inline-block; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 16px; font-weight: 500; margin-right: 12px; vertical-align: middle; }
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+ul, ol { margin: 0 0 16px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: white; padding: 12px; border-radius: 6px; border: 1px solid var(--line); }
+figure svg { display: block; width: 100%; height: auto; background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; }
+figcaption { text-align: center; font-size: 13px; color: var(--ink-mute); margin-top: 12px; padding: 0 20px; }
+figcaption .tag { display: inline-block; font-size: 11px; background: var(--bg-3); color: var(--ink-soft); padding: 1px 8px; border-radius: 999px; margin-right: 6px; }
+
+/* equations */
+.eq { background: var(--code-bg); padding: 14px 18px; border-radius: 6px; margin: 18px 0; overflow-x: auto; text-align: center; border: 1px solid var(--line); font-size: 15px; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; transition: background 0.2s; }
+details.exp[open] { background: var(--bg); }
+details.exp > summary { cursor: pointer; padding: 16px 22px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before { content: '+'; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 14px; font-weight: 600; flex-shrink: 0; }
+details.exp[open] > summary::before { content: '\2212'; }
+.exp-tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; background: var(--bg-3); padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-2); border-radius: 6px; overflow: hidden; }
+table.cmp th, table.cmp td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td.n, table.cmp th.n { text-align: right; font-family: 'JetBrains Mono', monospace; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metrics.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.metric { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.metric .big { font-size: 30px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+.metric .lbl .mute { color: var(--ink-mute); }
+
+/* bar chart */
+.bars { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 20px 22px; margin: 24px 0; }
+.bars h4 { margin: 0 0 12px; color: var(--ink); }
+.bar-row { display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center; font-size: 13px; margin: 5px 0; }
+.bar-row .name { color: var(--ink-soft); }
+.bar-row .track { background: var(--bg-3); height: 14px; border-radius: 3px; overflow: hidden; }
+.bar-row .fill { display: block; height: 100%; background: var(--ink-mute); border-radius: 3px; }
+.bar-row.ours .fill { background: var(--accent); }
+.bar-row.ours .name { color: var(--ink); font-weight: 600; }
+.bar-row .val { font-family: 'JetBrains Mono', monospace; text-align: right; color: var(--ink-soft); }
+.bar-note { font-size: 12px; color: var(--ink-mute); margin-top: 10px; }
+
+/* level table, obfuscation demo */
+.demo { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 20px 22px; margin: 22px 0; }
+.demo-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.demo-head .ttl { font-weight: 600; font-size: 15px; }
+.seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { border: none; background: transparent; font-family: inherit; font-size: 13px; padding: 5px 14px; border-radius: 999px; cursor: pointer; color: var(--ink-soft); }
+.seg button.active { background: var(--accent); color: var(--bg); font-weight: 600; }
+.fz-row { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--line); font-size: 14px; }
+.fz-row:first-of-type { border-top: none; }
+.fz-row .k { color: var(--ink-mute); font-size: 12.5px; padding-top: 2px; }
+.fz-row .v { color: var(--ink); transition: opacity 0.2s; }
+.fz-row .v.hide { opacity: 0; }
+.demo-note { font-size: 13px; color: var(--ink-mute); margin-top: 12px; }
+
+/* trace demo */
+.trace { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.trace .col { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+.trace .col h4 { margin: 0 0 8px; color: var(--ink); }
+.trace .col.good { border-color: var(--accent-soft); background: var(--bg); }
+.trace .step { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.6; margin: 6px 0; padding: 6px 8px; border-radius: 4px; background: var(--bg-3); color: var(--ink-soft); }
+.trace .step.think { background: transparent; border: 1px dashed var(--line); color: var(--ink-mute); }
+.trace .step.think.short { border-color: var(--accent-soft); color: var(--accent); }
+.trace .step.cut { text-decoration: line-through; }
+
+/* note */
+.note { background: var(--bg-3); padding: 14px 18px; border-radius: 6px; font-size: 14px; color: var(--ink-soft); margin: 18px 0; border-left: 3px solid var(--accent-soft); }
+.note strong { color: var(--ink); }
+blockquote { margin: 18px 0; padding: 12px 18px; background: var(--bg-2); border-left: 3px solid var(--accent-soft); border-radius: 4px; font-size: 14.5px; color: var(--ink-soft); }
+blockquote .cite { display: block; font-size: 12.5px; color: var(--ink-mute); margin-top: 6px; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 60px; font-size: 13px; color: var(--ink-mute); text-align: center; }
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .metrics, .metrics.cols-4 { grid-template-columns: 1fr; }
+  .trace { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 110px 1fr 42px; }
+  .fz-row { grid-template-columns: 1fr; gap: 2px; }
+}
+</style>
+</head>
+<body>
+<style>
+.as-seriesnav{background:#ece0c7;border-bottom:1px solid #e0d2b4;font:13px/1.6 'Inter','Noto Sans SC',-apple-system,sans-serif}
+.as-seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.as-seriesnav .lbl{color:#8a7e66;font-weight:500;margin-right:2px}
+.as-seriesnav a{color:#5b5142;text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent}
+.as-seriesnav a:hover{border-color:#e0d2b4;background:#f4ead7}
+.as-seriesnav a.current{background:#b35c1e;color:#fbf6ea;font-weight:600}
+.as-seriesnav .grp{color:#8a7e66;font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 2px 0 8px;white-space:nowrap}
+@media (max-width:880px){.as-seriesnav-inner{padding:9px 16px}}
+</style>
+<div class="as-seriesnav"><div class="as-seriesnav-inner">
+<span class="lbl">系列 · Agentic Search</span>
+<a href="../index.html">总览</a>
+<span class="grp">阶段 0 · 地图</span>
+<a href="../survey-llm-deep-search-agents/index.html">综述</a>
+<span class="grp">阶段 1 · 范式</span>
+<a href="../webthinker/index.html">WebThinker</a>
+<a href="../search-r1/index.html">Search-R1</a>
+<span class="grp">阶段 2 · 训练</span>
+<a href="../how-to-train-deep-research-agent/index.html">How to Train</a>
+<a href="../deepresearcher/index.html">DeepResearcher</a>
+<a class="current" href="index.html">WebSailor</a>
+<span class="grp">阶段 3 · 评测</span>
+<a href="../browsecomp/index.html">BrowseComp</a>
+<span class="grp">阶段 4 · 前沿</span>
+<a href="../quest/index.html">QUEST</a>
+<a href="../over-searching/index.html">Over-Searching</a>
+<a href="../marco-deepresearch/index.html">Marco DeepResearch</a>
+</div></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">WebSailor <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2507.02592" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">arXiv 2507.02592 · Tongyi Lab, Alibaba Group · Agentic Search / Deep Research 系列</div>
+  <h1>
+    把「不确定性」造出来，再教 agent 一点点消掉它
+    <span class="en">WebSailor: Navigating Super-human Reasoning for Web Agent</span>
+  </h1>
+  <div class="authors">Kuan Li, Zhongwang Zhang, Huifeng Yin, Liwen Zhang 等 · Tongyi Lab, Alibaba Group · 2025 年 7 月 3 日 (v1) · 前四位为共同核心贡献者</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>OpenAI 的 Deep Research 在 BrowseComp 上能拿到 51.5%（英文），而当时的开源 web agent 基本停在个位数。作者的判断是：<strong>问题不在训练算法，而在训练数据从来没让模型见过「高不确定性、且不确定性很难消除」的任务</strong>。</p>
+    <p>于是这篇论文把重心放在数据上：从一个稀有实体出发，随机游走织出一张纠缠的知识图谱，再从中采样子图，并把问题里的日期、名字、数量故意说得含糊（<em>fuzz / obfuscation</em>），得到 SailorFog-QA。答案的推理轨迹则先让专家模型跑一遍，只保留动作与观察，再让另一个模型<strong>补写一段简短的「为什么」</strong>，用作 SFT 冷启动。最后用 DUPO 这个更省 rollout 的 RL 方法继续训练。</p>
+    <p>结果：WebSailor-72B 在 BrowseComp-en/zh 上达到 12.0 / 30.1，在 GAIA、Xbench-DeepSearch 上分别为 55.4 / 55.0，全面超过当时的开源 agent，并在 BrowseComp-zh 上与 Doubao 相当；但在 BrowseComp-en 上距 DeepResearch（51.5）仍有明显差距。</p>
+  </div>
+</header>
+
+<!-- ============ 01 ============ -->
+<section>
+  <h2><span class="num">01</span>开源 agent 卡在哪：不是不会搜，是没见过「没有路标」的题</h2>
+  <p class="section-lede">先看一个反差：同样是「上网找答案」，为什么 GAIA 上开源 agent 已经能拿到 40%–50%，换成 BrowseComp 就几乎归零？</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div><span class="big">51.5</span><span class="unit">%</span></div>
+      <div class="lbl">OpenAI DeepResearch 在 BrowseComp-en 的成绩<br><span class="mute">论文 Table 1（人工经其网页评测）</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="big">2.5–3.8</span><span class="unit">%</span></div>
+      <div class="lbl">WebDancer-32B、WebThinker-RL、WebDancer-QwQ 在 BrowseComp-en 的成绩<br><span class="mute">论文 Table 1</span></div>
+    </div>
+    <div class="metric">
+      <div><span class="big">0.6</span><span class="unit">%</span></div>
+      <div class="lbl">GPT-4o 不联网直接回答的 BrowseComp-en 成绩<br><span class="mute">联网后也仅 1.9%</span></div>
+    </div>
+  </div>
+
+  <p>BrowseComp 的题目长这样：给出一堆彼此独立、又都很含糊的线索（「某位开发者，2010 年之后声称自己做了一台太阳能冰箱，自称住在『地图上的一个洞里』，喜欢洞穴探险，还参加过爱丁堡的开发者大会……」），最后问一个只有找到这个人才能回答的细节。论文附录 A.5 就用这道题演示了 WebSailor 的推理轨迹。</p>
+  <p>这类题和常见的多跳问答（HotpotQA 之类）差别在哪？多跳题通常只需一两轮 ReAct，每一步该做什么很清楚；而 BrowseComp 把 agent 扔进一片没有结构的信息空间里，<strong>解题路径不是预先给定的</strong>。论文指出，暴力搜索可能需要成千上万次工具调用，会撑爆任何模型的上下文，所以成功的关键是「压缩搜索空间」：随时综合已有的碎片信息、剪掉没希望的分支、把不同来源的事实拼到一起，把组合爆炸的搜索压成几十步的轨迹。</p>
+  <p>在进入方法之前，先看论文对比的三类既有做法各自卡在哪（点开查看）：</p>
+  <details class="exp">
+    <summary>直接推理：只靠模型自己的知识与思考<span class="exp-tag">Direct Inference</span></summary>
+    <div class="exp-body">
+      <p>做法：不联网，模型凭参数里的知识和（推理模型的）思维链直接作答。论文里的基线包括 Qwen-2.5、GPT-4o、GPT-4.1、QwQ-32B、o4-mini、DeepSeek-R1。</p>
+      <p>结果：在 BrowseComp-en 上几乎全部接近零（GPT-4.1 为 1.5，o4-mini 最高为 6.1）。论文的解读是这类题的不确定性和具体性远超预训练知识，必须与外部信息源交互。</p>
+      <p>值得注意的例外：DeepSeek-R1 在 BrowseComp-zh 上直接回答就有 26.3，说明强推理模型在没有工具时也能在一定程度上拆解问题、降低不确定性。</p>
+    </div>
+  </details>
+  <details class="exp">
+    <summary>开源 ReAct / 检索增强 agent：会搜，但没练过难题<span class="exp-tag">Search-o1 · WebThinker · R1-Searcher</span></summary>
+    <div class="exp-body">
+      <p>做法：让模型在思考过程中调用搜索、访问网页，遵循 ReAct 或 Search-o1 类的流程。它们在较简单的任务上有进展。</p>
+      <p>结果：在 BrowseComp-en 上仍为个位数（Search-o1 搭 QwQ-32B 为 2.8，WebThinker-RL 为 2.8，R1-Searcher-7B 为 0.4）。论文的判断是：它们在需要非线性推理的基准上存在很大差距。</p>
+    </div>
+  </details>
+  <details class="exp">
+    <summary>WebDancer：思路接近，但训练数据偏简单<span class="exp-tag">SFT + RL 的 web agent</span></summary>
+    <div class="exp-body">
+      <p>做法：同样以 ReAct 为框架训练开源 web agent，是本文最直接的对比对象（WebDancer-32B 与 WebDancer-QwQ 都在 Table 1 中）。</p>
+      <p>卡在哪：按本文的分析，WebDancer 训练集里超过 50% 的轨迹只需两次工具调用，几乎没有超过十次，因此更接近 Level 1 / Level 2。它在 BrowseComp-en 上为 2.5 和 3.8。</p>
+    </div>
+  </details>
+
+  <p>作者把这种能力概括为：<strong>系统性地降低极端不确定性</strong>（systematically reduce extreme uncertainty）。这是全文的中心词，下一节会说明他们怎么把它拆成两个可操作的维度。</p>
+</section>
+
+<!-- ============ 02 ============ -->
+<section>
+  <h2><span class="num">02</span>为什么难度和不确定性是关键：三级任务分类</h2>
+  <p class="section-lede">论文的核心论点很短：一道题需要什么样的推理模式，由它的<strong>初始不确定性</strong>以及<strong>消除这种不确定性有多难</strong>共同决定。据此把信息检索类问答分成三级。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2507.02592/assets/data_level.png" alt="Figure 2 from WebSailor: three levels of information seeking tasks">
+    <figcaption>Figure 2（原论文）· 三级任务。Level 1：一个实体、一次搜索就能答（左，紫色实心点是唯一要找的节点）。Level 2：多跳问答，实体之间用一条固定顺序的链串起来（中，紫色链条）。Level 3：先在一张杂乱的图里<strong>采样（Sample）</strong>出一个子结构，再对其中的实体和关系做<strong>模糊化（Fuzz）</strong>——虚线圈里的每个圆圈代表一组「说不清具体是谁」的候选，这样问题就没有现成的解题顺序了。</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr><th>级别</th><th>初始不确定性</th><th>不确定性好不好消除</th><th>典型题目</th><th>需要的推理</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Level 1</strong></td><td>低</td><td>容易</td><td>模型记得的知识，或一次直接搜索</td><td>几乎不需要规划</td></tr>
+        <tr><td><strong>Level 2</strong></td><td>高</td><td>有清晰路径，可按结构化步骤逐步消除</td><td>标准多跳问答</td><td>按链条执行</td></tr>
+        <tr><td><strong>Level 3</strong></td><td>高</td><td><span class="hl">难</span>：实体以涌现、耦合的方式纠缠，没有预定义路径</td><td>BrowseComp 一类</td><td>创造性探索、组合泛化，难以人工写出剧本</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>这为什么能解释「训练数据决定了上限」</h3>
+  <p>作者的因果链可以拆成四步（前三步是论文明说的，第四步是我对论文逻辑的归纳）：</p>
+  <ol>
+    <li><strong>现有训练数据几乎都是 Level 1、2。</strong>论文用工具调用次数做难度代理：WebDancer 训练集中超过 50% 的轨迹只需要两次工具调用，几乎没有超过 10 次的（论文 Figure 3b 及正文）。</li>
+    <li><strong>模型学到的就是这类题的策略。</strong>Level 2 有清晰路径，模型学会的是「顺着链条一步步查」；这种模式到了没有路径的 Level 3，无处可施。</li>
+    <li><strong>RL 又放大了这个问题。</strong>论文提到，此类场景下 RL 奖励极其稀疏，初期反馈接近零——题目越难，随机探索越难碰到正确答案，模型得不到学习信号。这也是它坚持做冷启动的理由（见第 05 节）。</li>
+    <li><strong>所以要专门造 Level 3 的数据</strong>：不是简单地加长链条（那只是更长的 Level 2），而是让不确定性本身「难以消除」——高不确定性 + 无固定路径。</li>
+  </ol>
+
+  <div class="note">
+    <strong>所以呢</strong>：这里的「难」不等于「步数多」。Level 2 的题即使有十几步，只要路径清晰，依然可以按剧本执行。SailorFog-QA 追求的是<strong>结构上无剧本</strong>，模糊化则进一步拉高起点处的不确定性。
+  </div>
+
+  <div class="note">
+    <strong>怀疑者会问什么</strong>：论文的证据主要是「数据难度对比 + 最终成绩」（Table 2、Figure 3、Table 1），我在正文中没有看到单独消融「只做子图结构」或「只做模糊化」的实验，因此这两个设计各自贡献了多少，论文并未拆开回答。另外，Level 3 的题往往没有唯一答案，作者只能保证「答案一定满足题目条件」（见第 03 节）。
+  </div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section>
+  <h2><span class="num">03</span>SailorFog-QA：怎么造出比 Level 2 难得多的题</h2>
+  <p class="section-lede">数据合成是这篇论文的重头戏。整个流程可以概括为：先造图，再切子图，最后把子图「说糊」。</p>
+
+  <figure>
+    <svg viewBox="0 0 820 200" role="img" aria-label="SailorFog-QA 数据合成流程">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a7e66"/></marker>
+      </defs>
+      <g font-family="Noto Sans SC, Inter, sans-serif" font-size="13" fill="#2a2418">
+        <rect x="12" y="40" width="170" height="110" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+        <text x="97" y="64" text-anchor="middle" font-weight="600">1. 稀有实体作种子</text>
+        <text x="97" y="88" text-anchor="middle" font-size="12" fill="#5b5142">Wikidata SPARQL</text>
+        <text x="97" y="108" text-anchor="middle" font-size="12" fill="#5b5142">search + visit 取特征</text>
+        <text x="97" y="128" text-anchor="middle" font-size="12" fill="#5b5142">抽取相关实体与关系</text>
+
+        <rect x="222" y="40" width="170" height="110" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+        <text x="307" y="64" text-anchor="middle" font-weight="600">2. 随机游走扩图</text>
+        <text x="307" y="88" text-anchor="middle" font-size="12" fill="#5b5142">按概率：接新实体</text>
+        <text x="307" y="108" text-anchor="middle" font-size="12" fill="#5b5142">或回到已有节点继续</text>
+        <text x="307" y="128" text-anchor="middle" font-size="12" fill="#5b5142">直到边数达预设值</text>
+
+        <rect x="432" y="40" width="170" height="110" rx="8" fill="#fbf6ea" stroke="#e0d2b4"/>
+        <text x="517" y="64" text-anchor="middle" font-weight="600">3. 采样子图</text>
+        <text x="517" y="88" text-anchor="middle" font-size="12" fill="#5b5142">拓扑各不相同</text>
+        <text x="517" y="108" text-anchor="middle" font-size="12" fill="#5b5142">每个子图是一组</text>
+        <text x="517" y="128" text-anchor="middle" font-size="12" fill="#5b5142">相互耦合的实体与关系</text>
+
+        <rect x="642" y="40" width="166" height="110" rx="8" fill="#b35c1e" stroke="#b35c1e"/>
+        <text x="725" y="64" text-anchor="middle" font-weight="600" fill="#fbf6ea">4. 模糊化出题</text>
+        <text x="725" y="88" text-anchor="middle" font-size="12" fill="#fbf6ea">日期变成时间段</text>
+        <text x="725" y="108" text-anchor="middle" font-size="12" fill="#fbf6ea">名字只留首字母</text>
+        <text x="725" y="128" text-anchor="middle" font-size="12" fill="#fbf6ea">数值改成定性描述</text>
+
+        <line x1="182" y1="95" x2="220" y2="95" stroke="#8a7e66" stroke-width="1.6" marker-end="url(#arr)"/>
+        <line x1="392" y1="95" x2="430" y2="95" stroke="#8a7e66" stroke-width="1.6" marker-end="url(#arr)"/>
+        <line x1="602" y1="95" x2="640" y2="95" stroke="#8a7e66" stroke-width="1.6" marker-end="url(#arr)"/>
+        <text x="410" y="22" text-anchor="middle" font-size="12" fill="#8a7e66">步骤 1–2 造出「无剧本的信息地形」，步骤 3–4 从中切出一道难题</text>
+      </g>
+    </svg>
+    <figcaption><span class="tag">自制图</span>SailorFog-QA 的合成流程，依据论文第 3.1 节与附录 A.2 整理。前半段解决「结构」问题（没有固定路径），后半段解决「起点」问题（问题本身说得含糊）。</figcaption>
+  </figure>
+
+  <h3>第一步：造一张「不像链」的图</h3>
+  <p>作者从 Wikidata 的 SPARQL 服务里按规则取出<strong>稀有实体</strong>（rare entity）作为种子，保证起点本身就不好找。接着用模拟的网页浏览（search + visit）收集这个实体的非结构化信息，从中抽取相关实体和关系，形成最初的节点和边。</p>
+  <p>关键在扩展方式：每次以一定概率，要么选一个<strong>新的相关实体</strong>作为下一个扩展点，要么从<strong>之前的节点</strong>里再挑一个回去继续扩展，直到边数达到预设值。论文的解释是：这种随机过程会避开单纯的线性链（那是 Level 2 的特征），长出彼此交叠、密集相连的关系网。</p>
+
+  <h3>第二步：切子图，得到「一堆互相耦合的实体」</h3>
+  <p>对这张图采样具有不同拓扑的子图，每个子图对应一组耦合的实体与关系，再据此生成问题和答案。论文强调这样做有三个好处：数据取自真实互联网；不同子图拓扑天然对应多种推理模式（多步演绎、组合分析、比较分析）；规模好扩展，因为潜在子图的数量随图的规模非线性增长。</p>
+
+  <h3>第三步：模糊化——把已知条件说成「差不多」</h3>
+  <p>光有复杂结构还不够，还要让问题<strong>开头就不确定</strong>。做法是把精确的事实换成模糊描述，点击下面的按钮对比一下（示意中的「精确」写法是我为对照而补的，「模糊」写法取自论文列举的三类例子）：</p>
+
+  <div class="demo">
+    <div class="demo-head">
+      <div class="ttl">同一条线索，两种写法</div>
+      <div class="seg" role="group" aria-label="切换写法">
+        <button type="button" id="btn-clear" class="active">精确写法</button>
+        <button type="button" id="btn-fuzz">模糊化后</button>
+      </div>
+    </div>
+    <div class="fz-row"><div class="k">日期</div><div class="v" id="fz-date">「某机构成立于 2011 年 3 月」</div></div>
+    <div class="fz-row"><div class="k">名字</div><div class="v" id="fz-name">「由 Frank 创立的机构」</div></div>
+    <div class="fz-row"><div class="k">数值</div><div class="v" id="fz-num">「市场份额为 0.7%」</div></div>
+    <div class="demo-note" id="fz-note">精确写法下，一次搜索就能锁定目标——这是 Level 1/2 的典型状态。</div>
+  </div>
+
+  <p>论文的原话是这样说明的：模糊化把精确日期变成含糊的时期（in the early 2010s），把名字部分遮蔽（an institution founded by someone with the initial 'F'），把定量属性改成定性描述（a market share of less than 1%）。它直接抬高了初始不确定性，迫使 agent 去<strong>推理、比较、综合</strong>，而不是执行一次查表。</p>
+
+  <p>论文给的一道生成题（附有中文大意）：</p>
+  <blockquote>
+    Question: There was an early Christian poetic hymn composed by a late antique writer who passed away around the mid-5th century. The year of this writer's death coincides with the last year of a scientific chronology that reconstructs environmental conditions from several centuries before the modern era. What is the name of this chronology?
+    <span class="cite">大意：一位约在 5 世纪中叶去世的晚期古代作家写过一首早期基督教赞美诗；他的卒年恰好是某个「重建数个世纪前环境状况的科学年表」的最后一年。这个年表叫什么？（论文给出的答案是一个树轮年表：Estimated Tree-Ring Chronology: 300-450 A.D.）</span>
+  </blockquote>
+  <p>这道题没有一个可以直接搜的关键词：既没有作家名，也没有年表名，只有「约 5 世纪中叶」这样的时间窗口和一个类别描述。论文称，人工评测表明这类问题在常规时间限制（例如两小时）内，人类研究者也难以解决；有些问题连 o3 都要多达 40 次工具调用才能得到解。</p>
+
+  <div class="note">
+    <strong>一个不那么显眼的取舍</strong>：论文在分析中承认，SailorFog-QA 的低通过率有一部分是因为「答案不一定唯一」——多个条件的交集可能给不出单一结论，这一点与 BrowseComp-en 类似。作者能保证的是「答案一定满足题目给出的所有约束」，但不能保证只有这一个答案。这意味着数据里带有一定噪声，论文选择接受它。
+  </div>
+
+  <h3>这批数据到底有多难：论文给的两个旁证</h3>
+  <p>首先是工具调用次数的分布（论文 Figure 3，此处为文字描述，未复制原图）：WebDancer 训练集极度偏向简单，&gt;50% 的轨迹只有两次工具调用，几乎无一超过十次；SailorFog-QA（过滤前、仅含正确轨迹）呈长尾分布，大量样本需要五次以上工具调用，甚至超过二十次，整体形状与 BrowseComp-en 相当接近。</p>
+  <p>其次是不同数据集对同一批模型的 pass@1（论文 Table 2，ReAct 框架）：</p>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr><th>骨干模型</th><th class="n">SailorFog-QA</th><th class="n">WebDancer-QA</th><th class="n">BrowseComp-en</th></tr></thead>
+      <tbody>
+        <tr><td>o4-mini</td><td class="n"><span class="hl">47.3</span></td><td class="n">90.2</td><td class="n">26.3</td></tr>
+        <tr><td>DeepSeek-R1</td><td class="n"><span class="hl">38.9</span></td><td class="n">84.4</td><td class="n">9.5</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>SailorFog-QA 明显比 WebDancer 的训练集难，但仍比 BrowseComp-en 容易。论文对后者的解释是：BrowseComp-en 在构造时就已过滤掉了简单题。也就是说，这套合成数据落在「足够难、又还能训练出信号」的区间——太难的话通过率趋近零，RL 就没有学习信号。这一点是论文没有明说、但从其 RL 设计（过滤全对样本、要求组内奖励方差非零）可以看出的取向。</p>
+</section>
+
+<!-- ============ 04 ============ -->
+<section>
+  <h2><span class="num">04</span>从专家轨迹重构推理：留下动作，重写「为什么」</h2>
+  <p class="section-lede">有了题目，下一个问题是：用什么样的解题过程做 SFT 冷启动？直接拿强推理模型的完整输出，听起来最省事，论文说这恰恰不行。</p>
+
+  <h3>直接模仿 LRM 的两个问题</h3>
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">风格污染（Stylistic Contamination）</div>
+      <div class="card-body">QwQ、DeepSeek-R1 这类模型自带很强、也很啰嗦的思考风格。把它们的输出当标准答案去微调，会让 agent 被「规定」怎么想，压制它自己发展出灵活探索策略的空间，也不利于泛化到没见过的问题。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">上下文过载（Context Overload）</div>
+      <div class="card-body">一条带几十次工具调用的轨迹，加上冗长的思考，很容易超出上下文限制，导致性能下降、推理难以为继。论文还提到可读性也会变差。</div>
+    </div>
+  </div>
+
+  <h3>解法：保留 what / how，重写 why</h3>
+  <p>做法分两步。第一步，让一个开源专家 LRM 跑出完整解题轨迹，然后<strong>丢掉它原有的冗长思考，只留下成功的「动作—观察」序列</strong>\((a_0, o_0, a_1, o_1, \ldots)\)。论文形容这段序列代表解法的「what」和「how」，但缺少「why」。</p>
+  <p>第二步，补回「why」：对每一步 \(t\)，把之前的历史、专家选的动作 \(a_t\) 和随后得到的观察 \(o_t\) 交给另一个强大的指令跟随模型 \(\pi^*\)，让它写一段<strong>简洁、合乎逻辑、能说明为什么要采取这个动作</strong>的思考 \(\hat{\tau}_t\)。</p>
+  <div class="eq">\[ \hat{\tau}_t \sim \pi^{*}\big(\tau \mid \mathcal{H}_{t-1},\, a_t,\, o_t\big) \]</div>
+  <p>这个式子想说的是：新思考 \(\hat\tau_t\) 是站在「已经知道这一步做了什么、看到了什么」的位置上写出来的事后解释。它不是专家真实的思维过程，而是一份干净、面向目标的合理化说明。论文还明确要求使用<strong>short-CoT</strong> 风格，确保整条轨迹紧凑到能放进长程任务的上下文里。</p>
+
+  <figure>
+    <div class="trace">
+      <div class="col">
+        <h4>专家 LRM 原始输出</h4>
+        <div class="step think">think：（很长的、带个人口头禅式的推敲……）</div>
+        <div class="step">action: search(…)</div>
+        <div class="step">observation: …</div>
+        <div class="step think">think：（又一大段……）</div>
+        <div class="step">action: visit(…)</div>
+      </div>
+      <div class="col good">
+        <h4>重构后的 SFT 样本</h4>
+        <div class="step think short">think：一两句，说明为何搜这个</div>
+        <div class="step">action: search(…)</div>
+        <div class="step">observation: …</div>
+        <div class="step think short">think：一两句，说明为何访问这个页面</div>
+        <div class="step">action: visit(…)</div>
+      </div>
+    </div>
+    <figcaption><span class="tag">自制图</span>示意：动作与观察原样保留，原来的长思考被替换成由另一个模型补写的短思考。图中文字仅为结构示意，非论文原文。</figcaption>
+  </figure>
+
+  <div class="note">
+    <strong>这一步的直觉</strong>：把「答案怎么走」和「怎么想」拆开。走法（动作序列）来自已验证正确的解；想法则由一个风格中立的模型重写。模型学到的是「遇到这类局面，该做这类动作，并附一句简明理由」，而不是复刻某个特定 LRM 的思维口癖。<strong>需要留意的前提</strong>：补写的思考是事后合理化的，它是否真的是搜索决策背后的因果原因，论文没有验证。
+  </div>
+
+  <h3>三道过滤，与只训练「决策」</h3>
+  <ol>
+    <li><strong>正确性</strong>：拒绝采样，只保留最终答案正确的轨迹。</li>
+    <li><strong>长度</strong>：专家的长上下文能力强于待训模型，因此丢弃超过 32k token 的轨迹。</li>
+    <li><strong>复杂度</strong>：只保留工具调用超过 5 次的轨迹，理由是复杂的推理模式和有效的规划，往往出现在更长的决策序列里。</li>
+  </ol>
+  <p>训练时，环境返回的观察 token \(o_i\) 会从 loss 中屏蔽（mask），只训练模型生成思考和动作的能力。最终用于冷启动的样本只有「两千多条」（just over 2k），论文强调这说明它并不重度依赖蒸馏。</p>
+</section>
+
+<!-- ============ 05 ============ -->
+<section>
+  <h2><span class="num">05</span>DUPO 与冷启动：RL 在这里解决的是「慢」，冷启动解决的是「零奖励」</h2>
+  <p class="section-lede">本文的训练是两阶段：先 RFT 冷启动，再 RL。RL 用的 DUPO（Duplicating Sampling Policy Optimization）是在 GRPO / DAPO 基础上做的效率改进，不是全新的目标函数。</p>
+
+  <h3>先说为什么不能直接上 RL</h3>
+  <p>近期有工作主张跳过 SFT 直接 RL。论文的反驳有两点：一，这类任务上的奖励极度稀疏，一开始几乎全是零；二，只需少量（2k 多条）高质量样本就足以冷启动。论文 Figure 6 的对照实验（Qwen-2.5-32B，直接 RL vs. 冷启动后 RL）显示：<strong>直接 RL 的 Pass@1 起初上升得更快，但最终收敛水平明显低于冷启动版本</strong>，且在 BrowseComp-en 上差距尤其大；冷启动模型的工具调用次数在 RL 全程保持高位且稳定，而直接 RL 的模型工具调用虽稳步增加，仍低得多。论文据此推断：没有冷启动，很难靠自己探索学会强 LRM 才有的复杂推理模式。</p>
+
+  <h3>DUPO 改了什么</h3>
+  <p>智能体 RL 的 rollout 是多轮的，每一轮都要等工具返回，因此比普通推理 RL 慢得多。DAPO 的动态采样会把「全对或全错」的样本丢掉，再补入新的题目直到凑满 batch——这在数据上有效，但补题意味着要<strong>串行地再跑一轮 rollout</strong>，进一步拖慢速度。DUPO 的两处改动：</p>
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">训练前：先筛一遍太简单的题</div>
+      <div class="card-body">对每道题跑 8 次 rollout，8 次全对的题在训练前就剔除。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">训练中：复制，而不是补题</div>
+      <div class="card-body">当同一 batch 里有样本的奖励标准差为 0（全对或全错），不再用新题填充，而是<strong>从同一 batch 里标准差非零的样本中随机复制</strong>来补齐。论文称相比 DAPO 的动态采样约有 2–3 倍加速。</div>
+    </div>
+  </div>
+
+  <p>其余部分沿用已知做法：用 GRPO 的组内相对方式估计优势，用 DAPO 的 token 级策略梯度损失和更高的 clip 上界，并且和 SFT 一样屏蔽观察 token。核心的「组内相对优势」大意是：一道题采样 \(G\) 个回答，每个回答的奖励减去组均值、再除以组标准差，得到它比同组平均好多少。</p>
+  <div class="eq">\[ \hat A_{i,t} = \frac{R_i - \operatorname{mean}(\{R_j\}_{j=1}^{G})}{\operatorname{std}(\{R_j\}_{j=1}^{G})},\qquad \text{约束：}\ 0 &lt; \big|\{\,o_i \mid \text{is\_equivalent}(y, o_i)\,\}\big| &lt; G \]</div>
+  <p>右边的约束想说的是：一道题只有在「既有做对的、又有做错的」时才有学习价值；全对或全错，组内没有差异，标准差为 0，优势也就没有意义。DUPO 就是围绕这个约束，用复制来补位而不是重跑。</p>
+
+  <p>奖励是规则式的，同时看格式和答案，论文说这样设计是为了避免 reward hacking：</p>
+  <div class="eq">\[ R_i = 0.1 \cdot R_{\text{format}} + 0.9 \cdot R_{\text{answer}} \]</div>
+  <p>格式分检查回答是否按预定的标签（<code>&lt;think&gt;</code>、<code>&lt;tool_call&gt;</code> 等）组织并符合 ReAct 结构；答案分用 LLM 当裁判判断最终答案是否正确。</p>
+
+  <h3>RL 到底带来了什么</h3>
+  <p>论文对比了 RL 前后的 Pass@1 与 Pass@3（Figure 5）：所有基准都有提升，<strong>越难的 BrowseComp-en/zh 提升越明显</strong>；并且 Pass@1 的相对提升比 Pass@3 大。作者的解读是：BrowseComp 的轨迹极长，单次成功很不稳定（表现为 Pass@1 与 Pass@3 初始差距大），RL 通过强化成功策略、剪掉无效策略，让模型更稳定地收敛，同时提高样本效率——单次采样就能逼近它的潜力上限。</p>
+
+  <div class="note">
+    <strong>所以呢</strong>：在这篇论文里，RL 更像是「把冷启动学到的复杂模式变稳」，而难度与不确定性的来源依旧是数据。这也是为什么作者在结论中写：agentic post-training 的关键，在于定义更复杂、更高不确定性的任务，并实现更有效率的 RL。
+  </div>
+</section>
+
+<!-- ============ 06 ============ -->
+<section>
+  <h2><span class="num">06</span>实验：数字说明了什么</h2>
+  <p class="section-lede">评测使用 BrowseComp-en/zh、GAIA（103 条纯文本验证子集）与 Xbench-DeepSearch，指标为 pass@1，用 LLM 当裁判。WebSailor 在 Qwen-2.5-3B/7B/32B/72B 上分别训练，采用 ReAct 框架，工具只有 search（Google，每个 query 返回前 10 条）和 visit（Jina 抓页面，再由 Qwen-2.5-72B 按目标做摘要），单条轨迹最多 30 次工具调用。</p>
+
+  <div class="metrics cols-4">
+    <div class="metric"><div><span class="big">12.0</span><span class="unit">%</span></div><div class="lbl">WebSailor-72B<br>BrowseComp-en</div></div>
+    <div class="metric"><div><span class="big">30.1</span><span class="unit">%</span></div><div class="lbl">WebSailor-72B<br>BrowseComp-zh</div></div>
+    <div class="metric"><div><span class="big">55.0</span><span class="unit">%</span></div><div class="lbl">WebSailor-72B<br>Xbench-DeepSearch</div></div>
+    <div class="metric"><div><span class="big">55.4</span><span class="unit">%</span></div><div class="lbl">WebSailor-72B<br>GAIA</div></div>
+  </div>
+
+  <div class="bars">
+    <h4>BrowseComp-en（pass@1，%）</h4>
+    <div class="bar-row"><div class="name">DeepResearch ‡</div><div class="track"><span class="fill" style="width:93.6%"></span></div><div class="val">51.5</div></div>
+    <div class="bar-row ours"><div class="name">WebSailor-72B</div><div class="track"><span class="fill" style="width:21.8%"></span></div><div class="val">12.0</div></div>
+    <div class="bar-row ours"><div class="name">WebSailor-32B</div><div class="track"><span class="fill" style="width:19.1%"></span></div><div class="val">10.5</div></div>
+    <div class="bar-row ours"><div class="name">WebSailor-7B</div><div class="track"><span class="fill" style="width:12.2%"></span></div><div class="val">6.7</div></div>
+    <div class="bar-row ours"><div class="name">WebSailor-3B</div><div class="track"><span class="fill" style="width:6%"></span></div><div class="val">3.3</div></div>
+    <div class="bar-row"><div class="name">WebDancer-QwQ</div><div class="track"><span class="fill" style="width:6.9%"></span></div><div class="val">3.8</div></div>
+    <div class="bar-row"><div class="name">WebThinker-RL</div><div class="track"><span class="fill" style="width:5.1%"></span></div><div class="val">2.8</div></div>
+    <div class="bar-row"><div class="name">WebDancer-32B</div><div class="track"><span class="fill" style="width:4.5%"></span></div><div class="val">2.5</div></div>
+    <h4 style="margin-top:22px">BrowseComp-zh（pass@1，%）</h4>
+    <div class="bar-row"><div class="name">DeepResearch ‡</div><div class="track"><span class="fill" style="width:78%"></span></div><div class="val">42.9</div></div>
+    <div class="bar-row ours"><div class="name">WebSailor-72B</div><div class="track"><span class="fill" style="width:54.7%"></span></div><div class="val">30.1</div></div>
+    <div class="bar-row ours"><div class="name">WebSailor-32B</div><div class="track"><span class="fill" style="width:46.4%"></span></div><div class="val">25.5</div></div>
+    <div class="bar-row ours"><div class="name">WebSailor-7B</div><div class="track"><span class="fill" style="width:25.8%"></span></div><div class="val">14.2</div></div>
+    <div class="bar-row ours"><div class="name">WebSailor-3B</div><div class="track"><span class="fill" style="width:17.6%"></span></div><div class="val">9.7</div></div>
+    <div class="bar-row"><div class="name">DeepSeek-R1（直接）</div><div class="track"><span class="fill" style="width:47.8%"></span></div><div class="val">26.3</div></div>
+    <div class="bar-row"><div class="name">Doubao ‡</div><div class="track"><span class="fill" style="width:47.3%"></span></div><div class="val">26.0</div></div>
+    <div class="bar-row"><div class="name">WebDancer-QwQ</div><div class="track"><span class="fill" style="width:32.7%"></span></div><div class="val">18.0</div></div>
+    <div class="bar-row"><div class="name">WebThinker-RL</div><div class="track"><span class="fill" style="width:13.3%"></span></div><div class="val">7.3</div></div>
+    <div class="bar-note">自制图，数据取自论文 Table 1（选取部分行）。‡ 表示专有系统经其网页手动评测；条形长度按 55 归一。</div>
+  </div>
+
+  <h3>值得记住的几点</h3>
+  <ul>
+    <li><strong>规模不是主因。</strong>WebSailor-7B 在 BrowseComp-en 拿到 6.7，高于 32B 骨干的 WebDancer-32B（2.5）和 WebThinker-RL（2.8）。论文据此主张增益来自数据合成与 RL，而非模型大小。</li>
+    <li><strong>与专有系统的差距要分开看。</strong>BrowseComp-zh 上 WebSailor-72B（30.1）与 Doubao（26.0）相当，但论文自己也承认 DeepResearch 仍领先；英文上 12.0 对 51.5，差距仍然很大。</li>
+    <li><strong>GAIA 上优势较小。</strong>WebSailor-32B 的 53.2 与 WebDancer-QwQ 的 51.5 相差不大。作者的解释是 GAIA 里有相当一部分题要数学与计算能力，而 WebSailor 没有专门优化这方面。</li>
+    <li><strong>向下兼容。</strong>WebSailor 只用高难度数据训练，但在 SimpleQA（随机抽 200 条，全集 4,326 条）上依然超过其他对比方法（具体数值见论文 Figure 4）。</li>
+  </ul>
+
+  <h3>论文自己承认的局限</h3>
+  <ul>
+    <li>把训练轨迹限制在 32k token 以内是务实选择，但可能卡住更复杂问题的上限；失败案例里不少是超出上下文限制所致。</li>
+    <li>模型会出现「过度思考」：对看似简单的问题也调用多步工具。作者的定性分析认为很多时候这是在<strong>交叉验证</strong>，而非漫无目的的探索。</li>
+    <li>RL 只训练了 50 步，同步式 RL 框架的效率是瓶颈，作者计划迁移到异步训练。</li>
+  </ul>
+</section>
+
+<!-- ============ 07 ============ -->
+<section>
+  <h2><span class="num">07</span>后续：WebSailor-V2 相对 V1 变了什么</h2>
+  <p class="section-lede">V2（arXiv 2509.13305，题为 <em>WebSailor-V2: Bridging the Chasm to Proprietary Agents via Synthetic Data and Scalable Reinforcement Learning</em>）在 2025 年 9 月发布。以下只列我在论文中核对到的变化。</p>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr><th>方面</th><th>V1</th><th>V2（据其论文）</th></tr></thead>
+      <tbody>
+        <tr><td>数据</td><td>SailorFog-QA：随机游走造图，随机采样子图，靠模糊化引入不确定性</td><td>SailorFog-QA-V2：主动补充节点间连接、刻意形成<strong>环状结构</strong>，图更稠密；保留搜索 query、来源 URL 等过程信息，并为实体存统计特征；子图改为随机游走抽取，并用 Weisfeiler-Leman 算法保证非同构；不确定性类型不再只有模糊化</td></tr>
+        <tr><td>RL 环境</td><td>直接在真实环境训练</td><td>双环境：基于离线 Wikipedia 的模拟环境用于快速低成本试验，真实环境配统一的工具调度层（QPS 限制、缓存、超时重试、降级、备用数据源）用于稳定训练</td></tr>
+        <tr><td>RL 算法</td><td>DUPO：训练前筛题 + 训练中复制样本</td><td>论文的 RL 部分描述为 GRPO 的改良：严格 on-policy、token 级损失、leave-one-out 降方差、对部分负样本（如超出长度限制而无答案的）不计入损失；<strong>不使用动态采样</strong>，改用更大的 batch 与 group；该文没有再提 DUPO</td></tr>
+        <tr><td>工具与模型</td><td>search、visit；Qwen-2.5 全系列</td><td>增加 Google Scholar 和 Python 解释器；基座为 Qwen3-30B-A3B-Thinking-2507，上下文扩至 128k</td></tr>
+        <tr><td>成绩</td><td>72B：BrowseComp-en 12.0 / zh 30.1</td><td>30B-A3B：BrowseComp-EN 35.3 / ZH 44.1，HLE 30.6；对比的 DeepSeek-V3.1 为 30.0（BrowseComp-EN）和 29.8（HLE）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>V2 有一个与本文主题呼应的观点：作者写道，算法重要但不是决定性因素，<strong>数据和训练环境的稳定性</strong>更可能决定 agentic RL 能否奏效；并且他们试过直接在 BrowseComp 测试集上训练，效果远不如用合成数据，猜测是合成数据分布更一致，而人工标注数据噪声更大、规模又小，难以逼近一个可学习的分布。</p>
+  <div class="note">
+    <strong>核对说明</strong>：V2 中「不确定性类型不再只有模糊化」这一点，我只读到其表述为「更多元的不确定性定义」，没有在所读部分中看到逐项列表，因此不列具体类型。两篇论文的模型规模与基座不同，成绩不能直接横向比较。
+  </div>
+</section>
+
+<!-- ============ 08 ============ -->
+<section>
+  <h2><span class="num">08</span>读完能带走什么</h2>
+  <p>如果只记一句话：<strong>训练信息检索 agent，题目的难度不在于「步骤多」，而在于「没有剧本」和「起点模糊」</strong>。WebSailor 做的事情，就是把这两点变成可以批量生产的东西——用随机游走图制造无剧本的结构，用模糊化制造模糊的起点，再用重构过的简短思考把专家的走法变成 SFT 样本，最后用更省 rollout 的 RL 把它练稳。</p>
+  <p>一个客观的边界：论文的证据大体是端到端对比，读者可以相信「这套数据确实让开源模型逼近了部分专有系统」，但不要据此推断「模糊化」或「子图拓扑」各自的贡献，也不要把英文 BrowseComp 上的 12.0 说成已经追平了 DeepResearch。</p>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2507.02592" target="_blank" rel="noopener">WebSailor: Navigating Super-human Reasoning for Web Agent · arXiv:2507.02592</a> · Kuan Li 等，Tongyi Lab, Alibaba Group · <a href="https://arxiv.org/pdf/2507.02592" target="_blank" rel="noopener">PDF</a></p>
+  <p>后续工作：<a href="https://arxiv.org/abs/2509.13305" target="_blank" rel="noopener">WebSailor-V2 · arXiv:2509.13305</a> · 代码：<a href="https://github.com/Alibaba-NLP/WebAgent" target="_blank" rel="noopener">Alibaba-NLP/WebAgent</a></p>
+  <p>Figure 2 来自 <a href="https://ar5iv.labs.arxiv.org/html/2507.02592" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有；其余图表为自制，数据取自论文。</p>
+</footer>
+
+<script>
+(function () {
+  var clearBtn = document.getElementById('btn-clear');
+  var fuzzBtn = document.getElementById('btn-fuzz');
+  var date = document.getElementById('fz-date');
+  var name = document.getElementById('fz-name');
+  var num = document.getElementById('fz-num');
+  var note = document.getElementById('fz-note');
+  if (!clearBtn || !fuzzBtn) return;
+  var clearText = {
+    date: '「某机构成立于 2011 年 3 月」',
+    name: '「由 Frank 创立的机构」',
+    num: '「市场份额为 0.7%」',
+    note: '精确写法下，一次搜索就能锁定目标——这是 Level 1/2 的典型状态。'
+  };
+  var fuzzText = {
+    date: '「某机构成立于 2010 年代初」（in the early 2010s）',
+    name: '「由姓名首字母为 F 的人创立的机构」',
+    num: '「市场份额低于 1%」',
+    note: '模糊化后，没有任何一条线索能直接搜到目标，agent 必须先假设、再交叉验证、再收敛。'
+  };
+  function render(t, fuzzed) {
+    var nodes = [date, name, num];
+    for (var i = 0; i < nodes.length; i++) { nodes[i].classList.add('hide'); }
+    setTimeout(function () {
+      date.textContent = t.date;
+      name.textContent = t.name;
+      num.textContent = t.num;
+      note.textContent = t.note;
+      for (var j = 0; j < nodes.length; j++) { nodes[j].classList.remove('hide'); }
+    }, 180);
+    clearBtn.classList.toggle('active', !fuzzed);
+    fuzzBtn.classList.toggle('active', fuzzed);
+  }
+  clearBtn.addEventListener('click', function () { render(clearText, false); });
+  fuzzBtn.addEventListener('click', function () { render(fuzzText, true); });
+})();
+</script>
+</body>
+</html>

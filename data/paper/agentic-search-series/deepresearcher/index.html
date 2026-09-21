@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="DeepResearcher: Scaling Deep Research via Reinforcement Learning in Real-world Environments">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepResearcher · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+code { font-size: 0.9em; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+
+/* series nav (injected by main agent) */
+.seriesnav { background: var(--bg-3); border-bottom: 1px solid var(--line); font-size: 13px; }
+.seriesnav-inner { max-width: 860px; margin: 0 auto; padding: 9px 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a { color: var(--ink-soft); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav { position: sticky; top: 0; z-index: 50; background: rgba(251, 246, 234, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topnav-inner { max-width: 860px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src { font-size: 13px; color: var(--accent); text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-2); white-space: nowrap; }
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+h1 { font-size: 44px; line-height: 1.15; margin: 0 0 18px; font-weight: 700; letter-spacing: -0.02em; }
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; line-height: 1.35; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr { background: var(--bg-2); border-left: 3px solid var(--accent); padding: 22px 26px; border-radius: 4px; margin: 32px 0; }
+.tldr-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 { font-size: 28px; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; }
+h2 .num { display: inline-block; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 16px; font-weight: 500; margin-right: 12px; vertical-align: middle; }
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+ul { padding-left: 22px; margin: 0 0 16px; }
+li { margin-bottom: 6px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: white; padding: 16px; border-radius: 6px; border: 1px solid var(--line); }
+figure svg { display: block; width: 100%; height: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+figcaption { text-align: center; font-size: 13px; color: var(--ink-mute); margin-top: 12px; padding: 0 20px; }
+figcaption .tag { color: var(--accent); font-weight: 600; }
+
+/* equations */
+.eq { background: var(--code-bg); padding: 16px 20px; border-radius: 6px; margin: 18px 0; font-size: 15px; overflow-x: auto; text-align: center; border: 1px solid var(--line); }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+.card .k { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); font-weight: 600; letter-spacing: 0.05em; margin-bottom: 6px; }
+
+/* expandable */
+details.exp { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; transition: background 0.2s; }
+details.exp[open] { background: var(--bg); }
+details.exp > summary { cursor: pointer; padding: 16px 22px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before { content: '+'; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 14px; font-weight: 600; flex-shrink: 0; }
+details.exp[open] > summary::before { content: '\2212'; }
+.exp-tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; background: var(--bg-3); padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-2); border-radius: 6px; overflow: hidden; }
+table.cmp th, table.cmp td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 700; }
+table.cmp td.n { font-family: 'JetBrains Mono', monospace; font-size: 13px; white-space: nowrap; }
+table.cmp tr.me td { background: var(--bg-3); font-weight: 600; }
+
+/* metric */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.metric .num { font-size: 30px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+.metric .lbl .mute { color: var(--ink-mute); }
+
+/* compare panel */
+.gap { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 24px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.gap .hd { padding: 12px 18px; font-weight: 700; font-size: 14px; background: var(--bg-3); border-bottom: 1px solid var(--line); }
+.gap .hd.r { border-left: 1px solid var(--line); color: var(--accent); }
+.gap .c { padding: 14px 18px; font-size: 14px; color: var(--ink-soft); background: var(--bg-2); border-bottom: 1px solid var(--line); line-height: 1.65; }
+.gap .c.r { border-left: 1px solid var(--line); background: var(--bg); }
+.gap .c b { display: block; color: var(--ink); font-size: 12px; letter-spacing: 0.04em; margin-bottom: 2px; }
+.gap .c:nth-last-child(-n+2) { border-bottom: none; }
+
+/* note */
+.note { background: var(--bg-3); padding: 14px 18px; border-radius: 6px; font-size: 14px; color: var(--ink-soft); margin: 18px 0; border-left: 3px solid var(--accent-soft); }
+.note strong { color: var(--ink); }
+.note.mine { border-left-style: dashed; }
+
+/* flow steps */
+.flow { counter-reset: st; margin: 20px 0; padding: 0; list-style: none; }
+.flow li { counter-increment: st; position: relative; padding: 4px 0 14px 46px; margin: 0; }
+.flow li::before { content: counter(st); position: absolute; left: 0; top: 2px; width: 30px; height: 30px; border-radius: 50%; background: var(--bg-2); border: 1px solid var(--accent-soft); color: var(--accent); font-weight: 700; font-family: 'JetBrains Mono', monospace; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.flow li::after { content: ''; position: absolute; left: 14px; top: 34px; bottom: 2px; width: 1px; background: var(--line); }
+.flow li:last-child::after { display: none; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 60px; font-size: 13px; color: var(--ink-mute); text-align: center; }
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .gap { grid-template-columns: 1fr; }
+  .gap .c.r, .gap .hd.r { border-left: none; }
+  .topnav .brand .sub { display: none; }
+}
+</style>
+</head>
+<body>
+<style>
+.as-seriesnav{background:#ece0c7;border-bottom:1px solid #e0d2b4;font:13px/1.6 'Inter','Noto Sans SC',-apple-system,sans-serif}
+.as-seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.as-seriesnav .lbl{color:#8a7e66;font-weight:500;margin-right:2px}
+.as-seriesnav a{color:#5b5142;text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent}
+.as-seriesnav a:hover{border-color:#e0d2b4;background:#f4ead7}
+.as-seriesnav a.current{background:#b35c1e;color:#fbf6ea;font-weight:600}
+.as-seriesnav .grp{color:#8a7e66;font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 2px 0 8px;white-space:nowrap}
+@media (max-width:880px){.as-seriesnav-inner{padding:9px 16px}}
+</style>
+<div class="as-seriesnav"><div class="as-seriesnav-inner">
+<span class="lbl">系列 · Agentic Search</span>
+<a href="../index.html">总览</a>
+<span class="grp">阶段 0 · 地图</span>
+<a href="../survey-llm-deep-search-agents/index.html">综述</a>
+<span class="grp">阶段 1 · 范式</span>
+<a href="../webthinker/index.html">WebThinker</a>
+<a href="../search-r1/index.html">Search-R1</a>
+<span class="grp">阶段 2 · 训练</span>
+<a href="../how-to-train-deep-research-agent/index.html">How to Train</a>
+<a class="current" href="index.html">DeepResearcher</a>
+<a href="../websailor/index.html">WebSailor</a>
+<span class="grp">阶段 3 · 评测</span>
+<a href="../browsecomp/index.html">BrowseComp</a>
+<span class="grp">阶段 4 · 前沿</span>
+<a href="../quest/index.html">QUEST</a>
+<a href="../over-searching/index.html">Over-Searching</a>
+<a href="../marco-deepresearch/index.html">Marco DeepResearch</a>
+</div></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">DeepResearcher <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2504.03160" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">EMNLP 2025 · arXiv 2504.03160 · SJTU / SII / GAIR</div>
+  <h1>
+    别在题库里练搜索：直接到真实网页上做强化学习
+    <span class="en">DeepResearcher: Scaling Deep Research via Reinforcement Learning in Real-world Environments</span>
+  </h1>
+  <div class="authors">Yuxiang Zheng, Dayuan Fu, Xiangkun Hu, Xiaojie Cai, Lyumanshan Ye, Pengrui Lu, Pengfei Liu · 上海交通大学 (SJTU)、SII、GAIR</div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>在 DeepResearcher 之前，用 RL 训练「会搜索的 LLM」（Search-R1、R1-Searcher、ReSearch 等）大多是在一份<strong>固定的本地语料</strong>（典型是 Wikipedia）上做的：搜索工具就是一个检索器，返回干净的文本段落，而且答案<strong>保证</strong>在库里。这相当于在模拟器里练开车。</p>
+    <p>DeepResearcher 的主张是：这个模拟器缺了真实世界最要命的几样东西——信息可能根本不在库里、网页又长又脏、搜索引擎会限流、爬虫会被拦。于是它<strong>直接让 Qwen2.5-7B-Instruct 在真实搜索引擎和真实网页上做 GRPO</strong>，只用「答案 F1」这一个 outcome reward，再配一个专门读网页的 browsing agent，并搭了 50 节点的分布式集群把限流、重试、缓存这些工程问题啃下来。</p>
+    <p>结果：在 7 个开放域 QA 数据集上，用 GPT-4o-mini 判分（MBE）全部第一；训练中模型自发出现<strong>规划、交叉验证、反思、承认「找不到」</strong>等行为。论文的结论是「真实环境不只是实现细节，而是能力的必要条件」——本页会检验这个说法有多硬。</p>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>为什么本地语料训出来的搜索 agent 不够用</h2>
+  <p class="section-lede">先说这篇论文要解的「问题」到底是什么：不是「怎么让模型会搜索」，而是「在哪里练它」。</p>
+
+  <p>做 deep research 类的 agent，大家手上有三条路：手写 prompt 和工作流（OpenAI Deep Research、Gemini Deep Research 之类的商业产品，细节不公开）；监督微调（SFT）；以及在 DeepSeek-R1 之后火起来的<strong>用结果奖励做 RL</strong>。第三条路很吸引人：不给模型规定「先搜什么再搜什么」，只告诉它答对没有，让它自己摸索出策略。</p>
+
+  <p>但 RL 需要大量试错（一个 batch 就是成千上万条轨迹），所以早期开源工作的做法是把「搜索」<strong>关进一个可控的盒子</strong>：把 Wikipedia 切块建好索引，搜索工具就是一个向量检索器。快、便宜、可复现——代价是这个盒子和真实世界的搜索差别很大。作者点出了三个具体的落差：</p>
+
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">① 「答案一定在库里」</div>
+      <div class="card-body">RAG 环境假设所有需要的信息都在固定知识库中。真实场景里信息可能缺失、过时，或者需要跨领域拼接。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">② 「返回的都是干净段落」</div>
+      <div class="card-body">检索器返回预处理好的文本块。真实网页则是噪声、广告、各种版式和长度混在一起，需要模型自己判断「这个页面值不值得读」。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">③ 「搜索永远即时可用」</div>
+      <div class="card-body">本地检索没有限流、没有反爬、没有网络延迟；真实 API 有速率上限，网站会返回无关内容甚至不响应。</div>
+    </div>
+  </div>
+
+  <p>下面第 4 节会把「sim-to-real 差距」再拆细并给出数据；这里先记住论文的核心赌注：<strong>只有在会「疼」的环境里练，模型才会学到应对这种疼的策略</strong>。</p>
+</section>
+
+<!-- ============ 已有方案 ============ -->
+<section>
+  <h2><span class="num">02</span>已有方案卡在哪</h2>
+  <p class="section-lede">论文把前人分成三类。只看和本文形成对比的三种：手写工作流、SFT、本地语料 RL。</p>
+
+  <details class="exp">
+    <summary>Prompt 工程 / 手写工作流<span class="exp-tag">Search-o1、OpenResearcher 等</span></summary>
+    <div class="exp-body">
+      <p><strong>做法</strong>：开发者预先设计好「拆问题 → 搜索 → 阅读 → 汇总」的流程，写成 prompt 交给通用 LLM 执行。Search-o1 就是这一类：模型在推理中遇到不确定的点就发出搜索请求。</p>
+      <p><strong>卡在哪</strong>：论文的批评是行为模式被人为固定，指令遵循不稳定，换任务泛化差，需要大量手工调 prompt。换句话说，它的上限被「人类设计者能预想到的流程」框住了。</p>
+      <p><strong>本文数据里的对照</strong>：Search-o1 的 Web Search 版本在 Table 1/2 里普遍落后于 RL 训练的方法（例如 2Wiki 的 MBE 只有 37.7，DeepResearcher 是 66.6）。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>SFT 式方案<span class="exp-tag">CoRAG 等</span></summary>
+    <div class="exp-body">
+      <p><strong>做法</strong>：用某种搜索算法造出高质量的检索轨迹，再让模型模仿。论文举的例子 CoRAG 用 MCTS 动态挑选文档块。</p>
+      <p><strong>卡在哪</strong>：论文指出两点——MCTS 带来的计算开销大；依赖监督信号，对没见过的场景泛化弱。这也是本文强调「不要人类先验、只用 outcome reward」的原因：让模型发现自己的策略，而不是模仿别人给的轨迹。</p>
+    </div>
+  </details>
+
+  <details class="exp" open>
+    <summary>本地语料上的 RL<span class="exp-tag">Search-R1、R1-Searcher、ReSearch</span></summary>
+    <div class="exp-body">
+      <p><strong>做法</strong>：和本文最接近——同样是 outcome reward 的 RL，同样让模型多轮「想 → 搜 → 再想」。区别在环境：Search-R1 用检索器在 Wikipedia 上搜；R1-Searcher 则是在 query 后面拼上 <code>site:en.wikipedia.org</code> 用 Bing 搜，并总结前 3 个结果页。</p>
+      <p><strong>卡在哪</strong>：第一，搜索空间被限制在预置知识库或 Wikipedia 域内，「信息不在库里」的情形训练时根本不会遇到；第二，工具动作是被简化的（检索/固定总结前三页），模型没机会学习「自己选 URL、判断页面是否值得继续读」；第三，环境干净，抗噪声能力没有被训练。论文的实验设计正是要把这几点分离出来看。</p>
+      <p><strong>值得记住的公平性问题</strong>：Table 1 里 Search-r1-base 是在本地环境里「直接拿到相关 Wikipedia 语料」的，论文特别强调 DeepResearcher 要在整个互联网里找，任务更难，却在多数 MBE 指标上不输甚至更好。</p>
+    </div>
+  </details>
+
+  <p>三类方案合在一起留下的缺口是：<strong>能自主学习策略（RL），但又要面对真实世界的搜索</strong>。这个缺口在此前之所以没人填，论文的说法是「需要外部系统参与的搜索方法很少端到端训练」——因为工程上太麻烦，下一节会看到有多麻烦。</p>
+</section>
+
+<!-- ============ 方法 ============ -->
+<section>
+  <h2><span class="num">03</span>DeepResearcher 的整体流程</h2>
+  <p class="section-lede">先看一张全景图，再逐个拆开。</p>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2504.03160/assets/training_framework.png" alt="DeepResearcher training framework: distributed rollouts, real-world environment and browsing agent">
+    <figcaption><span class="tag">Figure 3（原论文）</span> · 左上：一个 batch 里的每个问题并行展开 16 条独立 rollout（图中 Question 1…Question 256），它们的工具请求被分发到分布式集群，再去访问真实的搜索引擎和 browsing agent。右上：browsing agent 对网页「边滚动边读」，把新信息写进 Memory。底部那一行是单条轨迹的 token 序列：[Think] → [Search] → 返回 URL 与 snippet → [Think] → [Browse] → 返回 New Info → … → [Think] → [Answer]。绿色 token 参与 loss，白色（工具返回的内容）不参与。</figcaption>
+  </figure>
+
+  <p>把底部那条轨迹翻译成白话，一次 rollout 就是模型和外部世界的多轮交互（每条 rollout 最多 10 次工具调用，然后给出最终答案）：</p>
+
+  <ol class="flow">
+    <li><strong>先想（<code>&lt;think&gt;</code>）</strong>：沿用 DeepSeek-R1 的格式，模型每次行动前都先输出一段推理。</li>
+    <li><strong>搜（<code>web_search</code>）</strong>：模型输出 JSON 格式的搜索请求，环境返回<strong>每个网页的标题、URL、snippet</strong>，固定取 top-k（例如 10 条）。注意：只是「目录」，不是正文。</li>
+    <li><strong>看目录再想</strong>：模型根据 snippet 判断哪些页面值得点进去。这一步<strong>是模型自己挑 URL</strong>，而不是像 R1-Searcher 那样固定总结前三个。</li>
+    <li><strong>读（<code>web_browse</code>）</strong>：交给一个独立的 browsing agent 去读网页（下一节详述），返回抽取好的「新信息」。</li>
+    <li><strong>循环，直到能答</strong>：模型自己决定何时停止，输出 <code>&lt;answer&gt;</code>。</li>
+  </ol>
+
+  <div class="note">
+    <strong>为什么图里工具返回的内容是白色（不参与 loss）？</strong>URL 列表、snippet、网页抽取结果是<strong>环境给的观察（observation），不是模型生成的</strong>。如果把它们也算进 GRPO 的梯度，模型就会被鼓励「复述网页内容」而不是「学会做决策」。所以论文对观察做了 masking，只有模型自己生成的 token（think / search / browse 调用 / answer）才参与训练。
+  </div>
+</section>
+
+<!-- ============ sim-to-real ============ -->
+<section>
+  <h2><span class="num">04</span>sim-to-real 的差距到底在哪</h2>
+  <p class="section-lede">这是本页最想回答的问题。先说明：下表的左右两列里，「论文明确说过的」和「我根据论文设置整理的推论」混在一起，我在每行标了来源。</p>
+
+  <div class="gap">
+    <div class="hd">本地静态语料（Search-R1 类）</div>
+    <div class="hd r">真实网页（DeepResearcher）</div>
+
+    <div class="c"><b>信息覆盖 · 论文明说</b>所有需要的信息都在固定知识库里，只有「找得到」和「找不准」两种失败。</div>
+    <div class="c r"><b>信息覆盖</b>信息可能缺失、过时、在别的领域。Bamboogle 就特意包含 Wikipedia 之外的知识。</div>
+
+    <div class="c"><b>返回形态 · 论文明说</b>预处理好的文本块，由检索器按相似度返回。</div>
+    <div class="c r"><b>返回形态</b>搜索引擎返回 title/URL/snippet；正文要另外爬取，各种版式、长度、噪声。</div>
+
+    <div class="c"><b>动作空间 · 论文对比 R1-Searcher</b>写 query，之后由系统处理（如固定总结前三页）。</div>
+    <div class="c r"><b>动作空间</b>写 query，并且自己挑 URL、决定是否继续读、何时回答。</div>
+
+    <div class="c"><b>可靠性 · 我的整理</b>本地检索即时、稳定，没有限流和反爬。</div>
+    <div class="c r"><b>可靠性</b>API 限流（例如每秒 200 次）、反爬导致返回无关内容或不响应、网络延迟。</div>
+
+    <div class="c"><b>时效性 · 论文明说（related work）</b>知识库是快照，存在「信息时效衰减」。</div>
+    <div class="c r"><b>时效性</b>搜索引擎给出的是当下的网页。（论文也因此在数据清洗时去掉了「现任 CEO 是谁」这类时间敏感问题。）</div>
+
+    <div class="c"><b>失败模式 · 我的推论</b>训练时模型几乎不会遇到「这次搜索是徒劳的」。</div>
+    <div class="c r"><b>失败模式</b>常遇到「搜到的东西不对」，因此需要反思换 query、放弃、承认没找到（对应后面的涌现行为）。</div>
+  </div>
+
+  <h3>这套「差距」有多少是被数据证实的？</h3>
+  <p>论文没有做一个干净的消融（比如「同一个模型，只换训练环境」）。它的证据是几条间接的线：</p>
+  <ul>
+    <li><strong>Bamboogle 的对照</strong>：论文特别指出 Bamboogle 需要 Wikipedia 之外的知识。在这个集上，本地 RAG 上训练的 Search-r1-base 的 MBE 是 57.6，R1-Searcher（即使被放到真实 Web 搜索上）是 65.6，DeepResearcher 是 72.8。论文的解读是：真实环境训练给了「本地静态环境练不出来」的检索和综合能力。</li>
+    <li><strong>R1-Searcher 的对照</strong>：论文说，即使让在本地 RAG 环境里训练的 R1-Searcher 去搜真实网页，效果也明显落后于 DeepResearcher。这是「训练环境和推理环境错配」的证据，也是最接近「换环境」的一个比较。</li>
+    <li><strong>NQ / HotpotQA 上的反例</strong>：Search-r1-base 在 F1 上更好（NQ 45.4 vs 39.6，HotpotQA 55.9 vs 52.8），MBE 则两者接近（NQ 60.0 vs 61.9，HotpotQA 63.0 vs 64.3）。这说明当「答案本来就在 Wikipedia」时，本地环境训练并不吃亏，真实网页训练的优势没有那么普适。</li>
+  </ul>
+
+  <div class="note mine">
+    <strong>我的判断（不是论文原话）</strong>：所以「sim-to-real 差距」更准确的概括是——<strong>模拟器抹掉了三种训练信号</strong>：（1）「信息缺失时该怎么办」；（2）「工具会出错或返回垃圾时该怎么办」；（3）「从一堆候选里选哪个 URL、读到哪里停」。这三件事都是<strong>决策</strong>，而不是知识。这也解释了为什么论文的结论落在「训练出更稳健的行为」上，而不只是「多了点知识」。但要严格证明「真实环境是必要条件」，还需要更干净的消融，论文没有给出。
+  </div>
+</section>
+
+<!-- ============ 工程难点 ============ -->
+<section>
+  <h2><span class="num">05</span>真实环境的工程难点，以及怎么啃下来</h2>
+  <p class="section-lede">论文把它归纳成三个挑战。为什么值得单独讲？因为「RL 需要海量 rollout」和「真实 API 又慢又贵又限流」正面冲突——这才是过去没人做的原因。</p>
+
+  <p>规模感觉：每个训练 step 采样 256 个问题、每个问题 16 条 rollout，也就是 <strong>256 × 16 = 4096 条并行轨迹</strong>（我做的乘法；论文提到 mini-batch 为 4,096，一次 rollout 阶段反传一次），每条最多 10 次工具调用。一步训练就会同时冒出成千上万次搜索和网页抓取。下图是我根据论文第 3.2 节的文字自己整理的请求路径（论文没有画这张图）：</p>
+
+  <figure>
+    <svg viewBox="0 0 820 330" role="img" aria-label="工具请求在分布式集群中的处理路径示意">
+      <style>
+        .b { fill: #f4ead7; stroke: #e0d2b4; stroke-width: 1.2; }
+        .b2 { fill: #ece0c7; stroke: #d3c19b; stroke-width: 1.2; }
+        .ba { fill: #fbf6ea; stroke: #b35c1e; stroke-width: 1.4; }
+        .t { font: 500 13px 'Inter','Noto Sans SC',sans-serif; fill: #2a2418; }
+        .ts { font: 400 11.5px 'Inter','Noto Sans SC',sans-serif; fill: #5b5142; }
+        .tm { font: 400 11px 'JetBrains Mono',monospace; fill: #8a7e66; }
+        .ta { font: 600 11.5px 'Inter','Noto Sans SC',sans-serif; fill: #b35c1e; }
+        .ln { stroke: #8a7e66; stroke-width: 1.3; fill: none; }
+        .la { stroke: #b35c1e; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+      </style>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a7e66"/></marker>
+        <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b35c1e"/></marker>
+      </defs>
+
+      <!-- rollouts -->
+      <rect class="b" x="14" y="110" width="150" height="90" rx="8"/>
+      <text class="t" x="89" y="140" text-anchor="middle">4096 条 rollout</text>
+      <text class="ts" x="89" y="160" text-anchor="middle">256 题 × 16 条</text>
+      <text class="ts" x="89" y="178" text-anchor="middle">各自独立 · 各有记忆</text>
+
+      <!-- cluster -->
+      <rect class="b2" x="204" y="90" width="150" height="130" rx="8"/>
+      <text class="t" x="279" y="120" text-anchor="middle">分布式 CPU 集群</text>
+      <text class="ts" x="279" y="140" text-anchor="middle">50 个节点</text>
+      <text class="ts" x="279" y="158" text-anchor="middle">各自分担一部分</text>
+      <text class="ts" x="279" y="174" text-anchor="middle">工具请求</text>
+      <text class="ts" x="279" y="194" text-anchor="middle">（搜索 / 抓取）</text>
+
+      <line class="ln" x1="164" y1="155" x2="202" y2="155" marker-end="url(#ah)"/>
+
+      <!-- search branch -->
+      <rect class="b" x="404" y="20" width="150" height="50" rx="8"/>
+      <text class="t" x="479" y="41" text-anchor="middle">web_search 请求</text>
+      <text class="ts" x="479" y="58" text-anchor="middle">返回 title/URL/snippet</text>
+
+      <rect class="ba" x="404" y="100" width="150" height="46" rx="8"/>
+      <text class="ta" x="479" y="120" text-anchor="middle">缓存：同一 query</text>
+      <text class="ta" x="479" y="136" text-anchor="middle">在期限内（如 7 天）？</text>
+
+      <rect class="b" x="404" y="176" width="150" height="50" rx="8"/>
+      <text class="t" x="479" y="197" text-anchor="middle">搜索 API</text>
+      <text class="ts" x="479" y="214" text-anchor="middle">限流，如每秒 200 次</text>
+
+      <!-- browse branch -->
+      <rect class="b" x="404" y="264" width="150" height="50" rx="8"/>
+      <text class="t" x="479" y="285" text-anchor="middle">web_browse 请求</text>
+      <text class="ts" x="479" y="302" text-anchor="middle">按 URL 爬网页</text>
+
+      <line class="ln" x1="354" y1="130" x2="402" y2="50" marker-end="url(#ah)"/>
+      <line class="ln" x1="354" y1="155" x2="402" y2="123" marker-end="url(#ah)"/>
+      <line class="ln" x1="354" y1="185" x2="402" y2="285" marker-end="url(#ah)"/>
+      <line class="ln" x1="479" y1="146" x2="479" y2="174" marker-end="url(#ah)"/>
+      <text class="tm" x="486" y="164">未命中</text>
+      <text class="tm" x="560" y="118">命中 → 直接用缓存结果</text>
+
+      <!-- reader -->
+      <rect class="b2" x="614" y="240" width="190" height="80" rx="8"/>
+      <text class="t" x="709" y="264" text-anchor="middle">Reading agent</text>
+      <text class="ts" x="709" y="283" text-anchor="middle">把网页切成 segment</text>
+      <text class="ts" x="709" y="299" text-anchor="middle">从第一段起顺序读</text>
+      <text class="ts" x="709" y="313" text-anchor="middle">前几段无关就放弃</text>
+      <line class="ln" x1="554" y1="289" x2="612" y2="289" marker-end="url(#ah)"/>
+
+      <!-- retry -->
+      <rect class="ba" x="614" y="150" width="190" height="56" rx="8"/>
+      <text class="ta" x="709" y="172" text-anchor="middle">失败 / 被反爬 / 超时</text>
+      <text class="ta" x="709" y="190" text-anchor="middle">→ 重试机制</text>
+      <path class="la" d="M554,201 C590,201 590,185 612,181" marker-end="url(#aha)"/>
+      <path class="la" d="M709,240 L709,208" marker-end="url(#aha)"/>
+
+      <!-- return -->
+      <text class="ts" x="620" y="30">结果（URL+snippet / 新信息）回到各自的 rollout</text>
+      <path class="ln" d="M554,45 L612,45" marker-end="url(#ah)"/>
+    </svg>
+    <figcaption><span class="tag">自制示意图</span>（依据原文第 3.2 节文字绘制，非原图）· 这张图在说什么：一步 RL 会同时产生大量搜索/抓取请求，先由 50 节点集群分担；搜索请求先查缓存再去打受限流的 API；抓网页可能被反爬拦住，所以要重试；抓回来的网页不是整篇塞给主模型，而是交给 Reading agent 分段读取。节点数、7 天、每秒 200 次都是论文举的例子值（「例如」），不一定是全部实际配置。</figcaption>
+  </figure>
+
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="k">挑战 I</div>
+      <div class="card-title">同一瞬间的高并发</div>
+      <div class="card-body">GRPO 一次采样很多条 rollout，产生大量搜索和爬取（例如 4096 量级），单机会造成长时间延迟。<strong>解法</strong>：搭建 50 节点的分布式 CPU 服务器集群，专门处理 rollout 期间的工具请求，各节点分担搜索、结果处理和网页抓取。</div>
+    </div>
+    <div class="card">
+      <div class="k">挑战 II</div>
+      <div class="card-title">爬取与 API 限制</div>
+      <div class="card-body">网站的反爬措施可能返回无关内容或不响应；搜索/LLM API 有速率上限（例如每秒 200 次）。<strong>解法</strong>：对 API 调用和爬取的异常做鲁棒的重试；对搜索结果做缓存——相同 query 在设定期限内（例如 7 天）直接读缓存，既降低调用频率也控制成本（Google Search API 很贵）。</div>
+    </div>
+    <div class="card">
+      <div class="k">挑战 III</div>
+      <div class="card-title">网页太长、有用信息太少</div>
+      <div class="card-body">整篇网页塞给主模型既贵又噪。<strong>解法</strong>：专门的 Reading agent 把网页切段，像人一样从头往后读；假设「开头几段都无关，这个页面大概率没用」，据此跳过，节省资源并提高抽取准确率。</div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>所以呢</strong>：缓存这一条值得多想一层。缓存让相同 query 在一段时间里返回<strong>相同结果</strong>，等于在「真实世界」和「可复现」之间做了折中：既降低了成本与限流压力，又让训练里同一 query 的反馈更稳定。但它也意味着这不是严格意义上「每次都实时」的环境——论文只说了缓存策略，没有讨论它对训练信号的影响（这里我没有找到论文的相关分析）。
+  </div>
+</section>
+
+<!-- ============ 多 agent ============ -->
+<section>
+  <h2><span class="num">06</span>多 agent 浏览：为什么让「读网页」单独成一个 agent</h2>
+  <p class="section-lede">这是论文相对 RAG 方案的另一处结构性差异。</p>
+
+  <p>在 RAG 环境里，工具返回的是已经切好的段落，模型直接读。在真实网页里，一篇文章可以上万字，而回答某个子问题往往只需要其中一小段。如果把整页塞给主 agent，上下文很快爆掉，而且主 agent 的 token 也会被无关内容稀释。DeepResearcher 的做法是把「读」拆成一个子 agent（Figure 3 右上角那部分）：</p>
+
+  <ul>
+    <li>主 agent（被训练的那个）发出 <code>web_browse</code> 请求，带上 URL 和当前要解决的问题；</li>
+    <li>browsing agent 为这个 query 维护一份<strong>短期记忆（short-term memory）</strong>，先读网页的第一段；</li>
+    <li>它每读一段做两件事：<strong>决定是继续读下一段（或下一个 URL）还是停止</strong>；并把与问题相关的信息<strong>追加进记忆</strong>；</li>
+    <li>一旦决定停止，就把这次新增的信息汇总返回给主 agent（图里的 New Info）。</li>
+  </ul>
+
+  <div class="note">
+    <strong>关于「谁在被训练」的一个细节</strong>：从论文的表述（reward 由最终答案计算、observation 被 mask）来看，被训练的是主 agent 的输出，browsing agent 的结果作为环境观察出现。论文没有明确说 browsing agent 用的是哪个模型、是否在训练中更新，这一点我没有在正文里找到，请以原文和代码仓库为准。
+  </div>
+
+  <h4>它背后的假设，以及怀疑者会问什么</h4>
+  <p>「开头无关就放弃整页」是个启发式：它省资源，但对「答案在长文档后半段」的页面会漏掉。论文没有单独评估这个假设造成的召回损失。一个自然的追问是：这个 browsing agent 本身如果读错了，主 agent 的 RL 信号里会混入「环境噪声」。论文把这些统统当作真实环境的一部分，让主 agent 学会在这种噪声下工作——这既是设计选择，也是它与「干净 RAG」的本质区别。</p>
+</section>
+
+<!-- ============ 训练 ============ -->
+<section>
+  <h2><span class="num">07</span>训练：GRPO、只用答案 F1 的奖励、以及防「背答案」</h2>
+  <p class="section-lede">整套 RL 配方其实很朴素，重点在于它「没有做什么」。</p>
+
+  <h3>GRPO 与奖励</h3>
+  <p>先说直觉：对同一个问题一口气采样 G 条轨迹，谁比这一组的平均水平好，就提高它的概率，谁差就压低。这样不需要另外训练一个价值网络（critic），组内对比本身就是 baseline。式子里的 clip 和 KL 项只是限制每次更新别走太远、别离参考模型太远。</p>
+
+  <div class="eq">
+    \[
+    \mathcal{J}(\theta)=\mathbb{E}\Big[\tfrac{1}{G}\sum_{i=1}^{G}\Big(\min\big(\rho_i A_i,\ \mathrm{clip}(\rho_i,1-\epsilon,1+\epsilon)A_i\big)-\beta\,\mathbb{D}_{KL}(\pi_\theta\Vert\pi_{\theta_{ref}})\Big)\Big],\quad \rho_i=\frac{\pi_\theta(y_i|x)}{\pi_{\theta_{old}}(y_i|x)}
+    \]
+  </div>
+
+  <p>奖励就两档：格式不对（比如缺标签）给 −1；格式对则给<strong>预测答案和标准答案的词级别 F1</strong>。没有过程奖励，没有对「搜了几次」「读了哪页」的任何约束：</p>
+
+  <div class="eq">
+    \[
+    r=\begin{cases}-1 & \text{格式错误}\\ \mathrm{F1}(\text{pred},\text{gold}) & \text{格式正确}\end{cases}
+    \]
+  </div>
+
+  <div class="note">
+    <strong>所以呢</strong>：整个 deep research 行为（要不要规划、要不要多搜几次验证）都是模型为了「最终答案 F1 高」自己长出来的，这也是第 8 节「涌现」一词的含义。代价也很明显：F1 只适用于短答案，论文自己承认长篇报告类任务需要「更复杂的奖励机制」（引用了 OpenAI Deep Research system card 的说法）。
+  </div>
+
+  <h3>训练数据：为什么要专门防「背答案」</h3>
+  <p>没有专为 deep research 准备的开源训练集，论文用现成的开放域 QA：单跳的 NQ 和 TriviaQA，多跳的 HotpotQA 和 2WikiMultiHopQA。最终 <strong>80,000 条，NQ : TQ : HotpotQA : 2Wiki = 1 : 1 : 3 : 3</strong>，多跳占 75%。</p>
+  <p>关键的一步是去污染：预训练模型很可能已经见过这些 QA 对，如果模型「不搜也能答对」，RL 学到的就是靠参数记忆，而不是搜索策略。做法是对每个候选问题用<strong>训练所用的基座模型采样 10 次</strong>，只要有一次答对（pass@10）就剔除。另外用 DeepSeek-R1 过滤掉时间敏感、高度主观和有害的问题。</p>
+
+  <p>其他配置：基座模型 Qwen2.5-7B-Instruct，训练框架 verl；每 step 256 个 prompt、每个 16 条 rollout，每条最多 10 次工具调用。</p>
+</section>
+
+<!-- ============ 涌现 ============ -->
+<section>
+  <h2><span class="num">08</span>训练中长出来的行为</h2>
+  <p class="section-lede">论文用四个案例（Figure 2 和 Figure 6）展示 RL 之后模型的行为。先说前提：这些是<strong>挑选的定性案例</strong>，不是统计意义上的频率结果。</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="k">BEHAVIOR I</div>
+      <div class="card-title">规划（Planning）</div>
+      <div class="card-body">面对多跳问题，模型先列出步骤计划，并在推理中动态调整，甚至能合并步骤。论文强调没有对显式规划数据做 SFT，规划是自然出现的。</div>
+    </div>
+    <div class="card">
+      <div class="k">BEHAVIOR II</div>
+      <div class="card-title">交叉验证（Cross-validation）</div>
+      <div class="card-body">第一次工具调用其实已经拿到了正确答案，模型却没有立刻提交，而是继续用后续步骤验证它。</div>
+    </div>
+    <div class="card">
+      <div class="k">BEHAVIOR III</div>
+      <div class="card-title">反思（Reflection）</div>
+      <div class="card-body">当检索到的信息与问题对不上时，模型根据环境反馈意识到偏差，并在后续调用中改写搜索 query。论文认为这能防止推理「卡死」。</div>
+    </div>
+    <div class="card">
+      <div class="k">BEHAVIOR IV</div>
+      <div class="card-title">诚实（Honesty）</div>
+      <div class="card-body">找不到答案时，模型能识别自己没找到并拒绝作答，而不是编一个。论文也承认当前 QA 指标没有为这种行为计分。</div>
+    </div>
+  </div>
+
+  <h3>训练动态给了什么旁证</h3>
+  <p>论文的 Figure 4 显示三件事：验证 F1 从约 0.375 逐步升到约 0.55；平均工具调用轮数随训练增加，并且难题（4 跳）在约 34 步之后仍在增长；回答长度也持续上升，没有饱和。论文的解读是：模型学会了对更难的问题投入更多检索和更长的推理（做二次核验、改写、规划等）。</p>
+
+  <div class="note mine">
+    <strong>怀疑者视角（我的评论）</strong>：（1）这里的反思和交叉验证是从少量案例读出来的，论文没有给出这类行为在整体轨迹里的占比，也没有做「去掉某行为会掉多少分」的对照；（2）但「轮数和长度随难度增长」是有统计支持的旁证，至少说明模型学到了根据问题难度分配搜索预算，而这正是奖励里没有显式写进去的；（3）拒答在 F1 奖励下拿不到分（而乱猜偶尔还能蒙中部分词），所以它为什么会出现，论文没有解释，是个值得追问的点。
+  </div>
+</section>
+
+<!-- ============ 实验 ============ -->
+<section>
+  <h2><span class="num">09</span>实验结论</h2>
+  <p class="section-lede">7 个数据集（4 个训练域内、3 个域外），用 F1 和 MBE（GPT-4o-mini 判对错的准确率）两种指标。下面只挑最能说明问题的数字。</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="num">7/7</div>
+      <div class="lbl">数据集上 MBE 全部第一<br><span class="mute">论文 Figure 1 的说法</span></div>
+    </div>
+    <div class="metric">
+      <div class="num">85.0</div>
+      <div class="lbl">TriviaQA 的 MBE<br><span class="mute">Search-r1-base 76.2 · R1-Searcher 79.1</span></div>
+    </div>
+    <div class="metric">
+      <div class="num">72.8</div>
+      <div class="lbl">Bamboogle 的 MBE（非 Wikipedia 知识）<br><span class="mute">Search-r1-base 57.6 · R1-Searcher 65.6</span></div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead>
+        <tr><th>方法（推理环境）</th><th>NQ</th><th>TQ</th><th>HotpotQA</th><th>2Wiki</th><th>MuSiQue</th><th>Bamboogle</th><th>PopQA</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Search-o1（Web）</td><td class="n">55.1</td><td class="n">69.5</td><td class="n">42.4</td><td class="n">37.7</td><td class="n">19.7</td><td class="n">53.6</td><td class="n">43.4</td></tr>
+        <tr><td>Search-r1-base（本地 RAG）</td><td class="n">60.0</td><td class="n">76.2</td><td class="n">63.0</td><td class="n">47.9</td><td class="n">27.5</td><td class="n">57.6</td><td class="n">47.0</td></tr>
+        <tr><td>R1-Searcher（Web）</td><td class="n">52.3</td><td class="n">79.1</td><td class="n">53.1</td><td class="n">65.8</td><td class="n">25.6</td><td class="n">65.6</td><td class="n">43.4</td></tr>
+        <tr class="me"><td>DeepResearcher（Web）</td><td class="n">61.9</td><td class="n">85.0</td><td class="n">64.3</td><td class="n">66.6</td><td class="n">29.3</td><td class="n">72.8</td><td class="n">52.7</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:13px;color:var(--ink-mute);margin-top:-12px">上表为 MBE（%），摘自原文 Table 1 与 Table 2，前 4 列域内、后 3 列域外。F1 指标下 DeepResearcher 在 NQ、HotpotQA 上低于 Search-r1-base（39.6 vs 45.4、52.8 vs 55.9），完整数字以原文为准。</p>
+
+  <p>摘要里的「比 prompt 工程基线最多高 28.9 分、比 RAG 类 RL agent 最多高 7.2 分」是「最高」而非平均：按表里数字推算，2Wiki 的 MBE 66.6 对 Search-o1（Web）37.7 恰好差 28.9，Bamboogle 的 MBE 72.8 对 R1-Searcher 65.6 差 7.2，看起来就是这两个数（这是我的推算，原文没有逐一注明）。</p>
+
+  <h3>怎么读这些数字才不被带偏</h3>
+  <ul>
+    <li><strong>看 MBE 而非 F1</strong>：论文把 MBE 当作更可靠的指标（F1 对短答案的措辞很敏感）。在 F1 下 DeepResearcher 并没有全面领先，论文自己也写的是「MBE 全面第一，F1 上有竞争力」。</li>
+    <li><strong>基线并不完全同条件</strong>：不同方法的基座（base 还是 instruct）、训练数据、工具实现都不同，Table 1/2 不是严格控制变量的消融。它证明的是「整套系统更强」，而不是「仅仅因为真实环境」。</li>
+    <li><strong>最有说服力的是域外与非 Wikipedia 的集</strong>：Bamboogle 与 R1-Searcher 的差距、以及三个域外集上的一致领先，比域内那几个数更能支持「学到的是可迁移的搜索技能」。</li>
+  </ul>
+
+  <h3>局限</h3>
+  <ul>
+    <li>奖励只适用于短答案 QA，「写一份研究报告」这种真正的 deep research 场景尚未被覆盖；</li>
+    <li>search 的 top-k 是固定的（如 10），论文提到未来可以让 LLM 动态决定；</li>
+    <li>训练问题仍来自 Wikipedia 系列的 QA 数据集，「真实网页」体现在<strong>检索环境</strong>上，而不是题目分布上；</li>
+    <li>论文没有给出训练成本（GPU 时、API 费用）的详细数字，我没有找到，评估复现门槛时需要看代码仓库。</li>
+  </ul>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section>
+  <h2><span class="num">10</span>它改变了什么</h2>
+  <p>如果只记一句话：<strong>DeepResearcher 把「在真实网络上做 agentic RL」从一个不敢碰的工程黑洞，变成了一套可以开源复现的配方</strong>（分布式集群 + 缓存重试 + 分段阅读的子 agent + 只用 F1 的 outcome reward + 去污染的数据）。它对后续 deep research RL 工作的意义主要在两点：环境要不要真实这个问题有了第一批实证；工程基础设施本身成为一等公民。</p>
+  <p>值得带走的思考：当模拟环境抹掉的是「决策」而不是「知识」，再高保真的静态语料也可能训不出稳健的搜索行为。反过来，真实环境的噪声和限流并不是负担，而是训练信号本身。</p>
+
+  <div class="note">
+    <strong>系列导读</strong>：这是「Agentic Search / Deep Research 系列」的一篇。它和本系列其他工作可以对照着读——同样做搜索 agent，差别往往就在环境是模拟的还是真实的、奖励是结果的还是过程的、以及检索工具本身的形态。
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2504.03160" target="_blank" rel="noopener">DeepResearcher: Scaling Deep Research via Reinforcement Learning in Real-world Environments · arXiv:2504.03160</a> · Zheng et al., EMNLP 2025</p>
+  <p>代码：<a href="https://github.com/GAIR-NLP/DeepResearcher" target="_blank" rel="noopener">GAIR-NLP/DeepResearcher</a> · 论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/2504.03160" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有</p>
+</footer>
+
+</body>
+</html>

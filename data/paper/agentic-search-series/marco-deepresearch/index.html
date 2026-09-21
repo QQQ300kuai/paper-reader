@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Marco DeepResearch: Unlocking Efficient Deep Research Agents via Verification-Centric Design">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marco DeepResearch · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+code { font-size: 0.9em; background: var(--code-bg); padding: 1px 6px; border-radius: 3px; }
+
+/* series nav (injected by the site) */
+.seriesnav { background: var(--bg-3); border-bottom: 1px solid var(--line); font-size: 13px; }
+.seriesnav-inner { max-width: 860px; margin: 0 auto; padding: 9px 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a { color: var(--ink-soft); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav { position: sticky; top: 0; z-index: 50; background: rgba(251, 246, 234, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topnav-inner { max-width: 860px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src { font-size: 13px; color: var(--accent); text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-2); white-space: nowrap; }
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+h1 { font-size: 42px; line-height: 1.2; margin: 0 0 18px; font-weight: 700; letter-spacing: -0.02em; }
+h1 .en { display: block; font-size: 18px; color: var(--ink-mute); font-weight: 500; margin-top: 8px; letter-spacing: 0; line-height: 1.4; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 8px; }
+.hero-links { font-size: 14px; margin-bottom: 8px; }
+.tldr { background: var(--bg-2); border-left: 3px solid var(--accent); padding: 22px 26px; border-radius: 4px; margin: 32px 0; }
+.tldr-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 28px; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+h2 .num { display: inline-block; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 16px; font-weight: 500; margin-right: 12px; vertical-align: middle; }
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+ul { padding-left: 22px; margin: 0 0 16px; }
+li { margin-bottom: 6px; }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: white; padding: 12px; border-radius: 6px; border: 1px solid var(--line); }
+figcaption { text-align: left; font-size: 13px; color: var(--ink-mute); margin-top: 12px; padding: 0 6px; line-height: 1.65; }
+figcaption strong { color: var(--ink-soft); }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+.card-body p { margin: 0 0 8px; font-size: 14px; }
+
+/* expandable */
+details.exp { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; transition: background 0.2s; }
+details.exp[open] { background: var(--bg); }
+details.exp > summary { cursor: pointer; padding: 16px 22px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before { content: '+'; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 14px; font-weight: 600; flex-shrink: 0; }
+details.exp[open] > summary::before { content: '\2212'; }
+.exp-tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; background: var(--bg-3); padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* mini flow diagrams (html) */
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 16px; padding: 14px 16px; background: var(--bg-2); border: 1px dashed var(--line); border-radius: 6px; }
+details.exp[open] .flow { background: var(--bg-2); }
+.node { font-size: 12.5px; padding: 5px 10px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); color: var(--ink-soft); line-height: 1.4; }
+.node.hl { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.node.solid { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.node.off { color: var(--ink-mute); text-decoration: line-through; }
+.arr { color: var(--ink-mute); font-size: 13px; }
+.flow .cap { flex-basis: 100%; font-size: 12px; color: var(--ink-mute); margin-top: 4px; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 20px 0; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--bg-2); border-radius: 6px; overflow: hidden; min-width: 640px; }
+table.cmp th, table.cmp td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.cmp th:first-child, table.cmp td:first-child { text-align: left; }
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 12.5px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp tr.us td { background: var(--bg); font-weight: 600; }
+table.cmp tr.us td:first-child { color: var(--accent); }
+table.cmp tr.grp td { background: var(--bg-3); font-size: 11.5px; color: var(--ink-mute); text-align: left; font-weight: 600; letter-spacing: 0.04em; }
+table.cmp .hl { color: var(--accent); font-weight: 700; }
+table.cmp .na { color: var(--ink-mute); }
+.tbl-note { font-size: 12.5px; color: var(--ink-mute); margin-top: -8px; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 24px 0; }
+.metric { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+.metric .big { font-size: 30px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 10px; line-height: 1.5; }
+.metric .lbl span { color: var(--ink-mute); }
+
+/* bars */
+.bars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 24px 0; }
+.bargroup { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+.bargroup h5 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.brow { display: grid; grid-template-columns: 108px 1fr 44px; align-items: center; gap: 8px; margin: 7px 0; font-size: 12.5px; color: var(--ink-soft); }
+.btrack { background: var(--bg-3); height: 12px; border-radius: 3px; overflow: hidden; }
+.bfill { height: 100%; background: var(--ink-mute); border-radius: 3px; }
+.bfill.mid { background: var(--accent-soft); }
+.bfill.top { background: var(--accent); }
+.bval { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-align: right; color: var(--ink); }
+
+/* stepper */
+.stepper { margin: 24px 0; }
+.step-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: var(--bg-2); padding: 4px; border-radius: 8px; border: 1px solid var(--line); flex-wrap: wrap; }
+.step-tab { flex: 1; min-width: 120px; padding: 10px 14px; border: none; background: transparent; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 500; color: var(--ink-soft); border-radius: 5px; transition: all 0.2s; }
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+
+/* note / quote */
+.note { background: var(--bg-3); padding: 14px 18px; border-radius: 6px; font-size: 14px; color: var(--ink-soft); margin: 18px 0; border-left: 3px solid var(--accent-soft); }
+.note strong { color: var(--ink); }
+.note p { margin: 0 0 8px; }
+.note p:last-child { margin: 0; }
+.answer { background: var(--bg-2); border: 1px solid var(--accent-soft); border-radius: 8px; padding: 22px 26px; margin: 28px 0; }
+.answer .lbl { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+.answer p { margin: 0 0 10px; }
+.answer p:last-child { margin: 0; }
+.eq { background: var(--code-bg); padding: 14px 18px; border-radius: 6px; margin: 16px 0; border: 1px solid var(--line); overflow-x: auto; text-align: center; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 60px; font-size: 13px; color: var(--ink-mute); text-align: center; }
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 30px; }
+  h1 .en { font-size: 15px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+  .bars { grid-template-columns: 1fr; }
+  .step-tabs { flex-direction: column; }
+  .topnav-inner { padding: 12px 20px; }
+}
+</style>
+</head>
+<body>
+<style>
+.as-seriesnav{background:#ece0c7;border-bottom:1px solid #e0d2b4;font:13px/1.6 'Inter','Noto Sans SC',-apple-system,sans-serif}
+.as-seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.as-seriesnav .lbl{color:#8a7e66;font-weight:500;margin-right:2px}
+.as-seriesnav a{color:#5b5142;text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent}
+.as-seriesnav a:hover{border-color:#e0d2b4;background:#f4ead7}
+.as-seriesnav a.current{background:#b35c1e;color:#fbf6ea;font-weight:600}
+.as-seriesnav .grp{color:#8a7e66;font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 2px 0 8px;white-space:nowrap}
+@media (max-width:880px){.as-seriesnav-inner{padding:9px 16px}}
+</style>
+<div class="as-seriesnav"><div class="as-seriesnav-inner">
+<span class="lbl">系列 · Agentic Search</span>
+<a href="../index.html">总览</a>
+<span class="grp">阶段 0 · 地图</span>
+<a href="../survey-llm-deep-search-agents/index.html">综述</a>
+<span class="grp">阶段 1 · 范式</span>
+<a href="../webthinker/index.html">WebThinker</a>
+<a href="../search-r1/index.html">Search-R1</a>
+<span class="grp">阶段 2 · 训练</span>
+<a href="../how-to-train-deep-research-agent/index.html">How to Train</a>
+<a href="../deepresearcher/index.html">DeepResearcher</a>
+<a href="../websailor/index.html">WebSailor</a>
+<span class="grp">阶段 3 · 评测</span>
+<a href="../browsecomp/index.html">BrowseComp</a>
+<span class="grp">阶段 4 · 前沿</span>
+<a href="../quest/index.html">QUEST</a>
+<a href="../over-searching/index.html">Over-Searching</a>
+<a class="current" href="index.html">Marco DeepResearch</a>
+</div></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">Marco DeepResearch <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2603.28376" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">arXiv 2603.28376 · cs.CL · 2026-03 · Alibaba International Digital Commerce</div>
+  <h1>
+    让 agent 学会自己检查答案
+    <span class="en">Marco DeepResearch: Unlocking Efficient Deep Research Agents via Verification-Centric Design</span>
+  </h1>
+  <div class="authors">Bin Zhu, Qianghuai Jia, Tian Lan, Junyang Ren, Feng Gu, Feihu Jiang, Longyue Wang（通讯）, Zhao Xu, Weihua Luo · Alibaba International Digital Commerce</div>
+  <div class="hero-links"><a href="https://arxiv.org/abs/2603.28376" target="_blank" rel="noopener">阅读原文（arXiv）↗</a> · <a href="https://github.com/AIDC-AI/Marco-DeepResearch" target="_blank" rel="noopener">代码仓库 ↗</a></div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>Deep research agent 要在网上连续搜几十上百步才能答出一道难题，只要早期某一步搜错、信错，后面就会在错误上越走越远。作者认为，现有做法在三个环节都<strong>缺少显式的验证</strong>：造训练题、造训练轨迹、以及推理时加算力。</p>
+    <p>Marco DeepResearch 是一个基于 Qwen3-8B 的 8B 规模 agent，把「验证」贯穿这三个环节：题目要经过对抗式唯一性验证；训练轨迹里要包含独立 verifier 检查、纠错、重跑的过程；推理时让模型<strong>自己当 verifier</strong>，每产出一个候选答案就检查一次，不对就换上下文再搜，最后对所有候选做一次联合验证。</p>
+    <p>在原文的消融里，同一个 RL 模型加上「Discard All 重置上下文 + 验证」后，BrowseComp-ZH 从 29.3 涨到 47.1，GAIA 从 61.2 涨到 69.9。8B 模型在 BrowseComp-ZH、xBench-DeepSearch 等榜上是同规模最高，并追平或超过部分 30B agent；但要注意这些主表成绩是在 600 次工具调用上限、并启用测试时验证的设置下取得的。</p>
+  </div>
+</header>
+
+<!-- ============ 01 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>长链路搜索里，错误是会滚雪球的</h2>
+  <p class="section-lede">Deep research（深度研究）agent 的工作方式是：拿到一个开放问题，自己规划、反复调用搜索和网页访问工具、跨多个来源收集证据，最后给出答案。BrowseComp 这类题目往往需要几十甚至上百次工具调用。</p>
+
+  <p>链路这么长，有一个朴素但致命的问题：<strong>没有人在中途检查</strong>。某一步拿到了一个看起来合理但其实错误的页面，后面的推理就都建立在它上面；到最后给出一个错误答案，还很自信。作者把这个瓶颈概括为「缺少显式验证」，并且指出它不只出现在推理时，而是出现在<strong>整条流水线的三个地方</strong>：</p>
+
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">① 造题：答案可能不唯一</div>
+      <div class="card-body">为了提高难度，主流做法是对多跳问题里的实体做「模糊化」（entity obfuscation）。模糊过头，就会出现多个合法答案，或答案本身就是错的。拿它当标准答案训练，监督信号就是带噪声的。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">② 造轨迹：只教了「一路搜到答案」</div>
+      <div class="card-body">多数工作让强 teacher 模型生成能直达正确答案的 ReAct 轨迹。这些轨迹里几乎没有「回头检查」的行为，学生模型于是学会了接受早期的低质量结果，不去探索其他可能。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">③ 推理时：只加算力，不加检查</div>
+      <div class="card-body">测试时扩展主要是多给交互轮数或 rollout 预算。中间状态和最终结论没有被独立检验，早期错误会一路传下去，加再多轮也可能只是在错误路径上走得更远。</div>
+    </div>
+  </div>
+
+  <p>这三处是串联的：题目有错 → 轨迹学到错的东西 → 推理时又无从纠正。所以本文的思路不是在某一处打补丁，而是让「验证」成为贯穿三个阶段的设计主线，标题里的 Verification-Centric 指的就是这个。</p>
+</section>
+
+<!-- ============ 02 已有方案 ============ -->
+<section>
+  <h2><span class="num">02</span>之前的测试时扩展在做什么，漏掉了什么</h2>
+  <p class="section-lede">「测试时扩展」（test-time scaling）就是不改模型参数，靠推理时多花计算换更好的结果。论文在 Related Work 里点出：面向 agentic search 的测试时扩展主要有两条路，而<strong>显式验证作为系统性的测试时扩展手段，基本没人做</strong>。下面三张卡片是对这些路线的概括（细节以各原始论文为准）。</p>
+
+  <details class="exp">
+    <summary>路线一：多给交互轮数 / rollout 预算<span class="exp-tag">加量</span></summary>
+    <div class="exp-body">
+      <div class="flow">
+        <span class="node">问题</span><span class="arr">→</span>
+        <span class="node">搜</span><span class="arr">→</span><span class="node">读</span><span class="arr">→</span><span class="node">搜</span><span class="arr">→</span><span class="node">…</span><span class="arr">→</span>
+        <span class="node">答案</span>
+        <span class="cap">工具调用上限从几十提高到几百次；中间没有独立的检查点</span>
+      </div>
+      <p><strong>做了什么</strong>：让 agent 在更大的交互预算下继续搜索，例如本文评测也沿用了 600 次工具调用上限的设置（MiroThinker 等工作采用的设置）。这是最直接的做法：难题需要更多步，就给更多步。</p>
+      <p><strong>怎么做的</strong>：把最大交互轮数调大，或者对同一个问题多次 rollout 后取结果。模型本身不需要新的能力。</p>
+      <p><strong>卡在哪</strong>：论文的判断是，盲目增加轮数会「积累早期工具错误和嘈杂的中间结论」，覆盖面（coverage）上去了，可靠性却可能下降。多搜几轮只保证「看过更多页面」，并不保证「知道自己现在的结论对不对」。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>路线二：多 agent 协作<span class="exp-tag">分工</span></summary>
+    <div class="exp-body">
+      <div class="flow">
+        <span class="node hl">主 agent</span><span class="arr">→</span>
+        <span class="node">子 agent A</span>
+        <span class="node">子 agent B</span>
+        <span class="node">子 agent C</span><span class="arr">→</span>
+        <span class="node hl">汇总</span>
+        <span class="cap">把大问题拆开、并行或分工处理；分工的重点是「谁去搜」，而不是「谁来查」</span>
+      </div>
+      <p><strong>做了什么</strong>：由一个协调者把复杂问题拆成子任务，分给不同的子 agent，再汇总。论文引用的代表是 Lan et al., 2026 等多 agent 协调工作。</p>
+      <p><strong>怎么做的</strong>：不同角色各自维护更短的上下文，避免单个 agent 的上下文被无关信息塞满。</p>
+      <p><strong>卡在哪</strong>：协作解决的是「怎么组织搜索」，子 agent 的产出通常直接被汇总采信，没有一个专门的角色去独立核对它。论文把「缺少显式验证」列为这类框架的共同局限。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>路线三：上下文摘要与管理<span class="exp-tag">压缩</span></summary>
+    <div class="exp-body">
+      <div class="flow">
+        <span class="node">历史轨迹很长</span><span class="arr">→</span>
+        <span class="node hl">摘要 / 丢弃旧内容</span><span class="arr">→</span>
+        <span class="node">继续搜</span>
+        <span class="cap">解决的是「上下文放不下、被噪声淹没」，不是「结论对不对」</span>
+      </div>
+      <p><strong>做了什么</strong>：搜索历史越来越长时，把旧的工具调用结果压缩成摘要，或者直接清理，让模型在有限窗口里继续工作。论文引用了 Wu et al., 2025b、Zhu et al., 2026 等工作。</p>
+      <p><strong>怎么做的</strong>：本文自己也用了一种相关技术，即 DeepSeek-V3.2 使用过的 Discard All（后文会讲）。这说明上下文管理本身是有用的，本文没有否定它。</p>
+      <p><strong>卡在哪</strong>：摘要能减轻上下文负担，但不判断内容的真假。一个错误结论被完整摘要之后，仍然是错误结论。</p>
+    </div>
+  </details>
+
+  <div class="note"><strong>所以呢</strong>：这三条路线都在回答「怎么搜得更多、更有组织、更不被上下文拖累」，没有一条在回答「搜到的结论靠不靠谱」。Marco DeepResearch 补的就是这个缺口，而且它把这个思路同时用到训练和推理两端。</div>
+</section>
+
+<!-- ============ 03 核心洞察 ============ -->
+<section>
+  <h2><span class="num">03</span>为什么「自己检查」比「多搜几轮」更划算</h2>
+  <p class="section-lede">这是本文最值得读懂的一点。先看论文给出的理由，再看它自己的实验能支持到什么程度。</p>
+
+  <h3>理由一：验证比求解容易得多</h3>
+  <p>论文在第 4 节引用了 Wan et al., 2026b 的观察：在 BrowseComp 这类「大海捞针」式任务上，<strong>直接求解很难，但已知题目和一个候选答案时，去核实它相对可靠</strong>。这就是一种不对称性：</p>
+  <ul>
+    <li><strong>求解</strong>：从整个互联网里找出一个满足全部约束的实体，搜索空间巨大，要一步步试。</li>
+    <li><strong>验证</strong>：拿着候选答案，逐条对照题目里的约束去查证，搜索空间小得多，只需要确认每条约束是否满足。</li>
+  </ul>
+  <p>类比一下：让你在整个城市里找一家「开业于 1998 年、创始人曾在某大学任教、店名含两个字」的店，很难；但有人告诉你「是这家」，你去查开业年份和创始人经历，几分钟就能判断对不对。多花算力「继续找」是在做难的那件事，花算力「核实」是在做容易的那件事，单位算力的回报自然不同。</p>
+
+  <h3>理由二：验证给了一个「出口」，多搜几轮没有</h3>
+  <p>只加轮数的 agent 没有停止或转向的信号。它不知道自己是否已经答对，也不知道当前路径是否已经偏了，只能靠模型自己「觉得差不多了」。而一个独立验证步骤给出的是明确的分叉：<strong>通过 → 收下这个候选；不通过 → 丢掉这条路径、换个方向重来</strong>。这让额外的算力有了去处，它花在「排除错误」而不是「延长错误」上。</p>
+
+  <h3>理由三：训练时学过，推理时才会用</h3>
+  <p>如果模型从没在训练轨迹里见过「查证、发现不对、回头重来」，你在推理时叫它自检，它大概率只会走形式。所以本文的验证是<strong>训练与推理配套</strong>的：训练轨迹里显式注入验证行为（第 4 节），推理时才有一个真的会检查的模型可以用（第 5 节）。</p>
+
+  <div class="answer">
+    <div class="lbl">回答开头的问题</div>
+    <p><strong>让 agent 学会自己检查答案，为什么比多搜几轮更有效？</strong></p>
+    <p>因为两者花的力气不在同一个难度上：多搜几轮是在做「找答案」这件难事，而检查是在做「核实一个具体候选」这件相对容易的事；并且检查的结果能决定「收下还是重来」，让额外算力能纠正错误，而不只是把错误路径拉长。这是论文的论证；实验层面，它的消融显示在同一个模型上，加上验证后还能在「仅重置上下文重试」的基础上再涨 8 到 10 个点（见第 5 节）。</p>
+    <p>需要留意的是：论文没有做「相同工具调用总量下，多搜几轮 vs 验证」的严格等预算对比，所以「验证一定比加轮数更划算」在原文里是一个有实验支持的结论，但不是被严格控制变量证明的定理。</p>
+  </div>
+</section>
+
+<!-- ============ 04 方法 ============ -->
+<section>
+  <h2><span class="num">04</span>验证在三个环节里各自怎么做</h2>
+  <p class="section-lede">先看作者画的整体框架图，左边是数据合成，右边是轨迹构造，下面接 SFT 再接 RL；测试时验证在后面单独讲。</p>
+
+  <figure>
+    <img src="https://arxiv.org/html/2603.28376v1/figure1_design.svg" alt="Marco DeepResearch overall verification-centric framework">
+    <figcaption><strong>Figure 2（原论文）· 验证为中心的整体框架。</strong>左侧「Verified Data Synthesis」有两条造题路线（基于图谱的、基于 agent 的），都带「Verified」标记，产出经过验证的 QA 对；右侧「Verification-Driven Trajectory Construction」并列了单 agent ReAct 和「带 verifier 的多 agent」两种轨迹来源，下方还有「Reflect + Re-rollout」用于修复失败轨迹，最终合并成 SFT 数据；底部是先 SFT 再 RL 的训练流程。</figcaption>
+  </figure>
+
+  <h3>① 造题：答案必须唯一，难度不能靠「含糊」来堆</h3>
+  <p>论文的诊断是：多跳问题的常用难度来源是把实体信息模糊化，但模糊会带来歧义，产生「多个答案都合理」的坏题。所以造题时要主动检验唯一性。</p>
+
+  <h4>图谱路线：答案先行 + 对抗式验证</h4>
+  <p>先在知识图谱里<strong>选定答案实体</strong>，再从它出发<strong>反向</strong>找 4 到 8 个中间节点，串成推理链。关键一步是对抗式唯一性验证，由三个角色循环：</p>
+  <ul>
+    <li><strong>Generator</strong>：根据实体的属性画像，先给出 2 到 3 个模糊化的约束条件。</li>
+    <li><strong>Attacker</strong>：去搜「满足当前所有约束、但不是目标答案」的反例实体。</li>
+    <li><strong>Analyzer</strong>：如果找到反例，就补充能区分目标与反例的新约束，交回 Attacker。</li>
+  </ul>
+  <p>循环最多 10 轮。找不到反例、且约束数已达下限时收敛。它成立的直觉是「单调性」：每轮至少加一个约束，每个约束至少排除一部分反例，所以约束集只增不减、反例集只减不增，最终得到的约束集对目标实体有较高的唯一性把握。这相当于让一个「专门找茬」的角色替答案的唯一性做证明。此外还有泄露检查，以及剔除「不用搜索前沿模型就能答出」的样本。</p>
+
+  <h4>Agent 路线：Generation–Execution–Verification 循环</h4>
+  <p>让 agent 在真实网页里探索出题，更贴近真实场景，但会出现事实幻觉、答案含糊、以及可被捷径搜索绕过的「伪多跳」。作者用三个角色（question agent、search agent、verification agent）把「出题」和「独立解题」分开，再强制第三方验证才收题：先构建证据图、从已验证的证据出发出题；再经过事实一致性检查、闭卷过滤（不检索就能答的题剔除）、由另一个 search agent 独立解题、最后确认深度与目标难度相符且没有其他合法答案。失败的样本不是直接扔掉，而是由 verification agent 给出诊断反馈（约束不足、有捷径、深度不够、证据冲突），交给 question agent 定向修改。</p>
+
+  <div class="note"><strong>数据质量的证据</strong>：作者人工检查了 100 个样本，明显的问答不匹配少于 10%，其余有效且有挑战。整体训练语料里合成的图谱与 agent QA 超过 12K 条，另留出超过 2K 条高质量 QA 用于 RL。原文还报告，用同一个前沿 agent 按 ReAct 方式构造轨迹时，本文数据的「可答率」为 29.0%，开源数据为 51.7%，说明本文数据更难。</div>
+
+  <h3>② 造轨迹：把「查证、纠错」写进训练样本</h3>
+  <p>如果轨迹里只有「一路顺利搜到答案」，模型学不到什么时候该怀疑自己。本文用两种互补的方式往轨迹里注入验证行为：</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">多 agent 带 verifier 合成</div>
+      <div class="card-body">
+        <p>三个角色：main agent 拆解问题并汇总；search sub-agent 完成每个子任务；<strong>verifier sub-agent</strong> 用网络工具对每个子任务输出、以及最终候选答案做独立的第三方核实。</p>
+        <p>验证不通过，对应步骤就会被修改并重新执行，于是轨迹里显式记录了「验证驱动的纠错」。最后这些多 agent 轨迹被转换成单 agent 的 ReAct 风格轨迹用于训练，即学生模型最终是一个人扮演所有角色。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">验证-反思重跑（re-rollout）</div>
+      <div class="card-body">
+        <p>收集<strong>最终答案错误</strong>的轨迹，让 verifier agent 诊断失败原因并给出可执行的反馈；再以这份反馈为条件，对失败轨迹重新 rollout，只保留最终被救回到正确答案的轨迹。</p>
+        <p>直觉上，这样得到的是「曾经走错、被点破、然后走对」的样本，恰好是模型最需要学的自检和转向行为。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>③ 推理时：让模型自己当 verifier</h3>
+  <p>训练结束后，推理阶段不需要额外的 verifier 模型：<strong>Marco DeepResearch 自己既是搜索者，也是验证者</strong>（rule-based 检查加 agent-as-a-judge）。它由两个互补的部分组成，下一节展开。</p>
+
+  <h3>训练本身（简述）</h3>
+  <p>以 Qwen3-8B 为骨架，用 YaRN 把上下文窗口扩到 128K，在 64 张 A100 上先做 SFT（token 级交叉熵，只对 assistant 输出计损失，指令和工具返回内容被 mask 掉），再用 GRPO 做 RL。奖励是结果导向的 0/1：由 LLM-as-Judge 判断输出是否与参考答案一致，先用 Qwen-Turbo-Latest 快速评判，把不确定的样本交给 GPT-4.1 复评。GRPO 的核心是组内相对优势：</p>
+  <p>下面这个式子的直觉是：对同一个问题采样一组回答，答对的比这组平均水平高，就被鼓励，答错的就被压低，不需要另外训练价值网络。</p>
+  <div class="eq">\[ \hat{A}_i = \frac{r_i - \mathrm{mean}(\{r_j\}_{j=1}^{G})}{\mathrm{std}(\{r_j\}_{j=1}^{G})} \]</div>
+</section>
+
+<!-- ============ 05 测试时验证 ============ -->
+<section>
+  <h2><span class="num">05</span>验证引导的测试时扩展：这一节的增益最大</h2>
+  <p class="section-lede">论文的测试时策略由两个部件组成：一个负责「别在坏上下文里越陷越深」，一个负责「别把没检查过的答案交出去」。</p>
+
+  <div class="stepper" id="ttsStepper">
+    <div class="step-tabs">
+      <button class="step-tab active" data-step="0" type="button">1 · 搜索并给出候选</button>
+      <button class="step-tab" data-step="1" type="button">2 · 验证候选</button>
+      <button class="step-tab" data-step="2" type="button">3 · 不通过或退化：Discard All</button>
+      <button class="step-tab" data-step="3" type="button">4 · 联合验证出最终答案</button>
+    </div>
+    <div class="step-panel active" data-panel="0">
+      <h4>agent 正常搜索，直到提出一个候选答案</h4>
+      <div class="flow"><span class="node">query + system prompt</span><span class="arr">→</span><span class="node">搜索 / 读网页 …</span><span class="arr">→</span><span class="node solid">候选答案 #1</span></div>
+      <p>和普通 agent 没区别。整个过程受一个最大交互预算 \(T_{\max}\) 约束，评测时上限为 600 次工具调用。不同的是，agent 每提出一个候选就不会直接结束。</p>
+    </div>
+    <div class="step-panel" data-panel="1">
+      <h4>每个候选都被独立核实</h4>
+      <div class="flow"><span class="node solid">候选答案 #k</span><span class="arr">→</span><span class="node hl">规则检查 + agent-as-a-judge（同一个 Marco 模型）</span><span class="arr">→</span><span class="node">通过 / 不通过</span></div>
+      <p>论文写的是：每当 agent 产出候选，就用规则检查和由 Marco DeepResearch 自己担任的 agent-as-a-judge 去验证。若当前轮次 \(t &lt; T_{\max}\)，agent 可以继续探索并提出更多候选，每个候选<strong>独立验证</strong>。</p>
+    </div>
+    <div class="step-panel" data-panel="2">
+      <h4>出现退化信号时，清空历史，从头再来</h4>
+      <div class="flow"><span class="node off">累积的工具调用与中间推理</span><span class="arr">→</span><span class="node hl">Discard All</span><span class="arr">→</span><span class="node">只保留 query + system prompt</span><span class="arr">→</span><span class="node">新的搜索路径</span></div>
+      <p>当触发预设的退化信号（如达到最大步数、或没能解出题目）时，删掉之前所有的工具调用历史和中间推理，只保留原始问题和系统提示，在全新的上下文里重新开始。这样做是为了让 agent 有机会走一条<strong>不同的</strong>搜索路径，并避免错误沿着一条轨迹一路累积。这个技术来自 DeepSeek-V3.2 的上下文管理。</p>
+    </div>
+    <div class="step-panel" data-panel="3">
+      <h4>预算用完或收敛后，对所有候选做 Joint Verify</h4>
+      <div class="flow"><span class="node">候选 #1</span><span class="node">候选 #2</span><span class="node">候选 #k</span><span class="arr">→</span><span class="node hl">Joint Verify</span><span class="arr">→</span><span class="node solid">最终答案</span></div>
+      <p>当 \(t = T_{\max}\) 或者达到收敛条件时，对所有候选一起做一次联合验证，再生成最终答案。论文把两个部件的分工总结为：Discard All 提升的是<strong>轨迹质量</strong>（重置退化的上下文），验证提升的是<strong>答案质量</strong>；整个过程不改动模型参数。</p>
+    </div>
+  </div>
+
+  <p>这一节的数字来自论文的 Table 5，在同一个 SFT+RL 模型上逐级叠加两个部件。数值越高越好，最上面的灰色条是没有任何测试时策略的基线，中间是只加 Discard All（可以理解为「上下文重置后再试」），最下面是再加验证：</p>
+
+  <div class="bars" id="ttsBars">
+    <div class="bargroup"><h5>BrowseComp-ZH</h5>
+      <div class="brow"><span>SFT+RL 基线</span><div class="btrack"><div class="bfill" style="width:29.3%"></div></div><span class="bval">29.3</span></div>
+      <div class="brow"><span>+ Discard-all</span><div class="btrack"><div class="bfill mid" style="width:38.9%"></div></div><span class="bval">38.9</span></div>
+      <div class="brow"><span>+ 验证</span><div class="btrack"><div class="bfill top" style="width:47.1%"></div></div><span class="bval">47.1</span></div>
+    </div>
+    <div class="bargroup"><h5>BrowseComp（200 题随机子集）</h5>
+      <div class="brow"><span>SFT+RL 基线</span><div class="btrack"><div class="bfill" style="width:17.3%"></div></div><span class="bval">17.3</span></div>
+      <div class="brow"><span>+ Discard-all</span><div class="btrack"><div class="bfill mid" style="width:23.7%"></div></div><span class="bval">23.7</span></div>
+      <div class="brow"><span>+ 验证</span><div class="btrack"><div class="bfill top" style="width:32.3%"></div></div><span class="bval">32.3</span></div>
+    </div>
+    <div class="bargroup"><h5>GAIA（text-only）</h5>
+      <div class="brow"><span>SFT+RL 基线</span><div class="btrack"><div class="bfill" style="width:61.2%"></div></div><span class="bval">61.2</span></div>
+      <div class="brow"><span>+ Discard-all</span><div class="btrack"><div class="bfill mid" style="width:61.5%"></div></div><span class="bval">61.5</span></div>
+      <div class="brow"><span>+ 验证</span><div class="btrack"><div class="bfill top" style="width:69.9%"></div></div><span class="bval">69.9</span></div>
+    </div>
+    <div class="bargroup"><h5>xBench-DeepSearch-2505</h5>
+      <div class="brow"><span>SFT+RL 基线</span><div class="btrack"><div class="bfill" style="width:75%"></div></div><span class="bval">75.0</span></div>
+      <div class="brow"><span>+ Discard-all</span><div class="btrack"><div class="bfill mid" style="width:72%"></div></div><span class="bval">72.0</span></div>
+      <div class="brow"><span>+ 验证</span><div class="btrack"><div class="bfill top" style="width:82%"></div></div><span class="bval">82.0</span></div>
+    </div>
+  </div>
+
+  <p>论文的总结是：相对基线，GAIA +8.7、xBench-DeepSearch-2505 +7.0、BrowseComp-200 +15.0、BrowseComp-ZH +17.8，四项平均 +12.1 个点。</p>
+
+  <h3>这组数字说明了什么，又没说明什么</h3>
+  <ul>
+    <li><strong>验证那一步本身贡献了很大一块</strong>：从「+ Discard-all」到「+ 验证」，GAIA 涨 8.4（61.5 到 69.9），xBench-2505 涨 10.0（72.0 到 82.0），BrowseComp-200 涨 8.6（23.7 到 32.3），BrowseComp-ZH 涨 8.2（38.9 到 47.1），是我根据表中数字算出的差值。在这些数据上，验证带来的增量与 Discard-all 的量级相当或更大。</li>
+    <li><strong>Discard-all 并不总是有益</strong>：在 xBench-2505 上，单加 Discard-all 反而从 75.0 降到 72.0，GAIA 上几乎不变（+0.3）。也就是说，「重置上下文再试一遍」不是稳定的收益，没有验证环节判断哪个候选可信时，多试几次的效果并不可靠。这与本文的主张相吻合，但作者没有对此单独做机理分析，这里是我的解读。</li>
+    <li><strong>不是严格的等算力对比</strong>：论文没有报告各行的实际工具调用次数，因此不能据此说「同样预算下验证一定优于多搜」。它证明的是：在这套策略下，加入自验证能带来显著的额外增益。</li>
+  </ul>
+</section>
+
+<!-- ============ 06 结果 ============ -->
+<section>
+  <h2><span class="num">06</span>结果：8B 模型能追到多远</h2>
+  <p class="section-lede">作者在六个 deep search 基准上评测：BrowseComp、BrowseComp-ZH（中文版）、GAIA（text-only）、xBench-DeepSearch（2505 与 2510 两个切分）、WebWalkerQA、DeepSearchQA。评测时最大工具调用预算为 600 次，解码温度 0.7、top-p 0.95、最大生成长度 16,384 tokens。</p>
+
+  <div class="metrics">
+    <div class="metric"><div class="big">47.1</div><div class="lbl">BrowseComp-ZH<br><span>8B 组最高；Tongyi-DR-30B 为 46.7</span></div></div>
+    <div class="metric"><div class="big">82.0</div><div class="lbl">xBench-DS-2505<br><span>8B 组最高；Tongyi-DR-30B 为 75.0</span></div></div>
+    <div class="metric"><div class="big">31.4</div><div class="lbl">BrowseComp<br><span>8B 组最高；MiroThinker-v1.0-8B 为 31.1</span></div></div>
+    <div class="metric"><div class="big">+12.1</div><div class="lbl">测试时验证的平均增益<br><span>四个基准，见上一节 Table 5</span></div></div>
+  </div>
+
+  <p>下面挑出与本文最相关的几行（数字取自原文 Table 1，带 ⋆ 的是原文用自己的实现评测的结果）。第一组是同为小模型的 agent，第二组是 30B 规模的已训练 agent，第三组是强大的基础模型加工具：</p>
+
+  <div class="tbl-wrap">
+  <table class="cmp">
+    <thead><tr><th>模型</th><th>Browse<br>Comp</th><th>Browse<br>Comp-ZH</th><th>GAIA<br>text</th><th>WebWalker<br>QA</th><th>xBench<br>2505</th><th>xBench<br>2510</th><th>DeepSearch<br>QA</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="8">≤ 8B 已训练 agent</td></tr>
+      <tr class="us"><td>Marco-DR-8B（本文）</td><td class="hl">31.4</td><td class="hl">47.1</td><td>69.9</td><td class="hl">69.6</td><td class="hl">82.0</td><td class="hl">42.0</td><td>29.2</td></tr>
+      <tr><td>MiroThinker-v1.0-8B</td><td>31.1</td><td>40.2</td><td>66.4</td><td>60.6</td><td>60.6</td><td>34.0⋆</td><td>36.7⋆</td></tr>
+      <tr><td>AgentCPM-Explore-4B</td><td>24.1</td><td>29.1</td><td>63.9</td><td>68.1</td><td>70.0</td><td>34.0⋆</td><td>32.8⋆</td></tr>
+      <tr><td>RE-TRAC-4B</td><td>30.0</td><td>36.1</td><td>70.4</td><td class="na">–</td><td>74.0</td><td class="na">–</td><td class="na">–</td></tr>
+      <tr><td>WebExplorer-8B-RL</td><td>15.7</td><td>32.0</td><td>50.0</td><td>62.7</td><td>53.7</td><td>23.0⋆</td><td>17.8⋆</td></tr>
+      <tr class="grp"><td colspan="8">≥ 30B 已训练 agent</td></tr>
+      <tr><td>Tongyi-DR-30B</td><td>43.4</td><td>46.7</td><td>70.9</td><td>72.2</td><td>75.0</td><td>55.0</td><td class="na">–</td></tr>
+      <tr><td>MiroThinker-v1.0-30B</td><td>41.2</td><td>47.8</td><td>73.5</td><td>61.0</td><td>70.6</td><td class="na">–</td><td class="na">–</td></tr>
+      <tr><td>WebSailor-V2-30B</td><td>35.3</td><td>44.1</td><td>74.1</td><td class="na">–</td><td>73.7</td><td class="na">–</td><td class="na">–</td></tr>
+      <tr class="grp"><td colspan="8">基础模型 + 工具</td></tr>
+      <tr><td>DeepSeek-V3.2</td><td>67.6</td><td>65.0</td><td>75.1</td><td class="na">–</td><td>78.0</td><td>55.7</td><td>60.9</td></tr>
+      <tr><td>OpenAI GPT-5 High</td><td>54.9</td><td>65.0</td><td>76.4</td><td class="na">–</td><td>77.8</td><td>75.0</td><td>79.0</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="tbl-note">完整表格含更多基线，请以原文 Table 1 为准；「–」表示原表未给出。</p>
+
+  <figure>
+    <img src="https://arxiv.org/html/2603.28376v1/benchmark_chart_v2.png" alt="Benchmark performance of Marco DeepResearch 8B">
+    <figcaption><strong>Figure 1（原论文）· 四个基准上的柱状对比。</strong>每个小图从左到右依次是 Marco DR-8B（紫色，本文）、≤8B 的其他 agent、约 30B 的 agent（Tongyi-30B、MiroThinker-30B）以及基础模型（DeepSeek V3.2、Minimax M2.1）。可以看到：在 BrowseComp-ZH 上 8B 的 47.1 已经与 30B 组持平；在 xBench-DeepSearch-2510 上，8B 的 42 高于其他 8B 及以下对手（34、34、23），但低于 Tongyi-30B（55）和 DeepSeek V3.2（55.7）；在 GAIA 上 69.9 高于 MiroThinker-8B（66.4），略低于 RE-TRAC-4B（70.4）。</figcaption>
+  </figure>
+
+  <h3>「相对小模型的效率优势」到底该怎么读</h3>
+  <p>论文的表述是：在 600 次工具调用上限下，Marco DeepResearch 「超过或接近」几个 30B 级 agent，包括 Tongyi DeepResearch-30B。对照上表，这个结论需要分基准看：</p>
+  <ul>
+    <li><strong>确实占优或持平的地方</strong>：BrowseComp-ZH 上 47.1 高于 Tongyi-DR-30B（46.7）和 WebSailor-V2-30B（44.1），与 MiroThinker-v1.0-30B（47.8）基本持平；xBench-DS-2505 上 82.0 高于 Tongyi（75.0）、MiroThinker-v1.0-30B（70.6）、WebSailor-V2-30B（73.7），与原表中的 SMTL-30B-300（82.0）并列最高，甚至超过 GPT-5 High（77.8）；WebWalkerQA 上 69.6 高于 MiroThinker-v1.0-30B 的 61.0。</li>
+    <li><strong>明显落后的地方</strong>：BrowseComp 上 31.4 与 Tongyi-DR-30B 的 43.4、MiroThinker-v1.0-30B 的 41.2 差距较大；xBench-DS-2510 上 42.0 低于 Tongyi 的 55.0；GAIA 与 WebWalkerQA 也略低于 Tongyi。</li>
+    <li><strong>同规模里没赢的地方</strong>：GAIA 上以 0.5 分之差略低于 RE-TRAC-4B（70.4）；DeepSearchQA 上 29.2 低于 MiroThinker-v1.0-8B（36.7⋆）和 AgentCPM-Explore-4B（32.8⋆）。</li>
+  </ul>
+  <p>所以「效率优势」的准确含义是：<strong>用 8B 参数，在若干基准上达到了 30B 模型的水平</strong>，而不是全面追平。它的代价在推理侧：主表成绩是在测试时验证开启、允许最多 600 次工具调用的情况下得到的。</p>
+
+  <div class="note"><strong>一个值得注意的对照（我的推断）</strong>：Table 5 最后一行的 GAIA 69.9、xBench-2505 82.0、BrowseComp-ZH 47.1，与 Table 1 中 Marco-DR-8B 的数字相同，说明主表数字对应的是「SFT+RL + Discard-all + 验证」的完整推理策略。而不启用测试时策略的 SFT+RL 版本在 BrowseComp-ZH 上只有 29.3，低于 MiroThinker-v1.0-8B 全集上的 40.2（两者评测子集与设置不完全相同，仅作量级参考）。这意味着：本文成绩里相当大的一部分来自推理时的验证，而不只来自训练。</div>
+
+  <h3>各环节的消融（点击切换）</h3>
+  <p>论文用几张小表逐个验证每个设计，数据均来自原文，且大多是在 BrowseComp 200 题子集、BrowseComp-ZH、GAIA、xBench-DS-2505 上：</p>
+
+  <div class="stepper" id="ablStepper">
+    <div class="step-tabs">
+      <button class="step-tab active" data-step="0" type="button">造题验证</button>
+      <button class="step-tab" data-step="1" type="button">验证式轨迹</button>
+      <button class="step-tab" data-step="2" type="button">RL 阶段</button>
+      <button class="step-tab" data-step="3" type="button">128K 上下文</button>
+    </div>
+    <div class="step-panel active" data-panel="0">
+      <h4>Table 2 · 对抗式唯一性验证（图谱造题，同样数量的 QA）</h4>
+      <div class="tbl-wrap"><table class="cmp"><thead><tr><th>造题方式</th><th>BC-200</th><th>BC-ZH</th><th>GAIA</th><th>xBench-2505</th></tr></thead><tbody>
+        <tr><td>无验证</td><td>14.2</td><td>24.5</td><td>55.3</td><td>67.0</td></tr>
+        <tr class="us"><td>有验证</td><td>13.8</td><td>26.8</td><td>57.6</td><td>68.3</td></tr>
+        <tr><td>变化</td><td>-0.4</td><td>+2.3</td><td>+1.7</td><td>+1.3</td></tr>
+      </tbody></table></div>
+      <p>验证过滤掉了含糊、有噪声的样本，多数基准上有小幅提升，BrowseComp-200 上略降 0.4。作者只对图谱造题做了这个消融，因为 agent 造题需要多轮网页探索，成本过高。</p>
+    </div>
+    <div class="step-panel" data-panel="1">
+      <h4>Table 3 · 验证驱动的轨迹（再加多 agent 验证轨迹）</h4>
+      <div class="tbl-wrap"><table class="cmp"><thead><tr><th>轨迹来源</th><th>BC-200</th><th>BC-ZH</th><th>GAIA</th><th>xBench-2505</th></tr></thead><tbody>
+        <tr><td>仅单 agent ReAct</td><td>13.8</td><td>26.8</td><td>57.6</td><td>68.3</td></tr>
+        <tr class="us"><td>加上多 agent（含验证）</td><td>14.5</td><td>27.0</td><td>62.8</td><td>70.3</td></tr>
+        <tr><td>变化</td><td>+0.7</td><td>+0.2</td><td>+5.2</td><td>+2.0</td></tr>
+      </tbody></table></div>
+      <p>四项均上涨，平均提升 2.03。GAIA 涨幅最大（+5.2），BrowseComp-ZH 几乎没变（+0.2）。</p>
+    </div>
+    <div class="step-panel" data-panel="2">
+      <h4>Table 4 · RL 相对 SFT 的增益</h4>
+      <div class="tbl-wrap"><table class="cmp"><thead><tr><th>阶段</th><th>GAIA</th><th>xBench-2505</th><th>BC-200</th><th>BC-ZH</th></tr></thead><tbody>
+        <tr><td>SFT</td><td>59.2</td><td>68.3</td><td>16.5</td><td>27.1</td></tr>
+        <tr class="us"><td>SFT + RL</td><td>61.2</td><td>75.0</td><td>17.3</td><td>29.3</td></tr>
+        <tr><td>变化</td><td>+2.0</td><td>+6.7</td><td>+0.8</td><td>+2.2</td></tr>
+      </tbody></table></div>
+      <p>RL 在各基准上都有提升。原文文字写平均 +2.6，按表中四项算术平均约为 2.9，二者略有出入，请以原文为准。对照第 5 节可以看到：训练阶段（SFT、RL）带来的提升是几个点的量级，测试时验证带来的是十几个点的量级。</p>
+    </div>
+    <div class="step-panel" data-panel="3">
+      <h4>Table 6 · SFT 上下文长度 64K 到 128K</h4>
+      <div class="tbl-wrap"><table class="cmp"><thead><tr><th>模型</th><th>BC-200</th><th>BrowseComp-ZH</th></tr></thead><tbody>
+        <tr><td>SFT 64K</td><td>14.2</td><td>26.3</td></tr>
+        <tr class="us"><td>SFT 128K</td><td>16.5</td><td>27.1</td></tr>
+        <tr><td>变化</td><td>+2.3</td><td>+0.8</td></tr>
+      </tbody></table></div>
+      <p>更长的上下文窗口对需要大量工具调用、跨页汇总证据的任务有帮助，这是配套的工程设置，与验证主线关系较弱。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 局限 ============ -->
+<section>
+  <h2><span class="num">07</span>怎么理解它的边界</h2>
+  <p class="section-lede">论文的结论部分只有一段，没有单独的 Limitations 章节。下面是读原文后我认为值得读者带着的几个问题，其中大部分来自表格中能直接看出的现象，是我的解读而非作者自述。</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">验证不是免费的</div>
+      <div class="card-body">测试时验证需要额外的检查调用和多个候选，主表评测预算是 600 次工具调用。论文强调「不改变模型参数」，但没有给出各设置的实际调用量对比，所以「效率」主要体现在参数规模上，不能直接理解为更省推理算力。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">自己验证自己，有天花板</div>
+      <div class="card-body">verifier 就是同一个 8B 模型。如果它对某类事实本来就判断不准，验证也会放行错误候选。论文没有单独报告这个 verifier 的误判率，属于未回答的问题。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">收益随基准不同差异很大</div>
+      <div class="card-body">验证在 BrowseComp 类「难找但易验」的题上收益大；但 DeepSearchQA（要求穷举答案集合）上 Marco-DR-8B 只有 29.2，低于两个同规模对手。这类任务的难点是「找全」，不只是「核实一个答案」，与验证的假设并不完全重合。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">部分对比来自作者自己的实现</div>
+      <div class="card-body">Table 1 里带 ⋆ 的数字（例如若干 xBench-2510、DeepSearchQA 的 8B 基线）是作者自行评测的结果，与各基线原报告的数字来源不同，比较时需要留意。BrowseComp 的消融也只在 200 题子集上进行。</div>
+    </div>
+  </div>
+
+  <div class="note"><strong>一句话带走</strong>：把「检查答案」当成一等公民，而不只是继续搜。在训练时用它保证题目和轨迹是干净的、含有自检行为；在推理时用它决定「收下还是重来」。从论文自己的消融看，这一步能在 8B 规模上换来十几个点的提升，但代价是推理时更多的检查与调用。</div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2603.28376" target="_blank" rel="noopener">Marco DeepResearch: Unlocking Efficient Deep Research Agents via Verification-Centric Design · arXiv:2603.28376</a> · Zhu et al., Alibaba International Digital Commerce, 2026</p>
+  <p>代码：<a href="https://github.com/AIDC-AI/Marco-DeepResearch" target="_blank" rel="noopener">github.com/AIDC-AI/Marco-DeepResearch</a></p>
+  <p>论文图片来自 <a href="https://arxiv.org/html/2603.28376v1" target="_blank" rel="noopener">arxiv.org/html/2603.28376v1</a>，版权归原作者所有；文中数字均取自原文，「我的推断 / 我的解读」处为导读者的判断。</p>
+</footer>
+
+<script>
+(function () {
+  function bindStepper(id) {
+    var root = document.getElementById(id);
+    if (!root) return;
+    var tabs = root.querySelectorAll('.step-tab');
+    var panels = root.querySelectorAll('.step-panel');
+    function show(i) {
+      for (var k = 0; k < tabs.length; k++) {
+        tabs[k].classList.toggle('active', k === i);
+        panels[k].classList.toggle('active', k === i);
+      }
+    }
+    for (var j = 0; j < tabs.length; j++) {
+      (function (idx) {
+        tabs[idx].addEventListener('click', function () { show(idx); });
+      })(j);
+    }
+  }
+  bindStepper('ttsStepper');
+  bindStepper('ablStepper');
+})();
+</script>
+</body>
+</html>

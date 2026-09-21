@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="QUEST: Training Frontier Deep Research Agents with Fully Synthetic Tasks">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUEST · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+code { font-size: 0.9em; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+
+/* series nav (injected by the main agent; styles kept for consistency) */
+.seriesnav { background: var(--bg-3); border-bottom: 1px solid var(--line); font-size: 13px; }
+.seriesnav-inner { max-width: 860px; margin: 0 auto; padding: 9px 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a { color: var(--ink-soft); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav { position: sticky; top: 0; z-index: 50; background: rgba(251, 246, 234, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topnav-inner { max-width: 860px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav .links { display: flex; gap: 8px; }
+.topnav a.src { font-size: 13px; color: var(--accent); text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-2); white-space: nowrap; }
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+h1 { font-size: 44px; line-height: 1.15; margin: 0 0 18px; font-weight: 700; letter-spacing: -0.02em; }
+h1 .en { display: block; font-size: 20px; color: var(--ink-mute); font-weight: 500; margin-top: 6px; letter-spacing: 0; line-height: 1.35; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr { background: var(--bg-2); border-left: 3px solid var(--accent); padding: 22px 26px; border-radius: 4px; margin: 32px 0; }
+.tldr-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 28px; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; }
+h2 .num { display: inline-block; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 16px; font-weight: 500; margin-right: 12px; vertical-align: middle; }
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 32px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+ul, ol { margin: 0 0 16px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: white; padding: 12px; border-radius: 6px; border: 1px solid var(--line); }
+figcaption { text-align: left; font-size: 13px; color: var(--ink-mute); margin-top: 12px; padding: 0 6px; line-height: 1.65; }
+figcaption b { color: var(--ink-soft); font-weight: 600; }
+
+/* equations */
+.eq { background: var(--code-bg); padding: 16px 22px; border-radius: 6px; margin: 18px 0; font-size: 15px; overflow-x: auto; text-align: center; border: 1px solid var(--line); }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+
+/* expandable */
+details.exp { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; }
+details.exp[open] { background: var(--bg); }
+details.exp > summary { cursor: pointer; padding: 16px 22px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before { content: '+'; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 14px; font-weight: 600; flex-shrink: 0; }
+details.exp[open] > summary::before { content: '\2212'; }
+.exp-tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; background: var(--bg-3); padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* mini flow */
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 16px; padding: 12px; background: var(--bg-2); border: 1px dashed var(--line); border-radius: 6px; }
+details.exp[open] .flow { background: var(--bg-2); }
+.flow .n { font-size: 12.5px; padding: 5px 10px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); color: var(--ink-soft); }
+.flow .n.hi { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.flow .ar { color: var(--ink-mute); font-size: 13px; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-2); border-radius: 6px; overflow: hidden; }
+table.cmp th, table.cmp td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td.n, table.cmp th.n { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+.tbl-note { font-size: 12.5px; color: var(--ink-mute); margin-top: -12px; }
+
+/* metrics */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metrics.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.metric { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+.metric .num { font-size: 28px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; line-height: 1.1; }
+.metric .unit { font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 8px; line-height: 1.55; }
+
+/* stepper */
+.stepper { margin: 24px 0; }
+.step-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: var(--bg-2); padding: 4px; border-radius: 8px; border: 1px solid var(--line); }
+.step-tab { flex: 1; padding: 10px 14px; border: none; background: transparent; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 500; color: var(--ink-soft); border-radius: 5px; transition: all 0.2s; }
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); font-weight: 600; }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+
+/* rubric tree */
+.tree { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 22px; margin: 20px 0; font-size: 14px; }
+.tree .q { font-weight: 600; margin-bottom: 10px; color: var(--ink); }
+.tree ul { list-style: none; margin: 4px 0 0; padding-left: 20px; border-left: 1px solid var(--line); }
+.tree > ul { border-left: none; padding-left: 0; }
+.tree li { margin: 4px 0; position: relative; color: var(--ink-soft); }
+.tree .root { font-weight: 700; color: var(--ink); }
+.tree .br { font-weight: 600; color: var(--ink); }
+.tree .leaf::before { content: '\25A1'; color: var(--accent); margin-right: 6px; font-family: 'JetBrains Mono', monospace; }
+.tree .tag { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-mute); background: var(--bg-3); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
+.tree-cap { font-size: 12.5px; color: var(--ink-mute); margin-top: 10px; }
+
+/* note */
+.note { background: var(--bg-3); padding: 14px 18px; border-radius: 6px; font-size: 14px; color: var(--ink-soft); margin: 18px 0; border-left: 3px solid var(--accent-soft); }
+.note strong { color: var(--ink); }
+
+.quote { border-left: 3px solid var(--accent); padding: 4px 0 4px 18px; margin: 20px 0; color: var(--ink-soft); font-size: 15px; }
+.quote .en { display: block; font-size: 13px; color: var(--ink-mute); margin-top: 4px; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 60px; font-size: 13px; color: var(--ink-mute); text-align: center; }
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2 { grid-template-columns: 1fr; }
+  .metrics, .metrics.cols-4 { grid-template-columns: 1fr 1fr; }
+  .step-tabs { flex-direction: column; }
+  .topnav .brand .sub { display: none; }
+}
+@media (max-width: 520px) {
+  .metrics, .metrics.cols-4 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<style>
+.as-seriesnav{background:#ece0c7;border-bottom:1px solid #e0d2b4;font:13px/1.6 'Inter','Noto Sans SC',-apple-system,sans-serif}
+.as-seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.as-seriesnav .lbl{color:#8a7e66;font-weight:500;margin-right:2px}
+.as-seriesnav a{color:#5b5142;text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent}
+.as-seriesnav a:hover{border-color:#e0d2b4;background:#f4ead7}
+.as-seriesnav a.current{background:#b35c1e;color:#fbf6ea;font-weight:600}
+.as-seriesnav .grp{color:#8a7e66;font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 2px 0 8px;white-space:nowrap}
+@media (max-width:880px){.as-seriesnav-inner{padding:9px 16px}}
+</style>
+<div class="as-seriesnav"><div class="as-seriesnav-inner">
+<span class="lbl">系列 · Agentic Search</span>
+<a href="../index.html">总览</a>
+<span class="grp">阶段 0 · 地图</span>
+<a href="../survey-llm-deep-search-agents/index.html">综述</a>
+<span class="grp">阶段 1 · 范式</span>
+<a href="../webthinker/index.html">WebThinker</a>
+<a href="../search-r1/index.html">Search-R1</a>
+<span class="grp">阶段 2 · 训练</span>
+<a href="../how-to-train-deep-research-agent/index.html">How to Train</a>
+<a href="../deepresearcher/index.html">DeepResearcher</a>
+<a href="../websailor/index.html">WebSailor</a>
+<span class="grp">阶段 3 · 评测</span>
+<a href="../browsecomp/index.html">BrowseComp</a>
+<span class="grp">阶段 4 · 前沿</span>
+<a class="current" href="index.html">QUEST</a>
+<a href="../over-searching/index.html">Over-Searching</a>
+<a href="../marco-deepresearch/index.html">Marco DeepResearch</a>
+</div></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">QUEST <span class="sub">· 论文导读</span></div>
+    <div class="links">
+      <a class="src" href="https://arxiv.org/abs/2605.24218" target="_blank" rel="noopener">阅读原文 ↗</a>
+      <a class="src" href="https://osu-nlp-group.github.io/QUEST" target="_blank" rel="noopener">项目页 ↗</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">arXiv 2605.24218 · OSU NLP Group × Amazon AGI SF Lab · 2026.05</div>
+  <h1>
+    用「评分树」而不是「标准答案」来造数据、训模型
+    <span class="en">QUEST: Training Frontier Deep Research Agents with Fully Synthetic Tasks</span>
+  </h1>
+  <div class="authors">Jian Xie, Tianhe Lin, Zilu Wang, …, Yu Su, Huan Sun · The Ohio State University / Amazon AGI SF Lab<br>
+    <a href="https://arxiv.org/abs/2605.24218" target="_blank" rel="noopener">阅读原文（arXiv）</a> ·
+    <a href="https://osu-nlp-group.github.io/QUEST" target="_blank" rel="noopener">项目页</a> ·
+    <a href="https://github.com/OSU-NLP-Group/QUEST" target="_blank" rel="noopener">代码</a> ·
+    <a href="https://huggingface.co/collections/osunlp/quest" target="_blank" rel="noopener">模型与数据（Hugging Face）</a></div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>Deep research agent 要会三件事：<strong>查到冷门事实（fact seeking）</strong>、<strong>给每个论断挂上可核验的引用（citation grounding）</strong>、<strong>把多来源信息写成一篇好报告（report synthesis）</strong>。但主流开源配方大多只用「一个问题 + 一个唯一答案」的数据训练，只练到第一件事。</p>
+    <p>QUEST 的核心是一棵 <strong>rubric 树</strong>：把「一个合格回答必须满足的条件」拆成层级化的检查项。同一棵树既<strong>决定怎么造题</strong>（先有树、再翻译成问题和评分脚本），又<strong>充当奖励和评测</strong>（叶子二值打分、逐层汇总成 0 到 1 的连续分数）。配上一个把历史压成「可信 / 不可信 / 待查」三栏的<strong>结构化上下文管理</strong>，再走 <strong>mid-training → SFT → RL</strong> 三阶段，只用约 8K 条合成任务，2B–35B 的开源模型在八个 benchmark 上逼近甚至个别超过闭源 agent。</p>
+    <p>读完这页你应该能回答：为什么单一答案监督不够？一棵树怎么同时当「题目、答案检查器、奖励」？为什么长程任务需要显式的上下文状态？三个训练阶段各自补哪块短板？</p>
+  </div>
+</header>
+
+<!-- ============ 01 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>为什么「一个问题配一个答案」不够</h2>
+  <p class="section-lede">Deep research 已经从「返回一串网页」走到「自主搜集、核验、写出带引用的回答」。难点不在模型不会搜，而在我们不知道该拿什么数据、什么信号去训它。</p>
+
+  <p>论文先按「回答好坏怎么判」把任务分成两类：<strong>objective 任务</strong>的输出能对着外部证据核实对错（例如 BrowseComp 那种要挖出一个冷门实体的题）；<strong>open-ended 任务</strong>没有唯一答案，只能靠主观评判覆盖面、结构、洞察（例如 DeepResearch Bench 的长报告）。在这两类之上，作者拆出三种能力：</p>
+
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">Fact seeking</div>
+      <div class="card-body">多跳搜索，定位一条具体信息。代表 benchmark：BrowseComp。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Citation grounding</div>
+      <div class="card-body">objective 和 open-ended 都需要：每个论断要有可靠、最新、可核验的来源。代表：Mind2Web 2。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Report synthesis</div>
+      <div class="card-body">把多来源信息整合成结构清晰、可读的报告，靠 rubric 评判。代表：DeepResearch Bench。</div>
+    </div>
+  </div>
+
+  <p>论文的判断是：这三种能力互补，但现有 benchmark 和 agent 系统都只各管一块，没有谁在统一框架里同时训练它们（见后面的图 2）。而要做到这一点，第一步得改数据。作者指出「单一答案监督」有两个具体问题：</p>
+
+  <ol>
+    <li><strong>泛化不出去。</strong>单答案题（如「某作家住了几十年的房子是哪位建筑师设计的」）主要训练「找到一个短答案」。而很多 deep research 任务要跨来源汇总、调和，输出的是有出处的长文，没有一个可以 exact match 的答案。</li>
+    <li><strong>奖励太粗。</strong>单答案天然对应「对 / 错」二值奖励，RL 里很难做信用分配。而真实任务往往同时有好几条标准（来源是否标注、有没有洞察……），这些细粒度信号本可以拿来当奖励。</li>
+  </ol>
+
+  <div class="note"><strong>所以呢</strong>：问题的根子不在模型规模或算法，而在「监督信号的形状」。如果数据只教会模型「交一个短答案」，它在报告类、引用类任务上自然差；论文后面的同规模对比也呼应了这一点：以单答案数据见长的 Tongyi-DR 在 BrowseComp / HLE / GAIA 上仍最好，但在引用类的 Mind2Web 2 上明显低于 Quest。</div>
+</section>
+
+<!-- ============ 02 已有方案 ============ -->
+<section>
+  <h2><span class="num">02</span>已有方案卡在哪</h2>
+  <p class="section-lede">这里只挑与 QUEST 形成对比的三种思路。点开看它们做了什么、缺了什么。</p>
+
+  <details class="exp">
+    <summary>单答案合成 + exact match<span class="exp-tag">Tongyi-DR · OpenResearcher · REDSearcher</span></summary>
+    <div class="exp-body">
+      <div class="flow"><span class="n">合成难题</span><span class="ar">→</span><span class="n">唯一答案</span><span class="ar">→</span><span class="n">采样轨迹</span><span class="ar">→</span><span class="n hi">答案 == 标准答案？</span><span class="ar">→</span><span class="n">SFT / RL</span></div>
+      <p><strong>做了什么</strong>：造出「答案是一个难找的实体」的多跳问题，用 exact match 判对错，拿对的轨迹做 SFT，部分工作还接了 RL。按论文图 2，这一类以 fact seeking 为主（Tongyi-DR 另标了 report synthesis）；其中 Tongyi-DR 和 REDSearcher 有任务合成，OpenResearcher 只有 SFT。</p>
+      <p><strong>卡在哪</strong>：它们在 BrowseComp 这类事实型 benchmark 上很强，但监督信号只有「对 / 错」，不教报告怎么写、引用怎么挂。QUEST 的同规模对比里，Tongyi-DR 正是在 BrowseComp、HLE、GAIA 上仍然最好，作者把原因归为其单答案数据显式支持事实检索。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>DR Tulu：rubric 奖励，走报告 + 引用路线<span class="exp-tag">8B · SFT → RL</span></summary>
+    <div class="exp-body">
+      <div class="flow"><span class="n">开放式任务</span><span class="ar">→</span><span class="n hi">rubric 打分</span><span class="ar">→</span><span class="n">SFT → RL</span></div>
+      <p><strong>做了什么</strong>：DR Tulu（论文标题为 reinforcement learning with evolving rubrics for deep research）用 rubric 做验证，主打报告合成和引用，8B 规模。</p>
+      <p><strong>卡在哪</strong>：按 QUEST 图 2 的表格，DR Tulu 没有「任务合成」和「上下文管理」这两项；作者自己评测发现它擅长偏报告的开放式任务，但不擅长 objective 任务，所以没有在其他 benchmark 上继续评测它（Mind2Web 2 上他们测得 1.6）。</p>
+    </div>
+  </details>
+
+  <details class="exp">
+    <summary>把上下文「清空」或「只留最近 N 轮」<span class="exp-tag">discard-all · keep-last-N</span></summary>
+    <div class="exp-body">
+      <div class="flow"><span class="n">上下文快满</span><span class="ar">→</span><span class="n hi">丢弃 / 截断</span><span class="ar">→</span><span class="n">继续搜索</span></div>
+      <p><strong>做了什么</strong>：长程搜索里，上下文会被原始搜索结果和网页塞满。最简单的处理是限制轮数，或者满了就全清（discard-all），或只留最近 N 轮（keep-last-N）。</p>
+      <p><strong>卡在哪</strong>：论文认为它们把所有历史「一视同仁地当作可丢弃」，分不清已验证的事实和猜测，也分不清已完成和待完成的子目标。discard-all 会让 agent 重新发现已核实的事实；keep-last-N 对窗口外但关键的信息视而不见。这也是 QUEST 设计上下文状态的直接动机。</p>
+    </div>
+  </details>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2605.24218/assets/comparison.png" alt="Comparison of training recipes for deep research agents" loading="lazy">
+    <figcaption><b>Figure 2（原论文）</b>：左边是各 benchmark 考察的能力（蓝 = 事实检索，紫 = 报告合成，绿 = 引用溯源）；右边是各训练配方的横向对比：规模、覆盖的能力、是否有任务合成、验证方式、上下文管理、训练流程，以及数据 / 合成脚本 / 训练代码是否开源。图想说明：QUEST 是表里唯一同时覆盖三种能力、使用 rubric tree 验证、且合成脚本也开源的一行。</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 03 Rubric 树 ============ -->
+<section>
+  <h2><span class="num">03</span>Rubric 树：一棵树，三种用途</h2>
+  <p class="section-lede">这是全文最重要的设计。理解它，就理解了 QUEST 为什么能用同一套流程造出「事实题」和「写报告题」。</p>
+
+  <h3>树本身是什么</h3>
+  <p>先给直觉：一道题的「标准答案」不是一个字符串，而是<strong>一份检查清单</strong>——回答要满足哪些条件，每个条件能不能被单独核实。清单还可以分层：大条件下面挂小条件。这就是 rubric 树（该结构来自 Mind2Web 2，但 Mind2Web 2 的任务与评测脚本由人工编写，QUEST 把整套东西改成全自动生成）。</p>
+  <ul>
+    <li><strong>叶子</strong>：可以直接核验的条件（某个事实对不对、来源是否给出），二值打分。</li>
+    <li><strong>内部节点</strong>：更高层的约束，分数由子节点汇总。</li>
+    <li><strong>根</strong>：整体得分，落在 \([0,1]\)。</li>
+  </ul>
+
+  <div class="tree">
+    <div class="q">示意：objective 任务「找出 2024 年美国两次致死的李斯特菌疫情，并判断哪次更致命」</div>
+    <ul>
+      <li class="root">根：整体得分
+        <ul>
+          <li class="br">找出两次致死疫情
+            <ul>
+              <li class="leaf">疫情 A 识别正确并给出来源 URL<span class="tag">leaf</span></li>
+              <li class="leaf">疫情 B 识别正确并给出来源 URL<span class="tag">leaf</span></li>
+            </ul>
+          </li>
+          <li class="br">比较致死程度
+            <ul>
+              <li class="leaf">两次疫情的死亡人数被正确引用<span class="tag">leaf</span></li>
+              <li class="leaf">结论「哪次更致命」与证据一致<span class="tag">leaf</span></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+    <div class="tree-cap">注：查询语句取自论文图 3，树的节点是本页按同一思路自拟的示意，不是论文附录里的真实树；真实树见论文附录 J。</div>
+  </div>
+
+  <h3>三种用途，同一棵树</h3>
+  <p>「一棵树同时服务造数据和做奖励」不是修辞，具体是这样落地的：</p>
+
+  <div class="tbl-wrap"><table class="cmp">
+    <thead><tr><th>用途</th><th>树在里面做什么</th></tr></thead>
+    <tbody>
+      <tr><td><strong>造数据</strong></td><td>先让强模型上网探索、从检索到的内容里抽出可核验的约束，组织成树；再把树「翻译」成自然语言问题。也就是<strong>先有树、后有题</strong>，题的答案条件在造题时就已经结构化了。</td></tr>
+      <tr><td><strong>筛数据 / 找轨迹</strong></td><td>树再被翻译成可执行的 Python 评测脚本（由 GPT-5 生成），对教师轨迹打分；分数超过阈值才保留为 SFT 样本。没过的 objective 题还会把细粒度评测结果作为提示塞回去，让教师重试。</td></tr>
+      <tr><td><strong>当奖励</strong></td><td>RL 阶段直接用同一评测协议的分数做奖励。因为是树的汇总分，所以是<strong>部分得分</strong>而非「对 / 错」，能反映「满足了多少约束」。</td></tr>
+    </tbody>
+  </table></div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2605.24218/assets/Task.png" alt="Data synthesis pipeline of Quest" loading="lazy">
+    <figcaption><b>Figure 3（原论文，仅含 pipeline 部分）</b>：上半（蓝）是 objective 任务：从 Google Trends 热词出发 → 自主网页探索 → 抽取可验证约束 → 迭代精炼，汇入中间那棵 Unified Rubric Tree，再分出「自然语言问题」和「Python 评测脚本」两个产物。下半（紫）是 open-ended 任务：同样从热词出发，拆出「评分标准」和「开放式问题」；问题交给参考模型生成一份参考报告，之后候选报告与参考报告做成对比较，用 J(候选)/(J(候选)+J(参考)) 打分。两条线共用同一种「树 + 评测协议」的产物形式。</figcaption>
+  </figure>
+
+  <h3>objective 与 open-ended 的差别，只在「树怎么长」</h3>
+  <p><strong>Objective</strong>：树完全是任务特定的，由探索到的网页事实推出，经反复精炼和验证后才留下（Claude Sonnet 4.5 判定树结构不自洽的任务会被丢弃）。<strong>Open-ended</strong>：根下面的四个子节点是固定的，沿用 DeepResearch Bench 的四条标准：instruction following、comprehensiveness、readability、insight；每条标准下面的具体节点由生成模型按题目补充，节点权重由模型给出，且为稳定起见生成三次取平均。</p>
+
+  <div class="tree">
+    <div class="q">示意：open-ended 任务「评估苹果进入折叠屏手机的技术对比、采用障碍、定价与呈现」</div>
+    <ul>
+      <li class="root">根：加权总分
+        <ul>
+          <li class="br">Instruction following<span class="tag">固定</span><ul><li class="leaf">是否覆盖技术、障碍、定价、呈现四个方面<span class="tag">自适应</span></li></ul></li>
+          <li class="br">Comprehensiveness<span class="tag">固定</span><ul><li class="leaf">是否比较了主流折叠屏方案<span class="tag">自适应</span></li></ul></li>
+          <li class="br">Readability<span class="tag">固定</span><ul><li class="leaf">结构是否清晰、便于读者浏览<span class="tag">自适应</span></li></ul></li>
+          <li class="br">Insight<span class="tag">固定</span><ul><li class="leaf">是否给出超越信息堆砌的判断<span class="tag">自适应</span></li></ul></li>
+        </ul>
+      </li>
+    </ul>
+    <div class="tree-cap">注：查询取自论文图 3；四个固定标准来自论文正文；叶子节点是自拟示意。</div>
+  </div>
+
+  <h3>open-ended 的打分为什么是「和参考报告成对比」</h3>
+  <p>先讲直觉：给一篇报告单独打分，评委模型倾向于普遍打高分（没有参照物，倾向「讨好」）；反过来若只判「赢 / 平 / 输」，模型早期总是输，分数全塌成 0，没有梯度。QUEST 折中：让评委<strong>同时看到候选和参考</strong>，对每个 rubric 节点分别给两者 0–10 的连续分，汇总得 \(J(\cdot)\in[0,1]\)，最终分数：</p>
+  <div class="eq">\[ \mathrm{Score}=\frac{J(r_{\mathrm{cand}})}{J(r_{\mathrm{cand}})+J(r_{\mathrm{ref}})} \]</div>
+  <p>大于 0.5 就意味着候选报告已经超过参考报告。这个式子只表达一件事：<strong>把绝对分数变成「相对参照物」的分数</strong>。论文在失败尝试一节交代了这一设计的来历：pointwise 三档打分约有 50% 的样本得分接近 1（分数通胀），win/tie/lose 三值打分则因模型早期总输而几乎全为 0。</p>
+
+  <h3>数据漏斗：严筛，留存率很低</h3>
+  <div class="tbl-wrap"><table class="cmp">
+    <thead><tr><th>类型</th><th class="n">初始生成</th><th class="n">rubric 精炼后</th><th class="n">树验证后</th><th class="n">去掉错误脚本后</th></tr></thead>
+    <tbody>
+      <tr><td>Objective</td><td class="n">17,000</td><td class="n">8,737</td><td class="n">6,230</td><td class="n"><span class="hl">5,934</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl-wrap"><table class="cmp">
+    <thead><tr><th>类型</th><th class="n">初始生成</th><th class="n">格式合格</th><th class="n">去掉不合格任务</th><th class="n">去掉参考报告得分过低</th></tr></thead>
+    <tbody>
+      <tr><td>Open-ended</td><td class="n">3,000</td><td class="n">2,856</td><td class="n">2,498</td><td class="n"><span class="hl">2,227</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="tbl-note">来源：论文附录 Table 4。两类相加约 8.2K，即「Quest-8K」的由来。</p>
+  <p>作者也抽了 50 个 objective 任务，请 4 位计算机专业研究生人工检查评测脚本：2 个脚本无法执行，另有 6 个存在 rubric 相关错误（如多出题目里没有的冗余节点、只按最终答案字面内容判断而不核验真实性、没给「无引用 URL」的情形明确判负）。这说明自动生成的评测脚本大体可用但并不完美，奖励里有噪声。</p>
+</section>
+
+<!-- ============ 04 上下文管理 ============ -->
+<section>
+  <h2><span class="num">04</span>上下文管理：让 agent 记得「我知道什么、怀疑什么、还得查什么」</h2>
+  <p class="section-lede">长程搜索的另一个瓶颈是上下文：搜索结果、网页正文、推理痕迹越堆越多，模型反而越难抓住重点。</p>
+
+  <p>现有开源 agent 的做法通常是限制轮数，或指望超长上下文窗口一次装下所有内容。QUEST 换了一个思路：当上下文用量超过阈值，就调用一个 <strong>Context Condenser</strong>（默认用 GPT-5-mini）把全部历史压成一个结构化 JSON，叫 <strong>Context State</strong>，然后在一个全新的上下文窗口里，以这个状态为起点继续工作。Context State 有三栏：</p>
+
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">Trusted（可信）</div>
+      <div class="card-body">已对着来源 URL 核实过的事实。之后可以直接使用，不必重复查。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Untrusted（不可信）</div>
+      <div class="card-body">被其他来源反驳的论断，并标明不信的理由。之后降低优先级，除非有进一步验证，否则不主动复用。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Uncertain（待查）</div>
+      <div class="card-body">只被部分支持的论断，每条附带下一步要访问的 URL 或要重跑的查询，直接引导后续搜索。</div>
+    </div>
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2605.24218/assets/Memory.png" alt="Context management in Quest" loading="lazy">
+    <figcaption><b>Figure 4（原论文）</b>：左边是 agent 的上下文窗口，里面堆着搜索查询与结果、访问过的 URL 与内容、推理痕迹、以及上一版 Context State。当用量超过阈值，右边的 Context Condenser 读入全部历史，输出三栏状态（Trusted → 直接读取；Untrusted → 降级；Uncertain → 继续搜索），然后回到底部箭头：用更新后的 Context State 开启一个新的上下文窗口。</figcaption>
+  </figure>
+
+  <h3>它为什么比「清空」「截断」更合适</h3>
+  <p>论文附录 C.1 的论证有两层。<strong>推理时</strong>：清空会让 agent 丢掉「已经验证过什么」，被迫重复访问；截断对窗口外的关键信息一无所知。三栏状态保留的是<strong>认识状态</strong>（epistemic state）：知道什么、怀疑什么、还要核实什么，而不只是文字内容。<strong>训练时</strong>（更关键）：清空或截断也许在短任务上还行，但作为训练范式不合格——可靠的训练信号需要 agent 在整条轨迹里保持一个前后一致的研究状态，尤其在 32K 之类的窄上下文预算下，朴素截断会破坏监督信号本身。</p>
+
+  <div class="note"><strong>所以呢</strong>：上下文管理在这里不是推理时的补丁，而是训练配方的一部分——它决定了轨迹怎么切分（见下一节的 session）、RL 里奖励怎么分摊、mid-training 该练什么任务。同时也要注意：在我读到的正文和附录里，没有看到「有 / 无 condenser」的直接对照实验；论文对它的支持主要是设计论证加整体结果。</div>
+
+  <h3>session：让长轨迹训得动</h3>
+  <p>因为 condenser 每触发一次就重开一个窗口，作者把一条完整轨迹切成多个 <strong>session</strong>：两次压缩之间的连续片段。训练单元于是对齐了推理时真正的「工作上下文」。好处是显存：论文称因此能在 16 张 H100 上训练超过 200K token 的轨迹；并且训练时最多 100 轮，推理时能泛化到超过 200 轮的交互。</p>
+</section>
+
+<!-- ============ 05 三阶段训练 ============ -->
+<section>
+  <h2><span class="num">05</span>三阶段训练：各补哪一块</h2>
+  <p class="section-lede">论文的说法是三个阶段作用互补：MT 让基座适应长程搜索交互，SFT 教它模仿高质量工具使用轨迹，RL 用 rubric 和事实核查奖励做优化。点开各阶段看细节。</p>
+
+  <div class="stepper" id="stages">
+    <div class="step-tabs" id="stageTabs">
+      <button class="step-tab active" data-target="p-mt">1 · Mid-training</button>
+      <button class="step-tab" data-target="p-sft">2 · SFT</button>
+      <button class="step-tab" data-target="p-rl">3 · RL</button>
+    </div>
+
+    <div class="step-panel active" id="p-mt">
+      <h4>解决「基座不会读脏网页、不认识 Context State」</h4>
+      <p>MT 包含两个辅助任务，都不需要额外标注，是整条 pipeline 的副产品：</p>
+      <ul>
+        <li><strong>Context Summarization</strong>：给一段长历史，输出符合三栏格式的 Context State JSON。监督目标就是数据合成过程中 GPT-5-mini 产生的摘要。表 1 给出约 309K 条。</li>
+        <li><strong>Relevant Information Extraction</strong>：给一个原始 HTML 页面和一个抽取目标，输出与目标相关的摘要，过滤导航栏、广告、无关内容。数据来自 Visit 工具缓存，表 1 给出约 105 万条。</li>
+      </ul>
+      <p><strong>为什么需要</strong>：网页是嘈杂的长文本，而基座主要在干净语料上训练；后面整个 agent 循环又依赖「会读取 / 会维护」Context State。作者说 MT 在 SFT 之上进一步提升了整体表现。</p>
+    </div>
+
+    <div class="step-panel" id="p-sft">
+      <h4>解决「怎么完整地走完一条搜索 - 核验 - 成文的轨迹」</h4>
+      <p>教师模型用 Tongyi DeepResearch（open-ended 报告由 GPT-5.2 润色）在合成任务上跑轨迹，用 rubric 评测协议打分，达标才保留：objective 阈值 \(\epsilon=1\)，open-ended 阈值 0.475。objective 没过的还会带着细粒度评测结果重试（reflection-based retry）。每个 objective 任务先滚动 5 次，失败的轨迹再重试 3 次；最大 100 轮，上下文阈值 16K。</p>
+      <p>还有一个容易忽略的步骤：用 GPT-5-mini 回溯地给每条轨迹的回答补上<strong>行内引用</strong>（每个事实论断后面标出来源 URL），依据是推理痕迹和 Context State。这就是后面 RL 里事实核查奖励要强化的输出格式。SFT 最终使用 5,070 个 objective 任务和 1,958 个 open-ended 任务，轨迹拆成 session 后训练。</p>
+      <p><strong>副作用</strong>：Fig. 5 的对照显示，单纯 SFT 会让 DeepResearch Bench 从 44.1 降到 36.4，说明只学模仿会损害开放式任务表现；论文也指出 SFT 使 BC-Plus 略降，因为该评测只允许一个搜索工具，重度 SFT 使模型更容易调用被禁用的工具。</p>
+    </div>
+
+    <div class="step-panel" id="p-rl">
+      <h4>解决「模仿到顶后，怎么在开放式和引用质量上继续变好」</h4>
+      <p>RL 用 GRPO 风格的基于结果的强化学习（去掉 KL 项）。用于 RL 的 objective 题是教师在任何一次滚动中都没能完成的那部分（864 个）；open-ended 则是人工划分出 269 个用于 RL。奖励由两部分组成：</p>
+      <ul>
+        <li><strong>rubric 奖励</strong> \(s_{\mathrm{rubric}}\)：objective 直接用评测分；open-ended 把成对分数离散成几档——高于 0.5 记 1.0，[0.475, 0.5) 记 0.75，[0.45, 0.475) 记 0.5，[0.425, 0.45) 记 0.25，低于 0.425 记 0。这样保持排序，又对小幅波动不敏感。</li>
+        <li><strong>事实核查奖励</strong> \(s_{\mathrm{fact}}\)：抽取回答里的「事实 - URL」对，去重后抓取网页，让 GPT-5-mini 把每条引用标成 supported / unsupported / unknown，取 supported 占「有明确判断的引用」的比例。</li>
+      </ul>
+      <p>白话讲下面这个式子：<strong>主要看任务做得对不对，引用做得好只能锦上添花，且不能超过任务本身的得分</strong>。</p>
+      <div class="eq">\[ R=0.75\cdot s_{\mathrm{rubric}}+0.25\cdot\min\!\big(s_{\mathrm{fact}},\,s_{\mathrm{rubric}}\big) \]</div>
+      <p>\(\min\) 的作用是防止「引用都靠谱但任务完成得很差」的回答拿到虚高奖励；当内容完全错误时，事实核查这部分也归零。一条 rollout 的奖励会分配给它拆出来的所有 session，组内标准化得到优势值 \(A_i=(R_i-\mu_g)/(\sigma_g+\epsilon)\)，同一 rollout 的多个 session 共用同一个优势值。</p>
+      <p><strong>效果的另一面</strong>：RL 大幅提升开放式任务（DeepResearch Bench 从 39.7 到 48.2），但 HLE 与 GAIA 略降。作者的解释是 RL 目标偏向 deep research 行为（如读者友好的报告），可能削弱通用推理，类似 alignment tax；这是作者的假设，论文未做进一步验证。</p>
+    </div>
+  </div>
+
+  <h3>让 RL 跑得动的基础设施</h3>
+  <p>论文用不小篇幅讲工程，因为搜索类 RL 的瓶颈不是算力而是外部调用：每次 rollout 有上百次搜索和网页访问。QUEST 在所有搜索 / 访问前放了一层缓存：搜索先精确匹配，未命中再用 FAISS 找相似度超过阈值的历史查询作代理，两者都没有才调用真实 API（Serper）；网页访问按完整 URL 缓存（Jina）。另一个挑战是 rubric 树评测很慢：平均约 4 分钟，长尾可到 30 分钟。因此他们在 VERL 的全异步框架上，又把评测也做成异步（一批 Ray actor 专门跑评测），评完一批就凑成训练批次更新，慢的评测自然被后续步骤吸收。</p>
+
+  <div class="metrics cols-4">
+    <div class="metric"><div><span class="num">~8K</span></div><div class="lbl">合成任务（SFT + RL 共用，Quest-8K）</div></div>
+    <div class="metric"><div><span class="num">2B–35B</span></div><div class="lbl">开源模型规模；默认基座 Qwen3.5-35B-A3B</div></div>
+    <div class="metric"><div><span class="num">100 → 200+</span></div><div class="lbl">训练最长轮数 → 推理时可泛化的轮数</div></div>
+    <div class="metric"><div><span class="num">~4 min</span></div><div class="lbl">rubric 树评测的平均耗时，长尾至 30 分钟</div></div>
+  </div>
+</section>
+
+<!-- ============ 06 有意思的点 ============ -->
+<section>
+  <h2><span class="num">06</span>值得单独说的几点</h2>
+  <p class="section-lede">这些细节体现了作者在设计取舍上的思路，也是这篇论文比「又一个 SFT+RL 配方」多出来的信息量。</p>
+
+  <h3>先有树，再有题</h3>
+  <p>常见做法是先写问题、再给答案、最后想怎么判。QUEST 反过来：让模型先上网探索、抽出可验证约束、建树，然后才翻译成问题。这样「答案怎么核验」在造题时就已定型，不会出现题写完了但没法可靠评分的情况；建不成自洽树的任务直接丢弃，这也是留存率只有约三分之一（objective：17,000 → 5,934）的原因。</p>
+
+  <h3>奖励的「兜底」设计：min 与离散化</h3>
+  <p>两处设计的共同点是<strong>不信任单一评委</strong>：事实核查奖励被 rubric 奖励封顶，open-ended 分数离散成 5 档以抹平评委的小抖动。这不是通用真理，而是对「LLM 评委既噪又容易被利用」的工程上的防御。</p>
+
+  <h3>论文坦率写出的失败尝试</h3>
+  <ul>
+    <li><strong>MT 里加搜索结果预测</strong>：单独用有效，混进现有 MT 组合后整体变差；作者猜测与 Context Summarization 目标冗余、信号冲突。</li>
+    <li><strong>MT 里加 rubric 错误识别</strong>：只带来微弱提升，因为此阶段拿不到外部证据，模型只能识别表面或常识性错误。</li>
+    <li><strong>用 DPO 做报告成对偏好</strong>：没有提升；构造可靠偏好对成本高，训练不稳定易过拟合，长报告的多维度差异也使偏好含糊。</li>
+  </ul>
+
+  <div class="note"><strong>所以呢</strong>：这几条对想复现的人尤其有价值——它们说明「rubric 信号」并不是能塞进任何阶段的万能药，更适合放在有外部证据、有在线交互的 RL 阶段。</div>
+</section>
+
+<!-- ============ 07 实验 ============ -->
+<section>
+  <h2><span class="num">07</span>结果：逼近闭源，但没全面超过</h2>
+  <p class="section-lede">评测覆盖八个 benchmark：objective 六个（BrowseComp、Mind2Web 2、HLE、BrowseComp-Plus、WideSearch、GAIA）、open-ended 两个（DeepResearch Bench、LiveResearchBench）。</p>
+
+  <div class="metrics">
+    <div class="metric"><div><span class="num">48.2</span><span class="unit">%</span></div><div class="lbl">DeepResearch Bench（Quest-35B）<br>OpenAI-DR 为 47.0</div></div>
+    <div class="metric"><div><span class="num">30.7</span><span class="unit">%</span></div><div class="lbl">Mind2Web 2（Quest-35B）<br>OpenAI-DR 为 28.0</div></div>
+    <div class="metric"><div><span class="num">80.8</span><span class="unit">%</span></div><div class="lbl">GAIA-Text（Quest-35B）<br>GPT-5 为 76.4</div></div>
+  </div>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2605.24218/assets/35B-results.png" alt="Quest-35B results across eight benchmarks" loading="lazy">
+    <figcaption><b>Figure 1（原论文）</b>：Quest-35B（蓝条）与闭源、开源 agent 在八个 benchmark 上的对比，每个小图列出该 benchmark 上若干代表系统的得分。BrowseComp 与 BrowseComp-Plus 采用 discard-all 上下文策略（与既有工作口径一致），其余为论文标准设置。图里可以直接看到 Quest-35B 在 Mind2Web 2、GAIA 上排第一，在 BrowseComp 上（64.6）仍明显低于图中的最强闭源系统（82.7–85.9）。</figcaption>
+  </figure>
+
+  <p>要点有三：</p>
+  <ul>
+    <li><strong>开源同规模第一梯队</strong>：Quest-35B 在约 30B 规模的开源 agent 中几乎全面最好；在 Mind2Web 2 与 DeepResearch Bench 上小幅超过 OpenAI-DR，在 GAIA 上超过 GPT-5（80.8 vs 76.4）。</li>
+    <li><strong>同规模公平比较</strong>：把配方用到 Qwen3-30B-A3B 得到 Quest-30B，与 Tongyi-DR、OpenResearcher 比，在 8 个 benchmark 中的 4 个最好，包括 Mind2Web 2 和 DeepResearch Bench 这类引用 / 报告任务；但 BrowseComp、HLE、GAIA 上 Tongyi-DR 更强，BrowseComp-Plus 上 OpenResearcher 更强。作者的结论是：agent 的能力形状由数据合成配方决定，QUEST 覆盖面最广，而不是每项最高。</li>
+    <li><strong>BrowseComp 的数字要看口径</strong>：表 3 中 Quest-35B 记为「45.5 / 64.6*」，带 * 的是 discard-all 口径（为与闭源系统公平比较），另一个是论文标准设置；引用时请以原文表 3 为准。</li>
+  </ul>
+
+  <h3>三阶段各自贡献了多少（论文 Figure 5）</h3>
+  <div class="tbl-wrap"><table class="cmp">
+    <thead><tr><th>Benchmark</th><th class="n">Vanilla</th><th class="n">SFT</th><th class="n">MT+SFT</th><th class="n">MT+SFT+RL</th></tr></thead>
+    <tbody>
+      <tr><td>BrowseComp</td><td class="n">38.4</td><td class="n">45.1</td><td class="n">45.5</td><td class="n">45.5</td></tr>
+      <tr><td>Mind2Web 2</td><td class="n">15.1</td><td class="n">26.5</td><td class="n">29.9</td><td class="n"><span class="hl">30.7</span></td></tr>
+      <tr><td>HLE</td><td class="n">32.3</td><td class="n">39.5</td><td class="n">39.7</td><td class="n">37.9</td></tr>
+      <tr><td>DeepResearch Bench</td><td class="n">44.1</td><td class="n">36.4</td><td class="n">39.7</td><td class="n"><span class="hl">48.2</span></td></tr>
+      <tr><td>BrowseComp-Plus</td><td class="n">58.5</td><td class="n">57.9</td><td class="n">58.6</td><td class="n">61.0</td></tr>
+      <tr><td>WideSearch</td><td class="n">43.8</td><td class="n">61.1</td><td class="n">62.5</td><td class="n">64.5</td></tr>
+      <tr><td>GAIA</td><td class="n">72.8</td><td class="n">83.5</td><td class="n">83.2</td><td class="n">80.8</td></tr>
+      <tr><td>LiveResearchBench</td><td class="n">65.0</td><td class="n">64.7</td><td class="n">65.5</td><td class="n">68.2</td></tr>
+    </tbody>
+  </table></div>
+  <p class="tbl-note">数字抄自论文 Figure 5 的图内标注（Qwen3.5-35B-A3B 基座，使用 context condenser）。部分 benchmark 的消融在采样子集上做，因此个别数字与表 3 不完全一致（如 HLE：这里 37.9，表 3 为 37.2），以原文为准。</p>
+  <p>读表的方式：<strong>SFT 把事实型任务大幅拉起来，但会伤到开放式（DeepResearch Bench 掉了 7.7 分）；MT 在此基础上普遍再加一点；RL 主要把开放式和引用类拉上去，同时以 HLE / GAIA 小幅回落为代价</strong>。所以论文的结论「三阶段都需要」有数据支持，但也要注意各阶段的收益并不均匀。</p>
+
+  <h3>小模型也能当 deep research agent（有边界）</h3>
+  <p>只做 SFT（同样数据），2B / 4B / 9B / 35B 在多数 benchmark 上缩放较平缓。例如 2B 在 HLE 得 30.3、GAIA 得 72.8，作者对比 o3（24.9 与 70.5）认为已经可比，而 35B-SFT 分别是 39.5 与 83.5。但在报告类任务上小模型差距很大：DeepResearch Bench 上 2B 只有 21，35B-SFT 为 36.4。也就是说，小模型适合本地部署的事实检索场景，写长报告仍是短板。</p>
+</section>
+
+<!-- ============ 08 局限 ============ -->
+<section>
+  <h2><span class="num">08</span>怀疑者会在哪里卡住</h2>
+  <p class="section-lede">以下是把论文内容放在一起读时容易产生的疑问，其中有的是论文自己说明了的，有的是本页的判断，已分别标明。</p>
+
+  <div class="cards cols-2">
+    <div class="card">
+      <div class="card-title">「fully synthetic」不等于「没有闭源模型」</div>
+      <div class="card-body">合成任务和树用 Claude Sonnet 4.5，评测脚本用 GPT-5，rubric 精炼用 GPT-5.2，教师轨迹来自 Tongyi DeepResearch，condenser 与 Visit 摘要用 GPT-5-mini。论文的开源指的是模型、数据和训练脚本；按论文表 5，推理时默认的 condenser 与 Visit 摘要模型仍是 GPT-5-mini。这一点是本页对表 5 的读法，请以原文为准。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">评委和脚本有噪声</div>
+      <div class="card-body">论文自己的人工抽检中，50 个脚本有 2 个不可执行、6 个存在 rubric 相关错误（论文附录 A.2）。表 5 列出 RL 阶段的评委模型是 Qwen3-4B（备用 DeepSeek V3.2）。奖励噪声对最终效果的影响，论文没有单独量化。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">事实型任务不是它的强项</div>
+      <div class="card-body">在最纯粹的事实检索 BrowseComp 上，Quest-35B 与最强闭源系统仍有明显差距；同规模下 Tongyi-DR 在 BrowseComp / HLE / GAIA 更好。QUEST 的价值在覆盖面而不是单点极致。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">RL 与通用推理的取舍</div>
+      <div class="card-body">RL 后 HLE、GAIA 略降，作者归因于类似 alignment tax 的专门化，但这是假设。另外 2B 模型在报告类任务上落后很多，说明小模型的能力并不均匀。</div>
+    </div>
+  </div>
+
+  <div class="note"><strong>一句话总结</strong>：QUEST 的贡献不在某个新算法，而在「让监督信号有形状」：用 rubric 树把任务、评测、奖励统一成一个对象，再用结构化的上下文状态把这条链条延伸到长程任务，最终给出一套开放、可复现的完整配方。</div>
+</section>
+
+</div>
+
+<footer>
+  <p>原文：<a href="https://arxiv.org/abs/2605.24218" target="_blank" rel="noopener">QUEST: Training Frontier Deep Research Agents with Fully Synthetic Tasks · arXiv:2605.24218</a> · Xie et al., The Ohio State University / Amazon AGI SF Lab, 2026</p>
+  <p>项目页：<a href="https://osu-nlp-group.github.io/QUEST" target="_blank" rel="noopener">osu-nlp-group.github.io/QUEST</a> · 代码：<a href="https://github.com/OSU-NLP-Group/QUEST" target="_blank" rel="noopener">GitHub</a> · 模型与数据：<a href="https://huggingface.co/collections/osunlp/quest" target="_blank" rel="noopener">Hugging Face</a></p>
+  <p>论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/2605.24218" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有。本页为中文导读，数字以原文为准。</p>
+</footer>
+
+<script>
+(function () {
+  var tabs = document.querySelectorAll('#stageTabs .step-tab');
+  var panels = document.querySelectorAll('#stages .step-panel');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = tab.getAttribute('data-target');
+      tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
+      panels.forEach(function (p) { p.classList.toggle('active', p.id === target); });
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

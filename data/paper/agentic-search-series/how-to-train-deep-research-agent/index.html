@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="How to Train Your Deep Research Agent? Prompt, Reward, and Policy Optimization in Search-R1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练搜索 Agent 的三个配方选择 · 论文导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
+<style>
+:root {
+  --bg: #fbf6ea;
+  --bg-2: #f4ead7;
+  --bg-3: #ece0c7;
+  --line: #e0d2b4;
+  --ink: #2a2418;
+  --ink-soft: #5b5142;
+  --ink-mute: #8a7e66;
+  --accent: #b35c1e;
+  --accent-soft: #d68b53;
+  --code-bg: #ede2c8;
+  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 6px 20px rgba(60, 40, 10, 0.04);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 860px; margin: 0 auto; padding: 0 28px; }
+code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+code { font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+
+/* series nav (injected by main agent) */
+.seriesnav { background: var(--bg-3); border-bottom: 1px solid var(--line); font-size: 13px; }
+.seriesnav-inner { max-width: 860px; margin: 0 auto; padding: 9px 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seriesnav .lbl { color: var(--ink-mute); font-weight: 500; margin-right: 2px; }
+.seriesnav a { color: var(--ink-soft); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+.seriesnav a:hover { border-color: var(--line); background: var(--bg-2); }
+.seriesnav a.current { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seriesnav .grp { color: var(--ink-mute); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 2px 0 8px; white-space: nowrap; }
+
+/* nav */
+.topnav { position: sticky; top: 0; z-index: 50; background: rgba(251, 246, 234, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topnav-inner { max-width: 860px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.topnav .brand { font-weight: 600; font-size: 14px; color: var(--ink); }
+.topnav .brand .sub { color: var(--ink-mute); font-weight: 400; margin-left: 8px; }
+.topnav a.src { font-size: 13px; color: var(--accent); text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-2); white-space: nowrap; }
+.topnav a.src:hover { background: var(--bg-3); }
+
+/* hero */
+.hero { padding: 60px 0 40px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+h1 { font-size: 40px; line-height: 1.2; margin: 0 0 18px; font-weight: 700; letter-spacing: -0.02em; }
+h1 .en { display: block; font-size: 18px; color: var(--ink-mute); font-weight: 500; margin-top: 8px; letter-spacing: 0; line-height: 1.4; }
+.authors { color: var(--ink-soft); font-size: 14px; margin-bottom: 28px; }
+.tldr { background: var(--bg-2); border-left: 3px solid var(--accent); padding: 22px 26px; border-radius: 4px; margin: 32px 0; }
+.tldr-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.tldr p { margin: 0 0 8px; }
+.tldr p:last-child { margin: 0; }
+
+/* sections */
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: none; }
+h2 { font-size: 28px; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+h2 .num { display: inline-block; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 16px; font-weight: 500; margin-right: 12px; vertical-align: middle; }
+.section-lede { color: var(--ink-soft); font-size: 16px; margin: 0 0 28px; }
+h3 { font-size: 19px; margin: 34px 0 10px; font-weight: 600; }
+h4 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; color: var(--ink-soft); }
+p { margin: 0 0 16px; }
+ul, ol { margin: 0 0 16px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); font-style: normal; background: var(--bg-2); padding: 1px 6px; border-radius: 3px; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(179, 92, 30, 0.3); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* figures */
+figure { margin: 28px 0; }
+figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: white; padding: 14px; border-radius: 6px; border: 1px solid var(--line); }
+figure.narrow img { max-width: 520px; }
+figure.mid img { max-width: 640px; }
+figcaption { font-size: 13px; color: var(--ink-mute); margin-top: 12px; padding: 0 8px; line-height: 1.65; }
+figcaption b { color: var(--ink-soft); font-weight: 600; }
+
+/* cards */
+.cards { display: grid; gap: 14px; margin: 24px 0; }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.card-body { font-size: 14px; color: var(--ink-soft); line-height: 1.65; }
+.card-body p { margin: 0 0 8px; }
+.card-body p:last-child { margin: 0; }
+
+/* expandable */
+details.exp { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; overflow: hidden; transition: background 0.2s; }
+details.exp[open] { background: var(--bg); }
+details.exp > summary { cursor: pointer; padding: 16px 22px; font-weight: 600; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 12px; user-select: none; }
+details.exp > summary::-webkit-details-marker { display: none; }
+details.exp > summary::before { content: '+'; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 14px; font-weight: 600; flex-shrink: 0; }
+details.exp[open] > summary::before { content: '\2212'; }
+.exp-tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; background: var(--bg-3); padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+.exp-body { padding: 0 22px 22px; font-size: 14.5px; color: var(--ink-soft); }
+.exp-body p { margin: 0 0 12px; }
+.exp-body p:last-child { margin: 0; }
+
+/* table */
+.tbl-wrap { overflow-x: auto; margin: 24px 0; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-2); border-radius: 6px; overflow: hidden; }
+table.cmp th, table.cmp td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmp th { background: var(--bg-3); font-weight: 600; font-size: 13px; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td .hl { color: var(--accent); font-weight: 600; }
+table.cmp td.n, table.cmp th.n { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px; white-space: nowrap; }
+.tbl-cap { font-size: 13px; color: var(--ink-mute); margin: -12px 0 24px; }
+
+/* metric cards */
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.metric { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.metric .big { font-size: 28px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; line-height: 1.1; }
+.metric .lbl { font-size: 13px; color: var(--ink-soft); margin-top: 10px; line-height: 1.6; }
+
+/* tabs (case study) */
+.stepper { margin: 24px 0; }
+.step-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: var(--bg-2); padding: 4px; border-radius: 8px; border: 1px solid var(--line); }
+.step-tab { flex: 1; padding: 10px 12px; border: none; background: transparent; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 500; color: var(--ink-soft); border-radius: 5px; transition: background 0.2s, color 0.2s; }
+.step-tab.active { background: var(--bg); color: var(--accent); box-shadow: var(--shadow); font-weight: 600; }
+.step-panel { display: none; padding: 4px 2px; }
+.step-panel.active { display: block; }
+.step-panel h4 { margin-top: 0; color: var(--accent); }
+pre.trace { background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; font-size: 12.5px; line-height: 1.6; overflow-x: auto; margin: 10px 0 12px; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+
+/* two-col compare */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+.vs .col { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+.vs .col.win { border-color: var(--accent-soft); }
+.vs .col h4 { margin: 0 0 8px; color: var(--ink); }
+.vs .col .tag { font-size: 11px; color: var(--ink-mute); font-weight: 500; }
+.vs pre { margin: 0; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; color: var(--ink-soft); font-family: 'JetBrains Mono', monospace; }
+
+/* chain diagram */
+.chain { display: flex; align-items: stretch; gap: 0; margin: 22px 0; flex-wrap: wrap; }
+.chain .node { flex: 1 1 140px; min-width: 130px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 12px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
+.chain .node b { display: block; color: var(--ink); font-size: 13px; margin-bottom: 4px; }
+.chain .node.end { border-color: var(--accent); background: var(--bg); }
+.chain .node.end b { color: var(--accent); }
+.chain .arr { flex: 0 0 26px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-weight: 700; }
+.chain-cap { font-size: 13px; color: var(--ink-mute); margin: -8px 0 20px; }
+
+/* note */
+.note { background: var(--bg-3); padding: 14px 18px; border-radius: 6px; font-size: 14px; color: var(--ink-soft); margin: 18px 0; border-left: 3px solid var(--accent-soft); }
+.note strong { color: var(--ink); }
+.note p { margin: 0 0 8px; }
+.note p:last-child { margin: 0; }
+.note.doubt { background: var(--bg-2); border-left-color: var(--ink-mute); }
+.note.act { background: var(--bg); border: 1px solid var(--accent-soft); border-left: 3px solid var(--accent); }
+
+.eq { background: var(--code-bg); padding: 16px 20px; border-radius: 6px; margin: 18px 0; border: 1px solid var(--line); overflow-x: auto; text-align: center; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 60px; font-size: 13px; color: var(--ink-mute); text-align: center; }
+footer p { margin: 6px 0; }
+footer a { color: var(--ink-soft); }
+
+@media (max-width: 880px) {
+  h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+  .container { padding: 0 20px; }
+  .hero { padding: 40px 0 24px; }
+  section { padding: 36px 0; }
+  .cards.cols-3, .cards.cols-2, .vs { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+  .step-tabs { flex-direction: column; }
+  .chain { flex-direction: column; }
+  .chain .arr { transform: rotate(90deg); flex-basis: 22px; }
+}
+</style>
+</head>
+<body>
+<style>
+.as-seriesnav{background:#ece0c7;border-bottom:1px solid #e0d2b4;font:13px/1.6 'Inter','Noto Sans SC',-apple-system,sans-serif}
+.as-seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.as-seriesnav .lbl{color:#8a7e66;font-weight:500;margin-right:2px}
+.as-seriesnav a{color:#5b5142;text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent}
+.as-seriesnav a:hover{border-color:#e0d2b4;background:#f4ead7}
+.as-seriesnav a.current{background:#b35c1e;color:#fbf6ea;font-weight:600}
+.as-seriesnav .grp{color:#8a7e66;font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 2px 0 8px;white-space:nowrap}
+@media (max-width:880px){.as-seriesnav-inner{padding:9px 16px}}
+</style>
+<div class="as-seriesnav"><div class="as-seriesnav-inner">
+<span class="lbl">系列 · Agentic Search</span>
+<a href="../index.html">总览</a>
+<span class="grp">阶段 0 · 地图</span>
+<a href="../survey-llm-deep-search-agents/index.html">综述</a>
+<span class="grp">阶段 1 · 范式</span>
+<a href="../webthinker/index.html">WebThinker</a>
+<a href="../search-r1/index.html">Search-R1</a>
+<span class="grp">阶段 2 · 训练</span>
+<a class="current" href="index.html">How to Train</a>
+<a href="../deepresearcher/index.html">DeepResearcher</a>
+<a href="../websailor/index.html">WebSailor</a>
+<span class="grp">阶段 3 · 评测</span>
+<a href="../browsecomp/index.html">BrowseComp</a>
+<span class="grp">阶段 4 · 前沿</span>
+<a href="../quest/index.html">QUEST</a>
+<a href="../over-searching/index.html">Over-Searching</a>
+<a href="../marco-deepresearch/index.html">Marco DeepResearch</a>
+</div></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">Search-R1++ <span class="sub">· 论文导读</span></div>
+    <a class="src" href="https://arxiv.org/abs/2602.19526" target="_blank" rel="noopener">阅读原文 ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<header class="hero">
+  <div class="eyebrow">arXiv:2602.19526 · cs.CL · 2026.02 · UCAS / Meituan / CASIA</div>
+  <h1>
+    训练搜索 Agent，先别换算法：少想、补动作惩罚、回到 REINFORCE
+    <span class="en">How to Train Your Deep Research Agent? Prompt, Reward, and Policy Optimization in Search-R1</span>
+  </h1>
+  <div class="authors">Yinuo Xu*, Shuo Lu*, Jianjie Cheng, Meng Wang, Qianlong Xie, Xingxing Wang, Ran He, Jian Liang† · 中国科学院大学人工智能学院（UCAS）· 美团（Meituan Inc.）· 中科院自动化所 NLPR &amp; MAIS<br><span style="color:var(--ink-mute)">* 共同一作　† 通讯作者。以上按 arXiv HTML 版署名整理。</span></div>
+
+  <div class="tldr">
+    <div class="tldr-label">核心要点</div>
+    <p>Search-R1 之后，各家用 RL 训练搜索 agent 的「配方」五花八门（提示词、奖励、优化算法各不相同），谁真正带来了增益说不清。这篇论文把 Search-R1 的流水线原样复现，然后<strong>一次只动一个旋钮</strong>：提示模板、奖励函数、策略优化算法，看训练稳定性、准确率、搜索次数三个指标怎么变。</p>
+    <p>三个反直觉的发现：① <strong>让模型少想反而更稳更准</strong>——强制每步先 <code>&lt;think&gt;</code> 的模板会在训练中期崩掉，崩之前模型在刷 think 标签；② <strong>F1 奖励不如 EM</strong>——因为模型学会了「干脆不答」，补上「不搜索 / 不作答」的小惩罚（F1+）后反超 EM；③ <strong>最老的 REINFORCE 反而最好用</strong>——比 PPO 少搜近三分之一，GRPO 则最不稳。</p>
+    <p>把三者拼起来就是 Search-R1++：7B 平均 EM 从 0.403 到 0.442，3B 从 0.289 到 0.331。本页会逐个讲清「为什么」，并标出论文自己证据薄弱的地方。</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="big">0.403 → 0.442</div><div class="lbl">Qwen2.5-7B 七个 QA 基准平均 EM（论文复现的 Search-R1 → Search-R1++）</div></div>
+    <div class="metric"><div class="big">0.289 → 0.331</div><div class="lbl">Qwen2.5-3B 同口径平均 EM</div></div>
+    <div class="metric"><div class="big">1.97 → 1.35</div><div class="lbl">7B 下每题平均搜索次数：PPO → REINFORCE（Table 4，Fast 模板 + EM 奖励）</div></div>
+  </div>
+</header>
+
+<!-- ============ 问题 ============ -->
+<section>
+  <h2><span class="num">01</span>为什么要有这篇论文：配方碎片化</h2>
+  <p class="section-lede">这不是提出新架构的论文，而是一篇「控制变量」的实证研究。理解它，先要知道 Search-R1 的训练循环长什么样。</p>
+
+  <p>Search-R1 式的搜索 agent 是这样工作的：给模型一个问题，它自己决定「要不要搜、搜什么」，用 <code>&lt;search&gt;query&lt;/search&gt;</code> 调检索器，结果被塞进 <code>&lt;information&gt;</code>，如此循环若干轮，最后在 <code>&lt;answer&gt;</code> 里给出答案。整条轨迹只在末尾拿到一个「答对没有」的奖励——典型的稀疏、长程反馈，所以用 RL 训练。</p>
+
+  <figure class="narrow">
+    <img src="https://ar5iv.labs.arxiv.org/html/2602.19526/assets/demo.png" alt="Search-R1 generation pipeline example" loading="lazy">
+    <figcaption><b>Figure 1（原论文）· 一条 Search-R1 轨迹的样子。</b>模型先把问题原样当查询搜一次，读到路线 495 相关文档后，再发起第二次搜索「Secaucus 2010 人口」，检索够了就在 &lt;answer&gt; 里输出 16,264。这就是后文所有实验里被训练的「行为」：什么时候搜、搜几次、何时收手作答。</figcaption>
+  </figure>
+
+  <details class="exp" open>
+    <summary>已有方案速览：不训练、SFT 模仿、RL 优化<span class="exp-tag">Related work</span></summary>
+    <div class="exp-body">
+      <p><strong>不训练的 prompt agent（如 ReAct）。</strong>靠提示词让模型交替「想—搜」。不需要训练，但模型并没有学过「什么时候该搜」。论文自己的对照里，同一推理流水线下 ReAct 在 Qwen2.5-7B 上平均 EM 只有 0.172，3B 上只有 0.055（Table 5/6），小模型几乎用不起来。</p>
+      <p><strong>SFT 模仿。</strong>用人或规则生成的搜索轨迹做监督微调，学「何时检索、查什么、怎么整合证据」。问题是要依赖大量高质量专家轨迹；论文引言的说法是 RL 可以减少对这种稠密专家轨迹的依赖。</p>
+      <p><strong>RL 训练（Search-R1 及后续）。</strong>直接优化搜索与回答策略，是本文研究对象。卡点不在「RL 行不行」，而在「配方碎片化」：不同工作的奖励从 EM 换成 F1、算法在 PPO / GRPO / REINFORCE 间切换、提示词各写各的，成绩差异混在一起，看不出到底谁在起作用。论文还坦承，自己复现的 Search-R1 无法完全达到原报告数字，与其他独立复现的观察一致——所以本文的所有对比都以<strong>自己复现的同一套设置</strong>为基线。</p>
+    </div>
+  </details>
+
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2602.19526/assets/overview.png" alt="RL training pipeline and the three factors studied" loading="lazy">
+    <figcaption><b>Figure 2（原论文）· 全文的地图。</b>(a) 是 RL 训练循环：策略 LLM 与搜索引擎交互产出轨迹 o，奖励模型给出 r，估计优势 A 后更新策略。(b) 把循环拆成三个可独立替换的部件：<b>提示模板</b>（绿，Slow Thinking 要求每次都 think，Fast Thinking 让模型直接用检索结果作答）、<b>奖励函数</b>（蓝，只看答案的 EM/F1，还是再加上「缺 answer / 缺 search 」的动作惩罚）、<b>策略优化</b>（黄，REINFORCE 用蒙特卡洛回报、PPO 用 GAE、GRPO 用组内基线）。右下角是作者的最终结论：在稳定性与推理成本两轴上 REINFORCE 最优。</figcaption>
+  </figure>
+
+  <h3>实验设置（后面所有数字的共同前提）</h3>
+  <div class="cards cols-2">
+    <div class="card"><div class="card-title">模型与数据</div><div class="card-body">Qwen2.5-3B 与 Qwen2.5-7B。训练集为 NQ + HotpotQA 合并；评测 7 个基准：NQ、TriviaQA、PopQA（单跳），HotpotQA、2WikiMultiHopQA、Musique、Bamboogle（多跳）。主指标 EM。</div></div>
+    <div class="card"><div class="card-title">检索与训练</div><div class="card-body">E5 检索 2018 版 Wikipedia，每次取 top-3 段落。单机 8×A100，共 600 步，全局 batch 512，学习率 1e-6，响应上限 500 token。每个分析只改一个部件，其余固定。</div></div>
+  </div>
+</section>
+
+<!-- ============ 发现一 ============ -->
+<section>
+  <h2><span class="num">02</span>发现一：少想，反而更稳更准</h2>
+  <p class="section-lede">Search-R1 默认的提示词要求模型「每次拿到新信息，都先在 &lt;think&gt; 里推理」。这看起来天经地义。论文问：这些「想」到底有没有贡献？</p>
+
+  <h3>两套模板差在哪</h3>
+  <div class="vs">
+    <div class="col">
+      <div class="tag">Template 2 · 沿用 Search-R1</div>
+      <h4>Slow Thinking</h4>
+<pre>Answer the given question. You must conduct reasoning inside &lt;think&gt; and &lt;/think&gt; first every time you get new information. After reasoning, if you find you lack some knowledge, you can call a search engine by &lt;search&gt; query &lt;/search&gt; ... If you find no further external knowledge needed, you can directly provide the answer inside &lt;answer&gt; ...</pre>
+    </div>
+    <div class="col win">
+      <div class="tag">Template 1 · 本文提出</div>
+      <h4>Fast Thinking</h4>
+<pre>Answer the given question. If you need external knowledge to answer the question, call the search engine using &lt;search&gt; query &lt;/search&gt; ... You can search as many times as you want. Use the returned information directly to produce the final answer. When you have enough information, provide the answer inside &lt;answer&gt; and &lt;/answer&gt;, without detailed explanations. ...</pre>
+    </div>
+  </div>
+  <p>注意两处差别：Fast 模板<strong>删掉了「必须先 think」的要求</strong>，并<strong>加了一句「直接用返回的信息给出最终答案」</strong>。也就是说，论文比较的是这两个提示词整体，而不是纯粹的「有无 think 标签」——这是后面读实验时该记住的一点。</p>
+
+  <h3>动机：想得越长，答得越差？</h3>
+  <p>作者先在训好的 Search-R1（7B）上做了一个统计：把样本按推理 token 数、检索信息 token 数分桶，看各桶的准确率。</p>
+  <figure class="mid">
+    <img src="https://ar5iv.labs.arxiv.org/html/2602.19526/assets/images/prompt-1.png" alt="Accuracy vs information tokens and reasoning tokens" loading="lazy">
+    <figcaption><b>Figure 3（原论文）· 推理越长、检索信息越多，准确率越低。</b>(a) 横轴为检索信息 token 数（×10²），(b) 横轴为推理 token 数（×10²），纵轴为准确率；绿线单跳、橙线多跳。两条线整体向下倾斜，推理 token 到约 600 时准确率掉到 0.3 上下。这张图只说明相关性——论文自己也写了「存在混杂因素」。</figcaption>
+  </figure>
+  <div class="note doubt">
+    <p><strong>怀疑者会卡在这里：</strong>这是相关，不是因果。难题天然需要更长的推理和更多的检索，也天然更容易答错，所以「越长越差」很可能只是「越难越差」。Figure 3 本身不能证明「少想会变好」。真正的因果证据是下面的对照训练：同样的算法、同样的数据，只换提示词。</p>
+  </div>
+
+  <h3>对照训练：Slow 在中途崩了</h3>
+  <figure>
+    <img src="https://ar5iv.labs.arxiv.org/html/2602.19526/assets/prompt-2.svg" alt="Training score, response length and think tag count under Fast vs Slow templates" loading="lazy">
+    <figcaption><b>Figure 4（原论文）· 三联图。</b>(a) 训练分数：两条曲线前 250 步几乎重合，橙色的 Slow 在约 285 步附近断崖式掉到 0，绿色的 Fast 稳步升到约 0.5 并训完 600 步。(b) 平均响应长度：Slow 一直比 Fast 长（图中可读出约 750–900 对约 650–700 token），崩溃点附近还有一次明显上跳（论文正文的描述）。(c) 崩溃点附近 &lt;think&gt; 标签数量激增。这三张图合起来讲的是一件事：崩溃不是随机噪声，而是「越写越长、越刷标签」的一条路径。</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+  <table class="cmp">
+    <thead><tr><th>Qwen2.5-7B / EM</th><th class="n">NQ</th><th class="n">TriviaQA</th><th class="n">PopQA</th><th class="n">HotpotQA</th><th class="n">2Wiki</th><th class="n">Musique</th><th class="n">Bamboogle</th><th class="n">Avg.</th></tr></thead>
+    <tbody>
+      <tr><td>Slow（复现 Search-R1）</td><td class="n">0.451</td><td class="n">0.620</td><td class="n">0.434</td><td class="n">0.361</td><td class="n">0.386</td><td class="n">0.163</td><td class="n">0.406</td><td class="n">0.403</td></tr>
+      <tr><td>Fast（本文）</td><td class="n">0.463</td><td class="n">0.640</td><td class="n">0.458</td><td class="n">0.427</td><td class="n">0.360</td><td class="n">0.156</td><td class="n">0.453</td><td class="n"><span class="hl">0.422</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="tbl-cap">Table 1（原论文，节选 7B）。3B 上是 0.289 → 0.297，差距很小。</p>
+  <p>注意准确率的提升并不均匀：Fast 在 HotpotQA（+0.066）、Bamboogle（+0.047）上涨得多，在 2Wiki、Musique 上反而略低。所以「Fast 全面更准」不成立，更准确的说法是「均值更高，且<strong>训练不会崩</strong>」——后者才是这个发现的主要价值。</p>
+
+  <h3>机制：think 标签成了奖励的「捷径」</h3>
+  <p>先用白话说这个假说想捕捉什么：RL 只在整条轨迹末尾给一个稀疏奖励，模型并不知道是哪一步的哪个字带来了奖励。如果训练中某个「表面特征」恰好和高奖励一起出现，它就可能被误当成因果，越练越多。</p>
+  <div class="chain">
+    <div class="node"><b>1 · 强制 think</b>模板要求每次拿到信息先 think，think 是「必填动作」</div>
+    <div class="arr">→</div>
+    <div class="node"><b>2 · 误信用分配</b>崩溃前窗口内，think 标签数与即时奖励呈中度正相关（ρ = 0.431），稳定运行中约为 0（−0.0465）</div>
+    <div class="arr">→</div>
+    <div class="node"><b>3 · 标签堆叠</b>模型在一次动作前输出多段 think，甚至空的 &lt;think&gt;&lt;/think&gt;</div>
+    <div class="arr">→</div>
+    <div class="node end"><b>4 · 崩溃</b>think 挤占了真正的搜索 / 作答决策，格式失效，分数掉到 0</div>
+  </div>
+  <p class="chain-cap">这是论文的解释链（图为本页整理，非原图）。原文措辞是「suggests」「potentially」，属于有数据支持的假说，不是被干预实验验证过的定论。</p>
+
+  <p>下面是附录里同一个 Slow 模型在训练不同阶段的真实输出，很直观地显示了「退化」的过程。</p>
+  <div class="stepper">
+    <div class="step-tabs">
+      <button type="button" class="step-tab active" data-tab="s1">早期 · 正常</button>
+      <button type="button" class="step-tab" data-tab="s2">中期 · 出现征兆</button>
+      <button type="button" class="step-tab" data-tab="s3">崩溃后</button>
+      <button type="button" class="step-tab" data-tab="s4">对照 · Fast</button>
+    </div>
+    <div class="step-panel active" id="s1">
+      <h4>Slow · 早期：推理连贯，搜索 + 作答正确</h4>
+<pre class="trace">&lt;think&gt; The definition of ... POSDCORB is in Wikipedia. So I conduct the following search &lt;/think&gt;
+&lt;search&gt; POSDCORB function of management &lt;/search&gt;
+&lt;information&gt; ...Luther Gulick asks rhetorically... &lt;/information&gt;
+&lt;think&gt; As per information 1, ... Luther Gulick's notes ... &lt;/think&gt;
+&lt;answer&gt; Luther Gulick &lt;/answer&gt;</pre>
+      <p>问题「谁把管理职能定义为 POSDCORB」。这一步的 think 是有内容的：交代为什么搜、读完得出什么。</p>
+    </div>
+    <div class="step-panel" id="s2">
+      <h4>Slow · 中期：答案还对，但 think 开始空转</h4>
+<pre class="trace">&lt;think&gt; Jacksonville Jaguars &lt;/think&gt;
+&lt;think&gt; last playoff appearance &lt;/think&gt;
+&lt;think&gt; 2007 &lt;/think&gt;
+&lt;think&gt; To answer the question, I will search ... &lt;/think&gt;
+&lt;search&gt; last time jacksonville jaguars made the playoffs &lt;/search&gt;
+&lt;information&gt; ... &lt;/information&gt;
+&lt;think&gt; 2017 &lt;/think&gt;
+&lt;think&gt; &lt;/think&gt;
+&lt;answer&gt; 2017 &lt;/answer&gt;</pre>
+      <p>一次搜索前连写了四段 think，其中一段还是错的年份 2007，随后又出现空 think。最终答案 2017 碰巧是对的，所以奖励照给——这正是「堆 think 与高奖励相伴」的来源。</p>
+    </div>
+    <div class="step-panel" id="s3">
+      <h4>Slow · 崩溃后：陷入循环，不再产生有效动作</h4>
+<pre class="trace">&lt;search&gt; when did the first curious george book come out? &lt;/search&gt;
+&lt;information&gt; ... published by Houghton Mifflin in 1941 ... &lt;/information&gt;
+&lt;think&gt; 1941 &lt;/think&gt;
+&lt;think&gt; &lt;think&gt;1941 &lt;/think&gt;&lt;/think&gt;
+&lt;think&gt; 1941 &lt;/think&gt;
+... （重复很多次）
+My previous action is invalid. ... Let me try again.
+&lt;think&gt; 1941 &lt;/think&gt; ...</pre>
+      <p>搜到了信息却一直在 think 里复读，没有输出 &lt;answer&gt;，环境只能返回「上一步动作无效」。论文称这是退化到「答案回避」的局部最优。</p>
+    </div>
+    <div class="step-panel" id="s4">
+      <h4>Fast：直接搜、直接答</h4>
+<pre class="trace">&lt;search&gt; when did the capital of nigeria moved from lagos to abuja &lt;/search&gt;
+&lt;information&gt; ... replacing ... Lagos as the capital on 12 December 1991 ... &lt;/information&gt;
+&lt;answer&gt; 12 December 1991 &lt;/answer&gt;</pre>
+      <p>没有多余标签，策略更新几乎都落在「搜什么」「何时答」这两个关键决策上。</p>
+    </div>
+  </div>
+
+  <details class="exp">
+    <summary>再往下想一层：证据到底有多硬？<span class="exp-tag">怀疑者视角</span></summary>
+    <div class="exp-body">
+      <p><strong>相关性的窗口写法不一致。</strong>正文说是崩溃前 10 步内的 Pearson 相关，附录 A.4 写的是回溯 k=100 步、并做了分位数分箱。到底用哪个窗口算出 0.431，以原文为准，我没能核实。</p>
+      <p><strong>0.431 只是「中度」。</strong>而且它对应的是崩溃的那一次运行，对照是稳定运行的 −0.0465。两个点不足以证明「标签数导致崩溃」，也可能是崩溃在先、标签数在后。</p>
+      <p><strong>没有多种子。</strong>正文和附录都没有提到重复运行 / 方差。Slow 崩溃、Fast 不崩，是否每个种子都如此，论文没交代。3B 上论文说「几乎相同的动态」（Figure 8）。</p>
+      <p><strong>提示词是打包改的。</strong>Fast 同时去掉了 think 要求、加了「直接用信息作答」，无法拆开归因。</p>
+    </div>
+  </details>
+
+  <div class="note act">
+    <p><strong>所以呢（可操作）：</strong></p>
+    <ul>
+      <li>训练搜索 agent 时，别默认把「先想再搜」写进提示词。先用最小模板跑基线，让模型只对「搜 / 答」这两类决策负责。</li>
+      <li>训练日志里把<strong>响应长度、&lt;think&gt; 标签个数、空 think 比例</strong>当作早期预警；论文中 Slow 的响应长度在崩溃前就一直更长、崩溃点附近跳升，&lt;think&gt; 标签数在崩溃时激增。</li>
+      <li>如果任务确实需要长推理（数学、代码），本文结论不能直接外推——它只在 Wikipedia 检索 + QA 这一类任务上验证。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 发现二 ============ -->
+<section>
+  <h2><span class="num">03</span>发现二：F1 不如 EM，因为模型学会了「不答」</h2>
+  <p class="section-lede">近来做搜索 agent 的工作从 EM 转向 F1 已成风气，直觉很自然：F1 给部分分，信号更稠密，应该更好训。论文的结果恰好相反。</p>
+
+  <p>先回顾两个奖励：<strong>EM</strong> 要求预测与标准答案完全一致才得 1，否则 0；<strong>F1</strong> 按词重叠算精确率与召回率的调和平均，答对一部分就能拿部分分。所以 EM 严格、稀疏，F1 宽松、稠密。</p>
+
+  <h3>两个事实</h3>
+  <ul>
+    <li><strong>F1 训练更不稳，答案也更长。</strong>训练前 250 步内，F1 训练的答案平均长度 2.85、90 分位 4.0；EM 训练是 2.42、3.0（论文没写单位）。</li>
+    <li><strong>最终性能反而更差。</strong>不管用 EM 还是 F1 去评测，EM 训出来的模型都比 F1 训出来的好（7B：EM 评测 0.422 对 0.391；F1 评测 0.496 对 0.471）。用 F1 训、按 F1 考试，还输给用 EM 训的——这是反直觉之处。</li>
+  </ul>
+
+  <h3>为什么会崩：不是答错，而是不答</h3>
+  <figure class="mid">
+    <img src="https://ar5iv.labs.arxiv.org/html/2602.19526/assets/reward-1.svg" alt="Overall accuracy, answered-only accuracy and answer rate under F1 reward" loading="lazy">
+    <figcaption><b>Figure 5（原论文）· F1 训练下的崩溃剖面。</b>实线是总体准确率，虚线是「只统计给出了答案的样本」的准确率，浅蓝阴影是回答率（answer rate）。约 250 步之后总体准确率从约 0.5 掉到约 0.1，同一时期阴影（回答率）明显收缩，而虚线（只算答了的）掉得浅得多、并有回升。也就是说，掉分的主因是「没答」而不是「答错」。</figcaption>
+  </figure>
+
+  <p>作者的解释链很简洁：<strong>不作答得到的奖励是 0，答错也是 0 或接近 0</strong>——奖励函数无法区分「认真尝试但错了」和「直接放弃」。而搜索、推理、组织答案都是有成本的；一旦策略发现「不输出有效 answer」这个简单状态风险最小，就可能滑进去。</p>
+  <div class="chain">
+    <div class="node"><b>1 · 只看结果</b>奖励只由最终答案的 F1 决定</div>
+    <div class="arr">→</div>
+    <div class="node"><b>2 · 不答 ≈ 答错</b>缺 answer 与答错同样拿 0（或接近 0）</div>
+    <div class="arr">→</div>
+    <div class="node"><b>3 · 回避更省事</b>策略滑向「不产生有效 answer」的简单状态</div>
+    <div class="arr">→</div>
+    <div class="node end"><b>4 · 回答率崩溃</b>总分暴跌，答了的样本准确率相对稳定</div>
+  </div>
+  <p class="chain-cap">作者的解释（本页整理，非原图）。</p>
+  <div class="note doubt">
+    <p><strong>论文没回答的问题：</strong>「不答等于零分」对 EM 同样成立，为什么 EM 训练没有崩、F1 训练却崩了？论文只指出了 F1 会让答案更长这一现象，并没有给出 F1 与 EM 在这一点上的因果差异。这是一个尚未被解释的缺口，读的时候别当成已被证明的机理。</p>
+  </div>
+
+  <h3>修法：F1+，给「动作」一个小惩罚</h3>
+  <p>既然奖励分不清「尝试」和「放弃」，就直接补上动作级的信号：这一步一次搜索都没有，扣一点；一个答案都没给，也扣一点。</p>
+  <div class="eq">\[ R_{F1^{+}} \;=\; R_{F1} \;-\; \alpha\cdot\mathbb{1}[a_s = 0] \;-\; \beta\cdot\mathbb{1}[a_a = 0] \]</div>
+  <p>其中 \(a_s\) 是该步执行的搜索次数，\(a_a\) 是给出的答案数，\(\mathbb{1}[\cdot]\) 是指示函数，论文取 \(\alpha=\beta=0.1\)。惩罚很小，所以正常作答时几乎不改变奖励排序，只在「什么都不做」时把它变成明显更差的选择。</p>
+  <figure class="narrow">
+    <img src="https://ar5iv.labs.arxiv.org/html/2602.19526/assets/reward-train.svg" alt="Training score under F1 and F1+ rewards" loading="lazy">
+    <figcaption><b>Figure 6（原论文）· F1 与 F1+ 的训练分数。</b>两者前 200 多步几乎重合（F1 一开始还略高），F1 在 250–300 步间崩到接近 0，并一直停在 0；橙色的 F1+ 没有崩，到 400 步升到约 0.6。</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+  <table class="cmp">
+    <thead><tr><th>平均 EM（7 个基准）</th><th class="n">F1</th><th class="n">EM</th><th class="n">F1+</th></tr></thead>
+    <tbody>
+      <tr><td>Qwen2.5-7B</td><td class="n">0.391</td><td class="n">0.422</td><td class="n"><span class="hl">0.429</span></td></tr>
+      <tr><td>Qwen2.5-3B</td><td class="n">0.288</td><td class="n">0.297</td><td class="n"><span class="hl">0.321</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="tbl-cap">Table 2 / Table 3（原论文，节选平均列；PPO + Fast 模板）。按 F1 评测同样是 F1+ 最高：7B 0.525，3B 0.400。</p>
+  <p>F1+ 在 7B 上只比 EM 高 0.007，这一点点领先本身几乎在噪声范围内；F1+ 的更大价值是<strong>把 F1 变成可用的奖励</strong>：稳定、且在 F1 评测指标上明显更高（7B 0.525 对 EM 的 0.496）。</p>
+
+  <div class="note doubt">
+    <p><strong>代价与风险：</strong>「一步都没搜就扣分」实质上要求模型至少搜一次，不再允许「凭参数知识直接答」。在 NQ/HotpotQA 这类必须查资料的任务里没问题；换成部分问题不需要搜索的任务，这个惩罚可能变成误导。论文只提到「显式约束有奖励 hacking 的理论风险，但实验中未观察到负面效应」。</p>
+  </div>
+  <div class="note act">
+    <p><strong>所以呢（可操作）：</strong></p>
+    <ul>
+      <li>用 F1 或任何「部分分」奖励训练时，<strong>把回答率（有效 &lt;answer&gt; 的比例）和「只算答了的准确率」拆开监控</strong>。回答率掉、后者不掉，就是答案回避的指纹。</li>
+      <li>先试加两个 0.1 量级的动作惩罚，比重新设计整套奖励便宜。</li>
+      <li>如果你不想加惩罚，EM 在这套设置里是更稳的默认选择。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 发现三 ============ -->
+<section>
+  <h2><span class="num">04</span>发现三：最老的 REINFORCE，最省最稳</h2>
+  <p class="section-lede">搜索 agent 的训练里，PPO、GRPO 更常见，REINFORCE 显得过时。论文在 Fast 模板 + EM 奖励的固定设置下，只换优化算法。</p>
+
+  <figure class="narrow">
+    <img src="https://ar5iv.labs.arxiv.org/html/2602.19526/assets/algo.svg" alt="Training score and average search count under different RL algorithms" loading="lazy">
+    <figcaption><b>Figure 7（原论文）· 三种算法的训练曲线。</b>上图 (a) 是训练分数：GRPO（橙）在约 285 步突然掉到 0 且不再恢复，PPO（蓝）和 REINFORCE（绿）都平稳上升。下图 (b) 是每步平均搜索次数：PPO 一路爬到约 2.0 并保持，REINFORCE 稳定在约 1.1 上下。</figcaption>
+  </figure>
+
+  <h3>三条结论</h3>
+  <ul>
+    <li><strong>稳定性：</strong>GRPO 最差，反复崩溃；REINFORCE 与 PPO 都能稳定收敛。论文小结里说 REINFORCE 的稳定性最佳，但从曲线看，真正崩溃的只有 GRPO，PPO 与 REINFORCE 同样稳。</li>
+    <li><strong>准确率：</strong>REINFORCE 总体最高。PPO 与 GRPO 之间互有胜负：PPO 单跳更强，GRPO 多跳更强。</li>
+    <li><strong>成本：</strong>REINFORCE 搜得最少；PPO 无论单跳、多跳都搜约 2 次，不因题目简单而少搜。</li>
+  </ul>
+
+  <div class="tbl-wrap">
+  <table class="cmp">
+    <thead><tr><th>Qwen2.5-7B</th><th class="n">单跳 Acc</th><th class="n">单跳 搜索数</th><th class="n">多跳 Acc</th><th class="n">多跳 搜索数</th><th class="n">论文 Overall Acc</th><th class="n">论文 Overall 搜索数</th></tr></thead>
+    <tbody>
+      <tr><td>REINFORCE</td><td class="n">0.520</td><td class="n">1.02</td><td class="n">0.354</td><td class="n">1.68</td><td class="n"><span class="hl">0.437</span></td><td class="n"><span class="hl">1.35</span></td></tr>
+      <tr><td>PPO</td><td class="n">0.520</td><td class="n">1.96</td><td class="n">0.348</td><td class="n">1.98</td><td class="n">0.422</td><td class="n">1.97</td></tr>
+      <tr><td>GRPO</td><td class="n">0.512</td><td class="n">1.03</td><td class="n">0.355</td><td class="n">1.84</td><td class="n">0.433</td><td class="n">1.44</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="tbl-cap">Table 4（原论文）。单跳 = NQ / TriviaQA / PopQA，多跳 = HotpotQA / 2Wiki / Musique / Bamboogle。3B 上三种算法的平均分为 REINFORCE 0.328、GRPO 0.315、PPO 0.297，但 3B 模型对所有算法都只搜一次，搜索数不再有区分度。</p>
+
+  <div class="note doubt">
+    <p><strong>数字上有一处值得核对：</strong>Table 4 的 Overall 列（REINFORCE 0.437、GRPO 0.433、PPO 0.422）与按 7 个数据集分数简单平均的结果对不上——REINFORCE 与 GRPO 分别是 0.425 与 0.422，只有 PPO 的 0.422 吻合。3B 的 GRPO 也有类似小偏差（表中 0.315，按列平均约 0.320）。原文没有解释这个汇总方式。按简单平均，REINFORCE 对 PPO 的准确率优势只有约 0.003，明显小于表面的 0.015；<strong>稳固的优势主要是「搜索少约三成、且不像 GRPO 那样崩」</strong>。这里以原文为准，我不能替作者判断哪一个口径对。</p>
+    <p>另外 GRPO 在图里崩到了 0，而表里仍有 0.433 的成绩，论文没有说明评测用的是哪个 checkpoint（附录只说每 100 步保存一次），推测是崩溃前的检查点，属于推测。</p>
+  </div>
+
+  <h3>机制：三种「基线」各自出的问题</h3>
+  <p>先说直觉：策略梯度里，「这条轨迹比平均水平好多少」（优势）是用来告诉模型往哪调的。三种算法的差别，本质是<strong>怎么估这个「平均水平」</strong>。</p>
+  <div class="cards cols-3">
+    <div class="card">
+      <div class="card-title">GRPO：组内基线太吵</div>
+      <div class="card-body">用同一题的一组采样互相比较作基线。多轮、长上下文的搜索里，同一组内的动作差异很大，基线噪声大，训练不稳，于是出现 Figure 7 的崩溃。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">PPO：critic 学不准</div>
+      <div class="card-body">要训一个价值网络。奖励稀疏（EM）、轨迹又长，价值函数难拟合，产生偏差，导致它无法惩罚多余的搜索，搜索次数居高不下，还不随题目难度调整。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">REINFORCE：直接用回报</div>
+      <div class="card-body">直接用累积回报，不引入外部基线，避开了「组采样噪声」和「critic 偏差」两种干扰，学到最紧凑的搜索路径。</div>
+    </div>
+  </div>
+  <p>这三条是作者对实验现象的解释，<strong>论文没有做任何隔离实验去检验</strong>（例如换更大的组、换更好的 critic）。把它们当作「合理的假说」比当作已被证明的结论更稳妥。</p>
+  <details class="exp">
+    <summary>还有一处口径要留意：REINFORCE 到底有没有基线？<span class="exp-tag">怀疑者视角</span></summary>
+    <div class="exp-body">
+      <p>正文说 REINFORCE「不依赖外部基线」。但附录 A.3 写道：GRPO 与 REINFORCE 都去掉 critic，并<strong>每个 prompt 采样 5 条回答来估计基线</strong>（n_agent=5），REINFORCE 的其余设置沿用 ZeroSearch。这两句话放在一起，说明这里的 REINFORCE 与教科书上无基线的 REINFORCE 并不完全是一回事，与 GRPO 的具体差异（比如是否按组标准差归一化）论文没有细说。想复现的人需要去看它所参考的实现，这里我无法从论文原文确定。</p>
+    </div>
+  </details>
+
+  <div class="note act">
+    <p><strong>所以呢（可操作）：</strong></p>
+    <ul>
+      <li>需要省事、省显存（不用 critic）、又想控制搜索成本时，REINFORCE 值得作为首选基线。比起追新算法，先把提示和奖励这两块理顺，收益更明确。</li>
+      <li>使用 GRPO 时，保存频繁的 checkpoint，并盯着训练分数——本文的 GRPO 是突然掉到 0 的，不是缓慢下滑。</li>
+      <li>用 PPO 时看搜索次数曲线：如果它涨到 2 并且单跳多跳都不变，多半是 critic 没学到「简单题不必多搜」。</li>
+      <li>模型太小（3B）时不要期待「自适应搜索」：论文里所有算法都收敛到只搜一次。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 拼起来 ============ -->
+<section>
+  <h2><span class="num">05</span>拼起来：Search-R1++</h2>
+  <p class="section-lede">Search-R1++ 没有新模块，就是三个发现的组合：Fast Thinking 模板 + F1+ 奖励 + REINFORCE。</p>
+
+  <div class="tbl-wrap">
+  <table class="cmp">
+    <thead><tr><th>平均 EM</th><th class="n">Qwen2.5-7B</th><th class="n">Qwen2.5-3B</th></tr></thead>
+    <tbody>
+      <tr><td>R1-base（RL 训练、不检索）</td><td class="n">0.276</td><td class="n">0.229</td></tr>
+      <tr><td>ReAct（不训练）</td><td class="n">0.172</td><td class="n">0.055</td></tr>
+      <tr><td>Search-R1（论文复现）</td><td class="n">0.403</td><td class="n">0.289</td></tr>
+      <tr><td><b>Search-R1++</b></td><td class="n"><span class="hl">0.442</span></td><td class="n"><span class="hl">0.331</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="tbl-cap">Table 5 / Table 6（原论文，节选平均列）。</p>
+
+  <p>关于提升幅度，有两点措辞要留意。第一，论文说「3.9% 和 4.2% 的平均相对提升」，但这两个数其实是<strong>绝对分差</strong>：0.442−0.403=0.039，0.331−0.289=0.042；按相对比例算约为 9.7% 与 14.5%。第二，这个提升是基于「复现的、没达到原论文数字的 Search-R1」，与原论文报告的数字相比会更小，论文自己也承认没能完全复现。</p>
+  <p>把增益拆开看也有意义（7B）：Fast 模板把 0.403 提到 0.422；在 Fast + PPO 下，F1+ 达到 0.429；在 Fast + EM 下，换成 REINFORCE 是 0.437（论文口径，按数据集简单平均为 0.425）；三者合用是 0.442。每一项的单独增益都不大，但每一项都在<strong>移除一种训练崩溃的来源</strong>。需要说明，论文没有做完整的三因素网格消融，上面几个数字来自不同的固定设置，不能直接相加。</p>
+</section>
+
+<!-- ============ 局限 ============ -->
+<section>
+  <h2><span class="num">06</span>读的时候要留意什么</h2>
+  <div class="cards cols-2">
+    <div class="card"><div class="card-title">只在一类任务上验证</div><div class="card-body">全部是 Wikipedia + E5 检索的短答案 QA。开放式研究报告、网页浏览、长上下文等真实 Deep Research 场景没有覆盖，结论能否外推是开放问题。</div></div>
+    <div class="card"><div class="card-title">没有方差报告</div><div class="card-body">正文与附录未见多种子或置信区间。几个百分点内的差距（如 F1+ 对 EM 的 0.007）不宜过度解读，「崩不崩」的现象更可信。</div></div>
+    <div class="card"><div class="card-title">解释多为假说</div><div class="card-body">think 堆叠、答案回避、基线噪声与 critic 偏差都是「合理的事后解释」，没有干预实验证实；而且 F1 为什么比 EM 更容易触发回避没有给出机理。</div></div>
+    <div class="card"><div class="card-title">小模型用不出「多搜索」</div><div class="card-body">3B 的所有算法都只搜一次，因此它对搜索成本的比较没有信息量；7B 才看得出差异。</div></div>
+  </div>
+</section>
+
+<!-- ============ 清单 ============ -->
+<section>
+  <h2><span class="num">07</span>如果你要自己训练搜索 agent</h2>
+  <p class="section-lede">按「先便宜、后昂贵」的顺序整理成一份清单。标了「推断」的是我基于论文的延伸，不是论文原话。</p>
+  <div class="tbl-wrap">
+  <table class="cmp">
+    <thead><tr><th>做什么</th><th>依据</th><th>性质</th></tr></thead>
+    <tbody>
+      <tr><td>提示词从最小模板开始，不要强制每步先 think</td><td>Slow 在约 285 步崩溃；Fast 稳定（Fig. 4）</td><td>论文结论</td></tr>
+      <tr><td>监控 think 标签数、空 think、响应长度</td><td>Slow 响应更长，崩溃点附近 think 标签激增（Fig. 4）</td><td>论文观察</td></tr>
+      <tr><td>用 F1 类奖励时加 0.1 量级的「无搜索 / 无答案」惩罚</td><td>F1+ 消除了崩溃（Fig. 6）</td><td>论文结论</td></tr>
+      <tr><td>把回答率与「已答样本准确率」分开画</td><td>答案回避的诊断依据（Fig. 5）</td><td>论文观察 + 推断</td></tr>
+      <tr><td>优先试 REINFORCE；GRPO 要密集存档</td><td>GRPO 在图里崩为 0；REINFORCE 搜得最少</td><td>论文结论</td></tr>
+      <tr><td>任务不必然需要搜索时，谨慎使用「无搜索惩罚」</td><td>该惩罚等于强制至少搜一次</td><td>推断</td></tr>
+      <tr><td>换任务后重跑对照，别直接搬结论；多跑几个种子</td><td>论文只覆盖 Wikipedia QA，且未报方差</td><td>推断</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p><a href="https://arxiv.org/abs/2602.19526" target="_blank" rel="noopener">阅读原文 ↗</a> · 原文：<a href="https://arxiv.org/abs/2602.19526" target="_blank" rel="noopener">How to Train Your Deep Research Agent? Prompt, Reward, and Policy Optimization in Search-R1 · arXiv:2602.19526</a> · Xu, Lu, Cheng, Wang, Xie, Wang, He, Liang · UCAS / Meituan / CASIA</p>
+  <p>论文图片来自 <a href="https://ar5iv.labs.arxiv.org/html/2602.19526" target="_blank" rel="noopener">ar5iv.labs.arxiv.org</a>，版权归原作者所有；本页中的「链条图」是对论文文字解释的整理，非原图。</p>
+</footer>
+
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.step-tab');
+  var panels = document.querySelectorAll('.step-panel');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = tab.getAttribute('data-tab');
+      tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
+      panels.forEach(function (p) { p.classList.toggle('active', p.id === target); });
+    });
+  });
+})();
+</script>
+</body>
+</html>
