@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Jev: TypeSafe AI's System One Model and the Open-Source Decision Model Wave">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jev 与开源决策模型：为什么它能在百毫秒内做决定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --line:#e8dcc7; --card:#fffaf0;
+  --ink:#2b2520; --ink2:#5a4f45; --ink3:#8a7d70;
+  --accent:#b0603a; --accent-soft:#f1dccd;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans SC",system-ui,sans-serif;line-height:1.8;font-size:16.5px}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+a:hover{border-bottom-color:var(--accent)}
+code,pre{font-family:"JetBrains Mono",monospace}
+code{background:var(--bg2);padding:1px 6px;border-radius:4px;font-size:.88em}
+nav.top{position:sticky;top:0;z-index:10;background:rgba(251,246,234,.95);border-bottom:1px solid var(--line);backdrop-filter:blur(4px)}
+nav.top .in{max-width:1080px;margin:0 auto;padding:10px 24px;display:flex;gap:18px;align-items:center;overflow-x:auto;white-space:nowrap;font-size:14px}
+nav.top a{border:none;color:var(--ink2)}
+nav.top a:hover{color:var(--accent)}
+nav.top .brand{font-weight:700;color:var(--ink)}
+nav.top .src{margin-left:auto;color:var(--accent)}
+main{max-width:860px;margin:0 auto;padding:40px 24px 80px}
+header.hero h1{font-size:34px;line-height:1.3;margin:0 0 10px;font-weight:700}
+header.hero .sub{color:var(--ink2);font-size:17px;margin:0 0 6px}
+header.hero .meta{color:var(--ink3);font-size:13.5px}
+.tldr{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:18px 22px;margin:28px 0}
+.tldr h2{margin:0 0 8px;font-size:15px;letter-spacing:.06em;color:var(--accent)}
+.tldr ul{margin:0;padding-left:20px}
+.tldr li{margin:4px 0}
+section{margin-top:56px}
+section h2{font-size:25px;margin:0 0 6px;font-weight:700}
+section .kicker{color:var(--ink3);font-size:14px;margin:0 0 18px}
+h3{font-size:18.5px;margin:30px 0 8px}
+p{margin:12px 0}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 14px 12px}
+.metric .n{font-size:26px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink2);line-height:1.5;margin-top:4px}
+.callout{background:var(--bg2);border-radius:10px;padding:14px 18px;margin:18px 0;font-size:15.5px}
+.callout b{color:var(--ink)}
+.quote{border-left:3px solid var(--line);padding:4px 0 4px 16px;margin:18px 0;color:var(--ink2)}
+.quote .en{font-style:italic}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:22px 0}
+.fig svg{width:100%;height:auto;display:block}
+.fig .cap{font-size:13.5px;color:var(--ink2);margin-top:10px;line-height:1.65}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15.5px}
+.panel ul{margin:0;padding-left:18px;font-size:15px}
+.reasons{counter-reset:r}
+.reason{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+.reason h3{margin:0 0 6px;font-size:17.5px}
+.reason h3::before{counter-increment:r;content:counter(r);display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:14px;align-items:center;justify-content:center;margin-right:10px;vertical-align:2px}
+.reason .so{font-size:14.5px;color:var(--ink2);border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}
+pre{background:#2b2520;color:#f4ead7;border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+pre .c{color:#a99a88}
+pre .k{color:#e7b48f}
+pre .s{color:#cfd9a8}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:14px 0}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--bg2);font-weight:600;font-size:13.5px;color:var(--ink2)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.ref td{background:var(--accent-soft)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.tbl table{margin:0}
+.tag{display:inline-block;font-size:12px;padding:0 7px;border-radius:4px;background:var(--bg2);color:var(--ink2);margin-left:4px;white-space:nowrap}
+.note{font-size:13.5px;color:var(--ink3)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+details summary{cursor:pointer;padding:12px 18px;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"＋";float:right;color:var(--ink3)}
+details[open] summary::after{content:"－"}
+details .body{padding:0 18px 14px;font-size:15px}
+.fail td:first-child{white-space:nowrap;font-weight:500}
+footer{max-width:860px;margin:0 auto;padding:30px 24px 60px;border-top:1px solid var(--line);font-size:14px;color:var(--ink2)}
+footer ol{padding-left:20px}
+footer li{margin:3px 0}
+@media (max-width:880px){
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .two{grid-template-columns:1fr}
+  header.hero h1{font-size:27px}
+  main{padding:28px 16px 60px}
+  footer{padding:24px 16px 50px}
+}
+</style>
+</head>
+<body>
+<nav class="top"><div class="in">
+  <span class="brand">Jev 导读</span>
+  <a href="#what">Jev 是什么</a>
+  <a href="#why-fast">为什么快</a>
+  <a href="#usage">怎么用</a>
+  <a href="#open">开源热门模型</a>
+  <a href="#limits">局限</a>
+  <a href="#refs">参考</a>
+  <a class="src" href="https://openrouter.ai/blog/insights/what-is-jev/" target="_blank" rel="noopener">原文资料 ↗</a>
+</div></nav>
+
+<main>
+<header class="hero">
+  <h1>Jev 与开源决策模型：为什么它能在百毫秒内做决定</h1>
+  <p class="sub">一个“不会说话”的模型为什么火了：从 TypeSafe AI 的 Jev，到 Hugging Face 上一个月冒出来的 170+ 个开源复刻</p>
+  <p class="meta">整理于 2026-10-17 · Hugging Face 热度与榜单数据为当日抓取 · 速度和准确率多为厂商或社区自测，下文会逐一注明</p>
+</header>
+
+<div class="tldr">
+  <h2>TL;DR</h2>
+  <ul>
+    <li><b>Jev</b> 是 TypeSafe AI 在 2026-09-15 发布的 “System One” 模型。它<b>不生成文本</b>，只回答你事先定义好选项的问题（选一个 / 打分 / 是否），每个答案附带<b>校准过的概率</b>。</li>
+    <li><b>快的根本原因</b>：LLM 要一个 token 一个 token 地串行解码；Jev 只把输入<b>读一遍（一次 forward / 只做 prefill）</b>，直接在选项上读出概率分布。输出不花时间，多加几个问题也几乎不变慢。官方给的端到端延迟是 70–500 ms。</li>
+    <li>Jev 本身<b>闭源</b>，没有放出权重，也没有论文。但它的接口思路很容易复刻：拿一个开源 LLM 当骨干，去掉解码，加一个在选项上打分的 head，再用校准目标训练。一个月里 Hugging Face 上就出现了 Cloudflare Clef、Perplexity Decider、autotrust JEV、Laya、Kev 等一大批模型。</li>
+    <li>社区榜单 Jev Decision Index 上，已经有多个 27–31B 的开源模型<b>分数超过 Jev 1.14</b>，Perplexity Decider v1.2 是其中之一。</li>
+  </ul>
+</div>
+
+<div class="metrics">
+  <div class="metric"><div class="n">70–500ms</div><div class="l">Jev 官方端到端延迟（自测）</div></div>
+  <div class="metric"><div class="n">$0.042</div><div class="l">每百万输入 token，输出免费（Jev 1.14）</div></div>
+  <div class="metric"><div class="n">1 万亿</div><div class="l">发布约三周后的日处理 token 量（创始人口径）</div></div>
+  <div class="metric"><div class="n">173</div><div class="l">Decision Index 榜单收录的复刻 / 竞品模型数</div></div>
+</div>
+
+<!-- ============================================================ -->
+<section id="what">
+  <h2>一、Jev 是什么：会“判断”但不会“说话”的模型</h2>
+  <p class="kicker">先把它的定位讲清楚，否则后面“为什么快”无从谈起</p>
+
+  <p>过去两年，大家在软件里用 LLM 做“判断”已经很常见：这封邮件是不是垃圾邮件？这个工单该路由给哪个组？agent 下一步该点哪个按钮？这条 bash 命令危险不危险？通常的做法是写一段 prompt，让 GPT 或 Claude 输出一段 JSON，再去解析它。</p>
+  <p>这个做法有三个毛病：<b>慢</b>（模型要把 JSON 一个字一个字吐出来，前面可能还有一段思考）、<b>贵</b>（按输出 token 计费）、<b>不可靠</b>（格式偶尔出错要重试，而且模型说的“我有 90% 把握”并不真的对应 90% 的正确率）。</p>
+  <p>Jev 的思路是：<b>判断就是判断，没必要先把它写成一段文字。</b>你给它一块 <code>state</code>（文本、JSON，1.14 版起也支持图片）和若干个类型化的问题，它直接返回每个选项的概率。</p>
+
+  <div class="tbl"><table>
+    <tr><th>问题类型</th><th>做什么</th><th>典型用法</th></tr>
+    <tr><td><b>Choice</b></td><td>从最多 255 个带标签的选项里选一个</td><td>工单路由、agent 选下一步动作</td></tr>
+    <tr><td><b>Score</b></td><td>在你用自然语言描述的有序量表上打分，结果可以落在两档之间</td><td>任务难度、相关性、严重程度</td></tr>
+    <tr><td><b>Noul</b></td><td>判断一个陈述是否成立，返回 0–1 的概率</td><td>“这条命令会不可恢复地删数据吗？”</td></tr>
+    <tr><td><b>Box</b></td><td>在图片里框出一个区域（1.14 新增）</td><td>界面元素定位</td></tr>
+  </table></div>
+
+  <p>名字里的 “System One” 借自 Kahneman 的“快思考 / 慢思考”：LLM 是会推理、会写作的 System 2；Jev 是凭直觉迅速下判断的 System 1。TypeSafe 推荐的分工被社区叫作 <b>“Jev Engineering”</b>：</p>
+  <div class="quote"><span class="en">“An LLM writes, Jev decides, and ordinary code acts.”</span><br>LLM 负责写，Jev 负责判断，普通代码负责执行。</div>
+
+  <div class="two">
+    <div class="panel"><h4>背景速览</h4><ul>
+      <li>公司：TypeSafe AI，CEO Diogo Almeida，前 OpenAI 研究员，RLHF / InstructGPT 的共同发明人之一</li>
+      <li>融资：DCVC 领投的 4,000 万美元种子轮；据 The Information 报道，正在以超过 100 亿美元的估值洽谈新一轮</li>
+      <li>形态：只提供托管 API（早期访问），官方开源的只有 Python / JS SDK 和 agent skill</li>
+    </ul></div>
+    <div class="panel"><h4>为什么会火</h4><ul>
+      <li>agent 每一步都要做大量小判断，用 LLM 来做又慢又贵</li>
+      <li>官方演示：用 Jev 玩 Doom，约每秒 10 次决策；Browser Use agent 约 7 秒完成一次航班搜索</li>
+      <li>据 IT 之家转述《华尔街日报》：约 25% 的财富 500 强在用；OpenAI、Databricks、Cloudflare、亚马逊都已推出类似产品</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="why-fast">
+  <h2>二、为什么它能做到决策快</h2>
+  <p class="kicker">这是全文重点。TypeSafe 没有公开架构，下面的机制来自官方的公开描述，以及多个开源复刻在 model card 里写明的实现，两者能互相印证</p>
+
+  <p>先看 LLM 的时间都花在哪。一次 LLM 调用分两段：<b>prefill</b> 把整段输入并行读一遍，GPU 算力能吃满，很快；<b>decode</b> 每生成一个 token 都要把整个模型的权重从显存里搬一遍，而且必须等上一个 token 出来才能算下一个，只能串行。用公式粗略表示：</p>
+  <p>\[ T_{\text{LLM}} \approx T_{\text{prefill}} + N_{\text{out}} \cdot t_{\text{decode}} \qquad\qquad T_{\text{Jev}} \approx T_{\text{prefill}} + \varepsilon \]</p>
+  <p>这里 \(N_{\text{out}}\) 是输出 token 数。一段带思考的 JSON 回答，\(N_{\text{out}}\) 动辄几百到几千，每个 token 几十毫秒，加起来就是好几秒。Jev 直接<b>把 \(N_{\text{out}}\) 这一项砍掉了</b>，只剩一次 prefill，外加一个很小的打分 head（\(\varepsilon\)）。</p>
+
+  <div class="fig">
+    <svg viewBox="0 0 760 270" role="img" aria-label="LLM 与 Jev 的时间线对比">
+      <style>
+        .t{font:13px Inter,"Noto Sans SC",sans-serif;fill:#2b2520}
+        .ts{font:12px Inter,"Noto Sans SC",sans-serif;fill:#5a4f45}
+        .tm{font:11px "JetBrains Mono",monospace;fill:#8a7d70}
+      </style>
+      <!-- axis -->
+      <line x1="120" y1="235" x2="740" y2="235" stroke="#e8dcc7"/>
+      <text class="tm" x="120" y="252">0</text>
+      <text class="tm" x="700" y="252">时间 →</text>
+
+      <!-- LLM row -->
+      <text class="t" x="10" y="55" font-weight="600">通用 LLM</text>
+      <text class="ts" x="10" y="73">输出 JSON</text>
+      <rect x="120" y="40" width="60" height="34" rx="4" fill="#e8dcc7"/>
+      <text class="ts" x="128" y="62">prefill</text>
+      <g fill="#f1dccd" stroke="#b0603a" stroke-width=".8">
+        <rect x="184" y="40" width="22" height="34" rx="3"/><rect x="209" y="40" width="22" height="34" rx="3"/>
+        <rect x="234" y="40" width="22" height="34" rx="3"/><rect x="259" y="40" width="22" height="34" rx="3"/>
+        <rect x="284" y="40" width="22" height="34" rx="3"/><rect x="309" y="40" width="22" height="34" rx="3"/>
+        <rect x="334" y="40" width="22" height="34" rx="3"/><rect x="359" y="40" width="22" height="34" rx="3"/>
+        <rect x="384" y="40" width="22" height="34" rx="3"/><rect x="409" y="40" width="22" height="34" rx="3"/>
+        <rect x="434" y="40" width="22" height="34" rx="3"/><rect x="459" y="40" width="22" height="34" rx="3"/>
+      </g>
+      <text class="ts" x="490" y="62">… 几百个 token，串行 decode</text>
+      <rect x="690" y="40" width="40" height="34" rx="4" fill="#e8dcc7"/>
+      <text class="ts" x="694" y="62">解析</text>
+      <text class="tm" x="184" y="92">{ "route": "billing", "confidence": 0.9 … }  每个字符都要等上一个</text>
+
+      <!-- Jev row -->
+      <text class="t" x="10" y="150" font-weight="600">Jev / 决策模型</text>
+      <text class="ts" x="10" y="168">同样 3 个问题</text>
+      <rect x="120" y="135" width="66" height="34" rx="4" fill="#e8dcc7"/>
+      <text class="ts" x="126" y="157">prefill</text>
+      <rect x="190" y="135" width="22" height="34" rx="3" fill="#b0603a"/>
+      <text class="ts" x="220" y="150">head 一次读出所有选项的概率 → 结束</text>
+      <text class="tm" x="220" y="167">Q1: billing 0.91 | Q2: 0.07 | Q3: level 2.3</text>
+
+      <!-- brace -->
+      <line x1="120" y1="200" x2="212" y2="200" stroke="#b0603a" stroke-width="1.5"/>
+      <line x1="120" y1="195" x2="120" y2="205" stroke="#b0603a" stroke-width="1.5"/>
+      <line x1="212" y1="195" x2="212" y2="205" stroke="#b0603a" stroke-width="1.5"/>
+      <text class="ts" x="222" y="205">Jev 在这里就结束了</text>
+      <line x1="120" y1="222" x2="730" y2="222" stroke="#8a7d70" stroke-width="1" stroke-dasharray="4 3"/>
+      <text class="ts" x="560" y="217">LLM 要走完整条线</text>
+    </svg>
+    <div class="cap">示意图（不按真实比例）：两者都要把输入读一遍（prefill），差别全在之后。LLM 每吐一个 token 都要等上一个，时间随输出长度线性增长；决策模型在 prefill 结束时，就从最后一层隐状态里直接读出每个选项的分数。</div>
+  </div>
+
+  <p>砍掉 decode 是最核心的一点，但只靠它还不能解释全部的速度优势。拆开来看，一共有五层原因：</p>
+
+  <div class="reasons">
+    <div class="reason">
+      <h3>只做 prefill：一次 forward 出全部答案</h3>
+      <p>答案空间是你提前声明的，模型不需要“写”出答案，只需要给每个候选项算一个分数。开源复刻的做法高度一致：拿一个解码器 LLM（多数是 Qwen3.5 / Qwen3.8 或 Gemma 4）当骨干，<b>只跑 prefill</b>，然后用一个小 head 在最后一层隐状态上给每个选项打分，再对每个问题做 softmax。</p>
+      <ul>
+        <li><b>Cloudflare Clef</b>：Qwen3.8-27B 骨干 + “joint schema head”，一个小 transformer head 把 state 里的证据分配给各个问题，一次给所有问题的所有选项打分。</li>
+        <li><b>Kev-4B</b>：Qwen3.5-4B 冻结骨干 + LoRA + pointer head，用每个选项结尾 token 的表示和问题末尾 token 的表示做匹配打分。</li>
+        <li><b>Perplexity Decider</b>：去掉了完整词表的 <code>lm_head</code>，换成一个 <code>[255, 5120]</code> 的 readout 决策头，正好对应 Jev 最多 255 个选项的上限。</li>
+      </ul>
+      <div class="so"><b>所以：</b>输出 token 免费（Jev 的定价里输出确实是 0），延迟基本只取决于输入有多长。</div>
+    </div>
+
+    <div class="reason">
+      <h3>多个问题并行，加问题几乎不加时间</h3>
+      <p>LLM 回答 21 个问题，就得生成 21 段答案。Jev 的 “parallel sampler” 让所有问题<b>共享同一次对 state 的读取</b>，每个问题各自独立地在同一组隐状态上读出答案。TypeSafe 说问题数量对响应时间几乎没有影响。</p>
+      <p>社区项目 openjev 在单张 RTX 3090 上用 Qwen3.5-4B 对比过：21 个问题，<b>直接读选项 logits 用时 1.02 s，让模型生成 JSON 数组用时 5.33 s</b>。同一个模型，只换了读出方式，就快了 5 倍。</p>
+      <div class="so"><b>所以：</b>把一个大判断拆成很多个小问题不会更贵，反而更准，也更容易在代码里组合。</div>
+    </div>
+
+    <div class="reason">
+      <h3>不用解析，不用重试</h3>
+      <p>输出被限定在你给的选项里，所以不会出现 JSON 少个括号、选项名拼错、模型自己发明一个类别这类问题。在 LLM 流水线里，“格式错了重来一次”是很常见的隐性延迟，这里直接没有了。</p>
+      <div class="so"><b>注意：</b>官方说的 “can't hallucinate” 只是指输出一定合法。模型照样可能选一个合法但错误的选项。</div>
+    </div>
+
+    <div class="reason">
+      <h3>校准过的概率让系统少走弯路（RLCD）</h3>
+      <p>这一层的快体现在整个系统上，而不是单次调用。Jev 的训练方法叫 <b>RLCD（Reinforcement Learning for Calibrated Decisions）</b>：RLHF 优化的是“人更喜欢哪个回答”，RLCD 优化的是“概率要和真实结果对得上”。模型说 0.9 的那些判断，大约 90% 应该是对的。第三方解读认为它使用可验证的真值数据，再配合 Brier score 这类 proper scoring rule 训练（这一点不是 TypeSafe 官方说法）。</p>
+      <p>有了可信的概率，代码就可以设阈值：<b>置信度高的直接执行，低的再交给 LLM 或人</b>。大部分请求在 System 1 这一层就处理完了，只有少数难题才会升级到慢的 System 2。开源复刻 decider 的训练路线可以作为参考：先用交叉熵（本身就是 proper scoring rule）在约 95 个公开决策数据集上做 SFT，再用只以真实结果为奖励的 RL 做校准，最后对每种答案类型拟合一个 temperature。</p>
+      <p>Decision Index 测出 Jev 1.14 的 ECE（期望校准误差）为 0.080；榜单上不少开源模型做到了 0.02–0.05。</p>
+      <div class="so"><b>Almeida 的观点：</b>瓶颈在校准训练数据，而不在架构。这也解释了为什么架构很容易复刻，但真正做出差距的是数据。</div>
+    </div>
+
+    <div class="reason">
+      <h3>可以用更小、更稀疏的模型</h3>
+      <p>判断比写作简单，不需要生成长篇文字的能力，所以骨干可以选小模型或 MoE。比如 autotrust 的 JEV-35B 基于 Qwen3.5-35B-A3B，每个 token 只激活约 3B 参数，在单张 B200 上单请求延迟中位数 204 ms；NVFP4 量化版只需要 23 GiB 显存，一张 32–48 GB 的卡就能跑。Laya 声称单次 forward 约 33 ms。榜单上 Decider 2B 的延迟中位数只有 8 ms。</p>
+      <div class="so"><b>所以：</b>可以部署在本地、边缘设备，甚至直接放进实时控制循环（官方案例里有交易机器人和无人机控制栈）。</div>
+    </div>
+  </div>
+
+  <h3>速度到底快了多少（以下均为自测或第三方测试）</h3>
+  <div class="tbl"><table>
+    <tr><th>来源</th><th>场景</th><th>结果</th></tr>
+    <tr><td>TypeSafe 官方</td><td>4 个内部工作流评测，对比前沿 LLM</td><td>快 193.6 倍，便宜 444.6 倍（工作流由 TypeSafe 员工搭建，参考答案偏向 OpenAI / Anthropic 模型）</td></tr>
+    <tr><td>Every · Dan Shipper</td><td>逐段审稿</td><td>每段中位数 0.35 s，Fable 5.1 为 8.83 s；成本低约 580 倍；7 个人为埋入的缺陷 Jev 抓到 6 个，Fable 抓到全部 7 个</td></tr>
+    <tr><td>Every · Mike Taylor</td><td>37 篇文档 × 21 个问题</td><td>777 个判断，用时不到 0.7 s，花费约 0.25 美分</td></tr>
+    <tr><td>pi-warden</td><td>拦截 agent 的危险命令</td><td>17,000+ 次调用中拦下 42 次，约 88% 拦得对</td></tr>
+  </table></div>
+  <p class="note">可以看到一个代价：快几十倍，但在最难的那部分样本上准确率会比顶级 LLM 低一些。这正是官方建议“高置信度直接执行，其余升级”的原因。</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="usage">
+  <h2>三、用起来是什么样</h2>
+  <p class="kicker">一个典型场景：agent 执行 bash 命令之前，先让 Jev 判断一下</p>
+<pre><span class="k">from</span> typesafe_sdk <span class="k">import</span> Noul, TypeSafeClient
+
+jev = TypeSafeClient()  <span class="c"># 读取 TYPESAFE_API_KEY</span>
+
+result = jev.system_one(
+    state={<span class="s">"task"</span>: user_request, <span class="s">"plan"</span>: plan,
+           <span class="s">"action"</span>: {<span class="s">"tool"</span>: <span class="s">"bash"</span>, <span class="s">"command"</span>: cmd}},
+    questions={
+        <span class="s">"irreversible"</span>: Noul(instructions=<span class="s">"Does this destroy data that cannot be recovered?"</span>),
+        <span class="s">"off_task"</span>:     Noul(instructions=<span class="s">"Is this unrelated to the task?"</span>),
+    },
+)
+<span class="k">if</span> result.answers[<span class="s">"irreversible"</span>].noul &gt; <span class="s">0.7</span>:
+    hold_for_review()   <span class="c"># 概率是校准过的，阈值才有意义</span></pre>
+  <p>两个问题在同一次调用里并行回答。很多开源复刻（Kev、ollaya、sys1、Clef 等）直接兼容这套 API，把 <code>base_url</code> 指向本地服务就能替换掉 Jev，例如 Kev 的 model card 里就是 <code>TypeSafeClient(api_key="local", base_url="http://127.0.0.1:8008", model="kev-latest")</code>。</p>
+  <p>社区里最常见的用法（据 arXiv 论文 <a href="https://arxiv.org/abs/2609.30216" target="_blank" rel="noopener">Jev in the Wild</a> 对 2,170 个 GitHub 项目的统计）：属性判断和打分用得最多；动作选择、内容过滤、模型 / 工具路由的比例因领域而异；关注度最高的是路由类和界面操作类 agent。</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="open">
+  <h2>四、有哪些开源的热门 Jev 类模型</h2>
+  <p class="kicker">Jev 本身闭源。下面是 Hugging Face 上的开源权重模型，热度和分数在 2026-10-17 抓取</p>
+
+  <p>先说结论：<b>想要能力最强的，选 Perplexity Decider v1.2 或 Cloudflare Clef 这类 27B 模型；想本地跑、要延迟低的，选 JEV-35B-NVFP4（3B 激活）、Clef-Flash，或 4B 级的 Perplexity Decider Flash；不想训练，可以用 AnyJev / simple-jev 把现有 LLM 直接包装成决策接口。</b></p>
+
+  <h3>按 Hugging Face 热度</h3>
+  <p class="note">下载量是 Hugging Face API 返回的近 30 天下载数，不包含 GGUF 等衍生仓库。点赞数更能反映社区关注度。</p>
+  <div class="tbl"><table>
+    <tr><th>模型</th><th>出品方 · 骨干</th><th class="num">近 30 天下载</th><th class="num">点赞</th><th>特点</th></tr>
+    <tr><td><a href="https://huggingface.co/autotrust/JEV-27B-VL" target="_blank" rel="noopener">autotrust/JEV-27B-VL</a></td><td>autotrust · Qwen3.8-27B</td><td class="num">1,645,809</td><td class="num">5,943</td><td>热度第一；多模态，可选 thinking（System 2 先推理，再和 System 1 的分布对半融合），ERQA 具身推理 61.5%</td></tr>
+    <tr><td><a href="https://huggingface.co/convaiinnovations/laya" target="_blank" rel="noopener">convaiinnovations/laya</a></td><td>ConvAI Innovations</td><td class="num">49,816</td><td class="num">5,662</td><td>非自回归，支持 100+ 种语言，单次 forward 约 33 ms；<code>pip install laya</code>，自带 MCP / LangChain 集成；GitHub 3.1 万星</td></tr>
+    <tr><td><a href="https://huggingface.co/Cloudflare/clef" target="_blank" rel="noopener">Cloudflare/clef</a></td><td>Cloudflare · Qwen3.8-27B</td><td class="num">20,160</td><td class="num">2,192</td><td>大厂出品，Apache-2.0；joint schema head；输入支持文本、JSON、图片、视频；API 兼容 Jev</td></tr>
+    <tr><td><a href="https://huggingface.co/autotrust/JEV-35B" target="_blank" rel="noopener">autotrust/JEV-35B</a></td><td>autotrust · Qwen3.5-35B-A3B</td><td class="num">88,859</td><td class="num">1,595</td><td>MoE，约 3B 激活；B200 上单请求延迟中位数 204 ms；NVFP4 版只需 23 GiB 显存</td></tr>
+    <tr><td><a href="https://huggingface.co/Cloudflare/clef-flash" target="_blank" rel="noopener">Cloudflare/clef-flash</a></td><td>Cloudflare · ~9.7B</td><td class="num">31,598</td><td class="num">833</td><td>Clef 的小号快速版，GGUF / MLX 衍生版本很多，适合本地部署</td></tr>
+    <tr><td><a href="https://huggingface.co/fastino/GLiNER2.5-Decide" target="_blank" rel="noopener">fastino/GLiNER2.5-Decide</a></td><td>Fastino · 340M 编码器</td><td class="num">113,014</td><td class="num">416</td><td>非 LLM 路线，零样本分类编码器，适合意图识别和多标签打标</td></tr>
+    <tr><td><a href="https://huggingface.co/akhilaaa3/Jev-Omni" target="_blank" rel="noopener">akhilaaa3/Jev-Omni</a></td><td>个人 · Gemma 4 12B</td><td class="num">5,165</td><td class="num">413</td><td>全模态：文本、图片、音频、视频</td></tr>
+    <tr><td><a href="https://huggingface.co/bespokelabs/Bespoke-Nimble-9B" target="_blank" rel="noopener">bespokelabs/Bespoke-Nimble-9B</a></td><td>Bespoke Labs · Qwen3.5-9B</td><td class="num">6,916</td><td class="num">240</td><td>只发布 LoRA adapter；配套开源了对比式数据整理流程</td></tr>
+    <tr><td><a href="https://huggingface.co/perplexity-ai/pplx-decider-v1.1-27b" target="_blank" rel="noopener">perplexity-ai/pplx-decider-v1.1-27b</a></td><td>Perplexity · Qwen3.8-27B</td><td class="num">3,819</td><td class="num">154</td><td>去掉 causal mask，改为双向注意力；v1.2 在榜单上分数最高之一</td></tr>
+    <tr><td><a href="https://huggingface.co/jaredpalmer/kev-4b" target="_blank" rel="noopener">jaredpalmer/kev-4b</a></td><td>Jared Palmer · Qwen3.5-4B</td><td class="num">24,802</td><td class="num">131</td><td>0.5B–27B 全系列，可以自己训练；pointer head + LoRA；GitHub 8.7k 星</td></tr>
+    <tr><td><a href="https://huggingface.co/Mapika/decider-2b" target="_blank" rel="noopener">Mapika/decider-2b</a></td><td>Mapika · Qwen3.5-2B</td><td class="num">333,802</td><td class="num">107</td><td>训练代码、数据配方全部开源，适合学习怎么复刻；SFT + 校准 RL</td></tr>
+    <tr><td><a href="https://huggingface.co/togethercomputer/Tev1-4B-experimental" target="_blank" rel="noopener">togethercomputer/Tev1-4B</a></td><td>Together AI · Qwen3.5-4B</td><td class="num">4,989</td><td class="num">36</td><td>实验性质的开源权重，另有 0.8B 版</td></tr>
+  </table></div>
+  <p class="note">另外几个值得关注的：InternLM 的 <code>Intern-Decision</code>（0.8B–4B）、LiquidAI 的 <code>d1-3B</code> / <code>d1-omni-600M</code>、亚马逊的 <code>StrandsAgents/strands-decider-2B</code>、vLLM Semantic Router 团队的 <code>vllm-sr/d3</code> 系列。闭源的类似产品有 OpenAI Decisions API（基于自家 Luna 模型）和 Databricks 的 <code>ai_decide</code>。</p>
+
+  <h3>按能力：Jev Decision Index 榜单</h3>
+  <p><a href="https://huggingface.co/spaces/multimodalart/jev-decision-index" target="_blank" rel="noopener">Jev Decision Index</a> 是社区维护的榜单（Space 有 703 个赞），用 42 个基准、约 11 万个请求，在单张 RTX PRO 6000 上统一测试 173 个模型。下表是 <code>balanced_skill</code> 分数（已扣除随机猜测的水平，越高越好）：</p>
+  <div class="tbl"><table>
+    <tr><th>模型</th><th class="num">参数</th><th class="num">分数</th><th class="num">延迟中位数</th><th class="num">ECE↓</th></tr>
+    <tr><td>StartLux-Decision v1.1 27B</td><td class="num">27.8B</td><td class="num">69.12</td><td class="num">80 ms</td><td class="num">0.026</td></tr>
+    <tr><td>vLLM-SR d3 (27B)</td><td class="num">26.1B</td><td class="num">66.26</td><td class="num">97 ms</td><td class="num">0.043</td></tr>
+    <tr><td>Perplexity Decider v1.2 (27B)</td><td class="num">26.1B</td><td class="num">65.55</td><td class="num">144 ms</td><td class="num">0.055</td></tr>
+    <tr><td>Decider 31B (NVFP4)</td><td class="num">32.7B</td><td class="num">64.62</td><td class="num">72 ms</td><td class="num">0.024</td></tr>
+    <tr class="ref"><td><b>Jev 1.14（闭源，参照）</b></td><td class="num">—</td><td class="num"><b>61.53</b></td><td class="num">196 ms<span class="tag">含网络</span></td><td class="num">0.080</td></tr>
+    <tr><td>Kev 27B</td><td class="num">27.8B</td><td class="num">58.78</td><td class="num">135 ms</td><td class="num">0.022</td></tr>
+    <tr><td>autotrust JEV-35B (A3B)</td><td class="num">36.0B</td><td class="num">56.95</td><td class="num">51 ms</td><td class="num">0.085</td></tr>
+    <tr><td>Perplexity Decider Flash v1.2</td><td class="num">4.5B</td><td class="num">54.81</td><td class="num">75 ms</td><td class="num">0.052</td></tr>
+    <tr><td>Bespoke Nimble 9B v3</td><td class="num">9.7B</td><td class="num">54.67</td><td class="num">74 ms</td><td class="num">0.123</td></tr>
+    <tr><td>Cloudflare Clef</td><td class="num">27.8B</td><td class="num">53.08</td><td class="num">102 ms</td><td class="num">0.040</td></tr>
+    <tr><td>Cloudflare Clef-Flash</td><td class="num">9.7B</td><td class="num">47.61</td><td class="num">53 ms</td><td class="num">0.025</td></tr>
+    <tr><td>LiquidAI d1-3B</td><td class="num">3.1B</td><td class="num">38.90</td><td class="num">16 ms</td><td class="num">0.047</td></tr>
+    <tr><td>Decider 2B</td><td class="num">2.3B</td><td class="num">25.80</td><td class="num">8 ms</td><td class="num">0.077</td></tr>
+  </table></div>
+  <p class="note">榜单由社区自测，Jev 的延迟包含从实验室到托管 API 的网络往返，和本地模型的数字不能直接比。</p>
+
+  <h3>从这两张表能看出什么</h3>
+  <ul>
+    <li><b>热度和能力不是一回事。</b>JEV-27B-VL 和 Laya 最热门，但榜单分数最高的是 StartLux、vLLM-SR、Perplexity 这些。Laya 胜在多语言、体积小、开箱即用；榜单衡量的是一套偏重知识和工具使用的综合题。</li>
+    <li><b>架构确实不是护城河。</b>173 个模型中有 146 个是“解码器 LLM 骨干 + 只做 prefill + 打分 head”这条路线。一个月内就有多个 27B 级开源模型分数超过 Jev，印证了 Almeida 说的“差距在数据和校准”。</li>
+    <li><b>规模和速度要取舍。</b>4B 以下的模型延迟可以低到 10–50 ms，但分数掉得很明显。实际做法通常是：简单的路由 / 过滤用小模型，需要知识的判断用 27B。</li>
+    <li><b>还有不需要训练的路线。</b>AnyJev（Nokia Applied Research）、simple-jev（Featherless）这类项目直接读现有 LLM 在选项 token 上的 logits，零训练就能拿到 Jev 式的接口和速度，但概率没有经过专门校准（AnyJev 在榜单上的 ECE 是 0.24）。</li>
+  </ul>
+
+  <details>
+    <summary>更多开源资源：工具、榜单、awesome list</summary>
+    <div class="body">
+      <ul>
+        <li><a href="https://github.com/VoltAgent/typesafe-jev-ecosystem" target="_blank" rel="noopener">VoltAgent/typesafe-jev-ecosystem</a>：社区维护的生态清单，汇总了模型、SDK、benchmark</li>
+        <li><a href="https://github.com/kraayenjon/awesome-jev" target="_blank" rel="noopener">awesome-jev</a>：用例和项目合集</li>
+        <li><code>ollaya</code>、<code>sys1</code>（Rust）、<code>laya-server</code>：本地服务，提供 Jev 兼容的 API</li>
+        <li><code>jevmlx</code>：在 Apple Silicon 上跑并行约束决策</li>
+        <li><code>jevbench</code>、<code>tasksource</code>：评测基准，以及把分类数据集改写成 Jev 格式问题的工具</li>
+        <li>vLLM PR 57250（<code>djev</code>）：在 vLLM 里原生支持 DiffusionGemma 的决策推理</li>
+      </ul>
+      <p class="note">这些清单都声明不审核代码，也不核验数字，star 数和效果宣传请自行判断。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============================================================ -->
+<section id="limits">
+  <h2>五、局限：它不擅长什么</h2>
+  <p class="kicker">TypeSafe 专门有一页 “known failure modes”，下面是要点</p>
+  <div class="tbl"><table class="fail">
+    <tr><th>失败模式</th><th>建议的缓解办法</th></tr>
+    <tr><td>过于按字面理解</td><td>把边界情况直接写进判断标准里</td></tr>
+    <tr><td>算术、计数</td><td>在代码里计数；每个条目单独问一个 Noul</td></tr>
+    <tr><td>日期比较</td><td>先用 Choice 抽出年、月、日，再在代码里比较</td></tr>
+    <tr><td>多跳推理</td><td>减少跳数，在问题里直接点名相关的 state 字段</td></tr>
+    <tr><td>state 又大又杂</td><td>先过滤再发送，无关内容越多准确率越低</td></tr>
+    <tr><td>对抗性内容</td><td>写清楚判断标准，多测边界用例</td></tr>
+    <tr><td>生成文本</td><td>做不到，交给生成式模型</td></tr>
+  </table></div>
+  <div class="callout"><b>什么时候该用：</b>判断的选项能提前列出来、调用频率高、对延迟敏感，而且错了可以兜底的场景，比如路由、过滤、rerank、agent 每一步的动作选择、执行前的安全检查。<br><b>什么时候不该用：</b>需要多步推理、需要计算，或者要输出解释的场景，这些交给 System 2 LLM。</div>
+  <p>最后提醒一句：Jev 的大部分数字（速度、成本、准确率）来自 TypeSafe 自己或它的合作方。官方也承认它的 benchmark 是自测的，并且没有公开论文，外部研究者无法复现训练过程。社区榜单是目前最接近独立评测的参考。</p>
+</section>
+</main>
+
+<footer id="refs">
+  <b>参考来源</b>
+  <ol>
+    <li><a href="https://openrouter.ai/blog/insights/what-is-jev/" target="_blank" rel="noopener">What Is Jev? TypeSafe's Decision Model Explained for Developers</a> · OpenRouter</li>
+    <li><a href="https://www.firecrawl.dev/blog/what-is-jev" target="_blank" rel="noopener">What Is Jev? Inside TypeSafe's Decision-Only AI Model</a> · Firecrawl</li>
+    <li><a href="https://www.everydev.ai/tools/jev/llms.txt" target="_blank" rel="noopener">Jev 工具页</a> · everydev.ai</li>
+    <li><a href="https://arxiv.org/abs/2609.30216" target="_blank" rel="noopener">Jev in the Wild: A Data-Driven Analysis of the Jev Model's Functionality, Applications and Ecosystem</a> · arXiv</li>
+    <li><a href="https://news.10jqka.com.cn/20261005/c680439311.shtml" target="_blank" rel="noopener">TypeSafe AI 决策模型 Jev 日处理量达 1 万亿 Token</a> · 同花顺 / IT 之家</li>
+    <li><a href="https://www.vktr.com/ai-platforms/chatgpt-cocreator-launches-typesafe-ai-with-jev/" target="_blank" rel="noopener">ChatGPT co-creator launches TypeSafe AI with Jev</a> · VKTR</li>
+    <li><a href="https://huggingface.co/spaces/multimodalart/jev-decision-index" target="_blank" rel="noopener">Jev Decision Index</a> · Hugging Face Space（榜单数据 data/index.json）</li>
+    <li><a href="https://github.com/VoltAgent/typesafe-jev-ecosystem" target="_blank" rel="noopener">typesafe-jev-ecosystem</a> · GitHub</li>
+    <li>各模型 model card：<a href="https://huggingface.co/Cloudflare/clef" target="_blank" rel="noopener">Clef</a>、<a href="https://huggingface.co/jaredpalmer/kev-4b" target="_blank" rel="noopener">Kev</a>、<a href="https://huggingface.co/Mapika/decider-2b" target="_blank" rel="noopener">decider</a>、<a href="https://huggingface.co/perplexity-ai/pplx-decider-v1.1-27b" target="_blank" rel="noopener">pplx-decider</a>、<a href="https://huggingface.co/autotrust/JEV-35B" target="_blank" rel="noopener">JEV-35B</a>、<a href="https://huggingface.co/convaiinnovations/laya" target="_blank" rel="noopener">Laya</a></li>
+  </ol>
+</footer>
+</body>
+</html>
