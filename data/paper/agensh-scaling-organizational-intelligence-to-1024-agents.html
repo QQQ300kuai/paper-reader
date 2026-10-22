@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Agensh: Scaling Organizational Intelligence to 1,024 Agents">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>去掉中心调度者，让 1,024 个 Agent 自组织协作 —— Agensh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf6ea; --bg-2:#f4ead7; --bg-3:#e8dcc7;
+    --ink:#2c2416; --ink-soft:#5a5040;
+    --accent:#a4632f; --line:#d9cbab; --code-bg:#efe6d2;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","Inter",sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px 120px;}
+  nav.top{position:sticky;top:0;z-index:10;background:rgba(251,246,234,.96);border-bottom:1px solid var(--line);}
+  nav.top .in{max-width:860px;margin:0 auto;padding:10px 24px;display:flex;gap:18px;overflow-x:auto;font-size:13.5px;white-space:nowrap;}
+  nav.top a{color:var(--ink-soft);text-decoration:none;font-weight:500;}
+  nav.top a:hover{color:var(--accent);}
+  nav.top a.src{margin-left:auto;color:var(--accent);font-weight:700;}
+  header.top{padding:48px 0 28px;border-bottom:1px solid var(--line);}
+  .kicker{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:14px;}
+  h1.title{font-size:2.05rem;line-height:1.3;font-weight:800;margin:0 0 14px;}
+  .meta-row{font-size:14px;color:var(--ink-soft);display:flex;flex-wrap:wrap;gap:6px 16px;}
+  .meta-row a{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px solid var(--line);}
+  h2{font-size:1.5rem;font-weight:800;margin:64px 0 8px;line-height:1.35;}
+  h2 .no{font-family:"JetBrains Mono",monospace;font-size:.8rem;color:var(--accent);display:block;letter-spacing:.06em;margin-bottom:4px;}
+  h3{font-size:1.1rem;font-weight:700;margin:30px 0 4px;}
+  p{margin:12px 0;}
+  a{color:var(--accent);}
+  code{font-family:"JetBrains Mono",monospace;font-size:.86em;background:var(--code-bg);padding:1px 6px;border-radius:4px;}
+  .tldr{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:22px 26px;margin:28px 0 0;}
+  .tldr .lab{font-weight:800;font-size:13px;letter-spacing:.08em;color:var(--accent);}
+  .tldr p{margin:8px 0;}
+  .sowhat{border-left:3px solid var(--accent);padding:2px 0 2px 16px;margin:18px 0;color:var(--ink);background:transparent;}
+  .sowhat b{color:var(--accent);}
+  figure{margin:24px 0;background:#fff9ec;border:1px solid var(--line);border-radius:10px;padding:14px;}
+  figure img{width:100%;height:auto;display:block;background:#fff;border-radius:6px;}
+  figcaption{font-size:14px;color:var(--ink-soft);margin-top:10px;line-height:1.7;}
+  figcaption b{color:var(--ink);}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0;}
+  .metric{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:16px;}
+  .metric .n{font-size:1.9rem;font-weight:800;color:var(--accent);line-height:1.15;font-family:"Inter",sans-serif;}
+  .metric .d{font-size:13.5px;color:var(--ink-soft);margin-top:6px;line-height:1.55;}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0;}
+  .cmp .col{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+  .cmp .col h4{margin:0 0 6px;font-size:1rem;}
+  .cmp ul{margin:6px 0 0;padding-left:20px;font-size:15px;}
+  .card{border:1px solid var(--line);border-radius:10px;background:var(--bg-2);margin:12px 0;overflow:hidden;}
+  .card>button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;padding:14px 18px;display:flex;gap:12px;align-items:baseline;}
+  .card>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  .card .t{font-weight:700;}
+  .card .s{color:var(--ink-soft);font-size:14.5px;flex:1;}
+  .card .ar{color:var(--accent);transition:transform .25s;font-family:"JetBrains Mono",monospace;}
+  .card.open .ar{transform:translateY(2px);}
+  .card .body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease;padding:0 18px;}
+  .card.open .body{max-height:1400px;opacity:1;padding:0 18px 16px;}
+  .card .body p{font-size:15.5px;}
+  svg.dg{width:100%;height:auto;display:block;margin:6px 0;}
+  svg.dg text{font-family:"Noto Sans SC","Inter",sans-serif;font-size:12px;fill:#2c2416;}
+  svg.dg .box{fill:#fbf6ea;stroke:#b9a784;stroke-width:1.2;}
+  svg.dg .hub{fill:#e8dcc7;stroke:#a4632f;stroke-width:1.6;}
+  svg.dg .ln{stroke:#a4632f;stroke-width:1.2;fill:none;}
+  svg.dg .ln2{stroke:#b9a784;stroke-width:1.2;fill:none;stroke-dasharray:4 3;}
+  .steps{counter-reset:s;margin:18px 0;padding:0;list-style:none;}
+  .steps li{counter-increment:s;position:relative;padding:14px 18px 14px 56px;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;margin:10px 0;}
+  .steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;text-align:center;line-height:28px;font-size:14px;}
+  .steps li b{display:block;font-size:1.02rem;}
+  .steps li .why{display:block;margin-top:6px;font-size:14.5px;color:var(--ink-soft);}
+  .steps li .why i{font-style:normal;font-weight:700;color:var(--accent);}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;margin:16px 0;}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top;}
+  th{background:var(--bg-3);font-weight:700;}
+  td:first-child{font-family:"JetBrains Mono",monospace;font-size:13px;white-space:nowrap;}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0;}
+  .tabs button{font:inherit;font-size:14px;font-weight:600;padding:7px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink-soft);cursor:pointer;transition:background .2s,color .2s;}
+  .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .panel{display:none;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:6px 22px 14px;margin-top:10px;animation:fade .3s ease;}
+  .panel.on{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+  .panel .tag{display:inline-block;font-size:12.5px;font-family:"JetBrains Mono",monospace;color:var(--accent);font-weight:600;margin-top:10px;}
+  blockquote{margin:18px 0;padding:10px 20px;border-left:3px solid var(--accent);background:var(--bg-2);font-size:15.5px;}
+  blockquote .zh{color:var(--ink-soft);font-size:14.5px;display:block;margin-top:4px;}
+  footer{margin-top:80px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-soft);}
+  .lede{font-size:1.04rem;color:var(--ink-soft);margin:0 0 6px;}
+  @media (max-width:880px){
+    .metrics{grid-template-columns:1fr;} .cmp{grid-template-columns:1fr;}
+    h1.title{font-size:1.65rem;} .card>button{flex-wrap:wrap;} td:first-child{white-space:normal;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="top"><div class="in">
+  <a href="#tldr">一句话</a><a href="#problem">问题</a><a href="#related">已有方案</a><a href="#method">方法</a><a href="#details">有意思的点</a><a href="#exp">实验</a><a href="#limits">怀疑者视角</a>
+  <a class="src" href="https://arxiv.org/abs/2609.26781" target="_blank" rel="noopener">原文 ↗</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="kicker">PAPER · MULTI-AGENT · MICROSOFT RESEARCH</div>
+  <h1 class="title">去掉「包工头」：让 1,024 个 Agent 靠共享工作区自组织协作</h1>
+  <div class="meta-row">
+    <span>Agensh: Scaling Organizational Intelligence to 1,024 Agents</span>
+    <span>Zhan, Song, Dong, Huang, Lian, Xia, Wei · Microsoft Research · 2026-09-22</span>
+    <a href="https://arxiv.org/abs/2609.26781" target="_blank" rel="noopener">阅读原文 / Source ↗</a>
+    <a href="https://github.com/microsoft/Agensh" target="_blank" rel="noopener">代码 ↗</a>
+    <a href="https://aka.ms/Agensh" target="_blank" rel="noopener">项目页 ↗</a>
+  </div>
+</header>
+
+<section id="tldr">
+  <div class="tldr">
+    <div class="lab">TL;DR</div>
+    <p><b>现在的多 Agent 框架几乎都是「一个主 Agent 拆任务、派工、收结果」，所以 Agent 越多，主 Agent 越先成为瓶颈。</b></p>
+    <p>Agensh 干脆不要主 Agent：所有 worker 拿到<b>同一份 prompt</b>（只有编号不同），各自循环执行「看现状 → 认领子任务 → 干活 → 自测 → 合并」，靠三样共享设施协同——<b>Git 仓库</b>（存成果）、<b>聊天频道</b>（沟通）、<b>共享黑板</b>（存发现与意图）。</p>
+    <p>结果：同一模型、同一 6 小时预算下，从 1 个 Agent 扩到 128 个，5 个最难的 ProgramBench 任务平均通过率 <b>19.31% → 28.78%</b>；在 pandoc 上扩到 1,024 个，<b>33.89% → 55.06%</b>。而且分工、评审、集成协议等「组织形态」是自己长出来的。</p>
+  </div>
+  <div class="metrics">
+    <div class="metric"><div class="n">1 → 128</div><div class="d">Agent 数；5 个最难任务平均通过率 19.31% → 28.78%（相对 +49%）</div></div>
+    <div class="metric"><div class="n">1 → 1,024</div><div class="d">仅 pandoc 一个任务：33.89% → 55.06%（+21.17 个百分点）</div></div>
+    <div class="metric"><div class="n">0</div><div class="d">中心调度者；所有 worker 共用同一份 prompt，仅 ID 不同</div></div>
+  </div>
+</section>
+
+<section id="problem">
+  <h2><span class="no">01 · 问题</span>人多了，包工头先累死</h2>
+  <p>单个 Agent 受限于一个上下文窗口、一条动作流，复杂任务只能串行推进，延迟高。自然的想法是加 Agent。但 Codex sub-agent、Claude Code agent teams、Copilot fleet、Kimi Agent Swarm 都采用<b>orchestrator-worker</b> 结构：主 Agent 规划、拆分、分派、管理，再把各 worker 的产出整合起来。</p>
+  <p>问题在于：<b>整个系统的上限被主 Agent 的「管理带宽」卡死</b>。它要为每个 worker 写任务描述、读回报告、判断冲突、整合结果——这些全都挤进它自己的一个上下文窗口里。worker 数从 8 涨到 1,000，主 Agent 的上下文先爆，而不是 worker 先没活干。</p>
+  <figure>
+    <img src="https://arxiv.org/html/2609.26781v1/comparison.svg" alt="Figure 2: 中心调度式与 Agensh 的对比" loading="lazy">
+    <figcaption><b>图 2（原文 Figure 2）。</b>左：已有方案里 worker 之间不直接协作，所有协调都经过中心 orchestrator；右：Agensh 里 worker 通过轻量的「组织基础设施」共享状态、同步进度，没有中心节点。</figcaption>
+  </figure>
+  <div class="sowhat"><b>所以呢？</b>这篇论文的赌注是：<b>「Agent 数量」本身可以像模型参数量、数据量一样成为一条 scaling 维度</b>——前提是协调开销不随 Agent 数线性压到某个单点上。去掉单点，就是它要做的事。</div>
+</section>
+
+<section id="related">
+  <h2><span class="no">02 · 已有方案</span>别人怎么做，卡在哪</h2>
+  <p>只挑与 Agensh 形成对比的三类。点开看示意图与点评。</p>
+
+  <div class="card">
+    <button type="button"><span class="t">Orchestrator–Worker（Codex / Claude Code）</span><span class="s">主 Agent 派子 Agent，结果回流父节点</span><span class="ar">＋</span></button>
+    <div class="body">
+      <svg class="dg" viewBox="0 0 520 130" role="img" aria-label="orchestrator-worker 示意">
+        <rect class="hub" x="205" y="8" width="110" height="34" rx="6"/><text x="260" y="30" text-anchor="middle">主 Agent</text>
+        <rect class="box" x="30" y="88" width="90" height="30" rx="6"/><text x="75" y="108" text-anchor="middle">worker 1</text>
+        <rect class="box" x="150" y="88" width="90" height="30" rx="6"/><text x="195" y="108" text-anchor="middle">worker 2</text>
+        <rect class="box" x="280" y="88" width="90" height="30" rx="6"/><text x="325" y="108" text-anchor="middle">worker 3</text>
+        <rect class="box" x="400" y="88" width="90" height="30" rx="6"/><text x="445" y="108" text-anchor="middle">worker N</text>
+        <path class="ln" d="M240 42 L90 88 M250 42 L200 88 M270 42 L320 88 M280 42 L430 88"/>
+      </svg>
+      <p><b>做了什么：</b>Claude Code 有持久的 sub-agent 与异步 agent teams，Codex 有委派并行 worker 的 sub-agent 工作流。它们都有一个固定的「牵头会话」负责生成其他 Agent、管理共享任务、转发消息。</p>
+      <p><b>怎么做的：</b>任务拆分和分派发生在主 Agent 的脑子里，worker 的结果路由回父节点整合。</p>
+      <p><b>卡在哪：</b>论文认为这种结构的扩展性取决于主 Agent 能管多少人、整合多少贡献。worker 之间没有一等公民的横向通道。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <button type="button"><span class="t">Kimi Agent Swarm</span><span class="s">把「调度者」训练得更强，但仍是调度者</span><span class="ar">＋</span></button>
+    <div class="body">
+      <svg class="dg" viewBox="0 0 520 130" role="img" aria-label="trained orchestrator 示意">
+        <rect class="hub" x="190" y="8" width="140" height="34" rx="6"/><text x="260" y="30" text-anchor="middle">训练过的 orchestrator</text>
+        <rect class="box" x="40" y="88" width="80" height="30" rx="6"/><text x="80" y="108" text-anchor="middle">sub-agent</text>
+        <rect class="box" x="160" y="88" width="80" height="30" rx="6"/><text x="200" y="108" text-anchor="middle">sub-agent</text>
+        <rect class="box" x="280" y="88" width="80" height="30" rx="6"/><text x="320" y="108" text-anchor="middle">sub-agent</text>
+        <rect class="box" x="400" y="88" width="80" height="30" rx="6"/><text x="440" y="108" text-anchor="middle">sub-agent</text>
+        <path class="ln" d="M230 42 L90 88 M250 42 L200 88 M270 42 L310 88 M290 42 L430 88"/>
+      </svg>
+      <p><b>做了什么：</b>用训练让 orchestrator 学会把任务拆开、并发调度子 Agent，以降低延迟。</p>
+      <p><b>卡在哪：</b>论文把它归为「仍是 orchestrator-worker 的并行化方案」——拆得再好，管理带宽依旧集中在一个节点上。Agensh 的路线正相反：不训练调度者，而是让每个 worker 都有一点调度能力。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <button type="button"><span class="t">去中心化的先行者（DeLM / Carlini 的编译器实验）</span><span class="s">共享上下文、Git + 锁文件，已无调度者，但规模很小</span><span class="ar">＋</span></button>
+    <div class="body">
+      <svg class="dg" viewBox="0 0 520 130" role="img" aria-label="去中心化共享状态示意">
+        <rect class="hub" x="190" y="48" width="140" height="34" rx="6"/><text x="260" y="70" text-anchor="middle">共享状态（Git / 上下文）</text>
+        <rect class="box" x="30" y="8" width="80" height="28" rx="6"/><text x="70" y="27" text-anchor="middle">agent</text>
+        <rect class="box" x="30" y="94" width="80" height="28" rx="6"/><text x="70" y="113" text-anchor="middle">agent</text>
+        <rect class="box" x="410" y="8" width="80" height="28" rx="6"/><text x="450" y="27" text-anchor="middle">agent</text>
+        <rect class="box" x="410" y="94" width="80" height="28" rx="6"/><text x="450" y="113" text-anchor="middle">agent</text>
+        <path class="ln" d="M110 26 L190 56 M110 106 L190 74 M410 26 L330 56 M410 106 L330 74"/>
+      </svg>
+      <p><b>做了什么：</b>DeLM 用异步 worker + 任务队列 + 共享上下文，让 agent 在已积累的进展上继续做，而不必把每次更新都送过中心控制器。Carlini 的实验让 16 个 Claude 通过 Git 仓库和任务锁文件协作，worker 自己选任务、自己合并，没有调度 Agent。STORM 则把多 Agent 编程视为状态管理问题。</p>
+      <p><b>卡在哪：</b>方向与 Agensh 一致，但没有回答「规模上到上千会怎样、组织形态会不会涌现」。Agensh 的共享上下文直接借用了 DeLM 的核心思想，并补上消息通道和完整的循环协议。</p>
+    </div>
+  </div>
+
+  <h3>对照：Carlini 的 16-Claude 编译器实验 vs Agensh</h3>
+  <p>这是最接近 Agensh 的无调度者先例。下表只列论文相关工作一节里明确写到的内容；Carlini 实验里论文没提到的方面，不做推测。</p>
+  <table>
+    <tr><th>维度</th><th>Carlini 实验</th><th>Agensh</th></tr>
+    <tr><td>中心调度者</td><td>无</td><td>无</td></tr>
+    <tr><td>规模</td><td>16 个 Claude agent</td><td>实验到 128（5 任务）与 1,024（pandoc）</td></tr>
+    <tr><td>成果共享</td><td>Git 仓库</td><td>Git（Gitea），含 issue 与 PR</td></tr>
+    <tr><td>任务认领</td><td>任务锁文件；worker 自选任务</td><td>在共享黑板上写 CLAIM，同伴可见；撞车靠消息协商</td></tr>
+    <tr><td>沟通与发现共享</td><td>论文未提及专门通道</td><td>消息接口（Mattermost）+ 带类型的共享黑板（OBSERVED / FACT / FAIL / CLAIM / PATCH_SUMMARY）</td></tr>
+    <tr><td>研究重点</td><td>用并行 Claude 构建 C 编译器</td><td>Agent 数量作为 scaling 维度，并观察组织形态涌现</td></tr>
+  </table>
+  <p>读法：锁文件是一种「硬互斥」，认领黑板是一种「软公示 + 事后协商」。在 16 个 agent 时前者足够简单；而后者能让 worker 知道别人<b>在想什么、试过什么失败了</b>，而不仅是别人占了哪个任务。这是我的解读，论文本身没有专门论证这一取舍。</p>
+</section>
+
+<section id="method">
+  <h2><span class="no">03 · 本文方法</span>一个循环 + 三样共享设施</h2>
+  <p class="lede">Agensh = 每个 worker 内部的<b>协作循环</b>（做什么） + 所有 worker 共享的<b>组织基础设施</b>（在哪看到彼此）。两者缺一不可：循环告诉你该读什么、写什么，设施保证你读得到、写得进。</p>
+
+  <h3>3.1 协作循环：五步，异步，永不等人</h3>
+  <p>先看原图，再逐步读。每个 worker 并发、异步地跑这个循环，做完第 5 步直接回到第 1 步——<b>不等其他 worker 完成同一轮</b>。</p>
+  <figure>
+    <img src="https://arxiv.org/html/2609.26781v1/loop.svg" alt="Figure 3: Agensh 多 Agent 协作循环" loading="lazy">
+    <figcaption><b>图 3（原文 Figure 3）。</b>worker 并发地：收集上下文 → 认领子任务 → 行动 → 验证 → 合并，循环直到用户目标达成；所有 worker 异步推进，通过基础设施共享进展。</figcaption>
+  </figure>
+
+  <ol class="steps">
+    <li><b>收集上下文（Gather context）</b>读用户目标、当前状态、同伴进展与消息、已积累的发现；也会直接与环境交互，规划下一步有用的事。
+      <span class="why"><i>为什么：</i>没有中心调度者告诉你「现在缺什么」，每个 worker 必须自己从共享状态里推断出来。这一步等价于把「调度者的全局视野」分摊给每个 worker。</span></li>
+    <li><b>认领子任务（Claim）</b>自己提出要做的子任务，并把范围作为一条 <code>CLAIM</code> 追加到共享上下文。若与别人的 claim 重叠或冲突，鼓励直接发消息解决。
+      <span class="why"><i>为什么：</i>「任务分配」从中心的派工变成了分布式的自荐 + 公示。CLAIM 是廉价的互斥信号：别人看到了就会换个方向，真撞车了再点对点沟通。</span></li>
+    <li><b>行动（Take action）</b>用工具在本地解决该子任务；一旦确认了对别人可能有用的发现，随时写入共享上下文。
+      <span class="why"><i>为什么：</i>「边做边发」而不是「做完再报」，让同伴尽早避开死路（见后文的 <code>FAIL</code>）。</span></li>
+    <li><b>验证（Verify）</b>对照子任务的验收标准检查本地成果，不满足就修改，直到满足。
+      <span class="why"><i>为什么：</i>验收标准由认领者自己定，所以「合并进主干的东西至少被其作者验证过」是整个组织质量的底线——没有中心的 reviewer 兜底。</span></li>
+    <li><b>合并（Merge）</b>把贡献合并进共享工作区，并发布一条说明：改了什么、背后的想法、验证证据。若有冲突，先吸收最新的同伴成果，解决冲突后再合并。
+      <span class="why"><i>为什么：</i>只有合并进主干，成果才对全组织可见；附上「想法 + 证据」，让后来者能在其上继续建，而不是重新推导。</span></li>
+  </ol>
+  <div class="sowhat"><b>所以呢？</b>这五步里没有一步需要「别人的许可」或「全员同步」。这是能扩到上千的关键：<b>任何 worker 的暂停、失败、变慢，都不会阻塞其他人</b>。代价是重复劳动和冲突会变多，这正是下面基础设施要对付的。</div>
+
+  <h3>3.2 组织基础设施：三种共享状态，三种不同的「紧急度」</h3>
+  <figure>
+    <img src="https://arxiv.org/html/2609.26781v1/overview.svg" alt="Figure 4: Agensh 组织基础设施" loading="lazy">
+    <figcaption><b>图 4（原文 Figure 4）。</b>共享工作区存放进行中与已集成的工作；消息接口承载全员公告与定向紧急沟通；共享上下文存放可复用的发现与工作意图。三者合起来支撑一个持久的自组织多 Agent 组织。</figcaption>
+  </figure>
+
+  <div class="cmp">
+    <div class="col"><h4>共享工作区 = Git（Gitea）</h4>
+      <ul><li>存「成果」：私有 checkout/分支，集成到 <code>main</code></li><li>支持并发写、异步读，保留版本历史</li><li>检测文本冲突，把冲突暴露给 worker 去回退与解决</li><li>还承载 issue 与 PR（issue #1 就是任务本身）</li></ul></div>
+    <div class="col"><h4>消息接口 = Mattermost</h4>
+      <ul><li>存「对话」：共享任务频道发公告；私信处理紧急一对一</li><li>频道消息在<b>每轮循环开始</b>时送达（低优先级）</li><li>私信在<b>每次基础设施工具调用返回时</b>送达（高优先级）</li><li>用来消解 claim 重叠、协商依赖、求助</li></ul></div>
+  </div>
+  <div class="cmp" style="grid-template-columns:1fr;">
+    <div class="col"><h4>共享上下文 = 追加式黑板（沿用 DeLM 的思想）</h4>
+      <ul><li>存「发现与意图」：简短、带类型标签的条目，append-only，带「近期记忆」</li><li>新条目属于高优先级：在其他每个 worker 的下一次基础设施工具调用返回时就被转发</li><li>新增 <code>context grep</code> 工具：可检索近期记忆之外的完整历史，支撑更长的任务跨度</li></ul></div>
+  </div>
+
+  <p>黑板上的条目类型是精心设计的——每种对应一个具体的协调需求：</p>
+  <table>
+    <tr><th>类型</th><th>含义</th><th>它在协调什么</th></tr>
+    <tr><td>OBSERVED</td><td>观察到的参考程序行为</td><td>避免多人各自重复探测同一个行为</td></tr>
+    <tr><td>FACT</td><td>已确认的事实</td><td>别人不用重新推导，直接用</td></tr>
+    <tr><td>FAIL</td><td>被证伪的假设 / 失败的做法</td><td>防止同伴把预算花在已知死路上（prompt 里称其为「价值最高的条目」）</td></tr>
+    <tr><td>CLAIM</td><td>当前正在做的工作</td><td>去重与撞车预警；替代中心派工</td></tr>
+    <tr><td>PATCH_SUMMARY</td><td>已完成改动：<code>files= | idea= | evidence=</code></td><td>让后来者知道改了什么、为什么、凭什么可信</td></tr>
+  </table>
+  <p>条目长度被硬性限制（普通条目 100 字符，<code>PATCH_SUMMARY</code> 300 字符），长内容放进 <code>detail</code>，需要时再 <code>board_unfold</code> 展开。这是在控制一个隐患：<b>共享上下文是被注入每个 worker 的 prompt 的</b>，如果每个人都写长文，1,024 个人的黑板会瞬间撑爆所有人的窗口。</p>
+
+  <h3>3.3 实现：循环写在 prompt 里，而不是写进运行时</h3>
+  <p>Agensh 是叠在单 Agent harness <b>之上</b>的一层，而不是替换。单 Agent harness 管「一个 worker 怎么想、怎么用工具」；Agensh 管「很多 worker 怎么收事件、共享状态、协作、持续贡献」。</p>
+  <p>关键设计选择：<b>协作循环是通过 worker prompt 里的工作流指令实现的，没有硬编码进运行时</b>。附录 A 的完整 prompt 对每个 worker 完全相同，仅 worker ID 不同。因此 Agensh 可以通过轻量的适配器接到 Claude Code、Copilot 等不同 harness 上，而无需改动循环、共享服务或底层 agent loop。实验用的是 Copilot 作底层 harness。</p>
+  <div class="sowhat"><b>所以呢？</b>这也意味着：论文里「涌现」出的分工、评审关系、集成协议，全都是模型在同一份 prompt 下自己做出的行为——运行时没有任何角色分配代码。这既是它最漂亮的地方，也是它最依赖「底层模型本身够强」的地方。</div>
+
+  <h3>3.4 把 worker prompt 对到循环上</h3>
+  <p>既然循环就写在 prompt 里，直接读 prompt 最能看清「组织」是怎么被指令出来的。下面摘取附录 A 里 1,024 人配置的几段原文（保留英文原样），右侧标出它对应循环的哪一步、解决什么协调问题。</p>
+  <table>
+    <tr><th>prompt 原文（节选）</th><th>对应</th><th>在做什么</th></tr>
+    <tr><td>You work with 1024 peers. Work is tracked in gitea; you talk on mattermost; you share findings on the shared context board.</td><td>三大设施</td><td>开场就告诉 worker 三个共享面各自存什么，相当于「入职手册」。</td></tr>
+    <tr><td>1024 coders, all equal. You claim what to build, you build it, you merge it, and you choose the next thing.</td><td>步骤 2 → 5 → 1</td><td>明确没有上级：认领、实现、合并、选下一件事，全由自己负责。</td></tr>
+    <tr><td>Do not re-derive a peer's FACT, and do not retry something recorded as FAIL.</td><td>步骤 1</td><td>读黑板的纪律：把别人已确认或证伪的东西当作前提，避免重复烧预算。</td></tr>
+    <tr><td>Announce the area you are taking as a CLAIM on the shared context board.</td><td>步骤 2</td><td>认领即公示，同伴据此换方向。</td></tr>
+    <tr><td>Send a direct message when two of you are about to edit the same thing; use the channel for everything else.</td><td>步骤 2 / 3</td><td>规定了私信只用于撞车，因为私信会打断对方当前这一轮。</td></tr>
+    <tr><td>Check your work by running the reference and your build on the same inputs and comparing.</td><td>步骤 4</td><td>验收标准的具体形态：对同一输入比对参考程序与自己的构建。</td></tr>
+    <tr><td>If the merge is refused, merge the latest main into your branch, re-check your work against the reference, and push again.</td><td>步骤 5</td><td>冲突处理：先吸收最新主干，再复验，再合并。</td></tr>
+    <tr><td>Always focus on reproducing the reference; reach for the coordination tools only when your information can greatly impact others' work.</td><td>全局</td><td>抑制「过度沟通」：协调工具只在信息对他人影响大时才用。</td></tr>
+  </table>
+  <div class="sowhat"><b>所以呢？</b>这份 prompt 同时在做两件相反的事：鼓励共享（FAIL、PATCH_SUMMARY）和克制共享（条目长度上限、少用私信）。1,024 人规模下，<b>沟通本身的开销要被当成一种需要预算的资源</b>。</div>
+
+  <h3>3.5 一次「撞车」是怎么被消解的</h3>
+  <p>下图把循环、黑板、消息三者串起来，演示两个 worker 的 claim 重叠时会发生什么。这是依据 prompt 规则与论文 FFmpeg 案例（一个 worker 与同伴讨论重叠后改变范围，去做互补工作）绘制的示意，并非某次真实日志。</p>
+  <svg class="dg" viewBox="0 0 560 330" role="img" aria-label="claim 重叠时的消解时序">
+    <line class="ln2" x1="90" y1="34" x2="90" y2="320"/>
+    <line class="ln2" x1="280" y1="34" x2="280" y2="320"/>
+    <line class="ln2" x1="470" y1="34" x2="470" y2="320"/>
+    <rect class="box" x="40" y="6" width="100" height="26" rx="6"/><text x="90" y="24" text-anchor="middle">worker A</text>
+    <rect class="hub" x="215" y="6" width="130" height="26" rx="6"/><text x="280" y="24" text-anchor="middle">共享黑板 / 私信</text>
+    <rect class="box" x="420" y="6" width="100" height="26" rx="6"/><text x="470" y="24" text-anchor="middle">worker B</text>
+    <path class="ln" d="M90 62 L280 62"/><text x="185" y="56" text-anchor="middle">① 写入 CLAIM：我做 X 模块</text>
+    <path class="ln" d="M470 100 L280 100"/><text x="375" y="94" text-anchor="middle">② 也写入 CLAIM：我做 X 相关部分</text>
+    <path class="ln" d="M280 138 L90 138"/><text x="185" y="132" text-anchor="middle">③ A 下次工具调用返回时看到 B 的 CLAIM</text>
+    <path class="ln" d="M90 176 L470 176"/><text x="280" y="170" text-anchor="middle">④ A 私信 B：范围重叠，怎么分？</text>
+    <path class="ln" d="M470 214 L90 214"/><text x="280" y="208" text-anchor="middle">⑤ B 在其工具调用返回时收到并回复</text>
+    <path class="ln" d="M470 252 L280 252"/><text x="375" y="246" text-anchor="middle">⑥ B 改写 CLAIM：只做互补部分</text>
+    <path class="ln" d="M90 290 L280 290"/><text x="185" y="284" text-anchor="middle">⑦ A 继续；双方后续分别合并</text>
+  </svg>
+  <p>要点有三：① 重叠不是被「阻止」的，而是被<b>事后发现并协商</b>；② 私信的送达时机是对方的下一次基础设施工具调用返回，所以消解延迟有下限；③ 谁让步没有规则，由双方自行决定——这也是后面能长出「按经验选评审者」之类惯例的空间。</p>
+</section>
+
+<section id="details">
+  <h2><span class="no">04 · 有意思的点</span>几个藏在细节里的设计</h2>
+
+  <div class="card">
+    <button type="button"><span class="t">为什么要区分「紧急度」不同的两条送达路径？</span><span class="s">打断是有成本的</span><span class="ar">＋</span></button>
+    <div class="body">
+      <p>频道消息只在每轮循环<b>开头</b>送达，私信和新黑板条目则在每次基础设施<b>工具调用返回时</b>被追加到工具结果里。直觉是：公告可以等，但「两个人正要改同一个文件」这种撞车必须马上让对方知道。prompt 里也直说了：私信「会打断对方正在做的事」，所以只在要撞车时用。</p>
+      <p>注意附录 B.2 的限制：这种送达依赖 MCP 工具返回，<b>并不能打断一个正在运行的任意进程</b>——也就是说，worker 正在跑一个长编译时是收不到的。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <button type="button"><span class="t">事件驱动 + 兜底机制</span><span class="s">让 1,024 个会走神的 LLM 持续干活</span><span class="ar">＋</span></button>
+    <div class="body">
+      <p>每个 worker 配一个路由器，监听 Gitea（服务端推送事件，再拉取比上次更新的通知）与 Mattermost（实时连接 + 断线重连后补拉）。事件先进该 worker 的持久队列，带唯一 ID 去重，再由 dispatcher 合并成下一轮 prompt。投递失败按递增间隔重试，路由器重启后未完成事件回队列并尽量恢复会话。</p>
+      <p>两个「软」兜底：worker 空闲 10 分钟，发一条提示让它继续工作；某轮结束没写任何黑板条目，追问一句「有没有值得发布的发现」。这说明<b>让 LLM 持续、有产出地工作本身就是一个需要工程兜底的问题</b>。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <button type="button"><span class="t">错峰启动与收尾提醒</span><span class="s">实验设置里的「组织纪律」</span><span class="ar">＋</span></button>
+    <div class="body">
+      <p>为了减少一开始大家都抢同一块范围的情况，agent 是<b>错峰激活</b>的：第一小时每 30 秒起一个，之后每 3 秒起一个。第 6 小时结束时全体终止并导出提交。结束前 45 分钟统一提醒「停止开新功能，确保根目录能构建，合并已有工作」；结束前 5 分钟再提醒「合并能合并的，然后停手，确认 <code>bash compile.sh && ./executable</code> 在默认分支上可用」。1,024 个 worker 分布在 16 个节点上，每节点 64 个。</p>
+      <p>这提醒读者：这个「无中心」系统在启动与收尾阶段，仍然有实验方人为施加的节奏控制。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <button type="button"><span class="t">单 Agent 基线也被「喂」得很用力</span><span class="s">公平性处理</span><span class="ar">＋</span></button>
+    <div class="body">
+      <p>现实中单 Agent 很难撑满 6 小时，所以基线加了一个 stop hook，提示「永远还有新工作——拿参考程序跑没试过的输入，派生新任务」。多 Agent 组织对应的是空闲 10 分钟检测器。这意味着基线是被刻意强化过的，而不是一个很容易被碾压的稻草人。</p>
+    </div>
+  </div>
+</section>
+
+<section id="exp">
+  <h2><span class="no">05 · 实验结论</span>数量真的是一条 scaling 维度吗</h2>
+  <p><b>设定：</b>ProgramBench 要求 agent 只能运行一个预编译的参考程序（无法读其字节、无法联网），在 6 小时内从零重写一个能复现其行为的代码库，用隐藏测试打分。作者选了 200 个任务里平均通过率最低的 5 个：FFmpeg、gromacs、pandoc、PHP-src、ctags，参考仓库代码量从 pandoc 的约 10 万行到 PHP-src 的约 281 万行。模型固定为 GPT-5.6-sol（high），底层 harness 为 Copilot。</p>
+  <figure>
+    <img src="https://arxiv.org/html/2609.26781v1/result_1.svg" alt="Figure 5: 1 到 128 个 agent 的最终通过率" loading="lazy">
+    <figcaption><b>图 5（原文 Figure 5）。</b>5 个最难任务上，Agent 数 1/8/32/128 对应的最终测试通过率。平均值：19.31% → 20.68% → 26.52% → 28.78%。</figcaption>
+  </figure>
+  <p>从 8 到 32 才有明显跳升，8 个 Agent 只比 1 个高 1.4 个百分点。<b>所以「加人」不是线性有效</b>——小规模时协调开销与并行收益大致抵消。</p>
+
+  <figure>
+    <img src="https://arxiv.org/html/2609.26781v1/result_3.svg" alt="Figure 6: 前 2 小时通过率随时间变化" loading="lazy">
+    <figcaption><b>图 6（原文 Figure 6）。</b>前 2 小时内的通过率曲线。更大的组织更早达到相近水平。例如 pandoc 上 128 个 Agent 在 30 分钟时已超过 30%，32 个与 8 个分别要到 60 与 90 分钟，单 Agent 两小时内始终低于 30%。</figcaption>
+  </figure>
+  <div class="sowhat"><b>所以呢？</b>这是论文对「延迟」的直接证据：加 Agent 不只是把最终分数抬高，也是在<b>用并行换时间</b>——这对有硬时限的任务比最终分数更实用。</div>
+
+  <div class="metrics">
+    <div class="metric"><div class="n">55.06%</div><div class="d">pandoc 上 1,024 个 Agent 的最终通过率</div></div>
+    <div class="metric"><div class="n">50.94%</div><div class="d">pandoc 上 128 个 Agent；1,024 比它再高 4.12 个百分点</div></div>
+    <div class="metric"><div class="n">33.89%</div><div class="d">pandoc 上单 Agent 基线</div></div>
+  </div>
+
+  <h3>组织形态是怎么「长」出来的</h3>
+  <p>所有 worker 的 prompt 完全一样，但轨迹分析显示，随着规模变大，协作形态逐级变宽。点击切换规模：</p>
+  <div class="tabs" id="scaleTabs">
+    <button type="button" class="on" data-t="p8">8 个</button>
+    <button type="button" data-t="p32">32 个</button>
+    <button type="button" data-t="p128">128 个</button>
+    <button type="button" data-t="p1024">1,024 个</button>
+  </div>
+  <div class="panel on" id="p8"><span class="tag">与同伴协调实现</span>
+    <p>worker 能约定一个具体的技术接口，再各自独立实现符合该接口的组件。例如 gromacs 中，worker 公布了一个模块接口，其他人独立实现遵循该接口的命令模块。</p>
+    <p>也能自己发现并解决 claim 重叠：FFmpeg 中，一个 worker 与同伴讨论重叠后，改变了自己的范围，去做互补的工作。</p></div>
+  <div class="panel" id="p32"><span class="tag">管理多人之间的集成</span>
+    <p>多个 worker 能共同推进一项技术贡献。PHP-src 中，几位同伴起初批准了某个贡献，随后另一个 worker 找到具体反例，先前的批准被撤回，作者修复后同伴重新评审，最终由一位同伴合并。</p>
+    <p>参与沟通的同伴范围也更广，worker 更主动地管理集成。</p></div>
+  <div class="panel" id="p128"><span class="tag">自发专业化与流程标准化</span>
+    <p>worker 会根据相关经验挑选评审者，并在时间上复用这种评审关系；也能把集成责任移交给一位同伴，由其解决冲突、验证合并后的结果并合入。</p>
+    <p>pandoc 中，两个 worker 建立了标准集成协议：作者更新并测试分支，把提交哈希发给同伴验证并合并，之后被其他 worker 复用。遇到失败后协议又被修订：同意让同伴负责整个「更新—测试—检查—合并」周期，并对新 PR 执行修订后的流程。</p></div>
+  <div class="panel" id="p1024"><span class="tag">组织规模的角色分化</span>
+    <p>多个 worker 担任同一种专业角色或精通同一技术领域。pandoc 中多位 worker 充当集成者：一个 worker 可同时联系多位候选集成者，选第一个有效应答者，取消其他请求，选定之后才交付要集成的代码。</p>
+    <p>在同一技术领域有专长的 worker，还能在他人尝试失败后接手恢复，让组织不依赖任何单个 worker。</p></div>
+  <div class="sowhat"><b>所以呢？</b>「选第一个应答者并取消其余请求」本质上是人类组织里的竞速调度（hedged request）——在没有任何调度代码的前提下，由模型自己发明出来。但注意：这些是对<b>轨迹的定性观察</b>，论文并没有量化「这些形态对分数贡献了多少」。</div>
+</section>
+
+<section id="limits">
+  <h2><span class="no">06 · 怀疑者视角</span>读的时候应该保留的疑问</h2>
+  <p>以下是根据论文设置做的阅读判断，而非作者自己列出的 limitation（论文正文没有单独的局限性章节）。</p>
+  <div class="cmp">
+    <div class="col"><h4>论文给出的支撑</h4>
+      <ul><li>固定模型、harness、预算，只变 Agent 数</li><li>五个不同领域的大型代码库，趋势大体一致</li><li>延迟与最终分数两方面都有改善</li><li>1,024 的实验确实跑了，而不是外推</li></ul></div>
+    <div class="col"><h4>需要保留的疑问</h4>
+      <ul><li>1,024 只在 pandoc 一个任务上验证；跨 5 任务的均值只到 128</li><li>文中未见多次重复运行或方差的说明，单点差异（如 8 vs 1）难以判断显著性</li><li>未报告成本：1,024 个 worker 跑 6 小时的 token 开销与收益比</li><li>只用了一个模型与一个底层 harness，涌现行为是否依赖该模型的强度未知</li><li>增长在放缓：128 → 1,024 只多 4.12 个百分点</li></ul></div>
+  </div>
+  <p>对读者的实用判断：这篇论文最稳的结论是<b>「去掉中心调度者在工程上可行，且在这类可并行、可由测试自动验收的任务上有收益」</b>。至于「Agent 数量是通向通用智能的新 scaling 维度」，则是作者的更大叙事，证据目前还只是几个任务上的单调趋势。另外 ProgramBench 有隐藏测试做客观验收，这是黑板与 Git 能顺利运转的前提；缺乏明确验收标准的任务（开放式研究、写作）能否照搬，论文没有回答。</p>
+</section>
+
+<footer>
+  原文：<a href="https://arxiv.org/abs/2609.26781" target="_blank" rel="noopener">Agensh: Scaling Organizational Intelligence to 1,024 Agents</a> · arXiv:2609.26781 [cs.CL] · Microsoft Research ·
+  <a href="https://github.com/microsoft/Agensh" target="_blank" rel="noopener">GitHub</a> · <a href="https://aka.ms/Agensh" target="_blank" rel="noopener">项目页</a><br>
+  文中图 2–6 均来自原论文 arXiv HTML 版；示意图与文字解读为导读作者所写，若与原文有出入以原文为准。
+</footer>
+
+</div>
+
+<script>
+  document.querySelectorAll('.card > button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var card = btn.parentElement;
+      card.classList.toggle('open');
+      btn.querySelector('.ar').textContent = card.classList.contains('open') ? '－' : '＋';
+    });
+  });
+  var tabs = document.querySelectorAll('#scaleTabs button');
+  tabs.forEach(function(b){
+    b.addEventListener('click', function(){
+      tabs.forEach(function(x){ x.classList.remove('on'); });
+      document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('on'); });
+      b.classList.add('on');
+      document.getElementById(b.getAttribute('data-t')).classList.add('on');
+    });
+  });
+</script>
+</body>
+</html>
