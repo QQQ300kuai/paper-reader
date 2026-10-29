@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="nanoMuse: An Open-Source Personal Agent for Every Device You Own">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人 Agent 是软件而不是模型 —— nanoMuse 导读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf6ea; --bg-2:#f4ead7; --bg-3:#e8dcc7;
+    --ink:#2c2416; --ink-soft:#5a5040;
+    --accent:#a4632f; --line:#d9cbab; --code-bg:#efe6d2;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","Inter",sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px 120px;}
+  nav.top{position:sticky;top:0;z-index:10;background:rgba(251,246,234,.96);border-bottom:1px solid var(--line);}
+  nav.top .in{max-width:860px;margin:0 auto;padding:10px 24px;display:flex;gap:18px;overflow-x:auto;font-size:13.5px;white-space:nowrap;}
+  nav.top a{color:var(--ink-soft);text-decoration:none;font-weight:500;}
+  nav.top a:hover{color:var(--accent);}
+  nav.top a.src{margin-left:auto;color:var(--accent);font-weight:700;}
+  header.top{padding:48px 0 28px;border-bottom:1px solid var(--line);}
+  .kicker{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:14px;}
+  h1.title{font-size:2.05rem;line-height:1.3;font-weight:800;margin:0 0 14px;}
+  .meta-row{font-size:14px;color:var(--ink-soft);display:flex;flex-wrap:wrap;gap:6px 16px;}
+  .meta-row a{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px solid var(--line);}
+  h2{font-size:1.5rem;font-weight:800;margin:64px 0 8px;line-height:1.35;}
+  h2 .no{font-family:"JetBrains Mono",monospace;font-size:.8rem;color:var(--accent);display:block;letter-spacing:.06em;margin-bottom:4px;}
+  h3{font-size:1.1rem;font-weight:700;margin:30px 0 4px;}
+  p{margin:12px 0;}
+  a{color:var(--accent);}
+  code{font-family:"JetBrains Mono",monospace;font-size:.86em;background:var(--code-bg);padding:1px 6px;border-radius:4px;}
+  .tldr{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:22px 26px;margin:28px 0 0;}
+  .tldr .lab{font-weight:800;font-size:13px;letter-spacing:.08em;color:var(--accent);}
+  .tldr p{margin:8px 0;}
+  .sowhat{border-left:3px solid var(--accent);padding:2px 0 2px 16px;margin:18px 0;}
+  .sowhat b{color:var(--accent);}
+  figure{margin:24px 0;background:#fff9ec;border:1px solid var(--line);border-radius:10px;padding:14px;}
+  figure img{width:100%;height:auto;display:block;background:#fff;border-radius:6px;}
+  figcaption{font-size:14px;color:var(--ink-soft);margin-top:10px;line-height:1.7;}
+  figcaption b{color:var(--ink);}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0;}
+  .metric{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:16px;}
+  .metric .n{font-size:1.7rem;font-weight:800;color:var(--accent);line-height:1.15;font-family:"Inter",sans-serif;}
+  .metric .d{font-size:13.5px;color:var(--ink-soft);margin-top:6px;line-height:1.55;}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0;}
+  .cmp .col{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+  .cmp .col h4{margin:0 0 6px;font-size:1rem;}
+  .cmp ul{margin:6px 0 0;padding-left:20px;font-size:15px;}
+  .card{border:1px solid var(--line);border-radius:10px;background:var(--bg-2);margin:12px 0;overflow:hidden;}
+  .card>button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;padding:14px 18px;display:flex;gap:12px;align-items:baseline;}
+  .card>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  .card .t{font-weight:700;}
+  .card .s{color:var(--ink-soft);font-size:14.5px;flex:1;}
+  .card .ar{color:var(--accent);transition:transform .25s;font-family:"JetBrains Mono",monospace;}
+  .card.open .ar{transform:translateY(2px);}
+  .card .body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease;padding:0 18px;}
+  .card.open .body{max-height:1400px;opacity:1;padding:0 18px 16px;}
+  .card .body p{font-size:15.5px;}
+  .steps{counter-reset:s;margin:18px 0;padding:0;list-style:none;}
+  .steps li{counter-increment:s;position:relative;padding:14px 18px 14px 56px;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;margin:10px 0;}
+  .steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;text-align:center;line-height:28px;font-size:14px;}
+  .steps li b{display:block;font-size:1.02rem;}
+  .steps li .why{display:block;margin-top:6px;font-size:14.5px;color:var(--ink-soft);}
+  .steps li .why i{font-style:normal;font-weight:700;color:var(--accent);}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;margin:16px 0;}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top;}
+  th{background:var(--bg-3);font-weight:700;}
+  td:first-child{font-weight:600;}
+  blockquote{margin:18px 0;padding:10px 20px;border-left:3px solid var(--accent);background:var(--bg-2);font-size:15.5px;}
+  .sim{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0;}
+  .sim-pick{display:flex;flex-wrap:wrap;gap:8px;}
+  .sim-pick button{font:inherit;font-size:14px;font-weight:600;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink-soft);cursor:pointer;transition:background .2s,color .2s;}
+  .sim-pick button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .sim-steps{list-style:none;margin:14px 0 0;padding:0;counter-reset:q;}
+  .sim-steps li{counter-increment:q;display:flex;gap:10px;align-items:baseline;padding:8px 12px;border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--bg);opacity:.55;transition:opacity .3s,transform .3s;font-size:15px;}
+  .sim-steps li::before{content:counter(q);font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--accent);font-weight:700;}
+  .sim-steps li .st{flex:1;}
+  .sim-steps li .tg{font-size:12.5px;color:var(--ink-soft);font-family:"JetBrains Mono",monospace;}
+  .sim-steps li.hit{opacity:1;border-color:var(--accent);border-width:2px;font-weight:700;transform:translateX(4px);}
+  .sim-steps li.pass{opacity:.85;}
+  .sim-out{margin-top:12px;font-size:15px;border-left:3px solid var(--accent);padding:2px 0 2px 14px;}
+  .sev{font-weight:800;font-family:"JetBrains Mono",monospace;font-size:13px;white-space:nowrap;}
+  footer{margin-top:80px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-soft);}
+  @media (max-width:880px){
+    .metrics{grid-template-columns:1fr;} .cmp{grid-template-columns:1fr;}
+    h1.title{font-size:1.65rem;} .card>button{flex-wrap:wrap;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="top"><div class="in">
+  <a href="#tldr">一句话</a><a href="#problem">问题</a><a href="#muse">Muse 怎么造的</a><a href="#framework">五个问题</a><a href="#method">nanoMuse</a><a href="#details">有意思的点</a><a href="#exp">实验与路线图</a><a href="#limits">局限</a>
+  <a class="src" href="https://arxiv.org/abs/2610.08699" target="_blank" rel="noopener">原文 ↗</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="kicker">PAPER · PERSONAL AGENT · OPEN SOURCE</div>
+  <h1 class="title">个人 Agent 是一种软件，不是一个模型：开源复刻 Meta Muse 的 nanoMuse</h1>
+  <div class="meta-row">
+    <span>nanoMuse: An Open-Source Personal Agent for Every Device You Own</span>
+    <span>Guangyi Liu, Yong Liu, Jiangning Zhang · 2026-10-06</span>
+    <a href="https://arxiv.org/abs/2610.08699" target="_blank" rel="noopener">阅读原文 / Source ↗</a>
+  </div>
+</header>
+
+<section id="tldr">
+  <div class="tldr">
+    <div class="lab">TL;DR</div>
+    <p><b>作者的核心主张：「个人 Agent」的本质是一套软件——它替一个人操作账号、设备和文件，跨周记住这个人，在值得时主动开口，并对自己做过的事负责。</b>它不是某个更强的模型。</p>
+    <p>Meta 在 2026 年 9 月发布的 Muse 就是这个形状，但它闭源、每人一台云端虚拟机、只在美国销售。于是作者先<b>读公开文档与一份 Muse 的系统提示词，拆出它的架构</b>，再提出判断「个人 Agent 该是什么样」的五个问题，最后给出开源、可运行的对应物 <b>nanoMuse</b>：每台设备（Android / iOS / 桌面 / Web）各自跑一个完整 Agent，各带一个「权限哨兵」Sentinel，可选一个小中继把设备串成同一个对话。</p>
+    <p>注意：这是一篇<b>系统与立场论文</b>。没有公式、没有算法，<b>也没有任务成功率或基准分数</b>——作者明说这些数字目前还不存在。</p>
+  </div>
+  <div class="metrics">
+    <div class="metric"><div class="n">5 个问题</div><div class="d">知识、行动、审批、学习、成本与治理，每个再按「现在 / 下一步 / 多年后」三个时间尺度看</div></div>
+    <div class="metric"><div class="n">38 MB</div><div class="d">Android 安装包（arm64）；桌面端约 0.5 GB 空闲内存</div></div>
+    <div class="metric"><div class="n">≈ 85 MB</div><div class="d">自托管中继空闲内存（1 vCPU / 1 GB 服务器），估算月成本约 ¥30–60 或 US$4–6</div></div>
+  </div>
+</section>
+
+<section id="problem">
+  <h2><span class="no">01 · 问题</span>聊天机器人变成「替你办事的人」之后，谁来管它？</h2>
+  <p>从 Siri、Alexa 这类「你问我答、答完就等」的助手，到 AutoGPT、Open Interpreter 这类无人值守跑循环的 Agent，再到手机 / 桌面 GUI Agent（AppAgent、Anthropic computer use、UI-TARS 等）和标准化工具协议 MCP，能力一直在变强。评测也跟上了：Mind2Web、WebArena、OSWorld、AndroidWorld 衡量的都是「Agent 在真实环境里能不能把事办成」。</p>
+  <figure>
+    <img src="https://arxiv.org/html/2610.08699v1/timeline.png" alt="Figure 2: 从助手到 Agent 的时间线" loading="lazy">
+    <figcaption><b>图 2（原文 Figure 2）。</b>从 2011 年的语音助手，到 2026 年 9 月集中出现的一批个人 Agent 产品，图中标出了哪些是开源、哪些是闭源。读它的目的只有一个：看出「闭源云端」是这一波的主流形态。</figcaption>
+  </figure>
+  <p>但「能办事」不等于「可信、可拥有」。作者把现有方案分成两类：</p>
+  <div class="cmp">
+    <div class="col"><h4>厂商云端 Agent</h4><ul>
+      <li>Operator、ChatGPT agent、Manus、Meta Muse 等</li>
+      <li>作者的概括：用户设备只是「瘦客户端」，真正干活的是厂商替每个人开的一台云电脑</li>
+      <li>代价：数据与权限都在厂商手里，且常有地区限制</li></ul></div>
+    <div class="col"><h4>开源个人 Agent</h4><ul>
+      <li>Hermes Agent、OpenClaw：跑在用户自己机器上，但<b>看不到屏幕</b></li>
+      <li>OpenMinis：GPL 的 Android Agent</li>
+      <li>CopilotKit 的 OpenMuse：开源但依赖服务器</li></ul></div>
+  </div>
+  <div class="sowhat"><b>所以呢？</b>空缺在这里：没有一个<b>开源、能操作多种设备屏幕、且把权限与记忆交还给个人</b>的完整实现。nanoMuse 想填的就是这个空。</div>
+</section>
+
+<section id="muse">
+  <h2><span class="no">02 · 先拆解标杆</span>Muse 是怎么造出来的</h2>
+  <p>作者读了 Meta 的公开文档和一份 Muse 生产系统提示词的拷贝，并给每条结论标注来源等级：<b>文档写明 / 提示词里有 / 观察到 / 推断</b>。这一点很重要——文中关于 Muse 的判断证据偏薄（见「局限」），分级标注是诚实的做法。</p>
+  <figure>
+    <img src="https://arxiv.org/html/2610.08699v1/muse-analysis.png" alt="Figure 3: Muse 的架构" loading="lazy">
+    <figcaption><b>图 3（原文 Figure 3）。</b>自上而下三层：用户的各个入口（App、消息、配对设备、语音）→ Meta 云里「每人一台、约每小时更换」的 Linux 虚拟机（Agent 在容器里，带 seccomp，容器内的 root 对外是无特权的）→ Agent 够不到的宿主服务（模型、密钥库 / 钱包、连接器、注入分类器、Sentinel）。读图关键：<b>粗虚线是信任边界</b>，权限判定全在边界外侧。</figcaption>
+  </figure>
+  <p>拆开来看，Muse 有几个值得记住的设计：</p>
+  <div class="card"><button><span class="t">凭证替身</span><span class="s">Agent 手里只有替身令牌</span><span class="ar">▾</span></button>
+    <div class="body"><p>Agent 拿到的是「surrogate token」，只有在请求穿过网络边界、且 Sentinel 批准之后，才被换成真实凭证。这样即使 Agent 被提示词注入，它也没有真凭证可泄露。</p>
+    <p>代价：这要求有一个 Agent 够不到的宿主层——这正是个人设备本地版很难复制的东西（见局限）。</p></div></div>
+  <div class="card"><button><span class="t">污点追踪</span><span class="s">读过用户数据的工具进程被标记</span><span class="ar">▾</span></button>
+    <div class="body"><p>一个工具进程一旦读过用户数据就被标为「tainted」。只有落在狭窄策略内的「干净」请求才能免审批。直觉：<b>读了敏感信息的东西，再往外发就更危险</b>，所以要更谨慎。</p></div></div>
+  <div class="card"><button><span class="t">两层记忆 + 后台任务</span><span class="s">记忆是文件；系统提示让 Agent 先搜索而非凭印象</span><span class="ar">▾</span></button>
+    <div class="body"><p>记忆分两层，并被要求「先搜索记忆，别信自己的回忆」，被追问时要说明来源。后台任务负责整理记忆、生成点子、写一份 Feed——这就是「主动开口」的来源。</p></div></div>
+  <div class="card"><button><span class="t">真正让它成功的原因</span><span class="s">可读性，而不是跑分</span><span class="ar">▾</span></button>
+    <div class="body"><p>作者认为 Muse 好用的原因是<b>设计清晰可读</b>：一个 Agent、一段对话、可见的工具活动、范围明确的审批卡片、用户可编辑的记忆。没有哪一项依赖基准分数。</p></div></div>
+  <h3>并排看：Muse 与 nanoMuse 的结构差异</h3>
+  <p>下表由导读者按论文描述整理，「Muse」一列的依据是公开文档与提示词拷贝，部分属推断。</p>
+  <table>
+    <tr><th>维度</th><th>Meta Muse</th><th>nanoMuse</th></tr>
+    <tr><td>Agent 跑在哪</td><td>Meta 云里每人一台 Linux VM（约每小时更换），设备只是入口</td><td>每台设备本地各跑一个完整 Agent；中继可选</td></tr>
+    <tr><td>谁握有真实凭证</td><td>宿主侧密钥库；Agent 只拿替身令牌，过边界后才换真</td><td>无对应的宿主隔离；Sentinel 与 Agent 同处一个信任域</td></tr>
+    <tr><td>权限由谁裁决</td><td>Agent 够不到的宿主服务 Sentinel</td><td>每台设备自带 Sentinel（软件策略）</td></tr>
+    <tr><td>记忆</td><td>家目录里的一组 Markdown（AGENTS / SOUL / IDENTITY / USER / MEMORY），跨 VM 保留</td><td>手机端 Markdown 文件；桌面端带日志与撤销的行存储</td></tr>
+    <tr><td>操作屏幕</td><td>云端真实 Chromium，登录态保留，用户可接管</td><td>Hands 梯子，最后一级才是设备屏幕；默认关闭</td></tr>
+    <tr><td>模型</td><td>Meta 自有模型</td><td>用户选：18 家供应商、中继、自有服务</td></tr>
+    <tr><td>开放性</td><td>闭源，仅美国销售</td><td>GPL-3.0，可自托管</td></tr>
+  </table>
+  <div class="sowhat"><b>所以呢？</b>这改变了「复刻什么」的问题：不用追模型能力，要复刻的是<b>让人看得懂、管得住的结构</b>。同时这张表也预告了代价：把 Agent 搬到用户设备上，换来了「归个人所有」，却失去了宿主侧的强隔离。</div>
+</section>
+
+<section id="framework">
+  <h2><span class="no">03 · 判断标准</span>一个「个人」Agent 应该回答的五个问题</h2>
+  <p>作者没有直接给方案，而是先立标准：把「个人 Agent」拆成五个问题，每个都看三个时间尺度——2026 年已有的（内圈）、开源对应物接下来要加的（中圈）、多年以后的（外圈）。</p>
+  <figure>
+    <img src="https://arxiv.org/html/2610.08699v1/insight.png" alt="Figure 4: 五个问题与三个时间尺度" loading="lazy">
+    <figcaption><b>图 4（原文 Figure 4）。</b>中心是「人」，五个扇区分别是：它知道什么、在哪里行动、对谁负责、怎么学习、怎么付费与治理。由内向外：现状 → 下一步 → 长期。比如「知道什么」从「一个由它整理的记忆文件」走向「每行都标明是哪个模型写的」，最后是「寿命超过厂商与设备的记忆」。</figcaption>
+  </figure>
+  <table>
+    <tr><th>问题</th><th>作者的主张</th></tr>
+    <tr><td>知识</td><td>记忆应是纯文本、可迁移的文件，并带出处（写入的模型、日期、置信度）和对账规则。<b>人写的行优先于模型写的行。</b></td></tr>
+    <tr><td>行动</td><td>一个 Agent，多只「手」，分布在用户自己的各台设备上。</td></tr>
+    <tr><td>审批</td><td>授权要有范围、可列出、可撤销。支付与密码永不「记住」。</td></tr>
+    <tr><td>学习</td><td>打扰要可见、可调；训练只用经同意的轨迹；长远看学习应留在用户设备上。</td></tr>
+    <tr><td>成本与治理</td><td>用户可自己付模型费，或自托管小中继；长远看 Agent 应是「公地」。</td></tr>
+  </table>
+  <div class="sowhat"><b>所以呢？</b>「人写的行优先」这条很关键：它把「谁说了算」写成规则，而不是留给模型临场判断。后面 nanoMuse 的记忆整理「绝不删除人写的行」就是它的落实。</div>
+</section>
+
+<section id="method">
+  <h2><span class="no">04 · 本文方法</span>nanoMuse：每台设备一个完整 Agent</h2>
+  <p>nanoMuse 以 GPL-3.0 开源（文中版本 0.1.40）。它与 Muse 最大的结构差异：<b>Muse 是「一台云 VM 里一个 Agent，设备只是入口」；nanoMuse 是「每台设备各跑一个完整 Agent，各带一个 Sentinel」，中继可选。</b></p>
+  <figure>
+    <img src="https://arxiv.org/html/2610.08699v1/architecture.png" alt="Figure 5: nanoMuse 的构成" loading="lazy">
+    <figcaption><b>图 5（原文 Figure 5）。</b>上层四种设备——Android 与 iPhone / iPad（基于改造后的 OpenMinis）、桌面（Electron 包 DeepSeek harness，加 UI-TARS-desktop 操作器）、Web（Docker 里的 Python 运行时）——每个都有 agent、Sentinel 与文件形式的记忆。iPhone 没有「手」，需要时请求其他设备代劳。中间是可选的开源单进程中继 nanoMuse Cloud（登录、模型账本、设备间 hub 帧、文本同步、控制台）。底部是模型：由用户选择——社区中继的模型、自带密钥（18 家供应商）、ChatGPT 套餐，或自己的模型服务。</figcaption>
+  </figure>
+
+  <h3>4.1 Sentinel：权限的决策顺序</h3>
+  <p>白话：每次工具调用前，都按固定顺序「过安检」，越靠前的规则越强。一个关键性质是<b>污点只能让决定更严，不能放宽</b>。</p>
+  <p>下面是一个可点的小演示：选一个场景，看它在六道关卡里被哪一道定下结论。<b>场景是导读者构造的示意，不是原文案例</b>；原文只给出了顺序，没有说明每一关是否「命中即停」，所以这里只标出「决定它的那一关」。</p>
+  <div class="sim" id="sim">
+    <div class="sim-pick" id="simPick"></div>
+    <ol class="sim-steps" id="simSteps"></ol>
+    <div class="sim-out" id="simOut">点上面任一场景开始。</div>
+  </div>
+  <p>授权范围分「仅这次 / 本次对话 / 始终」，针对具体目标；带警告的调用只允许「仅这次」。</p>
+
+  <h3>4.2 Hands：从最便宜到最通用的一条梯子</h3>
+  <p>「Hands」是让 Agent 操作应用的能力，<b>默认关闭</b>。设计直觉：能走便宜、确定的路就别走昂贵、易错的路——所以从上往下逐级尝试：</p>
+  <ol class="steps">
+    <li><b>技能 / CLI / MCP</b><span class="why">结构化接口，最快最稳。</span></li>
+    <li><b>带用户登录态抓取页面</b><span class="why">不必渲染整个浏览器。</span></li>
+    <li><b>浏览器</b><span class="why">能处理网页，但开销更大。</span></li>
+    <li><b>设备屏幕</b><span class="why">最通用也最脆弱：每个动作截一张图，模型必须先写一句「想法」，由策略检查。</span></li>
+  </ol>
+  <p>屏幕层的硬约束：带「提交」含义的按钮（支付、发送、删除）<b>每次都强制审批</b>；密码、PIN、银行卡号、一次性验证码<b>不允许由 Agent 输入</b>。</p>
+  <div class="sowhat"><b>所以呢？</b>这套规则的逻辑是「<b>风险随通用性上升，所以约束也随之收紧</b>」——越像人一样乱点屏幕，越需要把不可逆动作交回给人。</div>
+</section>
+
+<section id="details">
+  <h2><span class="no">05 · 有意思的点</span>几个值得单独拿出来看的设计取舍</h2>
+  <div class="card"><button><span class="t">记忆就是 Markdown 文件</span><span class="s">SOUL / USER / GLOBAL / 日记 / HEARTBEAT</span><span class="ar">▾</span></button>
+    <div class="body"><p>手机端把记忆放在纯文本文件里：SOUL.md、USER.md、GLOBAL.md、日记、HEARTBEAT.md。桌面端用「行存储」，带变更日志、撤销、整理，且<b>整理永不删除人写的行</b>。</p>
+    <p>好处是用户能直接读、改、带走；不依赖任何厂商的私有格式。这是「记忆寿命超过厂商」这一长期目标的第一步。</p></div></div>
+  <div class="card"><button><span class="t">设备是对等的，可互相当工具调用</span><span class="s">交出去的活按对方的 Sentinel 审批</span><span class="ar">▾</span></button>
+    <div class="body"><p>iPhone 没有「手」，就请别的设备代劳。关键是：<b>任务交给另一台设备，就由那台设备的 Sentinel 说了算</b>，不会因为是「自己人」而跳过审批。</p></div></div>
+  <div class="card"><button><span class="t">模型由用户选</span><span class="s">18 家供应商同一目录</span><span class="ar">▾</span></button>
+    <div class="body"><p>可以用社区中继的模型、自带密钥、自己的模型服务。可以通过 OpenAI 的 Codex 授权用 ChatGPT 套餐，但作者提醒其条款使「自带 key」才是更可靠的选择。</p></div></div>
+  <div class="card"><button><span class="t">中继存什么、不存什么</span><span class="s">账本不含内容；同步文本不含文件</span><span class="ar">▾</span></button>
+    <div class="body"><p>中继保存：账号标识的哈希、密钥记录、令牌与费用账本（<b>不含内容</b>）、以及用户选择同步的对话文本（<b>不含文件和工具输出</b>）。一个数据开关可关闭同步并删除已存数据；「用于改进模型」默认开启但可关——作者承认这是自己最拿不准的选择。</p></div></div>
+</section>
+
+<section id="exp">
+  <h2><span class="no">06 · 实验与路线图</span>没有分数，只有体量与成本</h2>
+  <p>论文<b>没有报告任务成功率、基准分数或人工接管次数</b>，作者直说这些数字尚不存在。给出的只有体积与成本估算：</p>
+  <table>
+    <tr><th>项目</th><th>数字</th></tr>
+    <tr><td>Android 安装包（arm64）</td><td>38 MB</td></tr>
+    <tr><td>桌面端下载</td><td>256 MB（Linux）/ 498 MB（macOS）/ 266 MB（Windows）</td></tr>
+    <tr><td>桌面端安装后（Linux）/ 空闲内存</td><td>928 MB / 约 0.5 GB</td></tr>
+    <tr><td>中继空闲内存</td><td>约 85 MB（1 vCPU，1 GB 服务器）</td></tr>
+    <tr><td>自托管中继月成本（估）</td><td>国内约 ¥30–60，其他地区约 US$4–6</td></tr>
+    <tr><td>模型价格（估，每百万 token）</td><td>对话 ¥2 入 / ¥8 出；Hands ¥3 入 / ¥12 出</td></tr>
+  </table>
+  <p>路线图：<b>近期</b>——在合适的时机浮现记忆、改进主动性、与 Muse 保持聊天连续、降低 Hands 的失败率、一条命令自托管；<b>下一步</b>——用失败运行搭评测集，结合 AndroidWorld、OSWorld、MemGUI-Bench、OS-Harm，并用贡献的轨迹训练一个小的开源「手」模型；<b>更远</b>——把 hub 扩展到摄像头、家电、机械臂等物理设备，沿用同一套审批和日志。</p>
+</section>
+
+<section id="limits">
+  <h2><span class="no">07 · 怀疑者视角</span>作者自己承认的局限，以及它们意味着什么</h2>
+  <p>下表把局限按「对读者决策的影响」排序，并回指第 3 节的承诺。<b>影响程度是导读者的判断，不是原文分级。</b></p>
+  <table>
+    <tr><th>局限</th><th>影响</th><th>回指第 3 节</th><th>意味着什么</th></tr>
+    <tr><td>策略不等于特权隔离：单设备上 Sentinel 与 Agent 同处一个信任域，设备被攻破则 Agent 一并被攻破；Muse 的宿主侧凭证隔离这里没有对应物</td><td><span class="sev">高</span></td><td>审批</td><td>审批是「软约束」，不能当强安全边界</td></tr>
+    <tr><td>Hands 没有被测量：仅有图标的按钮、密集的专业界面都难；Linux 仅支持 X11</td><td><span class="sev">高</span></td><td>行动</td><td>能不能真办成事，目前没有数据</td></tr>
+    <tr><td>记忆出处未落地：行里没有写入的模型、日期、置信度，也没有复核规则</td><td><span class="sev">中</span></td><td>知识</td><td>作者主张的「出处 + 对账」尚未兑现</td></tr>
+    <tr><td>中继需要信任：同步文本存在项目运营的中继上，默认开启的「模型改进」是作者最不确定的选择</td><td><span class="sev">中</span></td><td>学习、成本与治理</td><td>要完全不外传，需关同步或自托管</td></tr>
+    <tr><td>对 Muse 的证据偏薄：只有四份公开文档、已发布客户端和一份无法核实来源的提示词拷贝</td><td><span class="sev">低</span></td><td>—</td><td>第 02 节里关于 Muse 的结论宜当作「有依据的推测」</td></tr>
+  </table>
+  <div class="sowhat"><b>读完应该带走什么：</b>这篇论文更像一份「<b>个人 Agent 该怎样被约束与被拥有</b>」的设计宣言，加一个可运行的原型。它的价值在结构与规则（决定顺序、手的梯子、人写优先），而不在性能数字；性能与安全强度都还需要后续评测来证明。</div>
+</section>
+
+<footer>
+  原文：<a href="https://arxiv.org/abs/2610.08699" target="_blank" rel="noopener">nanoMuse: An Open-Source Personal Agent for Every Device You Own</a> · Guangyi Liu, Yong Liu, Jiangning Zhang · arXiv 2610.08699 · 2026-10-06。<br>
+  图 2–5 均来自原文（<a href="https://arxiv.org/html/2610.08699v1" target="_blank" rel="noopener">arXiv HTML 版</a>），图注为导读者补充。
+</footer>
+
+</div>
+
+<script>
+var SIM_STEPS=[
+  {n:'被禁止的工具',t:'黑名单'},
+  {n:'用户自己的规则',t:'个人规则'},
+  {n:'always-allow / always-ask 清单',t:'长期偏好'},
+  {n:'污点（只升级，不放宽）',t:'taint'},
+  {n:'工具风险 × 用户模式',t:'风险档位'},
+  {n:'固定警告（任何模式都不能绕过）',t:'硬规则'}
+];
+var SIM_CASES=[
+  {k:'调用一个被禁用的工具',hit:0,out:'拒绝。黑名单排在最前，后面的规则都不再有机会放行它。'},
+  {k:'规则写明「转账必须先问我」',hit:1,out:'询问。用户自己写的规则高于默认的风险策略。'},
+  {k:'读日历（已在 always-allow）',hit:2,out:'放行。长期偏好直接生效，不必每次打扰用户。'},
+  {k:'读过私人文件后又发网络请求',hit:3,out:'升级为询问。污点只会让决定更严：读过敏感数据的进程再往外发，风险更高。'},
+  {k:'低风险工具 + 放手模式',hit:4,out:'放行。同一个工具在「谨慎」模式下可能会问，在「放手」模式下不问。'},
+  {k:'curl 下载后直接管道执行',hit:5,out:'询问，且授权只能选「仅这次」。这类固定警告任何模式都绕不过。'}
+];
+(function(){
+  var pick=document.getElementById('simPick'),steps=document.getElementById('simSteps'),out=document.getElementById('simOut');
+  if(!pick||!steps||!out) return;
+  SIM_STEPS.forEach(function(s){
+    var li=document.createElement('li');
+    li.innerHTML='<span class="st">'+s.n+'</span><span class="tg">'+s.t+'</span>';
+    steps.appendChild(li);
+  });
+  SIM_CASES.forEach(function(c,i){
+    var b=document.createElement('button');
+    b.type='button';b.textContent=c.k;
+    b.addEventListener('click',function(){
+      pick.querySelectorAll('button').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on');
+      steps.querySelectorAll('li').forEach(function(li,j){
+        li.classList.toggle('hit',j===c.hit);
+        li.classList.toggle('pass',j<c.hit);
+        li.querySelector('.tg').textContent=j<c.hit?'未命中':(j===c.hit?'决定于此':SIM_STEPS[j].t);
+      });
+      out.textContent=c.out;
+    });
+    pick.appendChild(b);
+  });
+})();
+document.querySelectorAll('.card>button').forEach(function(b){
+  b.addEventListener('click',function(){ b.parentElement.classList.toggle('open'); });
+});
+</script>
+</body>
+</html>
