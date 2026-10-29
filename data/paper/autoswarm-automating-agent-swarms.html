@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="AutoSwarm: Automating Agent Swarms">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoSwarm 导读:让多智能体「交接」靠谱的两件事——贡献规格与验收门</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --line:#e8dcc7; --ink:#2f2a22; --ink2:#6b6152; --accent:#a8662f;
+  --sans:'Inter','Noto Sans SC',-apple-system,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.85;font-size:16.5px}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
+a:hover{border-bottom-color:var(--accent)}
+nav{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:18px;align-items:center;padding:10px 24px;overflow-x:auto;white-space:nowrap;font-size:14px}
+nav b{font-weight:700;margin-right:6px}
+nav a{color:var(--ink2)}
+nav a.src{margin-left:auto;color:var(--accent);font-weight:600}
+main{max-width:820px;margin:0 auto;padding:0 20px 80px}
+header.hero{padding:56px 0 24px}
+.tag{font-family:var(--mono);font-size:12.5px;color:var(--ink2);letter-spacing:.04em}
+h1{font-size:34px;line-height:1.35;margin:10px 0 12px;font-weight:700}
+.meta{color:var(--ink2);font-size:14px}
+h2{font-size:24px;margin:56px 0 12px;font-weight:700;padding-top:8px}
+h3{font-size:18px;margin:28px 0 6px;font-weight:600}
+p{margin:12px 0}
+.tldr{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:22px 0}
+.tldr b.h{display:block;font-family:var(--mono);font-size:12.5px;color:var(--accent);letter-spacing:.06em;margin-bottom:6px}
+.sowhat{border-left:3px solid var(--accent);padding:4px 0 4px 14px;margin:16px 0;color:var(--ink)}
+.sowhat b{color:var(--accent)}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+figure img{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--ink2);margin-top:10px;line-height:1.7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.metric{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+.metric .n{font-size:30px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .d{font-size:13px;color:var(--ink2);line-height:1.5;margin-top:4px}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--bg2);margin:10px 0;overflow:hidden}
+.card button{all:unset;box-sizing:border-box;width:100%;padding:12px 18px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.card button span.s{font-weight:400;color:var(--ink2);font-size:14px}
+.card button:focus-visible{outline:2px solid var(--accent)}
+.card .body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease;padding:0 18px;font-size:15.5px}
+.card.open .body{max-height:900px;opacity:1;padding:0 18px 14px}
+.card .arrow{transition:transform .2s}
+.card.open .arrow{transform:translateY(2px)}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--line);color:var(--ink2);font-size:15.5px}
+code{font-family:var(--mono);font-size:.88em;background:var(--bg2);padding:1px 5px;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:16px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
+th{font-weight:600;background:var(--bg2)}
+td.n,th.n{text-align:right;font-family:var(--mono)}
+tr.hl td{font-weight:700}
+.demo{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:20px 0}
+.demo .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.unit{border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;min-width:150px;background:var(--bg);font-size:14px;transition:all .25s}
+.unit small{display:block;color:var(--ink2);font-family:var(--mono);font-size:12px}
+.unit.done{border-color:var(--accent);background:var(--bg2)}
+.unit.ready{border-color:var(--ink);font-weight:600}
+.unit.wait{opacity:.5;border-style:dashed}
+.btn{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);background:var(--bg2);border-radius:6px;cursor:pointer;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.note{font-size:14px;color:var(--ink2)}
+.lc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.lc .st{padding:6px 12px;border:1.5px solid var(--line);border-radius:999px;font-family:var(--mono);font-size:13px;background:var(--bg);transition:all .25s}
+.lc .st.cur{border-color:var(--accent);background:var(--bg2);font-weight:700}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.log{font-family:var(--mono);font-size:12.5px;color:var(--ink2);min-height:20px;margin-top:6px;line-height:1.7}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.cmp div{border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14.5px;line-height:1.7;background:var(--bg)}
+.cmp div b{display:block;font-size:12.5px;font-family:var(--mono);color:var(--ink2);margin-bottom:2px}
+.cmp div.sw{background:var(--bg2);border-color:var(--accent)}
+.dots{display:flex;gap:6px;margin:8px 0}
+.dots i{width:26px;height:4px;border-radius:2px;background:var(--line);transition:background .25s}
+.dots i.on{background:var(--accent)}
+@media (max-width:880px){.cmp{grid-template-columns:1fr}}
+footer{border-top:1px solid var(--line);margin-top:60px;padding-top:20px;font-size:14px;color:var(--ink2)}
+@media (max-width:880px){.grid,.metrics{grid-template-columns:1fr}h1{font-size:27px}nav{gap:12px;padding:10px 14px}}
+</style>
+</head>
+<body>
+<nav>
+  <b>AutoSwarm</b>
+  <a href="#core">核心思想</a><a href="#problem">问题</a><a href="#related">已有方案</a><a href="#method">方法</a><a href="#insight">有意思的点</a><a href="#exp">实验</a>
+  <a class="src" href="https://arxiv.org/abs/2610.33048" target="_blank" rel="noopener">原文 ↗</a>
+</nav>
+<main>
+<header class="hero">
+  <div class="tag">cs.MA · arXiv 2610.33048 · 2026-10-17</div>
+  <h1>AutoSwarm:多智能体不是人多就行,关键是「交付物」与「验收」</h1>
+  <div class="meta">Zhonghang Li, Zongwei Li, Chao Huang · 香港大学 · <a href="https://arxiv.org/abs/2610.33048" target="_blank" rel="noopener">阅读原文 / Source</a> · <a href="https://github.com/HKUDS/AutoSwarm" target="_blank" rel="noopener">代码 ↗</a></div>
+
+  <div class="tldr" id="core">
+    <b class="h">TL;DR · 30 秒版本</b>
+    把一个任务拆给多个 LLM 智能体,并不会自动变好:职责可能重叠或遗漏,上游的错误结果还会悄悄流进下游。AutoSwarm 的答案是两件事——
+    <b>① 分工时就写清每个子任务的「交付物 + 证据 + 验收标准」;② 执行时让一个共享状态来「放行」:上游没被验收,下游就不许开工;审查不通过就打回重做。</b>
+    在 Plancraft 上,去掉「审查」一项就掉 12.82 个点,说明真正起作用的是验收这道关,而不是多聊几句。
+  </div>
+</header>
+
+<h2 id="problem">1. 为什么「多加几个 agent」会失败</h2>
+<p>单个 agent 要一个人包办调研、实现、验证,上下文和注意力很快成为瓶颈。于是人们自然想到:分给多个 agent,各管一块。但论文指出,这样做会撞上两个具体的坑(Figure 1):</p>
+<div class="grid">
+  <div class="panel"><h4>坑 1 · 职责错位</h4>按角色或步骤切分后,可能出现职责重叠、需求被漏掉、或者「谁把东西交给谁」不清楚。每个 agent 都觉得自己做完了,拼起来却缺一块。</div>
+  <div class="panel"><h4>坑 2 · 依赖脆弱</h4>各 agent 只握有部分信息、进度不一。没验证的结果被下游直接拿去用;审查意见提了却没人返工;发出的请求没人回,依赖它的工作就卡死。</div>
+</div>
+<figure>
+  <img src="https://arxiv.org/html/2610.33048v1/autoswarm_motivation.svg" alt="AutoSwarm 动机图" loading="lazy">
+  <figcaption>Figure 1(原论文)。图注:左右分别对应「职责错位」与「依赖脆弱」两类失败,AutoSwarm 的两个模块恰好一一对治。</figcaption>
+</figure>
+<div class="sowhat"><b>所以呢?</b>这两个坑都不是「模型不够聪明」,而是<b>组织问题</b>:没规定交什么、没规定怎么验收、没规定谁等谁。所以论文的解法也是组织层面的,而不是换更强的模型。</div>
+
+<h2 id="related">2. 已有方案:卡在哪</h2>
+<p>相关工作很多,这里只挑与本文形成对比的三类。点开看「它做什么、卡在哪」。</p>
+<div class="card"><button><div>角色对话式(CAMEL / AutoGen)<span class="s"> · 靠聊天协调</span></div><span class="arrow">＋</span></button>
+  <div class="body"><p>给每个 agent 一个角色,让它们以对话方式互相讨论、传递结果。灵活,上手容易。</p><p>卡点:对话本身没有「交付物必须长什么样」的约束,谁说了算、什么算完成,都取决于聊天内容,难以保证下游拿到的是被检查过的东西。</p></div></div>
+<div class="card"><button><div>组织流水线式(MetaGPT / ChatDev)<span class="s"> · 按软件公司流程走</span></div><span class="arrow">＋</span></button>
+  <div class="body"><p>模仿「产品经理→架构师→工程师→测试」这样的固定流程,每个角色按 SOP 产出文档或代码。</p><p>卡点:流程是预设的、按角色/步骤切分,正是论文说的「职责错位」的来源——切分依据是岗位名,而不是「这块贡献别人能否验收并使用」。</p></div></div>
+<div class="card"><button><div>图/自动设计式(GPTSwarm / AFlow / G-Designer)<span class="s"> · 优化通信拓扑</span></div><span class="arrow">＋</span></button>
+  <div class="body"><p>把 agent 间的连接当作图来搜索或优化,自动找到更好的通信结构。</p><p>卡点:关注「谁和谁连」,而论文的实验(RQ4)表明,更丰富的通信与集中控制本身并不保证协作有效——关键在交付与验收的规则。</p></div></div>
+
+<h2 id="method">3. AutoSwarm 怎么做</h2>
+<p>先看总览:整个框架由<b>协作形成(Collaboration Formation)</b>和<b>执行协调(Execution Coordination)</b>两部分组成。前者回答「谁负责交什么」,后者回答「什么时候能往下走」。</p>
+<figure>
+  <img src="https://arxiv.org/html/2610.33048v1/AutoSwarm_framework.svg" alt="AutoSwarm 框架总览" loading="lazy">
+  <figcaption>Figure 2(原论文)。图注:左半是分工阶段——规划模型组队、把任务拆成带规格的任务单元;右半是执行阶段——共享状态按依赖放行任务,审查结果和阻塞事件反过来改变后续动作。</figcaption>
+</figure>
+
+<h3>3.1 协作形成:先把「交什么」写清楚</h3>
+<p><b>组队。</b>一个规划模型根据任务和环境提议团队。每个角色都必须「自证」:如果把它删掉或并入别人,会损失哪项贡献?说不出来就不该存在。这直接对治「职责重叠」。</p>
+<p><b>任务单元(task unit)</b>是整个方法的原子。每个单元绑定:一个有边界的目标、一个负责 agent、期望的结果、以及交接条件。它还带三样东西:</p>
+<ul>
+<li><b>贡献边界</b>:范围、产出、产物归谁(谁拥有这个文件/结果)。</li>
+<li><b>验收要求</b>:对内容、证据和已知局限的检查标准。</li>
+<li><b>依赖与审查</b>:每个单元有执行它的「负责 agent」和对父目标负责的「监督 agent」,默认由监督者审查(也可指定专门的审查者,监督者仍保留整合责任)。</li>
+</ul>
+<p>直觉:这像一份「外包合同」——不仅说「你去做 X」,还说「交付时要附带什么证据、达到什么标准我才收」。下游因此能放心地用它。</p>
+<p>形式上,所有单元组成一张委派图 \(\mathcal{G}_t=(\mathcal{V}_t,\mathcal{D}_t)\):节点是任务单元,边 \((h,g)\) 表示「g 需要 h 被验收后的结果」。多个单元可以分给同一个 agent(多对一)。</p>
+
+<h3>3.2 执行协调:共享状态当「放行闸」</h3>
+<p>每个单元有一个本地生命周期:<code>Ready → In progress → In review → Done</code>;审查给出纠正意见时,单元回到 Ready 并保留上一版输出,让 agent 在其基础上改,而不是从零重来。</p>
+<p>关键是「什么叫 Done」。先用白话:<b>只有产出满足验收标准、并且审查通过,才算被接受</b>。</p>
+\[ a_t(g)=C_{g}(z_g)\ \wedge\ R_t(g)\in\{0,1\} \]
+<p>\(C_g\) 检查产出与证据是否达标,\(R_t(g)\) 记录审查是否批准,二者都为真才有 \(a_t(g)=1\)。失败或被取消的单元恒为 0。再用白话说下游怎么办:<b>所有上游都被接受,才能开工</b>。</p>
+\[ \eta_t(g)=\bigwedge_{(h,g)\in\mathcal{D}_t} a_t(h),\qquad \mathcal{F}_t=\{g:\ q_t(g)=\text{Ready}\ \wedge\ \eta_t(g)=1\} \]
+<p>\(\mathcal{F}_t\) 叫「前沿」:当下既处于 Ready、上游又全部验收的单元集合。互不依赖的前沿单元并发执行。整个系统的演化是 \((\mathcal{G}_{t+1},s_{t+1})=\Phi_{\mathcal{O}}(\mathcal{G}_t,s_t;e_t)\)——组织 \(\mathcal{O}\) 保持不变,而图和状态随事件 \(e_t\)(新委派、提交结果、审查反馈、阻塞)更新。</p>
+
+<div class="demo">
+  <b>试一试:验收门如何放行下游</b>
+  <p class="note">单元 C「整合」依赖 A 和 B。点按钮切换 A、B 是否被验收,观察 C 的状态。</p>
+  <div class="row">
+    <div class="unit" id="uA">A · 配方调研<small id="sA"></small></div>
+    <span>→</span>
+    <div class="unit" id="uC">C · 整合<small id="sC"></small></div>
+    <span>←</span>
+    <div class="unit" id="uB">B · 代码实现<small id="sB"></small></div>
+  </div>
+  <div class="row">
+    <button class="btn" id="bA">切换 A 验收</button>
+    <button class="btn" id="bB">切换 B 验收</button>
+    <button class="btn" id="bR">重置</button>
+  </div>
+  <div class="note" id="dmsg"></div>
+</div>
+
+<div class="demo">
+  <b>再试一试:单个任务单元的生命周期</b>
+  <p class="note">按顺序点按钮推进一个单元。重点看两件事:审查打回后单元回到 Ready 但<b>保留上一版输出</b>;需求被修改后,已有的验收作废、输出仍保留。</p>
+  <div class="lc" id="lcStates"></div>
+  <div class="row">
+    <button class="btn" data-ev="start">开始执行</button>
+    <button class="btn" data-ev="submit">提交结果</button>
+    <button class="btn" data-ev="pass">审查通过</button>
+    <button class="btn" data-ev="reject">审查打回</button>
+    <button class="btn" data-ev="revise">修改需求</button>
+  </div>
+  <div class="note" id="lcInfo"></div>
+  <div class="log" id="lcLog"></div>
+</div>
+
+<div class="sowhat"><b>所以呢?</b>这把「依赖」从「默认大家会按时交」变成了「没验收就不放行」。一个没通过审查的上游,不可能污染下游——错误被拦在边界上,而不是在整合时才暴露。另外,<b>修改需求会让之前的验收作废,但输出保留供重新评估</b>,避免推翻重来。</div>
+
+<h3>3.3 事件驱动的交互:处理「声明之外」的需要</h3>
+<p>真实执行中总会冒出图里没画的依赖:某个 agent 发现缺信息、需要问人。AutoSwarm 用<b>带作用域的异步消息</b>处理:每条消息绑定到受影响的单元、相关证据和下一步的负责角色;普通沟通异步进行,只有明确要求回复的请求才会让「受影响的那个动作」挂起,而不是整个系统停摆。</p>
+<ul>
+<li><b>超时/失败的贡献</b>会升级给监督者,由它澄清、指派替代者或有理由地修改依赖。</li>
+<li><b>失败的输入保持「未接受」</b>;不可恢复的分支直接终止为失败,而不是假装成功。</li>
+<li>附录细节:等待前先检查「被等的人是否反过来依赖我」以避免循环等待;超时的延续也不会把缺失结果标记为已接受。</li>
+</ul>
+
+<h2 id="insight">4. 有意思的点</h2>
+<div class="card open"><button><div>通信更丰富 ≠ 协作更好<span class="s"> · 反直觉</span></div><span class="arrow">－</span></button>
+  <div class="body"><p>RQ4 中,没有任何成员间通信的「Independent」架构拿到 70.09%,而全员讨论投票的「Decentralized」只有 39.32%、集中协调的「Centralized」48.72%、加一轮对等交换的 Hybrid 52.14%——三者都低于单 agent 的 Codex(60.68%)。</p><p>解读:多聊、多管并不自动产生互补;如果没有明确的交付与验收,通信只是增加噪声和错误传播。注意这是论文在其适配版架构、Plancraft 单一环境下的结果,不宜外推到一切场景。</p></div></div>
+<div class="card"><button><div>「审查」比「规格」更要紧<span class="s"> · 消融</span></div><span class="arrow">＋</span></button>
+  <div class="body"><p>去掉贡献规格(CS)→ 70.09%,可解题少完成 5 道;去掉监督审查(SR)→ 61.54%(−12.82),几乎回到 Codex 的 60.68%。</p><p>推论:光把交付标准写下来不够,必须有人真正拿标准去检查并触发返工。验收是个「动作」,不是一份文档。两个变体在「不可解」题上仍是 100%,说明差异完全来自把可行目标做完的能力。</p></div></div>
+<div class="card"><button><div>案例:一个「完成」的定义<span class="s"> · 附录 A.4</span></div><span class="arrow">＋</span></button>
+  <div class="body"><p>Sticky piston:单 agent 把唯一的原木烧掉(smelt)后宣布目标不可行;AutoSwarm 中的配方专员保留了「原木→木板」这一前置步骤。Completion:单 agent 在目标物品仍躺在输出槽时就停了;AutoSwarm 的验收要求「必须收进背包」才算完成。</p><p>这些小例子恰好说明:验收标准编码了「完成」的真实含义,是纯靠自觉的单 agent 容易漏掉的。</p></div></div>
+
+<h3>走一遍案例:Sticky piston(单 agent vs. AutoSwarm)</h3>
+<p>这是附录 A.4 中的一个 Plancraft 配对轨迹。论文只用几句话描述了它,下面的分步对比是据这些描述整理的示意,并非逐步日志;「配方专员」「监督者」的分工来自论文,具体措辞为本文归纳。</p>
+<div class="demo">
+  <div class="dots" id="csDots"></div>
+  <b id="csTitle"></b>
+  <div class="cmp">
+    <div><b>单个 agent</b><span id="csSingle"></span></div>
+    <div class="sw"><b>AutoSwarm</b><span id="csSwarm"></span></div>
+  </div>
+  <div class="row"><button class="btn" id="csPrev">上一步</button><button class="btn" id="csNext">下一步</button></div>
+</div>
+
+<h2 id="exp">5. 实验:一句话结论</h2>
+<p>三个基准:LongCLI-Bench(20 个命令行长程编程任务)、Plancraft-small(117 个 Minecraft 合成题,其中 97 可解、20 不可解)、APEX-Agents 1.1 投行分析师子集(80 题)。</p>
+<div class="metrics">
+  <div class="metric"><div class="n">+12.5</div><div class="d">LongCLI-Bench 通过率平均提升(点),三个 backbone 为 +10.0 / +12.5 / +15.0</div></div>
+  <div class="metric"><div class="n">74.36%</div><div class="d">Plancraft-small 成功率;Codex(max) 为 60.68%,最强多 agent 基线 Teamwork 约 63.25%</div></div>
+  <div class="metric"><div class="n">41.25%</div><div class="d">APEX 投行 Pass@1,为表中最高;比 GPT-5.6-Luna 参考分高 5.95 点</div></div>
+</div>
+<h3>LongCLI-Bench:三个 backbone 都有提升</h3>
+<p>同一个 backbone 下,「单 agent」与「用多个同 backbone 实例组成 AutoSwarm」直接对比,所以提升归功于协作方式而不是换了更强的模型。文中只给出提升幅度,绝对通过率只在图里。</p>
+<figure>
+  <img src="https://arxiv.org/html/2610.33048v1/longcli_results.svg" alt="LongCLI-Bench 结果" loading="lazy">
+  <figcaption>Figure 3(原论文)。图注:LongCLI-Bench 上的 Overall / F2P / P2P 通过率。F2P 衡量「新功能是否做对」,P2P 衡量「原有功能是否没被破坏」,两者都过才算总通过。</figcaption>
+</figure>
+<p>值得注意的细节:DeepSeek-V4-Flash 的 P2P 提升了 10.0 点且 F2P 保持不变;MiniMax-M3 的 F2P 大涨 22.5 点,但 P2P 略降——功能做得更多,也更容易动到不该动的文件。</p>
+
+<h3>Plancraft-small:多 agent 基线对比</h3>
+<figure>
+  <img src="https://arxiv.org/html/2610.33048v1/plancraft_gain.svg" alt="Plancraft-small 成功率" loading="lazy">
+  <figcaption>Figure 4(原论文)。图注:AutoSwarm 与 AutoGen、MetaGPT、Teamwork、Codex 的整体/可解/不可解成功率。AutoSwarm 在不可解题上 100% 识别,说明「验收」也帮助它正确地放弃不可能的目标。</figcaption>
+</figure>
+
+<table>
+<tr><th>Plancraft-small 配置</th><th class="n">成功率</th></tr>
+<tr class="hl"><td>AutoSwarm</td><td class="n">74.36%</td></tr>
+<tr><td>Independent</td><td class="n">70.09%</td></tr>
+<tr><td>去掉贡献规格 (CS)</td><td class="n">70.09%</td></tr>
+<tr><td>去掉监督审查 (SR)</td><td class="n">61.54%</td></tr>
+<tr><td>Codex (max,单 agent)</td><td class="n">60.68%</td></tr>
+<tr><td>Hybrid / Centralized / Decentralized</td><td class="n">52.14 / 48.72 / 39.32%</td></tr>
+</table>
+<figure>
+  <img src="https://arxiv.org/html/2610.33048v1/rq4_ablation.svg" alt="Plancraft 消融结果" loading="lazy">
+  <figcaption>Figure 5(原论文)。图注:四种协作架构与两个去模块变体的成功率对比,是支持「验收比通信更重要」这一论断的核心证据。</figcaption>
+</figure>
+
+<h3>读结论前要留意的局限</h3>
+<p>论文没有单独的局限小节,以下是据内容可见的约束(为本文整理,非作者原话):</p>
+<ul>
+<li><b>样本小、方差未刻画</b>:LongCLI 仅 20 题、跑 2 次取均值;Plancraft 与 APEX 为单次运行。</li>
+<li><b>RQ3 对比并非同条件重跑</b>:基线用的是官方参考分。</li>
+<li><b>有回退</b>:MiniMax-M3 的 F2P 提升 22.5 点,但 P2P 略降,论文归因于更多对受保护文件的修改——加速可能伴随回归。</li>
+<li><b>成本未报告</b>:多 agent、审查、消息必然增加 token 与时间,文中没有数据;团队构成依赖规划模型,其失败也未分析。</li>
+</ul>
+
+<footer>
+  原文:<a href="https://arxiv.org/abs/2610.33048" target="_blank" rel="noopener">AutoSwarm: Automating Agent Swarms</a> · Zhonghang Li, Zongwei Li, Chao Huang · arXiv (CC BY 4.0) · <a href="https://arxiv.org/pdf/2610.33048v1" target="_blank" rel="noopener">PDF</a> · <a href="https://github.com/HKUDS/AutoSwarm" target="_blank" rel="noopener">GitHub</a><br>
+  本页为中文导读,图片均来自原论文 arXiv HTML 版;数字以原文为准。
+</footer>
+</main>
+
+<script>
+document.querySelectorAll('.card > button').forEach(function(b){
+  b.addEventListener('click', function(){
+    var c = b.parentElement;
+    c.classList.toggle('open');
+    b.querySelector('.arrow').textContent = c.classList.contains('open') ? '－' : '＋';
+  });
+});
+(function(){
+  var acc = {A:false, B:false};
+  function paint(){
+    ['A','B'].forEach(function(k){
+      var u = document.getElementById('u'+k);
+      u.className = 'unit' + (acc[k] ? ' done' : '');
+      document.getElementById('s'+k).textContent = acc[k] ? 'a = 1 · 已验收' : 'a = 0 · 未验收';
+      document.getElementById('b'+k).className = 'btn' + (acc[k] ? ' on' : '');
+    });
+    var ok = acc.A && acc.B;
+    document.getElementById('uC').className = 'unit ' + (ok ? 'ready' : 'wait');
+    document.getElementById('sC').textContent = ok ? 'η = 1 · Ready,进入前沿' : 'η = 0 · 等待上游';
+    document.getElementById('dmsg').textContent = ok
+      ? '两个上游都已验收,C 进入前沿,可以开工。'
+      : (acc.A || acc.B ? '还差一个上游被验收,C 仍被挡住。' : '没有任何上游被验收,C 不能开工。');
+  }
+  document.getElementById('bA').onclick = function(){ acc.A = !acc.A; paint(); };
+  document.getElementById('bB').onclick = function(){ acc.B = !acc.B; paint(); };
+  document.getElementById('bR').onclick = function(){ acc.A = false; acc.B = false; paint(); };
+  paint();
+})();
+(function(){
+  var names = ['Ready','In progress','In review','Done'];
+  var cur = 0, hasOut = false, version = 0;
+  var box = document.getElementById('lcStates');
+  names.forEach(function(n, i){
+    var s = document.createElement('span'); s.className = 'st'; s.id = 'lc'+i; s.textContent = n; box.appendChild(s);
+    if (i < names.length - 1) { var a = document.createElement('span'); a.textContent = '→'; box.appendChild(a); }
+  });
+  var allowed = {start:[0], submit:[1], pass:[2], reject:[2], revise:[3]};
+  function log(t){ document.getElementById('lcLog').textContent = t; }
+  function paint(){
+    names.forEach(function(n, i){ document.getElementById('lc'+i).className = 'st' + (i === cur ? ' cur' : ''); });
+    document.querySelectorAll('[data-ev]').forEach(function(b){ b.disabled = allowed[b.getAttribute('data-ev')].indexOf(cur) < 0; });
+    var info = '当前:' + names[cur] + ' · 已有输出:' + (hasOut ? ('v' + version) : '无') + ' · 验收 a = ' + (cur === 3 ? '1' : '0');
+    document.getElementById('lcInfo').textContent = info;
+  }
+  document.querySelectorAll('[data-ev]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var ev = b.getAttribute('data-ev');
+      if (ev === 'start') { cur = 1; log(hasOut ? '带着上一版输出与纠正意见重新执行。' : '首次执行。'); }
+      else if (ev === 'submit') { cur = 2; hasOut = true; version += 1; log('提交 v' + version + ',等待审查。'); }
+      else if (ev === 'pass') { cur = 3; log('审查通过且证据达标:a = 1,下游依赖解锁。'); }
+      else if (ev === 'reject') { cur = 0; log('审查打回:回到 Ready,输出 v' + version + ' 保留,附纠正意见。'); }
+      else if (ev === 'revise') { cur = 0; log('需求被修改:先前验收作废(a = 0),输出 v' + version + ' 保留以供重新评估。'); }
+      paint();
+    });
+  });
+  paint();
+})();
+(function(){
+  var steps = [
+    {t:'1 · 目标', a:'目标是合成 sticky piston,需要追溯材料链。', b:'监督者把「材料转换与装配方案」委派给配方专员,并写明交付物与验收标准。'},
+    {t:'2 · 处理唯一的原木', a:'把仅有的原木拿去烧(smelt),随后发现缺材料,宣布目标不可行。', b:'配方专员给出的方案保留了「原木 → 木板」这一前置步骤,没有把唯一的原木浪费掉。'},
+    {t:'3 · 交付与整合', a:'没有第二双眼睛检查这个「不可行」的判断。', b:'监督者审查并采纳方案,按它推进到目标。'},
+    {t:'4 · 完成的定义', a:'目标物品还在输出槽里就停下了。', b:'验收要求「必须收进背包」才算完成,因此多做了最后一步。'}
+  ];
+  var i = 0;
+  var dots = document.getElementById('csDots');
+  steps.forEach(function(){ dots.appendChild(document.createElement('i')); });
+  function paint(){
+    document.getElementById('csTitle').textContent = steps[i].t;
+    document.getElementById('csSingle').textContent = steps[i].a;
+    document.getElementById('csSwarm').textContent = steps[i].b;
+    Array.prototype.forEach.call(dots.children, function(d, k){ d.className = k <= i ? 'on' : ''; });
+    document.getElementById('csPrev').disabled = i === 0;
+    document.getElementById('csNext').disabled = i === steps.length - 1;
+  }
+  document.getElementById('csPrev').onclick = function(){ i = Math.max(0, i - 1); paint(); };
+  document.getElementById('csNext').onclick = function(){ i = Math.min(steps.length - 1, i + 1); paint(); };
+  paint();
+})();
+</script>
+</body>
+</html>
