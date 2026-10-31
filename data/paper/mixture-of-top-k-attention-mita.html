@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="paper-title" content="Mixture-of-Top-k Attention: Efficient Attention via Scalable Fast Weights">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiTA 导读：把注意力看成动态 MLP，用「路由 + 压缩」让它变窄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
+<style>
+:root{--bg:#fbf6ea;--bg2:#f4ead7;--line:#e8dcc7;--ink:#2e2a24;--sub:#6b6256;--acc:#a8643a;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans SC",sans-serif;line-height:1.85;font-size:16px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;gap:18px;flex-wrap:wrap;font-size:14px;align-items:center}
+nav a{color:var(--sub);text-decoration:none}
+nav a:hover{color:var(--acc)}
+nav .src{margin-left:auto;color:var(--acc);font-weight:600}
+main{max-width:800px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:30px;line-height:1.35;margin:8px 0 6px}
+h2{font-size:23px;margin:56px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:28px 0 6px}
+.meta{color:var(--sub);font-size:14px}
+a{color:var(--acc)}
+p{margin:12px 0}
+.tldr{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:24px 0}
+.tldr b.t{display:block;font-size:13px;letter-spacing:.08em;color:var(--sub);margin-bottom:6px}
+code,.mono{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--bg2);padding:1px 5px;border-radius:4px}
+figure{margin:22px 0;background:#fff8;border:1px solid var(--line);border-radius:10px;padding:14px}
+figure img{width:100%;display:block;border-radius:4px;background:#fff}
+figcaption{font-size:14px;color:var(--sub);margin-top:10px;line-height:1.7}
+.quote{border-left:3px solid var(--acc);padding:4px 16px;margin:18px 0;color:var(--sub)}
+.so{border-left:3px solid var(--line);padding:2px 14px;margin:14px 0;background:var(--bg2);border-radius:0 6px 6px 0}
+.so b{font-weight:700}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.metric{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+.metric .n{font-size:30px;font-weight:700;color:var(--acc);line-height:1.2}
+.metric .d{font-size:13px;color:var(--sub);line-height:1.5}
+.card{border:1px solid var(--line);border-radius:10px;margin:12px 0;background:var(--bg2)}
+.card button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:12px 18px}
+.card button:hover{background:#0000000a}
+.card .h{font-weight:700}
+.card .s{color:var(--sub);font-size:14px}
+.card .body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease;padding:0 18px}
+.card.open .body{max-height:900px;opacity:1;padding:0 18px 14px}
+.card .body svg{width:100%;height:auto;margin:6px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.col{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--bg2)}
+.col h4{margin:0 0 4px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:14px 0}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left}
+th{background:var(--bg2)}
+ol.steps{padding-left:20px}
+ol.steps li{margin:12px 0}
+.stepper{border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:14px 16px;margin:20px 0}
+.stepper .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.stepper .tabs button{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--sub);border-radius:6px;padding:3px 10px;transition:all .2s}
+.stepper .tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.stepper pre{margin:0 0 12px;font-family:"JetBrains Mono",monospace;font-size:12.5px;line-height:1.7;background:var(--bg);border-radius:6px;padding:10px 0;overflow-x:auto}
+.stepper pre span{display:block;padding:0 14px;border-left:3px solid transparent;opacity:.55;transition:all .25s;white-space:pre}
+.stepper pre span.on{opacity:1;border-left-color:var(--acc);background:#a8643a1a;font-weight:500}
+.stepper .exp{display:none;margin:0}
+.stepper .exp.on{display:block}
+.stepper .shape{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--sub)}
+.note{font-size:13px;color:var(--sub);margin-top:-6px}
+td.hl,th.hl{font-weight:700;color:var(--acc)}
+footer{border-top:1px solid var(--line);padding:24px;text-align:center;color:var(--sub);font-size:14px}
+@media (max-width:880px){.metrics,.cols{grid-template-columns:1fr}nav .src{margin-left:0}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="#tldr">一句话</a><a href="#problem">问题</a><a href="#related">已有方案</a><a href="#method">方法</a><a href="#insight">细节</a><a href="#exp">实验</a><a href="#limit">局限</a>
+  <a class="src" href="https://arxiv.org/abs/2602.01219v5" target="_blank" rel="noopener">原文 ↗</a>
+</nav>
+<main>
+<div class="meta">arXiv 2602.01219v5 · Qishuai Wen, Zhiyuan Huang, Xianghan Meng, Wei He, Chun-Guang Li</div>
+<h1>MiTA：把注意力看成「动态生成权重的 MLP」，再让它变窄</h1>
+<div class="meta">论文原题：Mixture-of-Top-k Attention: Efficient Attention via Scalable Fast Weights · <a href="https://arxiv.org/abs/2602.01219v5" target="_blank" rel="noopener">阅读原文 / Source</a></div>
+
+<section class="tldr" id="tldr">
+  <b class="t">TL;DR</b>
+  <p style="margin:0">标准自注意力等价于一个<b>隐层宽度 = 序列长度 N</b> 的两层 MLP，权重由输入当场生成（fast weights）。序列一长，这个 MLP 就宽得用不起。已有高效注意力其实只做两件事：<b>路由</b>（只访问部分神经元）或<b>压缩</b>（把宽 MLP 换成窄 MLP）。路由精确但看不到全局，压缩看得到全局但丢细节。</p>
+  <p style="margin-bottom:0">MiTA 把两者拼在一起：用少量 <b>landmark 查询</b>各自挑出 top-k 个键值作为「路由专家」，同时把全部 KV 压缩成一个「共享专家」。每个 query 只需关注 <code>m + k</code> 个键值对，复杂度从 O(N²) 降到 O(N(m+k))。</p>
+</section>
+
+<h2 id="problem">1. 先换个视角：注意力就是一个会「现场长出来」的 MLP</h2>
+<p>这篇论文的所有论证都建立在一个等价关系上。把单个 query <code>q</code> 的注意力写出来：</p>
+\[
+\mathrm{Atten}(q,K,V)=V\,\mathrm{softmax}\!\left(K^\top q/\sqrt d\right)
+\]
+<p>直觉：把 <code>K</code> 的每一列看作第一层的一个神经元的「输入权重」，<code>V</code> 的每一列看作该神经元的「输出权重」，softmax（指数激活）是激活函数。于是注意力 = 一个有 N 个隐藏神经元的两层 MLP。和普通 MLP 不同的是：它的权重不是训练出来固定的，而是由当前序列的 K、V 现场生成，所以叫 <b>fast weights</b>。</p>
+<p>所以呢？注意力的代价问题就变成了<b>「这个 MLP 太宽」</b>：隐层宽度随序列长度无界增长，每个 query 都要把 N 个神经元全算一遍，总代价 O(N²)。作者把它称为「unbounded fast-weight scaling」。想让注意力变高效，本质就是想办法让这个 MLP 的有效宽度可控。</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2602.01219v5/fast_weight_scaling_v5.png" alt="论文 Figure 1" loading="lazy">
+  <figcaption>Figure 1（取自原论文）：完整注意力下 fast weights 的宽度随上下文增长；高效方法要么靠路由（如 MoBA）、要么靠压缩（如 TTT）把它「缩」下来。这张图把两条路线放进了同一个框架，是后文所有对比的基础。</figcaption>
+</figure>
+
+<div class="so"><b>所以呢：</b>这个视角让「高效注意力」不再是一堆互不相干的技巧，而是同一个问题的两类解法。论文据此还给现有方法画了一张五维分类表（缩放策略、专家数量、专家类型、专家构造、路由拓扑）。</div>
+
+<h2 id="related">2. 已有方案：只做路由，或只做压缩</h2>
+<p>在这个视角下，现有方法可以分成两派。点开卡片看每一派怎么做、卡在哪。</p>
+
+<div class="card">
+  <button type="button"><div class="h">压缩派：线性注意力 / TTT / Linformer</div><div class="s">把 N 宽的 MLP 整体换成一个固定大小的窄模块</div></button>
+  <div class="body">
+    <svg viewBox="0 0 520 90" font-size="12" font-family="Inter,sans-serif"><rect x="10" y="25" width="150" height="40" rx="6" fill="#f4ead7" stroke="#c9b898"/><text x="85" y="49" text-anchor="middle">N 个 KV（宽 MLP）</text><line x1="160" y1="45" x2="250" y2="45" stroke="#a8643a" stroke-width="1.5"/><text x="205" y="38" text-anchor="middle" fill="#6b6256">压缩</text><rect x="250" y="25" width="110" height="40" rx="6" fill="#f4ead7" stroke="#c9b898"/><text x="305" y="49" text-anchor="middle">固定大小状态</text><line x1="360" y1="45" x2="440" y2="45" stroke="#a8643a" stroke-width="1.5"/><text x="475" y="49" text-anchor="middle">所有 query 共用</text></svg>
+    <p>做法：所有 token 的信息被汇总进一个固定大小的状态（线性注意力的累积矩阵、TTT 的在线更新权重、Linformer 的低秩投影）。每个 query 只和这个小模块交互，因此代价与 N 无关或线性。</p>
+    <p>优点是天然带有全局摘要。卡点是<b>有损</b>：被压缩掉的细节无法再精确访问，需要「逐字找回」的场景（检索、复制）很吃亏。</p>
+  </div>
+</div>
+
+<div class="card">
+  <button type="button"><div class="h">路由派（块级）：MoBA / NSA</div><div class="s">把序列切成固定、不重叠的块，每个 query 只去其中几块</div></button>
+  <div class="body">
+    <svg viewBox="0 0 520 90" font-size="12" font-family="Inter,sans-serif"><rect x="10" y="30" width="60" height="30" fill="#f4ead7" stroke="#c9b898"/><rect x="70" y="30" width="60" height="30" fill="#e8c9a9" stroke="#a8643a"/><rect x="130" y="30" width="60" height="30" fill="#f4ead7" stroke="#c9b898"/><rect x="190" y="30" width="60" height="30" fill="#e8c9a9" stroke="#a8643a"/><rect x="250" y="30" width="60" height="30" fill="#f4ead7" stroke="#c9b898"/><text x="160" y="80" text-anchor="middle" fill="#6b6256">固定块；深色 = 被某个 query 路由选中</text><text x="420" y="49" text-anchor="middle">其余块完全不可见</text></svg>
+    <p>做法：把 MLP 的神经元按位置切成互不重叠的组（块），把每组视作一个专家，query 通过打分只激活其中几个，类似 Mixture-of-Experts。</p>
+    <p>卡点：专家边界由<b>位置</b>而不是内容决定，相关的 token 可能散在不同块里；并且没被选中的块完全看不到，缺少全局摘要。</p>
+  </div>
+</div>
+
+<div class="card">
+  <button type="button"><div class="h">路由派（逐 query）：Spark / DeepSeek Sparse Attention</div><div class="s">每个 query 先「略读」所有键，再各自选 top-k</div></button>
+  <div class="body">
+    <svg viewBox="0 0 520 90" font-size="12" font-family="Inter,sans-serif"><rect x="10" y="25" width="90" height="40" rx="6" fill="#f4ead7" stroke="#c9b898"/><text x="55" y="49" text-anchor="middle">每个 query</text><line x1="100" y1="45" x2="190" y2="45" stroke="#a8643a" stroke-width="1.5"/><text x="145" y="38" text-anchor="middle" fill="#6b6256">轻量打分</text><rect x="190" y="25" width="130" height="40" rx="6" fill="#f4ead7" stroke="#c9b898"/><text x="255" y="49" text-anchor="middle">私有 top-k 键集合</text><text x="430" y="49" text-anchor="middle">N 个 query = N 个专家</text></svg>
+    <p>做法：每个 query 用一个廉价打分器扫一遍所有键，挑出属于自己的 top-k 子集再做精确注意力。</p>
+    <p>卡点：专家是「<b>一人一个</b>」，共有 N 个私有专家，没有共享与复用；打分器本身仍然要扫 N 个键，且同样没有全局摘要。</p>
+  </div>
+</div>
+
+<div class="so"><b>所以呢：</b>路由是「无损但管窥」，压缩是「全局但有损」，它们恰好互补。MiTA 的出发点就是：为什么不两个都要？</div>
+
+<h3>五个维度看清谁没做什么</h3>
+<p>论文用五个维度（缩放策略、专家数量、专家类型、专家构造、路由拓扑）给现有方法分类。下表是我按正文描述整理的<b>简化版</b>，只保留能确定的信息，并非原文 Table 1 的逐格复刻。</p>
+<table>
+<tr><th>方法</th><th>缩放策略</th><th>专家</th><th>如何划分/选择</th><th>全局摘要</th></tr>
+<tr><td>Linear Attn / TTT / Linformer</td><td>压缩</td><td>1 个共享的小模块</td><td>所有 query 共用</td><td>有</td></tr>
+<tr><td>MoBA / NSA</td><td>路由</td><td>固定、不重叠的块</td><td>按位置切块，query 选块</td><td>—</td></tr>
+<tr><td>Spark / DSA</td><td>路由</td><td>N 个（每个 query 一个）</td><td>query 各自 top-k，不复用</td><td>—</td></tr>
+<tr><td class="hl">MiTA</td><td class="hl">路由 + 压缩</td><td class="hl">m 个路由专家 + 1 个共享专家</td><td class="hl">landmark 按键内容 top-k，可复用</td><td class="hl">有</td></tr>
+</table>
+<p class="note">「全局摘要」一列：压缩类方法天然具备；纯路由方法在原文中被描述为缺少全局摘要，这里用「—」表示；MiTA 通过共享专家补上。</p>
+
+<h2 id="method">3. MiTA：用 landmark 把两派接起来</h2>
+<p>先看作者自己的总览图，再按步骤拆开讲每一步「为什么这么做」。</p>
+<figure>
+  <img src="https://arxiv.org/html/2602.01219v5/mita_v9.png" alt="论文 Figure 2 MiTA 示意图" loading="lazy">
+  <figcaption>Figure 2（取自原论文）：每个 query 只关注两类东西——少量压缩后的 KV（共享专家）和一个被路由到的原始 KV 子集（路由专家）。两部分拼在一起，用一次标准 softmax 注意力算出结果。</figcaption>
+</figure>
+
+<ol class="steps">
+  <li><b>造 landmark 查询。</b>对 N 个 query 在均匀窗口上做平均池化，得到 <code>m ≪ N</code> 个 landmark \(\tilde q_i\)。
+    <br><span class="meta">为什么：landmark 是「query 的代表」，让后面的选择只做 m 次而不是 N 次，把昂贵的全局打分摊薄。论文消融中，简单池化比可学习 landmark 更好。</span></li>
+  <li><b>每个 landmark 选 top-k 键值，形成路由专家。</b>
+    \[\mathcal I_i=\mathrm{Top}_k\!\left(K^\top\tilde q_i\right),\quad K^{(i)}=K[:,\mathcal I_i],\;V^{(i)}=V[:,\mathcal I_i]\]
+    直觉：landmark 问「整个序列里和我最相关的 k 个 token 是谁」，这 k 个 KV 对就成了一个专家的全部神经元。
+    <br><span class="meta">为什么好：这个专家是<b>由内容挑出来的</b>，不受位置限制（可变形，deformable）；而且一个专家会被很多 query 复用，不再是 N 个私有专家。图 3 显示被选中的 KV 和被路由的 query 都不局限在 landmark 的局部窗口。</span></li>
+  <li><b>压缩出共享专家。</b>每个 landmark 对全部 K、V 做一次交叉注意力得到 \(\tilde v_i=\mathrm{Atten}(\tilde q_i,K,V)\)。然后让 landmark 查询自己充当「键」、\(\tilde v_i\) 充当「值」：
+    \[\tilde{\mathcal E}(q)=\mathrm{Atten}(q,\tilde Q,\tilde V)\]
+    直觉：这相当于把 N 宽的 MLP 压成 m 宽的小 MLP，每个神经元是一个 landmark 对全序列的摘要。
+    <br><span class="meta">为什么：路由只看到 k 个 token，全局信息靠这个小专家补上。</span></li>
+  <li><b>query 路由并统一计算。</b>每个 query 按与 landmark 的 logit 选择一个路由专家（论文取 s = 1）。把共享专家的 \((\tilde Q,\tilde V)\) 与被选专家的 \((K^{(e)},V^{(e)})\) 拼接，得到
+    \[\mathrm{MiTA}(q)=V^\star\,\mathrm{softmax}\!\left(K^{\star\top}q/\sqrt d\right)\]
+    其中 \(K^\star=[\tilde Q,K^{(e)}]\)，\(V^\star=[\tilde V,V^{(e)}]\)。一个 query 实际关注 <code>m + k·s</code> 个键值对。
+    <br><span class="meta">关键点：拼起来后它就是一次<b>普通的</b> softmax 注意力，所以能直接套 FlashAttention。</span></li>
+</ol>
+
+<h3>动手走一遍：Algorithm 1 的七步</h3>
+<p>点击下方步骤，左边高亮对应的伪代码行，下面是这一步在做什么、张量大致长什么样。（伪代码是我按论文 Algorithm 1 的步骤概述改写的，并非原文照搬。）</p>
+<div class="stepper" id="stepper">
+  <div class="tabs">
+    <button type="button" class="on" data-s="1">1 造 landmark</button><button type="button" data-s="2">2 打分</button><button type="button" data-s="3">3 选 top-k</button><button type="button" data-s="4">4 压缩</button><button type="button" data-s="5">5 共享专家</button><button type="button" data-s="6">6 路由专家</button><button type="button" data-s="7">7 合并</button>
+  </div>
+<pre>
+<span data-s="1" class="on">Q~ = AvgPool(Q)                 # m 个 landmark</span>
+<span data-s="2">S  = K^T Q~                      # 每个 key 对每个 landmark 打分</span>
+<span data-s="3">I_i = TopK(S[:, i], k)            # 每个 landmark 取 k 个 key；(K_i, V_i) 即路由专家</span>
+<span data-s="4">V~ = Atten(Q~, K, V)              # landmark 的值 = 对全序列的摘要</span>
+<span data-s="5">O_shared = Atten(Q, Q~, V~)       # 所有 query 过共享专家</span>
+<span data-s="6">e(q) = argmax_i  q^T q~_i         # query 选最匹配的 landmark
+sort queries by e(q); O_route = Atten(q, K_e, V_e)</span>
+<span data-s="7">O = OnlineSoftmaxMerge(O_shared, O_route)</span>
+</pre>
+  <p class="exp on" data-s="1"><b>把 N 个 query 压成 m 个代表。</b>用均匀窗口做平均池化，一个窗口对应一个 landmark。目的是把「找相关 token」这件昂贵的事从 N 次降到 m 次。<br><span class="shape">Q: N×d → Q~: m×d</span></p>
+  <p class="exp" data-s="2"><b>让每个 landmark 看一遍全部 key。</b>这是整个流程里唯一一次「全局」打分，代价 O(Nm)，而不是 O(N²)。<br><span class="shape">S: N×m</span></p>
+  <p class="exp" data-s="3"><b>每个 landmark 只留 k 个最相关的 KV。</b>这 k 个原始 KV 就是一个路由专家的全部神经元；因为是按内容选的，它们可以来自序列的任何位置。<br><span class="shape">每个专家：K_i, V_i 均为 k 个 token，共 m 个专家</span></p>
+  <p class="exp" data-s="4"><b>给每个 landmark 算一个「摘要值」。</b>landmark 对完整的 K、V 做交叉注意力，得到的 \(\tilde v_i\) 是它对全序列的加权总结。这一步给后面的共享专家提供全局信息。<br><span class="shape">V~: m×d</span></p>
+  <p class="exp" data-s="5"><b>每个 query 都经过共享专家。</b>用 landmark 当键、摘要值当值，等价于把 N 宽 MLP 压成 m 宽 MLP。所有 query 都走这一条，保证看得到全局。</p>
+  <p class="exp" data-s="6"><b>每个 query 再选一个路由专家，精读细节。</b>选择依据是 query 与 landmark 的匹配程度（s = 1，只选一个）。为了让同一专家的 query 能批量计算，先按专家编号排序，再各自做注意力。这一步有不规则 gather，是主要性能瓶颈。</p>
+  <p class="exp" data-s="7"><b>把两路输出合成等价于一次 softmax。</b>用 online softmax 合并共享与路由两部分，数学上等于对 [共享 ; 路由] 拼接后做一次标准注意力。每个 query 最终看了 m + k 个 KV 对。</p>
+</div>
+
+<div class="so"><b>所以呢：</b>复杂度由 O(N²) 变成 O(N(m + ks))。论文实验取 m = k = 25，即每个 query 只看 50 个键值对。实现上先把 query 按所选专家排序，再用 FlashAttention 的 online softmax 合并共享与路由两部分输出；论文承认真正的瓶颈是不规则的 gather（按索引取 KV）这一步，属于访存受限。</div>
+
+<h3>它与标准注意力共用同一套参数</h3>
+<p>MiTA 最终仍是对一组 KV 做一次 softmax 注意力，没有引入新的必需参数，只是换了「参与计算的 KV 集合」。因此用标准注意力训练的模型可以在推理或微调时直接换成 MiTA——这正是后面「热插拔」实验的基础。</p>
+
+<h2 id="insight">4. 几个值得停下来想的点</h2>
+
+<div class="card">
+  <button type="button"><div class="h">为什么路由和压缩缺一不可？</div><div class="s">消融：压缩单用 70.3，路由单用 70.8，合用 71.1</div></button>
+  <div class="body">
+    <p>在 ImageNet（DeiT-T）上，只保留压缩共享专家得 70.3%，只保留路由专家得 70.8%，两者合用 71.1%。路由的贡献更大，说明精确访问关键 token 比全局摘要更重要；但摘要仍有额外增益，且代价很小。</p>
+    <p>另一个信号：精度对 k 比对 m 更敏感（(m,k) 从 16×16 到 25×25 到 36×36，依次为 70.0 → 71.1 → 71.7）。</p>
+  </div>
+</div>
+
+<div class="card">
+  <button type="button"><div class="h">涌现的 token 剪枝效应</div><div class="s">深层里大多数 token 根本不会被选作专家的神经元</div></button>
+  <div class="body">
+    <p>因为路由专家是 top-k 选出来的，越到深层，被选中的 token 越集中在与类别相关的区域，其余 token 事实上被「剪掉」了。这个效果不是人为加的剪枝模块，而是注意力路由自然带出来的。</p>
+    <figure style="margin:10px 0"><img src="https://arxiv.org/html/2602.01219v5/token_pruning.png" alt="论文 Figure 4" loading="lazy"><figcaption>Figure 4（取自原论文）：深层中注意力集中在与类别相关的区域，其余 token 基本不被选中。</figcaption></figure>
+  </div>
+</div>
+
+<div class="card">
+  <button type="button"><div class="h">专家不是局部窗口</div><div class="s">landmark 由窗口池化而来，但它选的 KV 可以来自任何位置</div></button>
+  <div class="body">
+    <p>一个自然的质疑：landmark 来自局部池化，路由是不是只是在做局部聚类？作者给出的可视化（图 3）和重叠分析显示，被选出的 KV 和被路由到该专家的 query 并不局限在 landmark 所在窗口。不过作者也承认，s = 1 时路由与聚类很接近。</p>
+    <figure style="margin:10px 0"><img src="https://arxiv.org/html/2602.01219v5/show_expert_v3.png" alt="论文 Figure 3" loading="lazy"><figcaption>Figure 3（取自原论文）：专家聚集的 KV 与被路由的 query 的空间分布，二者都跨出了 landmark 的局部窗口。</figcaption></figure>
+  </div>
+</div>
+
+<div class="card">
+  <button type="button"><div class="h">标准注意力模型可以「热插拔」成 MiTA</div><div class="s">推理时直接替换，仍保留 95% 以上性能</div></button>
+  <div class="body">
+    <p>用标准注意力训练的模型，测试时换成 MiTA 仍能保持 95% 以上的性能；推理时增大 m 或 k 还能进一步提升精度（图 10）。这是 MiTA 作为标准注意力推广形式的直接证据，也意味着不用重新预训练就能得到一个更省算力的版本。</p>
+  </div>
+</div>
+
+<h2 id="exp">5. 实验结论（一页读完）</h2>
+<div class="metrics">
+  <div class="metric"><div class="n">−77%</div><div class="d">Long Range Arena 总训练时间<br>10.6 h → 2.4 h</div></div>
+  <div class="metric"><div class="n">58.91</div><div class="d">LRA 平均精度，高于标准注意力 58.19、MoBA 56.74</div></div>
+  <div class="metric"><div class="n">81.2%</div><div class="d">ImageNet-1K，MiTA-DeiT-S（DWC + Gate）；DeiT-S 为 79.9%</div></div>
+</div>
+<p><b>ImageNet-1K（从头训练，DeiT 配方）：</b>MiTA-DeiT-T 71.1%，加深度卷积（DWC）后 73.4%，高于 DeiT-T 的 72.2%；Agent-DeiT-T 只有 70.3%。小模型 DeiT-S 上 MiTA 为 79.8%，加 DWC 为 80.6%，DWC + Gate 为 81.2%。</p>
+<p><b>ADE20K 语义分割（推理/微调时替换）：</b>FLOPs 降低 14%–42%，mIoU 下降 1.2–2.8 点，例如 ViT-T 从 39.1 降到 36.5，FLOPs 从 12G 降到 7G；ViT-B 从 49.3 降到 48.1，FLOPs 从 111G 降到 95G。</p>
+<p><b>Long Range Arena：</b>平均 58.91，高于标准注意力 58.19；总时长从 10.6 h 降到 2.4 h，单任务训练吞吐最高提升 10.3 倍。</p>
+
+<h3>想看数字的话</h3>
+<p>下表只列和主线结论相关的几组，数字来自论文表格；MiTA 取 m = k = 25。</p>
+<table>
+<tr><th>ImageNet-1K（DeiT 配方，从头训练）</th><th>Top-1 (%)</th></tr>
+<tr><td>DeiT-T / Agent-DeiT-T</td><td>72.2 / 70.3</td></tr>
+<tr><td>MiTA-DeiT-T / + DWC</td><td>71.1 / <b>73.4</b></td></tr>
+<tr><td>DeiT-S / Agent-DeiT-S</td><td>79.9 / 78.5</td></tr>
+<tr><td>MiTA-DeiT-S / + DWC / + DWC + Gate</td><td>79.8 / 80.6 / <b>81.2</b></td></tr>
+<tr><td>ViT-5-S（4.7G FLOPs）</td><td>82.2</td></tr>
+<tr><td>MiTA-ViT-5-S / + DWC（均 4.5G FLOPs）</td><td>81.3 / 81.7</td></tr>
+</table>
+<table>
+<tr><th>ADE20K 分割（mIoU）</th><th>标准注意力</th><th>MiTA</th><th>FLOPs 降低</th></tr>
+<tr><td>ViT-T</td><td>39.1（12G）</td><td>36.5（7G）</td><td>42%</td></tr>
+<tr><td>ViT-S</td><td>45.8（33G）</td><td>44.5（25G）</td><td>24%</td></tr>
+<tr><td>ViT-B</td><td>49.3（111G）</td><td>48.1（95G）</td><td>14%</td></tr>
+<tr><td>ViT-L</td><td>53.3（622G）</td><td>50.5（508G）</td><td>18%</td></tr>
+</table>
+<table>
+<tr><th>Long Range Arena</th><th>平均精度</th><th>总训练时间</th></tr>
+<tr><td>标准注意力</td><td>58.19</td><td>10.6 h</td></tr>
+<tr><td>Agent Attention</td><td>58.22</td><td>1.9 h</td></tr>
+<tr><td>MoBA（route-only 变体）</td><td>56.74</td><td>4.6 h</td></tr>
+<tr><td class="hl">MiTA</td><td class="hl">58.91</td><td class="hl">2.4 h</td></tr>
+</table>
+<table>
+<tr><th>消融（ImageNet，基准 71.1）</th><th>结果</th></tr>
+<tr><td>Landmark 构造：随机 / 1D 池化 / 可学习 / 卷积 / 深度卷积 / ToMe</td><td>70.6 / 70.4 / 66.3 / 67.0 / 68.8 / 71.3</td></tr>
+<tr><td>(m, k)：16 / 25 / 36</td><td>70.0 / 71.1 / 71.7</td></tr>
+<tr><td>仅压缩 / 仅路由 / 两者合用</td><td>70.3 / 70.8 / 71.1</td></tr>
+</table>
+<p class="note">LRA 的 MiTA 在 Agent Attention 面前并不是最快（1.9 h vs 2.4 h），但精度略高；它对标准注意力的优势是时间，对 MoBA 的优势是精度。</p>
+
+<h2 id="limit">6. 局限：读的时候该留一个心眼</h2>
+<div class="cols">
+  <div class="col"><h4>证据范围</h4><p>实验主要在视觉与 LRA 上。作者因算力限制<b>没有测试 LLM 解码</b>，「模态无关」目前只是主张。</p></div>
+  <div class="col"><h4>工程现实</h4><p>理论 FLOPs 降低不等于实测变快：gather 是不规则访存，容易受带宽限制。作者以 DSA 的优化 kernel 为例说明可缓解，但本文并未实现。</p></div>
+  <div class="col"><h4>精度代价</h4><p>在标准注意力预训练的模型上切换到 MiTA，微调后会损失 0.3–1.6 个点；ViT-5-S 上 MiTA 为 81.3%，比 82.2% 低 0.9。</p></div>
+  <div class="col"><h4>设计未尽</h4><p>s = 1 没有充分发挥专家组合的表达力；可学习 landmark 比池化差，原因只是假设为梯度冲突，没有证实；LRA 超参未对每个方法单独调。</p></div>
+</div>
+<p>总的来看：作者用「注意力 = 动态 MLP」这个视角把路由与压缩统一起来，并给出了一个简单可落地的组合。要判断它能否进入大模型长上下文场景，还得看 LLM 上的结果与真实 kernel 的速度。</p>
+
+<p style="margin-top:36px" class="meta">另见论文中的图 7（相关注意力方法的可视化对比）：
+<a href="https://arxiv.org/html/2602.01219v5/attention_compare.png" target="_blank" rel="noopener">查看原图 ↗</a></p>
+</main>
+<footer>
+  原文：<a href="https://arxiv.org/abs/2602.01219v5" target="_blank" rel="noopener">Mixture-of-Top-k Attention: Efficient Attention via Scalable Fast Weights</a> · arXiv · Qishuai Wen 等<br>
+  图片均取自原论文（arXiv HTML 版），版权归原作者所有。本页为中文导读，数字以原文为准。
+</footer>
+<script>
+document.querySelectorAll('.card > button').forEach(function(b){
+  b.addEventListener('click', function(){ b.parentElement.classList.toggle('open'); });
+});
+
+(function(){
+  var st=document.getElementById('stepper');
+  st.querySelectorAll('.tabs button').forEach(function(b){
+    b.addEventListener('click',function(){
+      var n=b.getAttribute('data-s');
+      st.querySelectorAll('[data-s]').forEach(function(e){
+        e.classList.toggle('on', e.getAttribute('data-s')===n);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
