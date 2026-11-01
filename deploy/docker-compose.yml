@@ -16,6 +16,7 @@ services:
 networks:
   pg-data:
     name: pg-data
+    external: true
   nginx-edge:
     name: nginx-edge
     external: true
