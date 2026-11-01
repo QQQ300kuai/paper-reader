@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="paper-title" content="SoL-Pi: Recursively Scaling Auto-Research Loops for Efficient Agent Harness">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoL-Pi 导读：让 AI 自己去「研究」怎么给 Agent 省 token，筛出四个真正管用的机制</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf6ea;--bg2:#f4ead7;--line:#e8dcc7;--ink:#2e2a24;--sub:#6b6256;--acc:#a8643a;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans SC",sans-serif;line-height:1.85;font-size:16px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;gap:18px;flex-wrap:wrap;font-size:14px;align-items:center}
+nav a{color:var(--sub);text-decoration:none}
+nav a:hover{color:var(--acc)}
+nav .src{margin-left:auto;color:var(--acc);font-weight:600}
+main{max-width:800px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:30px;line-height:1.35;margin:8px 0 6px}
+h2{font-size:23px;margin:56px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:28px 0 6px}
+.meta{color:var(--sub);font-size:14px}
+a{color:var(--acc)}
+p{margin:12px 0}
+.tldr{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:24px 0}
+.tldr b.t{display:block;font-size:13px;letter-spacing:.08em;color:var(--sub);margin-bottom:6px}
+code,.mono{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--bg2);padding:1px 5px;border-radius:4px}
+figure{margin:22px 0;background:#fff8;border:1px solid var(--line);border-radius:10px;padding:14px}
+figure img{width:100%;display:block;border-radius:4px;background:#fff}
+figcaption{font-size:14px;color:var(--sub);margin-top:10px;line-height:1.7}
+.so{border-left:3px solid var(--line);padding:2px 14px;margin:14px 0;background:var(--bg2);border-radius:0 6px 6px 0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.metric{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+.metric .n{font-size:30px;font-weight:700;color:var(--acc);line-height:1.2}
+.metric .d{font-size:13px;color:var(--sub);line-height:1.5}
+.card{border:1px solid var(--line);border-radius:10px;margin:12px 0;background:var(--bg2)}
+.card button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:12px 18px}
+.card button:hover{background:#0000000a}
+.card .h{font-weight:700}
+.card .s{color:var(--sub);font-size:14px}
+.card .body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease;padding:0 18px}
+.card.open .body{max-height:1200px;opacity:1;padding:0 18px 14px}
+.card .body svg{width:100%;height:auto;margin:6px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.col{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--bg2)}
+.col h4{margin:0 0 4px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:14px 0}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left}
+th{background:var(--bg2)}
+td.hl,th.hl{font-weight:700;color:var(--acc)}
+.note{font-size:13px;color:var(--sub);margin-top:-6px}
+.stepper{border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:14px 16px;margin:20px 0}
+.stepper .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.stepper .tabs button{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--sub);border-radius:6px;padding:3px 10px;transition:all .2s}
+.stepper .tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.stepper .exp{display:none;margin:0}
+.stepper .exp.on{display:block}
+.pipe{display:flex;flex-direction:column;gap:6px;margin:16px 0;font-size:14px}
+.pipe .row{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:stretch}
+.pipe .k{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:600}
+.pipe .v{border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+footer{border-top:1px solid var(--line);padding:24px;text-align:center;color:var(--sub);font-size:14px}
+@media (max-width:880px){.metrics,.cols{grid-template-columns:1fr}.pipe .row{grid-template-columns:1fr}nav .src{margin-left:0}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="#tldr">一句话</a><a href="#problem">问题</a><a href="#related">已有方案</a><a href="#method">方法</a><a href="#mech">四个机制</a><a href="#insight">细节</a><a href="#exp">实验</a><a href="#limit">局限</a>
+  <a class="src" href="https://arxiv.org/abs/2609.20519" target="_blank" rel="noopener">原文 ↗</a>
+</nav>
+<main>
+<div class="meta">arXiv 2609.20519 · NVIDIA / NTU / MIT · Haozhe Liu, Tian Ye, …, Enze Xie, Song Han · 2026-09-17</div>
+<h1>SoL-Pi：让 AI 自己去「研究」怎么给 Agent 省 token</h1>
+<div class="meta">论文原题：SoL-Pi: Recursively Scaling Auto-Research Loops for Efficient Agent Harness · <a href="https://arxiv.org/abs/2609.20519" target="_blank" rel="noopener">阅读原文 / Source</a> · <a href="https://github.com/NVlabs/SoL-Pi" target="_blank" rel="noopener">代码</a></div>
+
+<section class="tldr" id="tldr">
+  <b class="t">TL;DR</b>
+  <p style="margin:0">编码 Agent 一跑就是几小时，token 账单主要由「harness」（夹在模型和环境之间的那层代码：怎么调工具、怎么管上下文）决定。人工调 harness 很慢，而让 AI 自动演化 harness 又容易<b>只在搜索用的任务上有效</b>。</p>
+  <p style="margin-bottom:0">这篇论文的做法是：把自动研究循环放大到 <b>152 个想法方向 × 535 个可执行环境</b>，用「能力不能掉、效率至少提升一项」两道闸门筛选，并把最终评测集严格隔离。最后只活下来四个机制，合成 SoL-Pi。在 EdgeBench 上，它的得分约为基线 Pi 的 94%，token 流量少 <b>44.7%–49.0%</b>，API 成本降约三分之一。</p>
+</section>
+
+<h2 id="problem">1. 先看问题：长任务里，token 花在哪、谁来优化</h2>
+<p>当 Agent 从「补全一段代码」变成「无人值守跑几小时」，它的工作就是一条很长的轨迹：思考、调用工具、读反馈、再思考。每一轮请求都要把越来越长的历史重新发给模型，所以<b>总 token 随轮数近似累积增长</b>，token 效率因此成了系统问题，而不只是单次调用的问题。</p>
+<p>已有的省钱办法大多在「每个 token 更便宜」这一侧：更快的注意力 kernel 和推理服务、量化、换小模型。论文走的是正交的一条路：<b>不动模型，改 harness</b>，让同样的任务发出更少的 token。这样做不需要训练，还能和前面几类办法叠加。</p>
+<p>难点在于 harness 的各部分耦合很紧：工具调用、上下文管理、验证、委派、恢复、终止互相牵连。一个局部看起来省 token 的改动，可能把成本推到后面的步骤，或让任务失败。过去靠工程师读长轨迹、找规律、改代码，成本高、不好规模化。</p>
+
+<div class="so"><b>所以呢：</b>这里要回答的不只是「有哪些省 token 的技巧」，而是「能不能让 AI 自动、可靠地发现这些技巧，并且发现的东西在没见过的任务和模型上也成立」。后一半才是全文的重心。</div>
+
+<h2 id="related">2. 已有方案：自动改 harness，但容易「考前押题」</h2>
+<p>让 AI 改进 harness 并不新。论文只拿与它形成对比的几类来讲；点开看每类做什么、卡在哪。</p>
+
+<div class="card">
+  <button type="button"><div class="h">自动演化 harness：Meta-Harness / RHI</div><div class="s">搜索 harness 程序或提示规格，用分数当反馈</div></button>
+  <div class="body">
+    <svg viewBox="0 0 520 90" font-size="12" font-family="Inter,sans-serif"><rect x="10" y="25" width="110" height="40" rx="6" fill="#f4ead7" stroke="#c9b898"/><text x="65" y="49" text-anchor="middle">候选 harness</text><line x1="120" y1="45" x2="190" y2="45" stroke="#a8643a" stroke-width="1.5"/><rect x="190" y="25" width="120" height="40" rx="6" fill="#f4ead7" stroke="#c9b898"/><text x="250" y="49" text-anchor="middle">在搜索任务上打分</text><line x1="310" y1="45" x2="380" y2="45" stroke="#a8643a" stroke-width="1.5"/><rect x="380" y="25" width="120" height="40" rx="6" fill="#f4ead7" stroke="#c9b898"/><text x="440" y="49" text-anchor="middle">保留 / 继续改</text></svg>
+    <p>Meta-Harness 把 harness 当成可执行程序来搜索，并用先前的代码、分数和执行轨迹作为反馈，在任务表现与上下文成本之间维护帕累托前沿；RHI 则迭代地改写针对单个任务的 agent 循环提示规格。</p>
+    <p>卡点：评估和搜索用的是同一批（或高度重叠的）任务。论文引用的一项研究（Wang 等）在留出任务上发现，演化出来的 harness 容易对搜索任务过拟合，在没见过的任务上收益很有限。</p>
+  </div>
+</div>
+
+<div class="card">
+  <button type="button"><div class="h">上下文压缩类：AgentDiet / ACON / Context-Folding</div><div class="s">在运行时丢掉冗余历史、压缩观察</div></button>
+  <div class="body">
+    <svg viewBox="0 0 520 90" font-size="12" font-family="Inter,sans-serif"><rect x="10" y="25" width="130" height="40" rx="6" fill="#f4ead7" stroke="#c9b898"/><text x="75" y="49" text-anchor="middle">越来越长的历史</text><line x1="140" y1="45" x2="220" y2="45" stroke="#a8643a" stroke-width="1.5"/><text x="180" y="38" text-anchor="middle" fill="#6b6256">压缩 / 折叠</text><rect x="220" y="25" width="110" height="40" rx="6" fill="#f4ead7" stroke="#c9b898"/><text x="275" y="49" text-anchor="middle">更短的上下文</text></svg>
+    <p>这类方法各自提供一种控制上下文增长的手段：删掉冗余、过时内容，优化观察和历史的压缩方式，或让 Agent 自己决定何时折叠上下文。</p>
+    <p>卡点：它们大多是「一个人设计的一个机制」。本文关心的是另一件事：<b>自动发现并筛选</b>跨多个 harness 组件的改动，并且验证它们能迁移。</p>
+  </div>
+</div>
+
+<div class="so"><b>所以呢：</b>论文的差异不在于某个具体压缩算法，而在于<b>怎么发现和验证</b>：更大的搜索面、跨很多环境，以及把最终评测与搜索彻底隔开。</div>
+
+<h2 id="method">3. 本文方法：一个「先广后深」、带两道闸门的自动研究漏斗</h2>
+<p>先看作者的总览图：左边是自动研究循环，右边是最终结果。</p>
+<figure>
+  <img src="https://arxiv.org/html/2609.20519v1/teaser-funnel-v10.png" alt="论文 Figure 1：SoL-Pi 自动研究漏斗与 EdgeBench 结果" loading="lazy">
+  <figcaption>Figure 1（取自原论文）：(a) 研究环境给 AI 提供任务，研究 AI 读执行轨迹、提出候选改动，经过能力与效率闸门过滤想法池；留下的四个机制整合成 SoL-Pi，冻结后再到没见过的基准上评测。(b) EdgeBench 上原生 harness、Pi 与完整 SoL-Pi 的得分与 API 成本对比。</figcaption>
+</figure>
+
+<h3>3.1 闸门：怎么判断一个改动「算数」</h3>
+<p>先交代一个设计，因为后面所有结论都靠它：在实验开始前，<b>能力指标、容差和效率指标就被固定下来</b>，并且与优化 Agent 隔离，防止它「改规则」来刷分。候选要依次过两道闸：</p>
+<ol>
+  <li><b>能力闸：</b>每一个能力指标都要落在预先声明的容差内。</li>
+  <li><b>效率闸：</b>至少提升一项声明的效率指标。</li>
+</ol>
+<p>两关都过的候选里，只保留在这些指标上互不被支配的（nondominated）结果。直觉是：只看省了多少 token 太容易作弊，砍掉关键信息就能省；所以先要求「活干得一样好」，再问「省了没有」。</p>
+
+<h3>3.2 先广后深：用隔离的一次性实例做搜索</h3>
+<p>外层「广」：从 152 个方向出发，分属六族：context、progress、tools、delegation、prompt/policy、improvement &amp; evaluation。正式分配 rollout 预算前，先做 Oracle Analysis：读已有开发轨迹，找出基线 harness 里「本可避免的工作」。每个方向必须指出具体的开销来源，并提出相应改动。</p>
+<p>内层「深」：每个方向独立走经典 autoresearch 循环（提出改动、实现、跑固定实验、看结果、保留/修改/丢弃），并加上基于 Ralph Loop 的迭代实现：实现者按显式的完成标准反复改，<b>独立的 reviewer</b>检查通过后才进入评测，审查不过就返工。每次迭代有多条探索轨迹，由独立分析器各看一条（找重复动作、上下文增长、大体积观察、诊断信号稀疏之处），再由 reducer 合成候选级摘要，指导下一轮提案。</p>
+<p>每个搜索都是共享技能模板的<b>一次性实例</b>：复制模板、设参数、跑完，只保留候选和证据，丢弃改过的编排代码。这样某条线失败不会牵连别的线，想要更广就多开线，想要更深就在线内多迭代。</p>
+
+<h3>3.3 隔离：为什么说结果「没有泄漏」</h3>
+<p>搜索用 535 个可执行环境：495 个由 GitHub issue–PR 对构造（修复前的仓库状态加离线依赖，PR 与回归测试对 Agent 隐藏，只留「修复前失败、修复后通过」的），另 40 个是先写好可执行验证器再造的合成任务（多条合法解法路径）。</p>
+<p>最终评测用的 EdgeBench 完全不进搜索：harness 与接受规则先冻结，留出结果<b>永不回流</b>，验证失败就是直接拒绝，而不是接着优化。这条纪律正是对前面「过拟合」问题的回应。</p>
+
+<div class="so"><b>所以呢：</b>它能说「迁移」，靠的不是某个巧妙算法，而是流程：指标预先固定、评测集冻结后才碰、失败不返工。不过要注意：搜索规模（约 150 方向、500 环境）只描述了他们做了多大，论文明确说这<b>不构成 scaling law</b>。</div>
+
+<h2 id="mech">4. 活下来的四个机制：各管 Agent 循环的一个环节</h2>
+<p>先给一张总图，说明四个机制在 Agent 循环的哪些位置起作用，再逐个拆开。</p>
+<figure>
+  <img src="https://arxiv.org/html/2609.20519v1/method_v2.png" alt="论文 Figure 4：四个机制的执行路径与回退边界" loading="lazy">
+  <figcaption>Figure 4（取自原论文）：灰色是基线流量，绿色是机制路径与节省，红色是额外成本或验证失败。(a) Action Fusion：API 调用从 3 次降到 2 次；(b) Online Context Compact：只有预计节省超过重写成本才压缩；(c) ObservationPack：大结果前两次请求发全文，之后换成句柄加 1 KB 摘录；(d) Evidence-Preserving Reducer：低成本模型压缩日志，确定性校验失败就回退原文。</figcaption>
+</figure>
+
+<div class="pipe">
+  <div class="row"><div class="k">Agent 改完代码</div><div class="v">→ <b>Action Fusion</b>：改动和后续命令合并成一次请求</div></div>
+  <div class="row"><div class="k">环境返回输出</div><div class="v">→ <b>Evidence-Preserving Reducer</b> 压缩构建/测试日志；<b>ObservationPack</b> 避免大结果被反复全文重发</div></div>
+  <div class="row"><div class="k">完成一个计划步骤</div><div class="v">→ <b>Online Context Compact</b>：判断现在压缩上下文划不划算</div></div>
+</div>
+
+<h3>Action Fusion：少一次模型往返</h3>
+<p>基线 Pi 常常先编辑文件，再单独发一条命令去测试、构建或运行。Action Fusion 给文件修改类工具加一个可选的「后续命令」字段，两个动作作为一次工具请求发出，结果在一个观察里返回，省掉中间那次模型往返。如果后续命令需要先看修改结果才能决定，就保持分开。</p>
+
+<h3>Online Context Compact：只在「划算」时压缩</h3>
+<p>直觉：压缩上下文不是免费的。它会改掉已缓存的前缀，导致 prompt cache 要重写。所以问题是「现在压，省下的输入 token 值不值得这次缓存重写的代价」。</p>
+<p>做法：Agent 通过 <code>update_plan</code> 维护计划，每完成一步就是一个决策点。此时 harness 用「已完成步骤之间的请求数」和「剩余步骤数」估计还要发多少请求，再用「按已观察到的增长速度多久会填满窗口」给估计封顶。成本闸门比较「预计节省的输入」与「估计的缓存重写额外成本」；后续的压缩还要计入未收回的重写成本，并要求更大的节省余量。闸门通过、或上下文逼近上限时，才调用 Pi 自带的压缩。</p>
+
+<h3>ObservationPack：大输出只「全文露脸」两次</h3>
+<p>大工具输出会在之后每次请求里重复出现，哪怕其中大部分早已无关。ObservationPack 把超过 10 KiB 的结果存到本地，先完整发送接下来的两次请求；从第三次起，换成「稳定句柄 + 原始大小 + 首尾若干完整行的短摘录」。Agent 需要时可通过句柄按页取回精确内容。小结果原样保留。</p>
+
+<h3>Evidence-Preserving Reducer：让便宜模型读日志，但要验货</h3>
+<p>针对至少 4 KiB、来自预设命令集的构建/测试日志（文件读取与搜索结果不走这条路）。harness 先归档原文，再让较便宜的模型（论文实现用 GPT-5.6 Luna，high）提炼关键证据，写成紧凑的「回执」。随后<b>确定性验证器</b>检查回执的 schema、源文件哈希、退出状态、逐字引文和大小。验证失败、疑似含凭据、或回执并没变小，就回退到原日志。</p>
+<p>它和 ObservationPack 协调：Reducer 先处理，ObservationPack 识别回执标记并跳过，以保住已验证的证据。分工是：辅助模型只负责提取证据，诊断和决定下一步仍由主 Agent 负责。</p>
+
+<div class="so"><b>所以呢：</b>这四个机制有个共同点：都在「减少重复劳动」，但每个都保留了回退路径（可拆开的命令、可取回的原文、验证失败回原日志、不划算就不压缩）。这正是它们能通过「能力不能掉」闸门的原因。</div>
+
+<h2 id="insight">5. 几个值得停下来想的点</h2>
+
+<div class="card">
+  <button type="button"><div class="h">token 少了，为什么 cache 写入反而多了、成本还降了？</div><div class="s">GPT-5.6 Sol：cache 读取 2.13B → 1.06B，cache 写入 0.0141B → 0.0316B，成本 $1,339 → $894</div></button>
+  <div class="body">
+    <p>缩短上下文可能改掉已缓存的前缀，让它重新写缓存；而缓存里的输入也要计费。所以「尽量保住长前缀」并不总是整个任务里最便宜的选择。Online Context Compact 和 ObservationPack 就是用一点前缀复用，换更少的重复输入。</p>
+    <p>读法：评估时要看<b>整个任务的总成本</b>与任务质量，而不是只盯着缓存命中率。这也是为什么第一个机制要显式地算「重写成本」。</p>
+  </div>
+</div>
+
+<div class="card">
+  <button type="button"><div class="h">案例：Action Fusion 是怎么被 AI「研究」出来的</div><div class="s">27 次迭代、四个阶段</div></button>
+  <div class="body">
+    <p>Oracle 分析发现大量相邻动作重复，并预测在完全触发时可减少约 11.5% 的 token，于是单开一条 Action Fusion 线。基线阶段发现<b>只靠提示词让模型触发融合动作并不稳定</b>，于是 Agent 扩展了工具 schema，把融合动作直接暴露出来，得到没有非法调用的稳定基线。之后在开发任务上优化提示和 schema。</p>
+    <p>有意思的是：Agent 自己引入了「触发率」作为任务得分之外的中间验收指标；最终配置同时看这两项，冻结后再过留出验证。这说明自动研究可以自发造出针对机制的中间指标。</p>
+  </div>
+</div>
+
+<div class="card">
+  <button type="button"><div class="h">机制组合起来是 1+1&gt;2 吗？</div><div class="s">论文说「与互补一致」，但并未证明交互效应</div></button>
+  <div class="body">
+    <p>在完整栈里，每个机制在各自触发的任务子集上，token 效率增益都比单独使用时更大；ObservationPack 在完整栈里变得更「挑」，可能因为与 Reducer 在观察多的轨迹上有重叠。</p>
+    <p>但作者也说得很克制：这是在各配置自己的触发子集上比较，<b>不能把交互效应分离出来</b>，只是描述性的。</p>
+  </div>
+</div>
+
+<div class="card">
+  <button type="button"><div class="h">换模型后，机制还灵吗？</div><div class="s">Opus 5 上触发更少，但触发时仍然有效</div></button>
+  <div class="body">
+    <p>harness 只在 GPT-5.6 Sol 的轨迹上优化，却不经任何再搜索直接用在 Opus 5 上：得分保留 Pi 的 94.3%，token 流量降 44.7%，成本降 33.5%。机制在 Opus 5 上触发率与强度都更低，作者认为这可能与只在 Sol 轨迹上优化有关，但每个配置在触发的任务上仍提升了 token 效率。</p>
+  </div>
+</div>
+
+<h2 id="exp">6. 实验结论（一页读完）</h2>
+<div class="metrics">
+  <div class="metric"><div class="n">−49.0%</div><div class="d">EdgeBench 总 token 流量（GPT-5.6 Sol，对比 Pi）<br>2.15B → 1.10B</div></div>
+  <div class="metric"><div class="n">93.7%</div><div class="d">保留 Pi 的平均得分<br>42.0 vs 44.8</div></div>
+  <div class="metric"><div class="n">−33.2%</div><div class="d">API 成本（对比 Pi）<br>$1,339 → $894</div></div>
+</div>
+<p><b>EdgeBench（公开的 51 题）：</b>相对原生 harness，完整 SoL-Pi 的成本分别比 Codex（GPT-5.6 Sol）低 50.0%，比 Claude Code（Opus 5）低 54.3%。另一个「性能」配置（GPT-5.6 Sol 下只用 ObservationPack）得分 47.2，比 Pi 高 5.3%，同时 token 少 6.1%。</p>
+<p><b>Terminal-Bench 4（63 道 CPU 任务）：</b>Codex 与 Pi 各解出 18 题，SoL-Pi 解出 15 题；总成本 $211.12 vs Pi 的 $286.45（−26.3%），单题成本 $14.07 vs $15.91。<b>IMO 2026（6 题，Lean 4 验证）：</b>Codex 过 5 题（$114.47），Pi 与 SoL-Pi 各过 3 题，SoL-Pi 总成本 $62.69、单题 $20.90 最低。</p>
+<p><b>Agent 集群（kernel 优化，2 小时）：</b>SoL-Pi 集群达到 1,127 周期、成本 $60.11；单个 Codex 为 1,333 周期、$39.20；Pi 集群为 1,366 周期、$82.12。即同样预算下 SoL-Pi 集群比 Pi 集群便宜 26.8%，结果也更好，但单 Agent 仍是最便宜的。</p>
+
+<table>
+<tr><th>EdgeBench · GPT-5.6 Sol</th><th>总 token（B）</th><th>成本 ($)</th><th>平均得分</th></tr>
+<tr><td>Codex</td><td>3.05</td><td>1,787</td><td>34.7</td></tr>
+<tr><td>Pi（基线）</td><td>2.15</td><td>1,339</td><td>44.8</td></tr>
+<tr><td class="hl">SoL-Pi [Efficiency]</td><td class="hl">1.10</td><td class="hl">894</td><td class="hl">42.0</td></tr>
+<tr><td>SoL-Pi [Performance]</td><td>2.02</td><td>1,271</td><td>47.2</td></tr>
+</table>
+<table>
+<tr><th>EdgeBench · Opus 5（未再搜索）</th><th>总 token（B）</th><th>成本 ($)</th><th>平均得分</th></tr>
+<tr><td>Claude Code</td><td>2.00</td><td>2,535</td><td>43.7</td></tr>
+<tr><td>Pi（基线）</td><td>2.37</td><td>1,741</td><td>44.8</td></tr>
+<tr><td class="hl">SoL-Pi [Efficiency]</td><td class="hl">1.31</td><td class="hl">1,158</td><td class="hl">42.2</td></tr>
+<tr><td>SoL-Pi [Performance]</td><td>2.10</td><td>1,605</td><td>50.5</td></tr>
+</table>
+<p class="note">数字取自论文 Table 2；「Performance」在 GPT-5.6 Sol 下是 ObservationPack，在 Opus 5 下是 Action Fusion。所有成本按 2026-08-17 的 API 价格计算。</p>
+
+<h2 id="limit">7. 局限：读的时候该留一个心眼</h2>
+<div class="cols">
+  <div class="col"><h4>效率换了一点能力</h4><p>完整栈（Efficiency 点）的得分是 Pi 的 93.7%（GPT-5.6 Sol）/ 94.3%（Opus 5）；在 Terminal-Bench 4 上少解了 3 题（15 vs 18）。「性能相当」是相对的。</p></div>
+  <div class="col"><h4>迁移证据还「初步」</h4><p>只在一个搜索后端上优化，换到 Opus 5 时机制触发更少；作者自己用的词是 preliminary evidence。</p></div>
+  <div class="col"><h4>评测范围有限</h4><p>EdgeBench 只用了公开 51/134 题（其中 11 题用于对冻结候选的单向验收，其余 40 题做最终泛化评测）；Terminal-Bench 4 排除了依赖 GPU 的任务。</p></div>
+  <div class="col"><h4>愿景大于证据</h4><p>「预训练 harness」是假设；「递归式效率提升」（更省的 harness 降低下一轮搜索成本）是长期设想，论文明确说并未被实证；搜索成本高，没有做广度/深度的受控对比，也没有 scaling law。</p></div>
+</div>
+<p>总的来看：这篇论文最有价值的不是四个具体 trick，而是一套<b>可审计的流程</b>：预先固定指标、双闸门筛选、一次性隔离的搜索实例、冻结后才碰评测集。要判断它能否成为通用做法，还需要更多后端和更多基准上的验证。</p>
+</main>
+<footer>
+  原文：<a href="https://arxiv.org/abs/2609.20519" target="_blank" rel="noopener">SoL-Pi: Recursively Scaling Auto-Research Loops for Efficient Agent Harness</a> · arXiv · Haozhe Liu 等（NVIDIA / NTU / MIT）· <a href="https://github.com/NVlabs/SoL-Pi" target="_blank" rel="noopener">GitHub</a><br>
+  图片取自原论文（arXiv HTML 版），版权归原作者所有。本页为中文导读，数字以原文为准。
+</footer>
+<script>
+document.querySelectorAll('.card > button').forEach(function(b){
+  b.addEventListener('click', function(){ b.parentElement.classList.toggle('open'); });
+});
+</script>
+</body>
+</html>
