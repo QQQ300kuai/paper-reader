@@ -284,6 +284,11 @@ LOGO_SVG = (
 )
 
 
+def asset_version() -> str:
+    """Cache-busting token: changes whenever any static file changes."""
+    return str(max((int(f.stat().st_mtime) for f in STATIC_DIR.iterdir() if f.is_file()), default=0))
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -522,6 +527,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         template = TEMPLATES_DIR.joinpath("index.html").read_text(encoding="utf-8")
         html = (
             template
+            .replace("__ASSET_V__", asset_version())
             .replace("__BASE_PATH__", BASE_PATH)
             .replace("__LOGO_SVG__", LOGO_SVG)
             .replace("__COUNT__", str(len(entries)))
