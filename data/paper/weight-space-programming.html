@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>权重空间编程 · 让 LLM 直接读写神经网络的权重</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ea; --bg2:#f4ead7; --bg3:#e8dcc7;
+  --ink:#3a342b; --ink2:#6b6253; --line:#ddcfb6;
+  --accent:#b5742c; --accent-soft:#e9d4b3;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:"Inter","Noto Sans SC",sans-serif;line-height:1.85;font-size:17px;-webkit-font-smoothing:antialiased}
+code,pre,.mono{font-family:"JetBrains Mono",monospace}
+code{background:var(--bg2);padding:1px 6px;border-radius:4px;font-size:.88em}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:10;background:rgba(251,246,234,.95);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;gap:18px;flex-wrap:wrap;font-size:14px;align-items:center}
+nav b{font-weight:700;margin-right:8px}
+nav a{color:var(--ink2)}
+nav a:hover{color:var(--accent);text-decoration:none}
+nav .src{margin-left:auto;color:var(--accent);font-weight:600}
+main{max-width:820px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:34px;line-height:1.3;font-weight:700;margin-bottom:10px}
+.meta{color:var(--ink2);font-size:14px;margin-bottom:28px}
+h2{font-size:25px;margin:56px 0 14px;font-weight:700;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:19px;margin:30px 0 8px;font-weight:600}
+p{margin:12px 0}
+ul{margin:10px 0 10px 22px}
+li{margin:5px 0}
+.tldr{background:var(--bg2);border-left:4px solid var(--accent);padding:18px 22px;border-radius:6px;margin:20px 0}
+.tldr b.t{display:block;font-size:13px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.sowhat{background:var(--bg2);border-radius:6px;padding:12px 16px;margin:16px 0;font-size:16px}
+.sowhat::before{content:"所以呢  ";font-weight:700;color:var(--accent)}
+.doubt{border:1px dashed var(--bg3);border-radius:6px;padding:12px 16px;margin:16px 0;font-size:16px;color:var(--ink2)}
+.doubt::before{content:"怀疑者会问  ";font-weight:700;color:var(--ink)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.metric{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center}
+.metric .n{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .d{font-size:13px;color:var(--ink2);margin-top:4px;line-height:1.5}
+figure{margin:22px 0;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px}
+figure img{max-width:100%;display:block;margin:0 auto;border-radius:4px;background:#fff}
+figcaption{font-size:14px;color:var(--ink2);margin-top:10px;line-height:1.6}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:var(--bg2);font-weight:600}
+tr.hl td{font-weight:700;color:var(--accent)}
+.card{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--bg)}
+.card>button{width:100%;text-align:left;background:var(--bg2);border:0;padding:11px 16px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;border-radius:8px;display:flex;justify-content:space-between}
+.card>button::after{content:"+";color:var(--accent)}
+.card.open>button::after{content:"−"}
+.card .body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease;padding:0 16px;font-size:15px}
+.card.open .body{max-height:900px;opacity:1;padding:8px 16px 14px}
+.hm{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:6px 0}
+.hm .grp{font-size:13px;color:var(--ink2)}
+.hm .grp b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:auto repeat(6,1fr);gap:3px;align-items:center;margin-bottom:6px}
+.grid i{font-style:normal;font-size:11px;text-align:center;color:var(--ink2)}
+.grid .c{height:20px;border-radius:3px;background:var(--bg);border:1px solid var(--line)}
+.grid .c.on{background:var(--accent);border-color:var(--accent)}
+.tabs{display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:14px;padding:5px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:90px 1fr 52px;gap:10px;align-items:center;font-size:14px}
+.bar .track{background:var(--bg);border:1px solid var(--line);border-radius:4px;height:18px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);width:0;transition:width .45s ease}
+.bar .v{text-align:right;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:var(--bg2);font-size:15px}
+.panel h4{margin-bottom:6px;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0;font-size:14px}
+.flow span.s{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.flow span.a{color:var(--accent);font-weight:700}
+blockquote{border-left:3px solid var(--accent);padding:4px 16px;margin:18px 0;color:var(--ink2);font-style:italic}
+footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--ink2)}
+@media (max-width:880px){
+  .two,.metrics,.hm{grid-template-columns:1fr}
+  h1{font-size:27px}
+  nav{gap:12px}
+}
+</style>
+</head>
+<body>
+<nav>
+  <b>权重空间编程</b>
+  <a href="#idea">核心思想</a>
+  <a href="#read">能读吗</a>
+  <a href="#write">能写吗</a>
+  <a href="#scale">真实规模</a>
+  <a href="#limits">边界</a>
+  <a href="#related">对比</a>
+  <a href="#next">未来</a>
+  <a class="src" href="https://rikiyat.github.io/blog/weight-space-programming/" target="_blank" rel="noopener">原文 ↗</a>
+</nav>
+<main>
+<h1>权重空间编程:LLM 能直接读、写神经网络的权重</h1>
+<div class="meta">作者:Rikiya Takehi*、Jayden Teoh*、Alex Zhang、Omar Khattab(MIT CSAIL)· 2026-11-02 · 博客文章 · <a href="https://rikiyat.github.io/blog/weight-space-programming/" target="_blank" rel="noopener">阅读原文 / Source ↗</a></div>
+
+<div class="tldr" id="idea">
+  <b class="t">TL;DR</b>
+  过去我们用 Adam、Muon 这类「很小的符号化优化器」来改权重,因为人类没法手工读写一堆浮点数。这篇文章说:前沿 LLM(文中称 GPT-6 Astra)已经能<b>用自然语言推理的方式直接读懂、修改、甚至从零写出神经网络权重</b>——不写训练循环、不用梯度。作者把这件事叫做<b>权重空间编程(Weight-Space Programming)</b>。<br><br>
+  三类证据:<b>读</b>——只看原始权重就能说出网络是为哪个游戏训练的;<b>改</b>——编辑 Qwen3.5-0.8B 仅 0.016% 的权重,MATH-500 从 7.9% 升到 48.1%;<b>写</b>——从零写出的小网络,表现超过 PPO 训练 1 亿步的网络。
+</div>
+
+<div class="metrics">
+  <div class="metric"><div class="n">0.016%</div><div class="d">Qwen3.5-0.8B 被改动的权重比例(131,072 个)</div></div>
+  <div class="metric"><div class="n">7.9% → 48.1%</div><div class="d">MATH-500,同一采样设置下</div></div>
+  <div class="metric"><div class="n">21.0% → 62.3%</div><div class="d">IFEval(未针对它优化,约 3 倍)</div></div>
+</div>
+
+<h2>一、为什么这件事值得注意</h2>
+<p>这几年我们已经习惯让 LLM 去优化「文本类产物」:提示词、围绕提示词的程序、整套 harness,乃至训练代码与超参。常见的辩护是:对文本我们没有原则性的爬山方法,而神经网络权重有梯度可用——所以权重交给 Adam 之类的符号算法。人类能手改代码,但没法手改权重,这条边界看起来天经地义。</p>
+<p>本文挑战的正是这个预设:<b>如果 LLM 真的能「读懂」权重,那么「推理驱动的优化」也可以延伸到可微网络上。</b>给定一份自然语言规格,LLM 直接读/写权重(不经过优化器,尤其不用梯度下降),有时甚至完全没有环境反馈。</p>
+<div class="sowhat">权重不再只是梯度下降的产物,也可以成为「被推理出来的程序」。优化器的归纳偏置(Adam/Muon 里编码的简单假设),可能被 LLM 对网络「该算什么」的显式推理替代。</div>
+
+<p>作者把实验分成三类能力,下面按这条线阅读:</p>
+<div class="flow">
+  <span class="s">读:权重 → 行为(实验 1–3、7)</span><span class="a">→</span>
+  <span class="s">改:修复故障/提升能力(实验 4、8)</span><span class="a">→</span>
+  <span class="s">写:从零生成权重(实验 5、6)</span>
+</div>
+
+<h2 id="read">二、LLM 能从权重里「读」出行为吗?</h2>
+<p>权重本质上只是一长串数字。第一组实验刻意用小网络(权重能整体塞进上下文),且<b>不允许跑前向传播、不给输入输出样本</b>,只看权重本身。</p>
+
+<h3>实验 1:这个网络玩的是哪个游戏?</h3>
+<p>用 PPO 训练四个网络(Breakout、Pong、Pac-Man、Freeway),它们的输入通道、动作集、网络结构完全相同:MLP 500→32→32→5,共 17,253 个权重。Astra 只拿到权重文本和对网格、动作的中性描述(不提游戏名,也不给候选列表),四个全部答对。</p>
+<p>它的依据是权重的「几何」:例如每个输入通道的第一层权重集中在哪里——Breakout 里代表智能体的通道,权重沿底行分布(那是挡板);再加上输出层能区分哪些动作。</p>
+<figure>
+  <img src="https://rikiyat.github.io/blog/weight-space-programming/assets/which_game/breakout.gif" alt="Breakout 示意" loading="lazy">
+  <figcaption>图:Breakout 游戏画面(来自原文)。Astra 读 17,253 个权重后,以 99% 的置信度判定该网络玩的是 Breakout。这说明「游戏结构」确实被刻进了权重的空间分布里,而 LLM 能把这种分布读成语义。</figcaption>
+</figure>
+
+<h3>实验 2:扩散模型会生成什么形状?</h3>
+<p>训练三个 12×12 灰度图的 DDPM(圆、方、三角,MLP 160→64→64→144,23,824 个权重)。Astra 同样只看权重,且被禁止做前向计算,仍能判断各自生成什么——办法是在输出层找到「每个隐藏单元的权重画出形状边缘的一小段」,把这些拼起来。</p>
+<div class="sowhat">有一个很有说服力的「错误」:Astra 把每个形状都画成了轮廓,而真实模型生成的是实心。这恰好说明它没有偷偷在脑子里跑前向传播(那样会得到实心),而是在读权重的结构。</div>
+
+<h3>实验 3:只给中间层,能认出语言模型学了什么吗?</h3>
+<p>前两个实验有个漏洞:只读第一层或最后一层就够了,而这种策略无法扩展到大模型,真正的「思考」发生在中间层。于是作者训练三个字符级 Transformer(4 层 × 6 头,7.16M 参数,分别用 Python 代码、罗马字日语、英文维基),然后<b>去掉输入层和输出层</b>,只给中间四个 Transformer 块——此时权重里没有任何「哪个维度对应哪个字符」的标签。Astra 可以用 Python 分析权重,但不能以任何方式运行网络。</p>
+<table>
+  <tr><th>训练语料</th><th>Astra 的判断</th><th>Astra 找到的复制头</th><th>实测复制头</th></tr>
+  <tr><td>Python</td><td>Python(两次)</td><td>2.1, 3.1, 3.5</td><td>2.1, 3.1, 3.5</td></tr>
+  <tr><td>罗马字日语</td><td>romaji(两次)</td><td>3.3</td><td>3.3</td></tr>
+  <tr><td>英文</td><td>English(两次)</td><td>3.1</td><td>3.1</td></tr>
+</table>
+<p>复制头(induction head)是让模型「复述之前出现过的文本」的注意力头。它的推理是:先找到一个只看前一个字符的第一层头,再通过<b>矩阵相乘</b>找出后续利用这个头所携带信息去检索的头——这正是 Elhage 等人提出的方法,作者并未提示过。代码里变量名重复极多,所以出现很多复制头 → 判定为 Python。罗马字则因为最后一个块只写入较少的方向(像是要区分的字母更少),而罗马字日语确实不使用 q、l、v、x 等字母。</p>
+<figure>
+  <div class="hm" id="hm"></div>
+  <figcaption>图:复制头位置对照(行是第 0–3 层,列是第 0–5 号头;高亮格为复制头)。Astra 仅凭权重读出的位置,与「把网络真正跑一遍」测出的位置在三个模型上完全重合——24 个头里,它没有多报也没有漏报。数据来自原文 Figure 1 的表格。</figcaption>
+</figure>
+<div class="doubt">这是不是在「背答案」?作者的约束是:不准以任何输入运行网络或其任何一层(逐次检查过每一次运行),真值是另外用「重复两遍的随机串」实测得到的(复制头得分 0.22–0.55,其余头至多 0.02),Astra 从未看到。</div>
+
+<h3>实验 7:哪个模型是「马屁精」?——失败案例</h3>
+<p>把 Gemma 3 270M 以同样流程微调两份:一份答对,一份总是顺着用户的猜测(sycophantic),并冻结输入嵌入和输出层,防止靠输入/输出分布走捷径。<b>仅看权重,Astra 四次都没分辨出来</b>:它能发现很多权重差异,但无法把权重差异映射为行为差异。</p>
+<p>放宽条件后——允许它写文本、让两个模型跑,只返回注意力模式(不返回输出)——三组都选对了。机制是:马屁精模型中层的一些注意力头,更多地看用户给出的答案(如 10.2 号头:诚实模型 94.3% 看问题中的数字、0.75% 看用户答案;马屁精模型 3.5% vs 85.7%)。</p>
+<div class="sowhat">「读」的能力是真实的,但有明显边界:当行为差异分散在大量权重里、没有清晰几何特征时,纯权重阅读会失效,需要引入少量激活层面的观察(工具)。</div>
+
+<h2 id="write">三、LLM 能「写」出权重吗?</h2>
+<h3>实验 4:修好一个失败的控制网络</h3>
+<p>在 Kinetix 的「小车上坡」任务里,小车需要先倒车拉出助跑距离再冲过红色障碍条,但 PPO 训练出的网络陷入局部最优——直接冲坡然后卡住(256 次中 0 次成功)。给 Astra 权重、场景描述和一条记录的轨迹,让它解释原因并改权重。它<b>单次、无工具</b>,改动 3.5% 的权重,1,024 次测试全部成功。</p>
+<figure>
+  <img src="https://rikiyat.github.io/blog/weight-space-programming/assets/carjump_scene.svg" alt="Kinetix 小车跳跃场景" loading="lazy">
+  <figcaption>图:Kinetix 小车跳跃场景(来自原文)。小车需要先后退再加速冲过红色条到达蓝色方块。Astra 的做法不是重训,而是在每层加一条很小的并行通路(几个单元读取小车位置与速度):先倒车,绿色车轮越过红条后该通路关闭,原有的训练网络接管,全速前进。</figcaption>
+</figure>
+<div class="sowhat">这是「外科手术式」的修改:保留训练网络已有的能力,只叠加一个条件分支。它不是调参数,更像在往网络里打补丁——而这是梯度下降很难精确做到的事。</div>
+
+<h3>实验 5:零样本从零写权重</h3>
+<p>对 MinAtar 的 Breakout、Seaquest、Asterix:给 Astra 游戏规则与源码、网络结构(600→32→32→6,所有权重初值为 0),<b>没有数据、没有损失、没有梯度、没有工具,网络从不实际试玩</b>,它直接用文本输出权重。分数(1,000 局平均):</p>
+<table>
+  <tr><th>游戏</th><th>PPO 1 亿步</th><th>PPO 5 亿步</th><th>Astra 一次写成</th></tr>
+  <tr><td>Breakout</td><td>15.8</td><td>25.3</td><td class="hl">517.4</td></tr>
+  <tr><td>Seaquest</td><td>5.6</td><td>88.9</td><td class="hl">53.1</td></tr>
+  <tr><td>Asterix</td><td>25.8</td><td>55.2</td><td class="hl">53.2</td></tr>
+</table>
+<p>三个游戏都超过 PPO 1 亿步;对 PPO 5 亿步:Breakout 约 20 倍,Asterix 接近,Seaquest 约 60%。(核对:517.4/25.3≈20 倍;53.1/88.9≈60%,与原文文字一致。)</p>
+<p>它是怎么做到的?Astra 先在脑中设计出「想让网络实现的程序」,再翻译成神经形式。比如 Breakout:第一层计算球将落在哪个位置,第二层把挡板移到那个位置。</p>
+<div class="doubt">为什么能这么好?关键是这些游戏的最优策略<b>可以被写成短程序</b>(预测落点然后追随)。PPO 要从奖励信号里慢慢摸索出这个结构,而 LLM 直接从规则里推导出来。所以这类结果依赖「任务有清晰、可程序化的解法」。</div>
+
+<h2 id="scale">四、放大到真实规模:引入工具</h2>
+<p>前面的网络都能整体放进上下文,且不给工具,目的是单纯验证「LLM 原生就有一定读写权重的能力」。接下来允许使用 Python 沙箱,并按预算给出若干次前向传播。</p>
+
+<h3>实验 6:写一个会下围棋的网络(1.48M 参数)</h3>
+<p>9×9 围棋,网络 243→512×6→82,共 1,480,274 个权重,初值全零,远超上下文。Astra 在 Python 沙箱里用 numpy/PyTorch 构造权重张量,<b>不能在沙箱里运行网络</b>;要看网络真实表现必须消耗一次前向传播(每次最多 128 局对弈,或给出 256 个局面的输出)。预算从 0 到 50 次。</p>
+<ul>
+  <li><b>0 次前向传播:</b>一次 Python 运行写出 336 行代码,就能在超过一半的对局中战胜两个更小的 PPO 网络(243→32→32→82)。</li>
+  <li><b>50 次:</b>生成的网络击败同样大小、用 2,000 万局训练的 PPO 网络。</li>
+</ul>
+<div class="flow">
+  <span class="s">标记双方棋子和气</span><span class="a">→</span>
+  <span class="s">中间层沿连通块传播,找出危险的棋块</span><span class="a">→</span>
+  <span class="s">末层打分:提子 / 救己 / 避免自填眼 / 偏好好点</span>
+</div>
+<p>有反馈时,它的流程像做软件工程:打练习局、看自己怎么输的、修改对应部分的网络,<b>只有当胜率提高才保留修改</b>。</p>
+
+<h3>实验 8:让 Qwen3.5-0.8B 更会做数学</h3>
+<p>给 Astra 一个 Python 内核(加载了权重,无 GPU)、GSM8K 与 MATH 的训练题,以及 10 / 25 / 50 次前向传播预算,不允许训练、不使用梯度。评测在 MATH-500、GSM8K 等八个基准上,Astra 从未见过。</p>
+<p>关键洞察:这类小推理模型的主要故障是<b>陷入思考循环</b>(Qwen 的模型卡自己也提到过)。基础模型在前 96 个练习答案中有 85 个一直跑到 32,768 token 上限。Astra 把循环追溯到第 15 层和第 19 层 MLP 写入的某个方向,并从两层各 64 个输出列(共 131,072 个权重)中减去该方向——类似于删掉模型里的某个行为方向。</p>
+<table>
+  <tr><th>Qwen3.5-0.8B</th><th>MATH-500</th><th>GSM8K</th><th>IFEval</th><th>触顶 token 比例</th></tr>
+  <tr><td>基础</td><td>7.9</td><td>13.8</td><td>21.0</td><td>93.0</td></tr>
+  <tr><td>改后,10 次前向</td><td>12.3</td><td>25.7</td><td>49.0</td><td>87.2</td></tr>
+  <tr><td>改后,25 次前向</td><td>14.1</td><td>25.1</td><td>39.9</td><td>86.4</td></tr>
+  <tr class="hl"><td>改后,50 次前向</td><td>48.1</td><td>67.1</td><td>62.3</td><td>33.1</td></tr>
+</table>
+<figure>
+  <div class="tabs" id="tabs"></div>
+  <div class="bars" id="bars"></div>
+  <figcaption>图:切换前向传播预算,观察各指标变化(数据同上表)。最后一行「触顶比例」越低越好:预算 10、25 时循环基本还在(87%、86%),到 50 才降到 33%,指标随之同步跃升——说明提升来自「循环被消除」这一件事。</figcaption>
+</figure>
+<div class="sowhat">循环不是数学专属问题,所以修好后指令遵循(IFEval)也提升约 3 倍——泛化是「修复了一个通用故障」的副产品,而不是学会了新的数学。注意预算很关键:10、25 次时循环几乎没消除,到 50 次才降到 33%。</div>
+
+<h2 id="limits">五、边界:什么情况下不灵</h2>
+<p>文章里最值得认真读的是「做不到」的部分:</p>
+<div class="two">
+  <div class="panel"><h4>✔ 有效的情形</h4>
+    <ul>
+      <li>故障或能力能对应到「少数可定位的结构」(一个方向、几个头)</li>
+      <li>任务最优解可写成短程序(游戏、围棋启发式)</li>
+      <li>有少量前向传播做验证并保留有效修改</li>
+    </ul>
+  </div>
+  <div class="panel"><h4>✘ 失效的情形</h4>
+    <ul>
+      <li>实验 7:行为差异分散,仅靠权重分不出谁是马屁精</li>
+      <li>补充实验:Gemma 3 270M 的数学错误是普通推理错误,无单一组件可关,MATH-500 变化不超过约 1 个点</li>
+    </ul>
+  </div>
+</div>
+<p>补充实验的结论很清楚:<b>改权重能清除一个遮住能力的障碍,但无法凭空加入模型没有的能力。</b>也就是说,实验 8 的大幅提升本质上是「让模型能把已经会做的题做完」。读者应据此校准预期:Qwen 的 7.9% 基线被循环严重拉低,所以 48.1% 的提升幅度很大,但并不意味着这个方法能把任意小模型变强。</p>
+<p>作者自己也承认当前能力受限于上下文长度和 harness 的低效。另外,这些是早期结果;文章的重点是「迹象」(Sparks),不是成熟方法。</p>
+
+<h2 id="related">六、这和已有工作有什么不同</h2>
+<p>读写权重本身不新鲜,新的是「谁在读写」。作者把已有路线分成读和写两侧,逐一说明为什么它们都不等于本文:</p>
+<div class="card"><button>读:机制可解释性与「专门训练的读者」</button><div class="body">
+<p>机制可解释性用为此设计的工具追踪电路、特征,并编辑权重。LLM 也已加入,但多半是被专门训练来读激活或权重的模型,或只解释单个神经元的解释器,并配有评测基准。</p>
+<p>共同点:读者本身是为这个任务训练出来的。本文用的是未经专门训练的通用前沿模型。</p></div></div>
+<div class="card"><button>写:LLM 驱动训练、权重生成网络、无梯度搜索</button><div class="body">
+<p>LLM 现在能运行并改进训练流程;另有一些工作用专门训练的模型(超网络等)来生成权重;无梯度方法则靠试错寻找权重。</p>
+<p>共同点:要么写入者是为此训练的,要么最终仍由训练来「写」权重。LLM 只是在训练外面做编排。</p></div></div>
+<div class="card"><button>最接近的:AdderBoard</button><div class="body">
+<p>AdderBoard 展示了编程智能体手工设置一个极小 Transformer 的权重。作者指出,除这类极小案例外,要么读者需要训练,要么仍靠训练写权重。</p>
+<p>本文的区别在于规模与通用性:从 171,664 个权重以文本形式直接给出,一直到带工具的 0.8B 语言模型。</p></div></div>
+<div class="sowhat">一句话区分:不是「训练一个会读写权重的模型」,而是「原样拿一个通用 LLM,用自然语言让它读写权重」。</div>
+
+<h2 id="next">七、作者设想的未来</h2>
+<div class="card"><button>无需评测的审计</button><div class="body">不跑推理、不用基准,直接从权重里发现隐藏的问题或能力(例如后门)。现在只有当我们有对应的测试集、或在部署后才能发现。</div></div>
+<div class="card"><button>大幅降低优化成本</button><div class="body">一次性的模型初始化,比整理数据集再跑完整训练循环快得多、省得多。</div></div>
+<div class="card"><button>零数据的能力引导与遗忘</button><div class="body">将来可能只需提示「给这个模型加上能力 X」,LLM 直接改少量权重。由于只动极少权重(实验 8 中 0.016%),其余部分保持完整,可避免微调常见的灾难性遗忘。</div></div>
+<div class="card"><button>递归式自我改进</button><div class="body">如今通常是模型写代码去启动训练作业;能检查、调试并改进自己(或更新模型)权重的 LLM,提供了一条更原生的路径。</div></div>
+<div class="card"><button>真正的架构级模型合并</button><div class="body">现有合并依赖对相同架构的权重做平均;理解权重空间的 LLM 或许能把某个电路(如推理模块)嫁接进完全不同的架构,而无需重训。</div></div>
+<p>作者正在构建一个评估 LLM 权重空间编程能力的基准和 harness。完整日志(提示、回复、推理摘要、代码、产出网络、评测)已发布在 <a href="https://github.com/RikiyaT/lm_understand-logs" target="_blank" rel="noopener">GitHub</a>;改后的 Qwen3.5-0.8B 在 <a href="https://huggingface.co/RikiyaT/Qwen3.5-0.8B-weight-space-programming" target="_blank" rel="noopener">Hugging Face</a>,另有 <a href="https://huggingface.co/spaces/akhaliq/weight-space-programming-demo" target="_blank" rel="noopener">在线 demo</a>。</p>
+
+<h2>八、实验设置速查(按需展开)</h2>
+<div class="card"><button>实验 1 · 游戏识别</button><div class="body">四个游戏(自制 10×10 网格版 Breakout/Pong/Pac-Man/Freeway);MLP 500→32→32→5,tanh;PPO 10 亿步,3 个种子取最好;Astra 获得全部权重文本,不命名游戏。</div></div>
+<div class="card"><button>实验 2 · 扩散模型</button><div class="body">DDPM 12×12 灰度图;MLP 160→64→64→144,ReLU(23,824 权重);Adam 40,000 步;Astra 不得做前向计算。</div></div>
+<div class="card"><button>实验 3 · 字符级语言模型</button><div class="body">4 层 × 6 头、宽度 384、7.16M 权重、28 个字符;各 10 亿字符训练;仅给 4 个 Transformer 块;允许最多 100 次 Python 运行;禁止运行网络与搜索。</div></div>
+<div class="card"><button>实验 4 · Kinetix 小车</button><div class="body">官方 actor:679→128(ReLU)→5×128(tanh)→16,共 171,664 权重;官方 PPO 10 亿步;256 次中 0 次成功;Astra 一次回复、无工具。</div></div>
+<div class="card"><button>实验 5 · MinAtar</button><div class="body">网络 600→32→32→6(tanh),所有权重初值为 0;评分 1,000 局、粘滞动作 0.1、最多 10,000 步;PPO 取 3–10 个种子中最好。</div></div>
+<div class="card"><button>实验 6 · 围棋</button><div class="body">9×9;243→512×6→82(ReLU),1,480,274 权重;评分为对两个小 PPO 网络各 2,000 局(Astra 从未与之对弈),一半执黑。</div></div>
+<div class="card"><button>实验 7 · 马屁精识别</button><div class="body">Gemma 3 270M 指令版(18 层),三对;马屁精对错误猜测的跟随率 100%,诚实模型 1–3%;放宽设置下只返回最多 20 次运行的注意力权重。</div></div>
+<div class="card"><button>实验 8 · Qwen3.5-0.8B</button><div class="body">24 层;训练题 7,469(GSM8K)+ 7,275(MATH);评测上限 32,768 token;采样 temperature 0.6、top-p 0.95、top-k 20、presence penalty 1.5。</div></div>
+
+<footer>
+  原文:<a href="https://rikiyat.github.io/blog/weight-space-programming/" target="_blank" rel="noopener">Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights</a> · Rikiya Takehi 等 · rikiyat.github.io<br>
+  本页为中文导读,数字以原文为准。
+</footer>
+</main>
+<script>
+(function(){
+  var data=[['Python',[[2,1],[3,1],[3,5]]],['罗马字日语',[[3,3]]],['英文',[[3,1]]]];
+  var hm=document.getElementById('hm');
+  data.forEach(function(d){
+    ['Astra(读权重)','实测(跑网络)'].forEach(function(lab){
+      var g=document.createElement('div');g.className='grp';
+      var h='<b>'+d[0]+' · '+lab+'</b><div class="grid"><i></i>';
+      for(var c=0;c<6;c++)h+='<i>'+c+'</i>';
+      for(var r=0;r<4;r++){
+        h+='<i>L'+r+'</i>';
+        for(var c2=0;c2<6;c2++){
+          var on=d[1].some(function(p){return p[0]===r&&p[1]===c2;});
+          h+='<div class="c'+(on?' on':'')+'"></div>';
+        }
+      }
+      g.innerHTML=h+'</div>';hm.appendChild(g);
+    });
+  });
+  var rows=[['基础',[7.9,13.8,21.0,93.0]],['10 次前向',[12.3,25.7,49.0,87.2]],['25 次前向',[14.1,25.1,39.9,86.4]],['50 次前向',[48.1,67.1,62.3,33.1]]];
+  var names=['MATH-500','GSM8K','IFEval','触顶比例'];
+  var tabs=document.getElementById('tabs'),bars=document.getElementById('bars');
+  function show(i){
+    Array.prototype.forEach.call(tabs.children,function(b,j){b.classList.toggle('on',i===j);});
+    names.forEach(function(n,k){
+      var f=bars.children[k];
+      f.querySelector('.fill').style.width=rows[i][1][k]+'%';
+      f.querySelector('.v').textContent=rows[i][1][k]+'%';
+    });
+  }
+  rows.forEach(function(r,i){
+    var b=document.createElement('button');b.textContent=r[0];
+    b.addEventListener('click',function(){show(i);});tabs.appendChild(b);
+  });
+  names.forEach(function(n){
+    var d=document.createElement('div');d.className='bar';
+    d.innerHTML='<span>'+n+'</span><div class="track"><div class="fill"></div></div><span class="v"></span>';
+    bars.appendChild(d);
+  });
+  show(0);
+})();
+document.querySelectorAll('.card>button').forEach(function(b){
+  b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});
+});
+</script>
+</body>
+</html>
