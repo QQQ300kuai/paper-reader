@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="OneRec Technical Report">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OneRec · 论文导读（推荐算法演进 10/11）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="../tiger/index.html">TIGER</a>
+<a href="../hstu/index.html">HSTU</a>
+<a class="current" href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">推荐算法演进 · 第 10 / 11 篇 · 生成式</div>
+<h1>OneRec：用一个端到端的生成模型，替掉召回、粗排、精排的整条级联</h1>
+<p class="sub">快手的工业落地：语义 ID 分词 → 多尺度编码器 → MoE 解码器 → 用奖励系统做 RL 偏好对齐。</p>
+<div class="meta">OneRec Team · 快手 · 2025 · <a href="https://arxiv.org/abs/2506.13695" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+<div class="tldr"><b class="t">TL;DR</b><p>此前的生成式推荐（TIGER、HSTU）大多还嵌在原有系统里，只替换其中一个环节。OneRec 的野心是<b>整个换掉</b>：用一个 encoder-decoder 模型，直接从用户历史生成他可能喜欢的视频（以语义 ID 的形式），不再有召回、粗排、精排的级联。</p><p>三条主线：① <b>结构</b>：RQ-Kmeans 分词 + 四路用户特征编码 + MoE 解码器；② <b>训练</b>：预训练后做 RL，用 P-Score 等奖励对齐偏好，改进的 GRPO（ECPO）；③ <b>工程</b>：训练 / 推理 MFU 达 23.7% / 28.8%，OPEX 仅为传统流水线的 10.6%，已承接快手主场景约 25% 的 QPS，App 停留时长 +0.54%（快手）与 +1.24%（快手极速版）。</p></div>
+<div class="pathbar">路线：<a class="s" style="text-decoration:none;color:inherit" href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>→<a class="s" style="text-decoration:none;color:inherit" href="../wide-and-deep/index.html">Wide&Deep</a>→<a class="s" style="text-decoration:none;color:inherit" href="../youtube-dnn/index.html">YouTubeDNN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dssm-two-tower/index.html">双塔 DSSM</a>→<a class="s" style="text-decoration:none;color:inherit" href="../din/index.html">DIN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dien/index.html">DIEN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../sasrec/index.html">SASRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../tiger/index.html">TIGER</a>→<a class="s" style="text-decoration:none;color:inherit" href="../hstu/index.html">HSTU</a>→<span class="on">OneRec</span>→<a class="s" style="text-decoration:none;color:inherit" href="../survey-generative-recsys/index.html">生成式综述</a></div>
+</header>
+<section id="version">
+<div class="card"><button class="card-head"><span><span class="ti">版本说明：本页基于 Technical Report，而不是 2025 年 2 月的原始论文</span><span class="de">点开看两者的差别，以及为什么这样选</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>OneRec 有两个公开版本：2025 年 2 月的原始论文 <a href="https://arxiv.org/abs/2502.18965" target="_blank" rel="noopener">OneRec: Unifying Retrieve and Rank with Generative Recommender and Iterative Preference Alignment ↗</a>，以及 2025 年 6 月的 Technical Report（本页所依据）。</p>
+<ul>
+<li><b>原始论文</b>的特点：提出 encoder-decoder + 稀疏 MoE，<b>session-wise 生成</b>（一次生成一整个会话的视频列表，而不是逐个预测下一个），并用<b>迭代偏好对齐（IPA）</b>：基于个性化奖励模型选「自我困难负样本」，再做 DPO。</li>
+<li><b>Technical Report</b>的特点：更完整地交代了分词（协同信号 + RQ-Kmeans）、四路用户特征编码、奖励系统与 ECPO、MFU / OPEX 等工程数据，以及 scaling 实验。</li>
+</ul>
+<p>选 Technical Report 的原因：它是更晚、更完整的版本，且包含线上规模与成本数据，更适合回答「端到端能否取代级联」这条主线。代价是：原始论文里 session-wise 生成和 DPO 这两个设计，本页没有展开。如果你想读原始论文，可以通过上面的链接查看。</p>
+</div></div>
+</section>
+
+<section id="why">
+<h2><span class="n">1</span>问题：级联架构的三个根本矛盾</h2>
+<p>工业推荐几乎都是漏斗：召回出几千个，粗排缩到几百，精排打分，再重排。这套东西很成熟，但作者认为它已经成为瓶颈，原因有三：</p>
+<div class="grid">
+<div class="panel"><h4>算力碎片化</h4><p>在快手，服务阶段超过 50% 的资源花在通信和存储，而不是计算。排序模型自己的训练 / 推理 MFU 只有 4.6% / 11.2%，远低于 LLM 社区。</p></div>
+<div class="panel"><h4>目标冲突</h4><p>点击、时长、点赞，加上创作者与平台生态，目标有上百个，分散在各阶段。召回模型受制于排序模型，排序又受制于上游结果，没有统一的优化目标。</p></div>
+<div class="panel"><h4>跟不上 AI 进展</h4><p>scaling law、RL 等 LLM 领域验证过的方法，在级联结构里难以直接应用。</p></div>
+</div>
+<figure>
+<img src="https://ar5iv.labs.arxiv.org/html/2506.13695/assets/intro.png" alt="级联架构与 OneRec 的对比" loading="lazy">
+<figcaption>图 2：上：级联推荐系统（召回、粗排、精排各有多种策略和模型）。下：OneRec 用 encoder-decoder 在奖励模型的指导下，端到端生成用户喜欢的视频。<span class="src">Figure 2 from the original paper (arXiv:2506.13695)</span></figcaption>
+</figure>
+<div class="so"><b>所以呢？</b>回看这条路线：DIN/DIEN 优化的是级联里的<b>精排</b>；SASRec 偏<b>召回</b>；HSTU 同时做召回和排序，但仍可嵌入级联；OneRec 则宣称整个级联可以被一个生成模型取代。这是整个系列里「问题定义」变化最大的一步。</div>
+</section>
+
+<section id="arch">
+<h2><span class="n">2</span>架构：分词 → 编码 → 解码</h2>
+<h3>一、Tokenizer：把视频变成粗到细的语义 ID</h3>
+<p>思路与 <a href="../tiger/index.html">TIGER</a> 一致：十亿级、不断增长的视频库不能直接用原子 ID 做输出，要映射到固定大小的词表。OneRec 在 TIGER 基础上做了两个改动：</p>
+<ul>
+<li><b>输入加入协同信号：</b>TIGER 的语义 ID 只来自内容特征。OneRec 先把「协同相似度高的视频对」的多模态表示对齐，再做量化，使语义 ID 同时反映内容和用户行为。</li>
+<li><b>RQ-VAE 换成 RQ-Kmeans：</b>每层直接对残差做 K-means 得到码本，迭代 3 层。论文称其重建质量、码本利用率、均衡性都优于 RQ-VAE。</li>
+</ul>
+<figure>
+<img src="https://ar5iv.labs.arxiv.org/html/2506.13695/assets/tokenizer.png" alt="OneRec Tokenizer" loading="lazy">
+<figcaption>图 3：Tokenizer。左：先对齐多模态表示与协同信号；右：用 RQ-Kmeans 做逐层残差量化，得到「粗到细」的语义 ID。<span class="src">Figure 3 from the original paper</span></figcaption>
+</figure>
+<h3>二、Encoder：用四条通路看用户</h3>
+<table>
+<tr><th>通路</th><th>内容</th><th>长度 / 处理</th></tr>
+<tr><td>用户静态</td><td>uid、年龄、性别等</td><td>压成一个紧凑表示</td></tr>
+<tr><td>短期</td><td>最近的交互</td><td>最近 20 条</td></tr>
+<tr><td>正反馈</td><td>高参与度的交互</td><td>256 条</td></tr>
+<tr><td>终身</td><td>超长历史，最长可达 10 万个视频</td><td>先层次聚类压缩到 2000 条，再用 QFormer 的 128 个可学习 query 压成定长</td></tr>
+</table>
+<p>四路输出拼接后加位置编码，送入若干层完全可见（非因果）的自注意力 encoder，得到整体的多尺度用户表示。可以看到：<b>DIN 的「按需看行为」、SASRec 的「序列建模」、HSTU 的「超长序列」</b>，在这里都变成输入侧的工程组件。</p>
+<h3>三、Decoder：MoE 自回归生成</h3>
+<p>解码器以用户表示为条件，自回归地逐个输出目标视频的语义 ID（粗到细，3 个码字），每层的前馈网络是 MoE，以在不显著增加计算量的前提下扩容。论文采用 DeepSeek 的 loss-free 负载均衡策略，据称使 loss 下降 0.2。</p>
+<div class="so"><b>读法提示：</b>Encoder 把「用户」压成一段表示，Decoder 把「视频」展开成一串码字。这与机器翻译的 encoder-decoder 完全同构，只是源语言是用户行为，目标语言是语义 ID。</div>
+</section>
+
+<section id="rl">
+<h2><span class="n">3</span>最有新意的部分：奖励系统与偏好对齐</h2>
+<p>先问一个关键问题：预训练只是在拟合「过去系统曝光过的物品分布」，目标是下一个 token。所以模型的上限就是旧推荐系统的上限，无法超越它。作者因此引入<b>on-policy 强化学习</b>，让模型在自己生成的物品空间里，根据奖励去学。</p>
+<figure>
+<img src="https://ar5iv.labs.arxiv.org/html/2506.13695/assets/reward_system.png" alt="奖励系统" loading="lazy">
+<figcaption>图 5：奖励系统的三个部分，分别给模型生成的视频打 Preference Reward（P-Score）、Format Reward 和特定的 Industrial Reward。<span class="src">Figure 5 from the original paper</span></figcaption>
+</figure>
+<div class="card open"><button class="card-head"><span><span class="ti">偏好奖励 P-Score：不再手工调权重</span><span class="de">用神经网络学出个性化的融合分</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>传统做法把点击、点赞、评论、时长等多个预测值（xtr）按手工权重加权求和，既不准，也不个性化，还会引起目标冲突。OneRec 用一个以 SIM 为骨架的多塔网络学出<b>个性化的融合分</b>（P-Score）。每个塔对应一个目标，用二元交叉熵作辅助任务，再由最后的 MLP 融合出对该用户的偏好分。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">ECPO：给 GRPO 的负优势提前剪裁</span><span class="de">为了解决 RL 训练不稳定</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>对每个用户，用旧策略采样 G 个物品，计算各自的优势（相对分组内其他物品）。原版 GRPO 对负优势样本允许很大的策略比 \(\pi_\theta/\pi_{old}\)，容易梯度爆炸。ECPO 对负优势样本<b>提前剪裁</b>：把策略比限制在略高于 \(1+\epsilon\) 的范围内（论文设 \(\delta=0.1\)），同时保留负优势的作用。论文还去掉了 KL 项，因为 RL 与 SFT 是一起训练的。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">格式奖励：RL 带来的「非法 ID」副作用</span><span class="de">论文称为 squeezing effect</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>引入 RL 后，模型生成「不存在的语义 ID」的概率明显上升。论文引用的解释是负优势造成的挤压效应：压低负样本的概率，会把概率质量推向未被覆盖的区域。办法是加一个<b>格式奖励</b>，从 G 个样本中随机取 K 个，合法的给正奖励、非法的给负奖励，鼓励合法生成。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">行业奖励：把平台的业务目标放进奖励</span><span class="de">如生态、商业化、冷启动</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>工业推荐除了用户偏好，还要考虑社区生态、商业化需求、冷启动内容与长尾分发等。这些可以以单独的奖励项接入，而不是像级联那样分散在不同阶段里做规则干预。</p>
+</div></div>
+<div class="so"><b>一个重要的警示（论文自己提到的）：</b>只用单一目标 vtr 当奖励，能显著拉高时长类指标（Watch Time、App Stay Time），但视频观看数（Video View）可能明显下降，说明「时长高」不等于「推荐质量好」。这也是引入 P-Score 的动机。</div>
+</section>
+
+<section id="exp">
+<h2><span class="n">4</span>结果：效率、规模与线上</h2>
+<div class="grid">
+<div class="metric"><div class="v">23.7% / 28.8%</div><div class="l">训练 / 推理 MFU（原排序模型约为 4.6% / 11.2%）</div></div>
+<div class="metric"><div class="v">10.6%</div><div class="l">OPEX 占传统推荐流水线的比例</div></div>
+<div class="metric"><div class="v">~25%</div><div class="l">已承接快手 / 快手极速版主场景的 QPS 比例</div></div>
+<div class="metric"><div class="v">+0.54% / +1.24%</div><div class="l">快手 / 快手极速版 App 停留时长；LT7 同样有明显上升</div></div>
+</div>
+<ul>
+<li><b>规模：</b>模型含 0.015B、0.121B、0.935B（MoE）、2.633B（MoE）四档，loss 随参数量下降；同时把推荐模型的 FLOPs 提升了 10 倍。数据量方面，约前 100 亿样本收敛最快，之后改善放缓但仍在继续。</li>
+<li><b>语义 ID 做输入：</b>在 2.6B 规模下，用语义 ID 当输入的效果与传统稀疏 embedding 相当甚至更好，作者因此在继续探索这条路线。</li>
+<li><b>RL 提升采样效率：</b>用 pass@32 / 128 / 512 的多点采样实验衡量，RL 让相同采样数下选中高奖励物品的概率显著提高。</li>
+</ul>
+<h3>怀疑者会在哪里卡住</h3>
+<ul>
+<li><b>可复现性：</b>所有线上数据来自快手内部，且只有这一份技术报告，难以外部验证。</li>
+<li><b>强依赖奖励系统的设计：</b>P-Score、行业奖励都是平台自己定义的「什么是好推荐」。奖励设计失误，生成模型会放大偏差，而不是修正它。</li>
+<li><b>「取代级联」的范围：</b>它在主场景已承接约四分之一的流量，并未覆盖全部。</li>
+</ul>
+</section>
+
+<section id="next">
+<h2><span class="n">5</span>在演进线上的位置</h2>
+<table><tr><th>承接</th><th>本篇贡献</th><th>下一步</th></tr>
+<tr><td><a href="../tiger/index.html">TIGER</a>（语义 ID）、<a href="../hstu/index.html">HSTU</a>（scaling）</td><td>端到端取代级联；协同信号 + RQ-Kmeans；奖励系统 + ECPO 的 RL 对齐；MFU 逼近 LLM</td><td>用更新的视角回看整个领域 → <a href="../survey-generative-recsys/index.html">生成式推荐综述</a></td></tr></table>
+</section>
+<div class="next"><a href="../hstu/index.html"><small>← 上一篇</small>HSTU</a><a href="../survey-generative-recsys/index.html" style="text-align:right"><small>下一篇 →</small>生成式综述</a></div>
+<footer>
+原文：<a href="https://arxiv.org/abs/2506.13695" target="_blank" rel="noopener">OneRec Technical Report</a> · OneRec Team · 快手 · 2025<br>
+本页为中文导读，图片与数据版权归原作者所有；如与原文不一致，以原文为准。系列：推荐算法演进（11 篇），<a href="../index.html">回到总览导航</a>。
+</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Recommender Systems with Generative Retrieval">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TIGER · 论文导读（推荐算法演进 8/11）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a class="current" href="../tiger/index.html">TIGER</a>
+<a href="../hstu/index.html">HSTU</a>
+<a href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">推荐算法演进 · 第 8 / 11 篇 · 生成式</div>
+<h1>TIGER：给每个物品一个「语义 ID」，让模型直接生成下一个物品</h1>
+<p class="sub">生成式推荐的奠基之作：RQ-VAE 把物品内容编码成离散码字，Transformer 用 seq2seq 生成码字序列。</p>
+<div class="meta">Rajput 等 · Google 等 · NeurIPS 2023 · <a href="https://arxiv.org/abs/2305.05065" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+<div class="tldr"><b class="t">TL;DR</b><p>传统召回是「双塔 embedding + 近邻搜索」；序列推荐（SASRec）给每个物品一个无意义的 ID embedding。TIGER 换了一个想法：<b>把物品变成一串有语义的离散码字（Semantic ID），让 Transformer 像生成句子那样「生成」下一个物品的码字</b>，模型参数本身就是索引。</p><p>三个直接后果：不再需要外部近邻索引；相似物品共享前缀，新物品可凭内容获得 ID（冷启动）；生成时可调温度控制多样性。Amazon Beauty 上 NDCG@5 最多比 SASRec 高 29%。</p></div>
+<div class="pathbar">路线：<a class="s" style="text-decoration:none;color:inherit" href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>→<a class="s" style="text-decoration:none;color:inherit" href="../wide-and-deep/index.html">Wide&Deep</a>→<a class="s" style="text-decoration:none;color:inherit" href="../youtube-dnn/index.html">YouTubeDNN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dssm-two-tower/index.html">双塔 DSSM</a>→<a class="s" style="text-decoration:none;color:inherit" href="../din/index.html">DIN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dien/index.html">DIEN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../sasrec/index.html">SASRec</a>→<span class="on">TIGER</span>→<a class="s" style="text-decoration:none;color:inherit" href="../hstu/index.html">HSTU</a>→<a class="s" style="text-decoration:none;color:inherit" href="../onerec/index.html">OneRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../survey-generative-recsys/index.html">生成式综述</a></div>
+</header>
+<section id="why">
+<h2><span class="n">1</span>要解决什么：ID embedding 的两个老毛病</h2>
+<p>回顾 SASRec：每个物品一个随机初始化的 ID embedding，学出来的向量既没有内容信息，也只能靠足够多的交互来训练。这带来两个问题：</p>
+<ul>
+<li><b>冷启动：</b>新物品没有交互，其 embedding 近乎随机，模型「认不出来」。</li>
+<li><b>存储与检索：</b>物品数达亿级时，embedding 表巨大，还需要一套单独的近邻检索系统来配合。</li>
+</ul>
+<figure>
+<img src="https://ar5iv.labs.arxiv.org/html/2305.05065/assets/introduction_overview.png" alt="TIGER 框架总览" loading="lazy">
+<figcaption>图 1：TIGER 框架总览。序列推荐被表述为一个生成式检索任务：给定用户历史物品的 Semantic ID，模型<b>自回归地输出下一个物品的 Semantic ID</b>，而不是做「查询向量到物品向量」的近邻搜索。<span class="src">Figure 1 from the original paper (arXiv:2305.05065)</span></figcaption>
+</figure>
+<div class="so"><b>直觉：</b>想象图书馆。ID embedding 的做法是给每本书一个随机编号，再靠记忆把编号和书对应。TIGER 的做法是<b>用杜威十进制式的分类号</b>：先大类，再小类，再细类，相近的书编号前缀相同。模型只要学会「写出分类号」，就等于找到了书。</div>
+</section>
+
+<section id="method">
+<h2><span class="n">2</span>方法两步走：先编码物品，再生成序列</h2>
+<h3>第一步：用 RQ-VAE 生成 Semantic ID</h3>
+<figure>
+<img src="https://ar5iv.labs.arxiv.org/html/2305.05065/assets/semantic_id_generation_overview.png" alt="Semantic ID 生成流程" loading="lazy">
+<figcaption>图 2：TIGER 建模方式总览。左侧：物品的内容特征（如标题、价格、品牌、类别）先经预训练的 Sentence-T5 得到内容向量，再经 RQ-VAE 量化为 Semantic ID；右侧：基于这些 ID 训练的 Transformer 序列模型。<span class="src">Figure 2 from the original paper</span></figcaption>
+</figure>
+<p>RQ-VAE 的核心动作是<b>逐级量化残差</b>：</p>
+<ol>
+<li>编码器把内容向量压成 \(r_0\)；在第一层码本里找最近的码字 \(c_0\)。</li>
+<li>算残差 \(r_1 = r_0 - e_{c_0}\)，在第二层码本里再找最近的码字。</li>
+<li>重复 \(m\) 次，得到长度为 \(m\) 的码字元组，这就是 Semantic ID。</li>
+</ol>
+<p>设定上，论文用 3 层、每层码本大小 256、码字维度 32，理论可表示 \(256^3\) 个不同物品。因为是「先粗后细」，<b>前面的码字对应粗粒度语义，后面的码字补充细节</b>。论文在 Beauty 数据集上做了可视化：第一个码字对应大类（如头发、皮肤），第二个码字在此基础上进一步细分。</p>
+<div class="so"><b>碰撞处理：</b>两个不同物品可能量化到同一组码字。TIGER 的办法是在末尾追加一个编号 token，如 (12,24,52,0) 与 (12,24,52,1)。所以最终每个物品的 ID 长度是 4（3 个语义码字 + 1 个去重码字）。</div>
+<p>对比实验也验证了「语义」的价值：RQ-VAE 生成的 ID 明显优于 LSH 哈希 ID 和随机 ID，说明 Semantic ID 的结构本身提供了有用的先验。</p>
+
+<h3>第二步：Transformer seq2seq 生成</h3>
+<p>用户历史由每个物品的 Semantic ID 依次拼接而成，例如 \((c_{1,1},c_{1,2},c_{1,3},c_{1,4},\ c_{2,1},\dots)\)。模型是 T5 风格的 encoder-decoder（编码器、解码器各 4 层，6 个头），目标是<b>自回归输出下一个物品的 Semantic ID</b>。推理时用 beam search 得到 Top-K 个物品。</p>
+<p>训练目标是常规的 next-token 交叉熵，与语言模型一致。这意味着 SASRec 里的「预测下一项」被升级为「按码字逐 token 预测下一项」：一次选一个大类，再选子类，再选具体物品。</p>
+<div class="so"><b>所以呢？</b>词表从「几十万个物品」缩成「4 个位置 × 256 个码字」，输出层变得很小。每一步生成的是一个有语义的选择，而不是在海量 ID 上做 softmax，这是它后来能被放大到工业规模的重要原因。</div>
+</section>
+
+<section id="exp">
+<h2><span class="n">3</span>结果与两个「额外」能力</h2>
+<div class="grid">
+<div class="metric"><div class="v">+29%</div><div class="l">Beauty 上 NDCG@5 对 SASRec 的最大提升</div></div>
+<div class="metric"><div class="v">+17.3%</div><div class="l">Beauty 上 Recall@5 对 S3-Rec 的提升</div></div>
+<div class="metric"><div class="v">3 × 256 + 1</div><div class="l">码本层数 × 码本大小 + 去重 token</div></div>
+</div>
+<p>基准是 Amazon 的 Beauty、Sports and Outdoors、Toys and Games 三个类目。论文在三个数据集上都优于此前的最佳方法。</p>
+<div class="card"><button class="card-head"><span><span class="ti">冷启动：新物品凭内容就能被推荐</span><span class="de">点开看实验设置与读法</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>设置：从训练集中去掉 5% 的物品，模拟「新上架」，再看模型能否把它们推荐出来。因为新物品的 Semantic ID 来自<b>内容</b>而不是交互，它的前几个码字与同类旧物品相同，模型因此能把它放进正确的「分类」里。</p>
+<p>论文把它与「内容空间里的最近邻」基线对比，TIGER 在召回新物品上更好，并且可以通过 \(\epsilon\) 调节旧物品与新物品之间的配额。</p>
+<p><b>需要保持的怀疑：</b>这里的新物品是在同一批数据里「假装」出来的，真实工业场景里新物品的内容质量、分布偏移会更复杂。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">多样性：用温度采样控制推荐的发散程度</span><span class="de">点开看原理</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>因为生成是逐码字的，可以在解码时调节温度。温度高，更可能在较粗的层级「换一个方向」，类别分布的熵更高；温度低，则更集中。这对「给用户多种兴趣」的场景有用，是传统 Top-K 近邻检索不容易控制的事。</p>
+</div></div>
+<h3>读后总结的局限</h3>
+<ul>
+<li>推理要做 beam search，延迟高于一次性近邻查找；</li>
+<li>实验规模是 Amazon 公开数据，物品数远小于工业场景；</li>
+<li>码本和生成模型是<b>两阶段分开训练</b>的。语义 ID 的质量不会随推荐目标更新。</li>
+</ul>
+</section>
+
+<section id="next">
+<h2><span class="n">4</span>在演进线上的位置</h2>
+<table><tr><th>承接</th><th>本篇贡献</th><th>留下的问题</th></tr>
+<tr><td><a href="../sasrec/index.html">SASRec</a>：ID embedding + 预测下一项</td><td>Semantic ID + 生成式检索，冷启动与多样性可控</td><td>只在小数据集验证；能否 scale 到十亿级用户、万亿参数 → <a href="../hstu/index.html">HSTU</a></td></tr></table>
+</section>
+<div class="next"><a href="../sasrec/index.html"><small>← 上一篇</small>SASRec</a><a href="../hstu/index.html" style="text-align:right"><small>下一篇 →</small>HSTU</a></div>
+<footer>
+原文：<a href="https://arxiv.org/abs/2305.05065" target="_blank" rel="noopener">Recommender Systems with Generative Retrieval</a> · Rajput 等 · Google 等 · NeurIPS 2023<br>
+本页为中文导读，图片与数据版权归原作者所有；如与原文不一致，以原文为准。系列：推荐算法演进（11 篇），<a href="../index.html">回到总览导航</a>。
+</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

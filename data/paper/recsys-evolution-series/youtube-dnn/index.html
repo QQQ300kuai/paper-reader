@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Deep Neural Networks for YouTube Recommendations">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTubeDNN · 论文导读（推荐算法演进 3/11）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a class="current" href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="../tiger/index.html">TIGER</a>
+<a href="../hstu/index.html">HSTU</a>
+<a href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">推荐算法演进 · 第 3 / 11 篇 · 基础：召回</div>
+<h1>YouTubeDNN：深度学习做推荐的工业教科书，召回与排序两段式</h1>
+<p class="sub">把召回看成「百万类分类」，用户向量与视频向量做点积；排序用加权逻辑回归去逼近期望观看时长。</p>
+<div class="meta">Covington, Adams, Sargin · Google / YouTube · RecSys 2016 · <a href="https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/45530.pdf" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+<div class="tldr"><b class="t">TL;DR</b><p>这篇论文把一整套工业推荐写成了两段：<b>候选生成</b>把百万级视频缩到几百个，<b>排序</b>再对几百个精细打分，缩到几十个。候选生成被表述为一个极端的多分类问题，最终得到一个<b>用户向量</b>和每个视频的<b>视频向量</b>，线上用近邻搜索取回。</p><p>更有价值的是大量「不显然」的工程经验：为什么要加 Example Age 特征、为什么要预测「未来的观看」而不是随机留出的观看、为什么每个用户要固定数量的样本。这些细节对后面的序列推荐都有影响。</p></div>
+<div class="pathbar">路线：<a class="s" style="text-decoration:none;color:inherit" href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>→<a class="s" style="text-decoration:none;color:inherit" href="../wide-and-deep/index.html">Wide&Deep</a>→<span class="on">YouTubeDNN</span>→<a class="s" style="text-decoration:none;color:inherit" href="../dssm-two-tower/index.html">双塔 DSSM</a>→<a class="s" style="text-decoration:none;color:inherit" href="../din/index.html">DIN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dien/index.html">DIEN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../sasrec/index.html">SASRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../tiger/index.html">TIGER</a>→<a class="s" style="text-decoration:none;color:inherit" href="../hstu/index.html">HSTU</a>→<a class="s" style="text-decoration:none;color:inherit" href="../onerec/index.html">OneRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../survey-generative-recsys/index.html">生成式综述</a></div>
+</header>
+<section id="why">
+<h2><span class="n">1</span>为什么要两段</h2>
+<p>在 <a href="../wide-and-deep/index.html">Wide&amp;Deep</a> 里我们见过「先召回再排序」的流水线。YouTube 的规模更夸张：视频库是百万量级，每个请求都要在很短时间内返回，因此：</p>
+<div class="diagram">
+<svg viewBox="0 0 760 120" xmlns="http://www.w3.org/2000/svg" font-family="Inter,'Noto Sans SC',sans-serif" font-size="13">
+<defs><marker id="d" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#b35c1e"/></marker></defs>
+<rect x="10" y="30" width="150" height="60" rx="8" fill="#ece0c7" stroke="#e0d2b4"/><text x="85" y="55" text-anchor="middle" font-weight="700">视频库</text><text x="85" y="75" text-anchor="middle" font-size="12" fill="#5b5142">百万级</text>
+<path d="M165 60 H215" stroke="#b35c1e" stroke-width="2" marker-end="url(#d)"/>
+<rect x="220" y="30" width="170" height="60" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="305" y="55" text-anchor="middle" font-weight="700">候选生成</text><text x="305" y="75" text-anchor="middle" font-size="12" fill="#5b5142">更看召回率，粗粒度个性化</text>
+<path d="M395 60 H445" stroke="#b35c1e" stroke-width="2" marker-end="url(#d)"/>
+<rect x="450" y="30" width="150" height="60" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="525" y="55" text-anchor="middle" font-weight="700">排序</text><text x="525" y="75" text-anchor="middle" font-size="12" fill="#5b5142">几百个 → 精细打分</text>
+<path d="M605 60 H645" stroke="#b35c1e" stroke-width="2" marker-end="url(#d)"/>
+<rect x="650" y="30" width="100" height="60" rx="8" fill="#ece0c7" stroke="#e0d2b4"/><text x="700" y="55" text-anchor="middle" font-weight="700">展示</text><text x="700" y="75" text-anchor="middle" font-size="12" fill="#5b5142">几十个</text>
+</svg>
+<div class="cap">示意图（自绘，依据论文图 2）：YouTube 推荐的两段式架构。</div>
+</div>
+<p>候选生成只靠「用户历史」这类粗特征，目标是别漏掉好视频；排序可以用更多特征（视频自身、用户与视频的关系）精准打分。<b>从这篇起，「召回看覆盖，排序看精度」是整条路线里反复出现的分工。</b></p>
+</section>
+
+<section id="cg">
+<h2><span class="n">2</span>候选生成：把推荐当成极端多分类</h2>
+<p>白话先说：给定用户和上下文，预测「用户接下来会看哪个视频」，这是一个有数百万个类别的分类问题。</p>
+\[ P(w_t=i\mid U,C)=\frac{e^{v_i^\top u}}{\sum_{j\in V}e^{v_j^\top u}} \]
+<p>其中 \(u\) 是网络输出的<b>用户向量</b>，\(v_i\) 是第 \(i\) 个视频的<b>输出 embedding</b>。网络的任务，就是学出一个能让「真正看过的视频」得分最高的用户向量。</p>
+<h3>网络长什么样</h3>
+<ul>
+<li>输入：用户最近观看的视频 embedding <b>取平均</b>（论文用最近 50 个，每个 256 维），搜索词 token 的 embedding 取平均，再拼上地域、设备、性别、年龄等特征；</li>
+<li>主体：全连接 ReLU 塔，呈「宽到窄」的塔形（例如 1024 → 512 → 256）；</li>
+<li>输出：最后一层 256 维即用户向量，用 softmax 对视频库分类。</li>
+</ul>
+<div class="so"><b>回看 DIN：</b>这里的「历史观看取平均」，就是 DIN 要批评的 sum/average pooling。YouTubeDNN 用它是因为召回阶段没有候选可供 attention，用户向量必须先算好。</div>
+<h3>训练与线上：两套不同的做法</h3>
+<table><tr><th></th><th>训练时</th><th>线上服务时</th></tr>
+<tr><td>做什么</td><td>对数百万类做 softmax 太贵，采用<b>负采样（sampled softmax）</b>，采几千个负类并做重要性加权修正，速度比完整 softmax 快 100 倍以上</td><td>不需要 softmax 的概率，只要对「用户向量 · 视频向量」做<b>近似最近邻搜索</b>，取回几百个候选</td></tr></table>
+<p>这个对偶性很重要：<b>训练像分类，服务像向量检索</b>。它也是后来双塔模型（下一篇）的核心形式。</p>
+</section>
+
+<section id="tricks">
+<h2><span class="n">3</span>那些「不显然」的经验</h2>
+<p>这一节是论文最值钱的部分，读者可以逐个点开。</p>
+<div class="card open"><button class="card-head"><span><span class="ti">Example Age：让模型知道「这条样本是多久前的」</span><span class="de">解决模型对旧内容的偏见</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>每秒钟都有新视频上传，用户偏爱新鲜内容。但模型是用历史数据训练的，会天然偏向过去：它学到的是整个训练窗口内的平均观看概率，对新视频不公平。</p>
+<p>做法：训练时把「训练样本的年龄」（样本距离训练结束时刻多久）作为一个特征输入；<b>线上服务时把它设为 0（或略为负）</b>，等于告诉模型「我现在要的是此刻的预测」。论文的图显示，加了这个特征后，模型能更准确地还原视频热度随时间的变化。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">预测「未来的观看」，而不是随机留出的观看</span><span class="de">选对替代任务（surrogate problem）</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>协同过滤里常见做法是：随机留出一个观看，用其余的历史去预测它。但用户的消费有强烈的时序性（看完一集再看下一集），随机留出会让模型「用未来信息预测过去」，离线好看、线上无用。</p>
+<p>论文改为：<b>只用留出观看之前的历史</b>来预测它，即预测未来。这个选择与后来 SASRec 的因果掩码是同一个思想的不同表述。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">每个用户固定数量的训练样本</span><span class="de">防止高活跃用户主导损失</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>如果每次观看都生成一个样本，少数重度用户会在损失里占压倒性比例。论文称，每个用户生成固定数量的样本、等权地对待用户，是一个改善线上指标的重要发现。同时训练样本来自<b>所有</b> YouTube 观看（包括嵌入在其他站点的），而不只是推荐系统自己带来的观看，否则新内容很难浮现，推荐会过度偏向「利用」。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">要克制地隐藏信息，防止模型「作弊」</span><span class="de">例如不要直接输入用户上一次的搜索</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>论文举了一个反直觉的例子：如果模型知道用户刚刚搜索了「taylor swift」，它很容易直接推荐搜索结果页上的视频，这在离线指标上很好看，但作为首页推荐毫无价值。所以搜索词被处理成<b>无序的 token 袋</b>，丢掉顺序和来源信息，防止模型过拟合到代理任务。</p>
+</div></div>
+</section>
+
+<section id="rank">
+<h2><span class="n">4</span>排序：去逼近「期望观看时长」</h2>
+<p>排序模型的架构与候选生成相似，但特征丰富得多（视频自身的 ID、语言、被看次数，用户与频道的互动，等等，论文说通常有数百个特征）。重点是目标。</p>
+<div class="so"><b>为什么不直接预测点击？</b>点击率会奖励「标题党」：用户点进去看一眼就走，点击了，但没有价值。观看时长更接近用户真实的满意度。</div>
+<p>做法叫<b>加权逻辑回归</b>：正样本（被点击的展示）按观看时长加权，负样本权重为 1。这样训练出来的 logit 对应的几率（odds）近似于<b>期望观看时长</b>（准确说，近似 \(E[T](1+P)\)，其中 \(P\) 是点击概率，通常很小，所以约等于 \(E[T]\)）。线上用 \(e^{Wx+b}\) 作为最终输出。</p>
+</section>
+
+<section id="exp">
+<h2><span class="n">5</span>实验里的几个信号</h2>
+<ul>
+<li><b>特征与深度都有用：</b>加入观看、搜索、人口统计和 Example Age 等特征后，离线 holdout MAP 逐步提升；深度从 0（线性）到 4 层，提升在 4 层前后逐渐饱和。</li>
+<li><b>离线与线上并不总是一致：</b>论文特别提醒，线上 A/B 才是最终标准，因为离线指标与线上并不总是相关。</li>
+</ul>
+<h3>局限与读后问题</h3>
+<ul>
+<li>用户向量由平均池化得到，丢失了顺序与兴趣多样性 → <a href="../din/index.html">DIN</a>、<a href="../sasrec/index.html">SASRec</a>；</li>
+<li>候选生成与排序是两个分开的模型，目标并不一致。这在 OneRec 一章会被作为核心矛盾提出。</li>
+</ul>
+</section>
+
+<section id="next">
+<h2><span class="n">6</span>在演进线上的位置</h2>
+<table><tr><th>承接</th><th>本篇贡献</th><th>留下的问题</th></tr>
+<tr><td><a href="../wide-and-deep/index.html">Wide&amp;Deep</a> 的排序框架</td><td>两段式架构；召回作为分类并用向量检索服务；Example Age 等工程经验</td><td>召回的更一般形式 → <a href="../dssm-two-tower/index.html">双塔 DSSM</a></td></tr></table>
+</section>
+<div class="next"><a href="../wide-and-deep/index.html"><small>← 上一篇</small>Wide&Deep</a><a href="../dssm-two-tower/index.html" style="text-align:right"><small>下一篇 →</small>双塔 DSSM</a></div>
+<footer>
+原文：<a href="https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/45530.pdf" target="_blank" rel="noopener">Deep Neural Networks for YouTube Recommendations</a> · Covington, Adams, Sargin · Google / YouTube · RecSys 2016<br>
+本页为中文导读，图片与数据版权归原作者所有；如与原文不一致，以原文为准。系列：推荐算法演进（11 篇），<a href="../index.html">回到总览导航</a>。
+</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

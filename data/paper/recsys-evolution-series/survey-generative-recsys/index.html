@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="A Survey on Generative Recommendation: Data, Model, and Tasks">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生成式推荐综述 · 论文导读（推荐算法演进 11/11）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="../tiger/index.html">TIGER</a>
+<a href="../hstu/index.html">HSTU</a>
+<a href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a class="current" href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">推荐算法演进 · 第 11 / 11 篇 · 回望</div>
+<h1>回望：生成式推荐的全景，以及它在哪里没有成熟</h1>
+<p class="sub">用「数据、模型、任务」三层框架，把 LLM、大型推荐模型（HSTU / OneRec 一族）和扩散模型放进同一张图。</p>
+<div class="meta">Hou 等 · 合肥工业大学等 · 2025 · <a href="https://arxiv.org/abs/2510.27157" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+<div class="tldr"><b class="t">TL;DR</b><p>这篇综述把「生成式推荐」定义得很宽：只要推荐流水线的某个环节用了生成式模型，就算。它按<b>数据层</b>（合成数据、统一多域 / 多任务 / 多模态）、<b>模型层</b>（LLM 推荐、大型推荐模型 LRM、扩散模型）和<b>任务层</b>（Top-K、个性化内容生成、对话、解释、推理）来组织。</p><p>对本系列最重要的是第 4.2 节「大型推荐模型」：HSTU、OneRec 都在这一类。它解释了<b>为什么工业界会走到这里</b>，并清楚列出了生成式推荐在数据集、偏见、鲁棒性和部署效率上的未解决问题。</p></div>
+<div class="pathbar">路线：<a class="s" style="text-decoration:none;color:inherit" href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>→<a class="s" style="text-decoration:none;color:inherit" href="../wide-and-deep/index.html">Wide&Deep</a>→<a class="s" style="text-decoration:none;color:inherit" href="../youtube-dnn/index.html">YouTubeDNN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dssm-two-tower/index.html">双塔 DSSM</a>→<a class="s" style="text-decoration:none;color:inherit" href="../din/index.html">DIN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dien/index.html">DIEN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../sasrec/index.html">SASRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../tiger/index.html">TIGER</a>→<a class="s" style="text-decoration:none;color:inherit" href="../hstu/index.html">HSTU</a>→<a class="s" style="text-decoration:none;color:inherit" href="../onerec/index.html">OneRec</a>→<span class="on">生成式综述</span></div>
+</header>
+<section id="what">
+<h2><span class="n">1</span>先把一个词讲清楚：什么算「生成式推荐」</h2>
+<p>前面所有篇目读下来，你可能觉得「生成式推荐」就是 TIGER、OneRec 这种「输出语义 ID」的模型。但综述采取的是更宽的定义，这点需要先校准：</p>
+<figure>
+<img src="https://arxiv.org/html/2510.27157v1/difference-2.png" alt="判别式与生成式推荐的对比" loading="lazy">
+<figcaption>图 1：判别式推荐与生成式推荐的对比。判别式模型对给定的用户 - 物品对打分；生成式推荐把推荐重新表述为生成任务。<span class="src">Figure 1 from the original paper (arXiv:2510.27157)</span></figcaption>
+</figure>
+<div class="two">
+<div class="panel"><h4>判别式（本系列的前半段）</h4><p>输入「用户 + 候选」，输出一个分数 / 概率，再排序。Wide&amp;Deep、DIN、DIEN、双塔都在这里。</p></div>
+<div class="panel hl"><h4>生成式（综述的定义）</h4><p>推荐流水线里只要<b>某个阶段</b>用生成式模型（LLM、扩散模型等），就属于此范畴，包括合成数据、核心推荐引擎、任务层面的生成。</p></div>
+</div>
+<p>综述总结了三种范式：<b>数据层合成</b>（生成训练数据，缓解冷启动、稀疏）、<b>模型层推荐</b>（生成式模型本身就是推荐引擎）、<b>任务层生成</b>（直接产出自然语言解释、对话回复、个性化内容）。</p>
+<div class="so"><b>所以呢？</b>本系列的后半段（TIGER、HSTU、OneRec）都落在「模型层」里。但综述提醒你，生成式推荐的外延比这大得多：LLM 做推荐、扩散模型做推荐、用大模型做数据增强，都属于这个大篮子。</div>
+</section>
+
+<section id="adv">
+<h2><span class="n">2</span>它声称的五个优势，怎么读</h2>
+<table>
+<tr><th>优势</th><th>含义</th><th>对应本系列</th></tr>
+<tr><td>世界知识融入</td><td>LLM 自带的开放世界知识，不必再靠知识图谱等多阶段流程</td><td>TIGER 用内容生成语义 ID 是一种轻量的版本</td></tr>
+<tr><td>自然语言理解</td><td>能直接处理搜索词、评论、对话</td><td>—（LLM 路线）</td></tr>
+<tr><td>推理能力</td><td>多步权衡，例如选金融产品、规划旅行</td><td>综述提到 OneRec-Think 用思维链激活推理</td></tr>
+<tr><td>Scaling law</td><td>参数与数据增加，性能可预测地提升</td><td><a href="../hstu/index.html">HSTU</a>、<a href="../onerec/index.html">OneRec</a></td></tr>
+<tr><td>生成新颖推荐</td><td>不局限于已有候选，利于冷启动</td><td><a href="../tiger/index.html">TIGER</a> 的冷启动实验</td></tr>
+</table>
+<p>怀疑者读法：这五条是综述归纳的<b>潜在优势</b>，并非每条都有同等的实证。例如「推理」目前主要在 LLM 路线上，工业界的大型推荐模型（HSTU、OneRec）主要兑现的是 scaling 与端到端。</p>
+</section>
+
+<section id="lrm">
+<h2><span class="n">3</span>最值得精读的一节：大型推荐模型（LRM）</h2>
+<p>综述把 HSTU、OneRec 这一类单列为「Large Recommendation Model」，与 LLM 推荐并列。它给出的出发点很有说服力，因为是对本系列前半段的一个总结：</p>
+<div class="two">
+<div class="panel"><h4>瓶颈一：判别式模型的边际收益递减</h4><p>综述以阿里的 DIN 为例：DIN 带来了显著收益，而此后的 MIMN 等模型的提升越来越小，这种模式在各大工业团队中普遍存在。越复杂的结构，越难再带来明显收益。</p></div>
+<div class="panel"><h4>瓶颈二：级联架构的成本</h4><p>召回、粗排、精排、重排，层层叠加，维护开销和阶段间通信、缓存成本越来越高。</p></div>
+</div>
+<p>由此，工业界有两条应对路径，正好对应综述图 7 的 (a) 和 (b)：</p>
+<figure>
+<img src="https://arxiv.org/html/2510.27157v1/LRM-2.png" alt="大型推荐模型的两条研究方向" loading="lazy">
+<figcaption>图 7：大型推荐模型的两个研究方向。(a) LRM 的架构：重新设计生成式训练范式；(b) 端到端推荐：用 LRM 绕开传统的级联结构。<span class="src">Figure 7 from the original paper</span></figcaption>
+</figure>
+<div class="card open"><button class="card-head"><span><span class="ti">方向一：重塑训练范式，代表 HSTU</span><span class="de">解决「模型复杂度边际收益递减」</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>综述把 <a href="../hstu/index.html">HSTU</a> 评价为大型推荐模型里的开创性工作：它证明了 LLM 的 scaling law 同样适用于推荐，并把传统的判别式 CTR 预测改写为生成式序列建模，将每个用户的多个逐点交互样本统一成一条行为序列。</p>
+<p>综述还提到，小红书的 GenRank 在此基础上做了改动：HSTU 把物品和动作依次拼接，序列长度翻倍；GenRank 把物品当作位置信息，只迭代预测各物品对应的动作，显著缩短输入。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">方向二：用 LRM 做端到端，代表 OneRec</span><span class="de">解决「级联架构成本」</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>综述认为新的范式使统一推荐框架成为可能：简化框架可降低工程成本，合并级联可统一优化目标并带来性能收益。快手的 <a href="../onerec/index.html">OneRec</a> 在这一方向上做了很好的尝试。表格中，OneRec 被归为「生成式召回与排序、端到端」，而 HSTU 被归为「排序、级联」，一眼就能看出两者的定位差别。</p>
+</div></div>
+<div class="so"><b>这一节的价值：</b>它从第三方视角证实了本系列的叙事主线：<b>DIN 之后判别式模型遇到边际递减 → 序列化与 scaling（HSTU）→ 端到端取代级联（OneRec）</b>。但也要注意，这是综述作者的归纳，不是实验证明。</div>
+</section>
+
+<section id="open">
+<h2><span class="n">4</span>未解决的问题：入门者最该知道的「不成熟」</h2>
+<p>读热门论文容易只看到成功案例。综述的第 6 节列出的挑战，恰好帮你校准期待：</p>
+<div class="card"><button class="card-head"><span><span class="ti">数据：旧数据集不适合评估生成式推荐</span><span class="de">MovieLens、Netflix 等</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>经典数据集大多是非交互、离线、静态的，只记录某个时间点的偏好，且多使用固定的提示模板和传统指标做评估。这些适合评测传统推荐器的准确率，却限制了对生成模型作为「个性化助手」能力的评估。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">模型：偏见与鲁棒性</span><span class="de">流行度偏见、位置偏见、噪声与攻击</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>例子：SFT 最大化似然，容易在热门物品上过拟合，放大流行度偏见、降低多样性；而当用户行为序列与候选以文本形式输入 LLM 时，模型自身的位置偏见也会影响结果。鲁棒性方面，既有点击诱饵等自然噪声，也有针对 LLM 对文本敏感性的文本改写攻击。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">部署：训练与推理效率</span><span class="de">自回归解码带来串行延迟</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>生成式推荐的自回归解码需要多次串行调用大模型，难以满足实时推荐的延迟要求。这与你在 TIGER 与 OneRec 页看到的 beam search 延迟、OneRec 为 MFU 做的大量基础设施优化，是同一个问题的不同侧面。</p>
+</div></div>
+</section>
+
+<section id="end">
+<h2><span class="n">5</span>回望整个系列</h2>
+<div class="timeline">
+<div class="it"><div class="yr">2013–2016</div><b>双塔与深度排序。</b>DSSM 确立「向量相似度」，Wide&amp;Deep 与 YouTubeDNN 把深度学习带入工业排序与召回。</div>
+<div class="it"><div class="yr">2017–2018</div><b>用户兴趣建模。</b>DIN 的 target attention，DIEN 的兴趣演化；同期 SASRec 把自注意力带入序列推荐。</div>
+<div class="it"><div class="yr">2023</div><b>语义 ID 与生成式检索。</b>TIGER 用 RQ-VAE 给物品生成离散码字，用 seq2seq 生成下一个物品。</div>
+<div class="it"><div class="yr">2024</div><b>推荐的 scaling。</b>HSTU 把异构特征序列化、重做注意力，证明推荐也有 scaling law。</div>
+<div class="it"><div class="yr">2025</div><b>端到端取代级联。</b>OneRec 把召回与排序合并成单个生成模型，并引入 RL 对齐；综述为这个新范式画出全景。</div>
+</div>
+<p>如果你想继续深入，综述里值得追的方向包括：LLM 做推荐（模型层 4.1）、扩散模型推荐（4.3）、以及 OneRec 的后续工作。回到 <a href="../index.html">总览导航</a> 可以按主题重新跳读。</p>
+</section>
+<div class="next"><a href="../onerec/index.html"><small>← 上一篇</small>OneRec</a><a href="../index.html" style="text-align:right"><small>完结 →</small>回到总览导航</a></div>
+<footer>
+原文：<a href="https://arxiv.org/abs/2510.27157" target="_blank" rel="noopener">A Survey on Generative Recommendation: Data, Model, and Tasks</a> · Hou 等 · 合肥工业大学等 · 2025<br>
+本页为中文导读，图片与数据版权归原作者所有；如与原文不一致，以原文为准。系列：推荐算法演进（11 篇），<a href="../index.html">回到总览导航</a>。
+</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

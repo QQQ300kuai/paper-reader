@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Self-Attentive Sequential Recommendation">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SASRec · 论文导读（推荐算法演进 7/11）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a class="current" href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="../tiger/index.html">TIGER</a>
+<a href="../hstu/index.html">HSTU</a>
+<a href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">推荐算法演进 · 第 7 / 11 篇 · 序列推荐</div>
+<h1>SASRec：把用户历史当成一句话，用自注意力预测下一个物品</h1>
+<p class="sub">推荐版的 Transformer decoder：因果掩码 + 逐位置预测下一项，并行、能看长依赖。</p>
+<div class="meta">Kang &amp; McAuley · UC San Diego · ICDM 2018 · <a href="https://arxiv.org/abs/1808.09781" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+<div class="tldr"><b class="t">TL;DR</b><p>序列推荐要在「只看最近几个行为」（马尔可夫链，稀疏数据上好用）和「用 RNN 看全部历史」（数据密集时好用，但难并行）之间取舍。SASRec 用<b>自注意力</b>同时解决：每个位置自适应地决定「看多远」，且整个序列并行计算。</p><p>训练目标极简：序列的第 \(t\) 个位置要预测第 \(t+1\) 个物品。四个数据集上平均比最强基线高 6.9% Hit Rate、9.6% NDCG。它的训练范式，就是后面 HSTU、OneRec 的「祖先」。</p></div>
+<div class="pathbar">路线：<a class="s" style="text-decoration:none;color:inherit" href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>→<a class="s" style="text-decoration:none;color:inherit" href="../wide-and-deep/index.html">Wide&Deep</a>→<a class="s" style="text-decoration:none;color:inherit" href="../youtube-dnn/index.html">YouTubeDNN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dssm-two-tower/index.html">双塔 DSSM</a>→<a class="s" style="text-decoration:none;color:inherit" href="../din/index.html">DIN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dien/index.html">DIEN</a>→<span class="on">SASRec</span>→<a class="s" style="text-decoration:none;color:inherit" href="../tiger/index.html">TIGER</a>→<a class="s" style="text-decoration:none;color:inherit" href="../hstu/index.html">HSTU</a>→<a class="s" style="text-decoration:none;color:inherit" href="../onerec/index.html">OneRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../survey-generative-recsys/index.html">生成式综述</a></div>
+</header>
+<section id="why">
+<h2><span class="n">1</span>问题：怎样既「灵活地看历史」又「跑得快」</h2>
+<p>先说一下与前两篇的区别。DIN、DIEN 是<b>排序模型</b>：给定一个候选，输出点击概率。SASRec 属于<b>序列推荐</b>：给定一个用户的行为序列，直接预测<b>下一个会交互的物品</b>，在整个物品库上打分，因此更靠近召回。</p>
+<p>当时的两条路线各有短板：</p>
+<div class="two">
+<div class="panel"><h4>马尔可夫链（MC）</h4><p>只用最近 1 到 L 个行为预测下一个。参数少，在<b>稀疏数据</b>上表现强；但看不到远处的历史。</p></div>
+<div class="panel"><h4>RNN（如 GRU4Rec）</h4><p>能把整段历史压进隐状态，在<b>稠密数据</b>上更强；但必须逐步计算，无法并行，且依赖被「一路传递」稀释。</p></div>
+</div>
+<p>SASRec 的主张是：自注意力恰好兼具两者。论文给出的证据是注意力热力图：在稀疏数据上，模型把权重集中在最近几个行为，行为像 MC；在稠密数据上，它会分散到更久远的历史。<b>同一个结构，自适应出不同的「视野」</b>。</p>
+</section>
+
+<section id="method">
+<h2><span class="n">2</span>方法：把推荐序列当成语言建模</h2>
+<figure>
+<img src="https://ar5iv.labs.arxiv.org/html/1808.09781/assets/fig1.png" alt="SASRec 模型结构与训练示意" loading="lazy">
+<figcaption>图 1：SASRec 的结构与训练。左：输入序列经 embedding 与位置编码后，通过若干层自注意力块，输出每个位置的表示。右：每个位置的目标是「下一个物品」，即输入序列整体向左平移一位。<span class="src">Figure 1 from the original paper (arXiv:1808.09781)</span></figcaption>
+</figure>
+<h3>一、输入 = 物品 embedding + 位置 embedding</h3>
+<p>自注意力本身不知道顺序（它把输入看作集合），所以必须加上可学习的位置 embedding。论文的消融很有意思：去掉位置编码后，在最稀疏的 Beauty 数据集上反而略好（序列短，顺序信息不重要），在其他更稠密的数据集上则变差。</p>
+<h3>二、自注意力 + 因果掩码</h3>
+\[ \mathrm{Attention}(Q,K,V)=\mathrm{softmax}\Big(\frac{QK^\top}{\sqrt d}\Big)V,\quad S=\mathrm{SA}(\hat E)=\mathrm{Attention}(\hat E W^Q,\hat E W^K,\hat E W^V) \]
+<p>白话：序列里的每个物品都当一次「提问者」，去询问序列里其他物品「你和我有多相关」，再按相关度汇总信息。注意这里 Q、K、V 都来自同一个序列，所以叫<b>自</b>注意力。这与 DIN 的区别是：DIN 的 query 是外部给定的候选，SASRec 的 query 是序列自己。</p>
+<div class="so"><b>因果掩码为什么必要？</b>预测第 \(t+1\) 项时，模型只能看前 \(t\) 项。如果让位置 \(t\) 的表示偷看了 \(t+1\) 之后的物品，训练时就等于「抄答案」，线上却没有答案可抄。所以需要把注意力矩阵中「未来」部分遮掉（下三角）。</div>
+<h3>三、逐位置预测下一项，二分类损失</h3>
+<p>训练时，输入序列 \((s_1,\dots,s_{n-1})\)，目标为 \((s_2,\dots,s_n)\)。每个位置给出一个预测，每个位置都采样 1 个负样本，使用二元交叉熵。这样<b>一条长度为 n 的序列相当于 n 条训练样本</b>，一次前向就能全部算出。</p>
+<div class="card"><button class="card-head"><span><span class="ti">复杂度与速度：为什么能比 RNN 快一个数量级</span><span class="de">点开看计算量对比</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>单层复杂度为 \(O(n^2 d + n d^2)\)，主项是自注意力的 \(O(n^2 d)\)。看似比 RNN 贵，但自注意力<b>完全可并行</b>；RNN 在时间维上必须串行，顺序操作数是 \(O(n)\)。论文在 GPU 上测得比 RNN 与 CNN 方法快 10 倍以上，且最大长度 n 可轻松扩展到几百。</p>
+<p>反过来，\(n^2\) 也是自注意力的天花板。序列再长（几千）就要想办法，这就是后面 HSTU 要处理的问题之一。</p>
+</div></div>
+</section>
+
+<section id="exp">
+<h2><span class="n">3</span>实验与启发</h2>
+<div class="grid">
+<div class="metric"><div class="v">+6.9%</div><div class="l">四个数据集上 Hit Rate 对最强基线的平均提升</div></div>
+<div class="metric"><div class="v">+9.6%</div><div class="l">NDCG 的平均提升</div></div>
+<div class="metric"><div class="v">10×+</div><div class="l">GPU 上相对 RNN / CNN 方法的速度优势</div></div>
+</div>
+<p>评估协议：每个用户把真实的下一个物品与随机采样的 100 个负样本放在一起排序，看 Hit@10 和 NDCG@10。例如 MovieLens-1M 上 SASRec 的 Hit@10 为 0.8245、NDCG@10 为 0.5905。</p>
+<div class="so"><b>读者警惕点：</b>这种「1 正 + 100 随机负」的采样评估，后来被学界证明可能给出与全量排序不一致的结论。所以看 SASRec 的绝对数字要谨慎，更值得记住的是它的<b>范式</b>。</div>
+<h3>它留下的三条线索</h3>
+<ul>
+<li><b>训练范式：</b>「序列内逐位置预测下一项」，是此后几乎所有序列/生成式推荐的基本形式。</li>
+<li><b>物品用 ID embedding 表示：</b>物品库一大，embedding 表就巨大，冷启动也难。下一篇 TIGER 就是要换掉它。</li>
+<li><b>规模：</b>论文里的模型很小（默认 2 个注意力块，维度 d=50）。后来 HSTU 要回答：把它做大会怎样？</li>
+</ul>
+</section>
+
+<section id="next">
+<h2><span class="n">4</span>在演进线上的位置</h2>
+<table><tr><th>承接</th><th>本篇贡献</th><th>留下的问题</th></tr>
+<tr><td><a href="../dien/index.html">DIEN</a>：GRU + CTR 打分，难并行</td><td>因果自注意力 + 逐位置预测下一项，并行且视野自适应</td><td>物品仍用 ID embedding → <a href="../tiger/index.html">TIGER</a>：用语义 ID 代替</td></tr></table>
+</section>
+<div class="next"><a href="../dien/index.html"><small>← 上一篇</small>DIEN</a><a href="../tiger/index.html" style="text-align:right"><small>下一篇 →</small>TIGER</a></div>
+<footer>
+原文：<a href="https://arxiv.org/abs/1808.09781" target="_blank" rel="noopener">Self-Attentive Sequential Recommendation</a> · Kang &amp; McAuley · UC San Diego · ICDM 2018<br>
+本页为中文导读，图片与数据版权归原作者所有；如与原文不一致，以原文为准。系列：推荐算法演进（11 篇），<a href="../index.html">回到总览导航</a>。
+</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

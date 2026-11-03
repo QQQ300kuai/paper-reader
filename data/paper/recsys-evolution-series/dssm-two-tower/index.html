@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Learning Deep Structured Semantic Models for Web Search using Clickthrough Data">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双塔 DSSM · 论文导读（推荐算法演进 4/11）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a class="current" href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="../tiger/index.html">TIGER</a>
+<a href="../hstu/index.html">HSTU</a>
+<a href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">推荐算法演进 · 第 4 / 11 篇 · 基础：召回</div>
+<h1>DSSM：两座塔各自编码，再用一个内积（余弦）做匹配</h1>
+<p class="sub">双塔召回的鼻祖。原本做网页搜索，但「分别编码 + 向量相似度」的结构后来成了推荐召回的标准形式。</p>
+<div class="meta">Huang 等 · Microsoft Research · CIKM 2013 · <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/cikm2013_DSSM_fullversion.pdf" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+<div class="tldr"><b class="t">TL;DR</b><p>DSSM 的核心是：<b>查询和文档各自走一个深度网络，被映射到同一个低维语义空间，然后用余弦相似度衡量相关性</b>，并用点击日志做监督。两边互不依赖，文档向量可以离线算好，在线只算查询向量再做近邻检索。</p><p>它原本是搜索论文，但在推荐里，把「查询」换成「用户」、「文档」换成「物品」，就是双塔召回。这是理解召回、也是理解 DIN 之后为什么「不能把 attention 放进召回」的关键一站。</p></div>
+<div class="pathbar">路线：<a class="s" style="text-decoration:none;color:inherit" href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>→<a class="s" style="text-decoration:none;color:inherit" href="../wide-and-deep/index.html">Wide&Deep</a>→<a class="s" style="text-decoration:none;color:inherit" href="../youtube-dnn/index.html">YouTubeDNN</a>→<span class="on">双塔 DSSM</span>→<a class="s" style="text-decoration:none;color:inherit" href="../din/index.html">DIN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dien/index.html">DIEN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../sasrec/index.html">SASRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../tiger/index.html">TIGER</a>→<a class="s" style="text-decoration:none;color:inherit" href="../hstu/index.html">HSTU</a>→<a class="s" style="text-decoration:none;color:inherit" href="../onerec/index.html">OneRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../survey-generative-recsys/index.html">生成式综述</a></div>
+</header>
+<section id="why">
+<h2><span class="n">1</span>先讲思想：为什么要两座塔</h2>
+<p>前面两篇分别讲了排序（Wide&amp;Deep）和召回的一种做法（YouTubeDNN）。YouTubeDNN 其实已经暗含了一个结构：<b>用户向量 · 视频向量</b>。DSSM 把这个结构推广并说清楚了。</p>
+<div class="diagram">
+<svg viewBox="0 0 760 250" xmlns="http://www.w3.org/2000/svg" font-family="Inter,'Noto Sans SC',sans-serif" font-size="13">
+<defs><marker id="e" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#b35c1e"/></marker></defs>
+<text x="150" y="22" text-anchor="middle" font-weight="700">Query 塔（在线算）</text>
+<rect x="60" y="34" width="180" height="30" rx="6" fill="#f4ead7" stroke="#e0d2b4"/><text x="150" y="54" text-anchor="middle">词 → 字母三元组（~3 万维）</text>
+<rect x="60" y="78" width="180" height="30" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="150" y="98" text-anchor="middle">全连接 300 → 300</text>
+<rect x="60" y="122" width="180" height="30" rx="6" fill="#fffaf0" stroke="#d68b53"/><text x="150" y="142" text-anchor="middle" font-weight="700">128 维语义向量</text>
+<text x="610" y="22" text-anchor="middle" font-weight="700">Doc 塔（可离线预算）</text>
+<rect x="520" y="34" width="180" height="30" rx="6" fill="#f4ead7" stroke="#e0d2b4"/><text x="610" y="54" text-anchor="middle">词 → 字母三元组（~3 万维）</text>
+<rect x="520" y="78" width="180" height="30" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="610" y="98" text-anchor="middle">全连接 300 → 300</text>
+<rect x="520" y="122" width="180" height="30" rx="6" fill="#fffaf0" stroke="#d68b53"/><text x="610" y="142" text-anchor="middle" font-weight="700">128 维语义向量</text>
+<path d="M150 154 V190 H330" stroke="#b35c1e" stroke-width="2" fill="none" marker-end="url(#e)"/>
+<path d="M610 154 V190 H430" stroke="#b35c1e" stroke-width="2" fill="none" marker-end="url(#e)"/>
+<rect x="330" y="172" width="100" height="36" rx="8" fill="#fff" stroke="#d68b53"/><text x="380" y="195" text-anchor="middle" font-weight="700">cosine</text>
+<text x="380" y="232" text-anchor="middle" fill="#8a7e66" font-size="12">训练：点击过的文档得分应高于随机未点击文档</text>
+</svg>
+<div class="cap">示意图（自绘，依据论文图 1 与第 3 节）：两座塔结构相同、参数各自独立，只在最后通过余弦相似度相遇。</div>
+</div>
+<div class="so"><b>直觉：</b>把「匹配」拆成「各自写简历」和「比简历」两步。简历（向量）可以提前写好并存起来；面试官（查询）来了，只需要现写一份自己的简历，再去库里找最相似的。这比「每来一个查询，就把查询与每个文档一起过一遍大网络」省了几个数量级的计算。</div>
+</section>
+
+<section id="method">
+<h2><span class="n">2</span>方法：三个关键设计</h2>
+<h3>一、Word Hashing：解决巨大词表</h3>
+<p>搜索里的词表有几十万词，输入层太大，网络学不动。DSSM 把每个词拆成<b>字母三元组</b>（例如 good → <code>#go, goo, ood, od#</code>），一个词变成这些三元组的计数向量。论文统计：50 万词的词表可以压成 30,621 维，只有 22 个碰撞，碰撞率约 0.0044%；而且对没见过的词（OOV）更鲁棒，因为它们仍然由熟悉的字母片段组成。</p>
+<h3>二、深层语义映射 + 余弦相似度</h3>
+<p>词哈希之后接两层各 300 个节点的隐层，输出 128 维语义向量；查询向量 \(y_Q\) 与文档向量 \(y_D\) 的相关度为 \(R(Q,D)=\cos(y_Q,y_D)\)。</p>
+<h3>三、用点击日志训练：1 个正样本对 4 个随机负样本</h3>
+\[ P(D\mid Q)=\frac{\exp(\gamma R(Q,D))}{\sum_{D'\in\mathbf{D}}\exp(\gamma R(Q,D'))} \]
+<p>这个式子想表达的是：对每个查询，在「点击过的文档 + 4 个随机选取的未点击文档」组成的集合里，让被点击的那个获得最大概率。\(\gamma\) 是平滑因子，在验证集上调。训练目标就是最大化点击文档的对数似然。</p>
+<div class="so"><b>所以呢？</b>这就是后来推荐里<b>「in-batch / 负采样 + softmax」</b>训练双塔的雏形。负样本怎么选、选多少，成了双塔召回长期的研究主题（热门物品被过度采样带来的偏差，Google 后来专门有论文修正）。</div>
+</section>
+
+<section id="exp">
+<h2><span class="n">3</span>效果与它对后续的意义</h2>
+<div class="grid">
+<div class="metric"><div class="v">0.362</div><div class="l">DSSM（带 Word Hashing 的深度版）NDCG@1</div></div>
+<div class="metric"><div class="v">+2.5 到 4.3</div><div class="l">NDCG@1 相对各种对比方法的提升点数</div></div>
+<div class="metric"><div class="v">0.319</div><div class="l">TF-IDF 的 NDCG@1，作为词匹配基线</div></div>
+</div>
+<p>对比对象包括 TF-IDF、BM25、LSA、PLSA、自编码器、判别式投影模型（DPM）、双语主题模型（BLTM）。论文还有一个有意思的观察：<b>隐层从一层加到三层，NDCG 提升 0.4 到 0.5 个点</b>，说明深度有用；而一层的线性与非线性模型差别不大。</p>
+<h3>在推荐里它变成什么样</h3>
+<table><tr><th></th><th>搜索里的 DSSM</th><th>推荐里的双塔</th></tr>
+<tr><td>左塔</td><td>查询词</td><td>用户特征 + 行为历史</td></tr>
+<tr><td>右塔</td><td>网页文档</td><td>物品 ID / 属性 / 内容</td></tr>
+<tr><td>监督</td><td>点击日志</td><td>点击 / 观看</td></tr>
+<tr><td>线上</td><td>文档向量离线建索引</td><td>物品向量建 ANN 索引，用户向量在线算</td></tr></table>
+<h3>局限：为什么说它是 DIN 的反面</h3>
+<ul>
+<li><b>两塔只在最后一步相遇。</b>用户和物品的特征无法在底层交互，精细的交叉信息（例如 DIN 的「候选激活历史」）放不进来。</li>
+<li>所以工业界形成了分工：<b>召回用双塔（快，可预先建索引）；排序用 DIN 这类交叉模型（准，但必须逐候选计算）</b>。你在 YouTubeDNN、DIN、SASRec 里看到的所有取舍，都落在这条分工线上。</li>
+<li>生成式推荐（TIGER / OneRec）想打破的，正是这条分工。</li>
+</ul>
+</section>
+
+<section id="next">
+<h2><span class="n">4</span>在演进线上的位置</h2>
+<table><tr><th>承接</th><th>本篇贡献</th><th>留下的问题</th></tr>
+<tr><td><a href="../youtube-dnn/index.html">YouTubeDNN</a>：用户向量 · 视频向量</td><td>把「两塔 + 向量相似度 + 点击监督」说清楚，并解决大词表</td><td>召回里没法做 target attention → 在排序阶段由 <a href="../din/index.html">DIN</a> 补上</td></tr></table>
+</section>
+<div class="next"><a href="../youtube-dnn/index.html"><small>← 上一篇</small>YouTubeDNN</a><a href="../din/index.html" style="text-align:right"><small>下一篇 →</small>DIN</a></div>
+<footer>
+原文：<a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/cikm2013_DSSM_fullversion.pdf" target="_blank" rel="noopener">Learning Deep Structured Semantic Models for Web Search using Clickthrough Data</a> · Huang 等 · Microsoft Research · CIKM 2013<br>
+本页为中文导读，图片与数据版权归原作者所有；如与原文不一致，以原文为准。系列：推荐算法演进（11 篇），<a href="../index.html">回到总览导航</a>。
+</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

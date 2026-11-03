@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Wide &amp; Deep Learning for Recommender Systems">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wide&Deep · 论文导读（推荐算法演进 2/11）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a class="current" href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="../tiger/index.html">TIGER</a>
+<a href="../hstu/index.html">HSTU</a>
+<a href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">推荐算法演进 · 第 2 / 11 篇 · 基础：排序</div>
+<h1>Wide&Deep：同时要「记住」和「举一反三」</h1>
+<p class="sub">线性模型负责记忆，深度网络负责泛化，联合训练。它是后面几乎所有深度 CTR 模型的起点。</p>
+<div class="meta">Cheng 等 · Google · DLRS 2016 · <a href="https://arxiv.org/abs/1606.07792" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+<div class="tldr"><b class="t">TL;DR</b><p>推荐要同时做好两件事：<b>记忆（memorization）</b>，学会历史上反复出现的特征组合；<b>泛化（generalization）</b>，对没见过或很少见的组合也能给出合理判断。线性模型加人工交叉特征擅长前者，带 embedding 的深度网络擅长后者。</p><p>Wide&amp;Deep 把两者<b>联合训练</b>（不是模型集成），在 Google Play 上线后，应用下载量相对原来的纯 wide 模型提升 3.9%。</p></div>
+<div class="pathbar">路线：<a class="s" style="text-decoration:none;color:inherit" href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>→<span class="on">Wide&Deep</span>→<a class="s" style="text-decoration:none;color:inherit" href="../youtube-dnn/index.html">YouTubeDNN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dssm-two-tower/index.html">双塔 DSSM</a>→<a class="s" style="text-decoration:none;color:inherit" href="../din/index.html">DIN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dien/index.html">DIEN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../sasrec/index.html">SASRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../tiger/index.html">TIGER</a>→<a class="s" style="text-decoration:none;color:inherit" href="../hstu/index.html">HSTU</a>→<a class="s" style="text-decoration:none;color:inherit" href="../onerec/index.html">OneRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../survey-generative-recsys/index.html">生成式综述</a></div>
+</header>
+<section id="why">
+<h2><span class="n">1</span>先建立背景：一个典型的推荐流水线</h2>
+<p>这是系列里的第一篇基础论文，先给零基础的读者一张地图。工业推荐一般分两段：</p>
+<ol>
+<li><b>召回（retrieval）：</b>从百万级的物品库里，用较轻的方法挑出几百个候选。</li>
+<li><b>排序（ranking）：</b>对每个候选，用更重的模型预测用户会不会点击 / 安装，再按分数排序。</li>
+</ol>
+<p>Wide&amp;Deep 解决的是第二步。论文的场景是 Google Play：库里有上百万个 App，在线延迟要求在十几毫秒量级，所以不可能给每个 App 打分，要先召回再排序。后面你会看到，<a href="../youtube-dnn/index.html">YouTubeDNN</a> 讲召回，<a href="../din/index.html">DIN</a> 讲排序，这条分工贯穿整个系列。</p>
+<h3>排序模型要面对的问题：记忆与泛化</h3>
+<div class="two">
+<div class="panel"><h4>记忆</h4><p>学习「某些特征同时出现时，用户常点」，例如「已安装 Netflix 且当前候选是 Pandora」。推荐结果往往更贴近用户已有行为，直接相关。</p></div>
+<div class="panel"><h4>泛化</h4><p>利用相关性的传递性，探索「没出现过或很少出现」的组合，能提高推荐的多样性。</p></div>
+</div>
+</section>
+
+<section id="method">
+<h2><span class="n">2</span>方法：一个模型，两条腿</h2>
+<div class="diagram">
+<svg viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg" font-family="Inter,'Noto Sans SC',sans-serif" font-size="13">
+<defs><marker id="c" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#b35c1e"/></marker></defs>
+<rect x="20" y="30" width="200" height="190" rx="10" fill="#fff" stroke="#e0d2b4"/><text x="120" y="54" text-anchor="middle" font-weight="700">Wide 部分</text>
+<rect x="38" y="68" width="164" height="30" rx="6" fill="#f4ead7" stroke="#e0d2b4"/><text x="120" y="88" text-anchor="middle">稀疏特征 + 交叉特征</text>
+<rect x="38" y="112" width="164" height="30" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="120" y="132" text-anchor="middle">线性模型 y = wᵀx + b</text>
+<text x="120" y="170" text-anchor="middle" fill="#5b5142" font-size="12">擅长：记忆</text>
+<text x="120" y="190" text-anchor="middle" fill="#8a7e66" font-size="12">要人工设计交叉特征</text>
+<rect x="270" y="30" width="270" height="190" rx="10" fill="#fff" stroke="#e0d2b4"/><text x="405" y="54" text-anchor="middle" font-weight="700">Deep 部分</text>
+<rect x="288" y="68" width="234" height="28" rx="6" fill="#f4ead7" stroke="#e0d2b4"/><text x="405" y="87" text-anchor="middle">稀疏特征 → 低维 embedding</text>
+<rect x="288" y="104" width="234" height="28" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="405" y="123" text-anchor="middle">+ 稠密特征 → 拼接</text>
+<rect x="288" y="140" width="234" height="28" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="405" y="159" text-anchor="middle">多层 ReLU 全连接（MLP）</text>
+<text x="405" y="190" text-anchor="middle" fill="#5b5142" font-size="12">擅长：泛化</text>
+<text x="405" y="208" text-anchor="middle" fill="#8a7e66" font-size="12">能处理没见过的特征组合</text>
+<path d="M220 125 H262" stroke="#b35c1e" stroke-width="2" marker-end="url(#c)" opacity="0"/>
+<path d="M120 222 V245 H590" stroke="#b35c1e" stroke-width="2" fill="none"/>
+<path d="M405 222 V245" stroke="#b35c1e" stroke-width="2" fill="none"/>
+<rect x="590" y="225" width="150" height="40" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="665" y="249" text-anchor="middle" font-weight="700">log-odds 相加 → σ</text>
+</svg>
+<div class="cap">示意图（自绘，依据论文图 1 的文字描述）：两条通路的输出在 log-odds 层面加权求和，送入同一个逻辑回归损失，一起反向传播。</div>
+</div>
+<h3>Wide：人工交叉特征换取「记住」</h3>
+<p>Wide 部分是一个广义线性模型，输入包括原始特征和<b>交叉特征</b>。例如对二值特征，<code>AND(gender=female, language=en)</code> 只有两个条件同时成立时才是 1。这种交叉让线性模型获得了非线性，并且「记住」了特定组合与结果的关系。代价是必须靠人工设计，且<b>无法泛化到训练集里没出现过的组合</b>。</p>
+<h3>Deep：embedding + MLP 换取「举一反三」</h3>
+<p>稀疏的类别特征先查表变成低维稠密向量（embedding），与数值特征拼接，送进几层全连接。即使某个 (用户特征, 物品特征) 组合从没出现过，embedding 空间里相近的特征也会带来相近的预测。代价是：当用户的偏好很特殊、很小众时，深度模型容易过度泛化，推荐出相关性不强的东西。</p>
+<h3>联合训练，而不是集成</h3>
+<p>论文强调了二者的区别：</p>
+<table><tr><th></th><th>集成（ensemble）</th><th>联合训练（joint）</th></tr>
+<tr><td>训练</td><td>各模型分别训练，只在预测时合并</td><td>wide 与 deep 一起反向传播，同时优化所有参数</td></tr>
+<tr><td>模型大小</td><td>每个模型都得足够大才有用</td><td>wide 只需用少量交叉特征去<b>补</b> deep 的短板</td></tr></table>
+<p>预测公式的直觉是：把 wide 的输出、deep 最后一层的输出和偏置加起来，过一个 sigmoid 变成概率。这里面最重要的一点是，二者的权重在训练时是联动的。</p>
+<div class="so"><b>所以呢？</b>Wide&amp;Deep 给后来者留下了一个模板：<b>Embedding + MLP</b>。DeepFM 想把 wide 里的人工交叉也自动化；DIN 指出 Embedding&amp;MLP 压缩用户行为会丢信息；这些都是在它的结构上做改进。</div>
+</section>
+
+<section id="exp">
+<h2><span class="n">3</span>结果</h2>
+<div class="grid">
+<div class="metric"><div class="v">+3.9%</div><div class="l">Wide&amp;Deep 相对原 wide-only 模型的应用下载提升（线上 3 周 A/B）</div></div>
+<div class="metric"><div class="v">+2.9%</div><div class="l">仅 Deep 模型的线上提升，说明 wide 也有独立价值</div></div>
+<div class="metric"><div class="v">14 ms</div><div class="l">多线程后的服务延迟（单批单线程为 31 ms）；峰值每秒为超过 1000 万个 App 打分</div></div>
+</div>
+<p>离线 AUC：Wide 0.726、Deep 0.722、Wide&amp;Deep 0.728。离线提升很小，而线上提升明显更大。论文给出的解释是：离线数据的展示与标签是固定的，而线上系统可以把泛化与记忆结合起来，产生新的探索性推荐，并从用户的新反馈中学习。</p>
+<h3>关于局限，读者需要知道的</h3>
+<ul>
+<li>wide 部分仍然要<b>人工设计交叉特征</b>，是后来 DeepFM 等工作想去掉的部分。</li>
+<li>deep 部分把用户行为压成固定长度向量，这是 DIN 要批评的瓶颈。</li>
+<li>只针对排序阶段，召回另有一套方法。</li>
+</ul>
+</section>
+
+<section id="next">
+<h2><span class="n">4</span>在演进线上的位置</h2>
+<table><tr><th>起点</th><th>本篇贡献</th><th>留下的问题</th></tr>
+<tr><td>LR + 人工交叉特征；纯 DNN</td><td>wide + deep 联合训练，记忆与泛化兼顾</td><td>怎么做召回 → <a href="../youtube-dnn/index.html">YouTubeDNN</a>；用户行为被压缩 → <a href="../din/index.html">DIN</a></td></tr></table>
+</section>
+<div class="next"><a href="../survey-deep-learning-recsys/index.html"><small>← 上一篇</small>DL 推荐综述</a><a href="../youtube-dnn/index.html" style="text-align:right"><small>下一篇 →</small>YouTubeDNN</a></div>
+<footer>
+原文：<a href="https://arxiv.org/abs/1606.07792" target="_blank" rel="noopener">Wide &amp; Deep Learning for Recommender Systems</a> · Cheng 等 · Google · DLRS 2016<br>
+本页为中文导读，图片与数据版权归原作者所有；如与原文不一致，以原文为准。系列：推荐算法演进（11 篇），<a href="../index.html">回到总览导航</a>。
+</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

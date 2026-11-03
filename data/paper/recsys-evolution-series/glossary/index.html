@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Glossary of Recommender Systems Terms">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>术语速查 · 推荐算法演进系列</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a class="current" href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="../tiger/index.html">TIGER</a>
+<a href="../hstu/index.html">HSTU</a>
+<a href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">术语速查 · 入门词典</div>
+<h1>推荐算法术语速查</h1>
+<p class="sub">读论文时遇到不认识的词，来这里查。每个词有一句白话释义，并标出它在本系列哪几篇里出现。</p>
+<input id="gq" class="gsearch" type="search" placeholder="搜索术语，例如：AUC、embedding、召回" autocomplete="off">
+</header>
+<section class="gs"><h2>任务与流程</h2><dl class="g">
+<div class="t"><dt>推荐系统<small>Recommender System</small></dt><dd>在海量物品里，为每个用户挑出他可能感兴趣的少数几个。核心问题是「用户 × 物品」的匹配。<span class="where">出现在：<a href="../survey-deep-learning-recsys/index.html">DL 综述</a></span></dd></div>
+<div class="t"><dt>召回<small>Retrieval / Matching</small></dt><dd>漏斗的第一步：从百万到亿级的物品库里，用轻量方法快速挑出几百到几千个候选。重点是「别漏掉好东西」，所以要快、要覆盖广。<span class="where">出现在：<a href="../youtube-dnn/index.html">YouTubeDNN</a>、<a href="../dssm-two-tower/index.html">双塔 DSSM</a>、<a href="../sasrec/index.html">SASRec</a></span></dd></div>
+<div class="t"><dt>排序<small>Ranking</small></dt><dd>对召回出来的少量候选逐个精细打分，再排序。可以用更重的模型、更多特征，重点是「排准」。分粗排、精排两步时，粗排先缩一轮。<span class="where">出现在：<a href="../wide-and-deep/index.html">Wide&amp;Deep</a>、<a href="../din/index.html">DIN</a>、<a href="../dien/index.html">DIEN</a></span></dd></div>
+<div class="t"><dt>重排<small>Re-ranking</small></dt><dd>排序之后的最后一步：在已排好的列表上再调整，如打散相似内容、插入运营位、保证多样性。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>级联架构<small>Cascade</small></dt><dd>召回 → 粗排 → 精排 → 重排，一层层漏斗式缩小候选。成熟，但各阶段目标不一致、通信存储成本高。OneRec 想用一个生成模型取代它。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a>、<a href="../survey-generative-recsys/index.html">生成式综述</a></span></dd></div>
+<div class="t"><dt>冷启动<small>Cold Start</small></dt><dd>新用户或新物品没有（或很少）交互数据，模型认不出它们。TIGER 用内容生成语义 ID 来缓解。<span class="where">出现在：<a href="../tiger/index.html">TIGER</a></span></dd></div>
+<div class="t"><dt>CTR 预测<small>Click-Through Rate</small></dt><dd>预测用户点击某个候选的概率。点击率 = 点击数 ÷ 展示数。DIN、DIEN 都是 CTR 预测模型。<span class="where">出现在：<a href="../din/index.html">DIN</a>、<a href="../dien/index.html">DIEN</a></span></dd></div>
+<div class="t"><dt>序列推荐<small>Sequential Recommendation</small></dt><dd>把用户行为按时间排成序列，预测下一个会交互的物品。SASRec 是代表。<span class="where">出现在：<a href="../sasrec/index.html">SASRec</a>、<a href="../hstu/index.html">HSTU</a></span></dd></div>
+<div class="t"><dt>DLRM<small>Deep Learning Recommendation Model</small></dt><dd>工业界常见的「大量人工特征 + Embedding + MLP」式推荐模型。HSTU 论文用它指代被取代的旧范式。<span class="where">出现在：<a href="../hstu/index.html">HSTU</a></span></dd></div>
+</dl></section>
+<section class="gs"><h2>评估指标</h2><dl class="g">
+<div class="t"><dt>AUC<small>Area Under the ROC Curve</small></dt><dd>随机抽一个正样本和一个负样本，模型把正样本排在前面的概率。0.5 相当于瞎猜，越接近 1 越好。推荐里千分位的提升也有意义。<span class="where">出现在：<a href="../din/index.html">DIN</a>、<a href="../dien/index.html">DIEN</a>、<a href="../wide-and-deep/index.html">Wide&amp;Deep</a></span></dd></div>
+<div class="t"><dt>GAUC<small>Group / User-weighted AUC</small></dt><dd>先对每个用户单独算 AUC，再按展示次数加权平均。只衡量「同一用户内」的排序好坏，更贴近线上效果。DIN 采用的就是这种。<span class="where">出现在：<a href="../din/index.html">DIN</a></span></dd></div>
+<div class="t"><dt>RelaImpr<small>Relative Improvement</small></dt><dd>DIN 提出的指标：把 AUC 先减去 0.5（瞎猜线）再算相对提升，让不同数据集上的提升更可比。<span class="where">出现在：<a href="../din/index.html">DIN</a></span></dd></div>
+<div class="t"><dt>Hit@K / Recall@K</dt><dd>真实的下一个物品是否出现在模型给出的前 K 个里。是「命中」为 1，否则为 0，再对用户求平均。<span class="where">出现在：<a href="../sasrec/index.html">SASRec</a>、<a href="../tiger/index.html">TIGER</a>、<a href="../hstu/index.html">HSTU</a></span></dd></div>
+<div class="t"><dt>NDCG@K<small>Normalized Discounted Cumulative Gain</small></dt><dd>不只看有没有命中，还看命中的位置：排得越靠前得分越高（有位置折扣），再归一化到 0 到 1。<span class="where">出现在：<a href="../sasrec/index.html">SASRec</a>、<a href="../tiger/index.html">TIGER</a>、<a href="../hstu/index.html">HSTU</a>、<a href="../dssm-two-tower/index.html">双塔 DSSM</a></span></dd></div>
+<div class="t"><dt>MAP<small>Mean Average Precision</small></dt><dd>对每个用户算平均精度（命中位置越靠前越高），再对用户求平均。YouTubeDNN 用它做离线指标。<span class="where">出现在：<a href="../youtube-dnn/index.html">YouTubeDNN</a></span></dd></div>
+<div class="t"><dt>NE<small>Normalized Entropy</small></dt><dd>交叉熵损失除以「只用平均点击率做预测」的基线熵，越低越好。HSTU 用它评估排序模型。<span class="where">出现在：<a href="../hstu/index.html">HSTU</a></span></dd></div>
+<div class="t"><dt>采样评估<small>Sampled Metrics</small></dt><dd>评估时只拿 1 个真实物品加 100 个随机负样本来排序，而不是在整个物品库上排。更快，但可能和全量评估结论不一致。SASRec 用的就是这种。<span class="where">出现在：<a href="../sasrec/index.html">SASRec</a></span></dd></div>
+<div class="t"><dt>A/B 测试</dt><dd>线上把用户随机分成对照组和实验组，分别用旧、新模型，直接比较真实业务指标。论文里的「线上 +x%」多来自它。<span class="where">出现在：<a href="../din/index.html">DIN</a>、<a href="../dien/index.html">DIEN</a>、<a href="../wide-and-deep/index.html">Wide&amp;Deep</a>、<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>eCPM / RPM / PPC</dt><dd>广告系统的收入类指标：eCPM 是每千次展示的有效收入（出价 × CTR）；RPM 是每千次展示收入；PPC 是每次点击付费。<span class="where">出现在：<a href="../din/index.html">DIN</a>、<a href="../dien/index.html">DIEN</a></span></dd></div>
+<div class="t"><dt>MFU<small>Model FLOPs Utilization</small></dt><dd>模型实际用上的算力占硬件理论峰值的比例。LLM 通常较高，传统推荐模型很低，OneRec 把它提到 23.7% 到 28.8%。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>OPEX<small>Operating Expense</small></dt><dd>运营成本。OneRec 称其为传统流水线的 10.6%。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>App 停留时长 / LT7</dt><dd>App Stay Time 是用户在 App 里停留的总时长；LT7 是 7 日留存类的长期指标，用来衡量推荐体验的长期价值。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a></span></dd></div>
+</dl></section>
+<section class="gs"><h2>表示与模型结构</h2><dl class="g">
+<div class="t"><dt>Embedding<small>嵌入</small></dt><dd>把一个 ID（如某个用户、某件商品）映射成一个可学习的低维稠密向量。几乎所有深度推荐模型的第一步。<span class="where">出现在：<a href="../wide-and-deep/index.html">Wide&amp;Deep</a>、<a href="../din/index.html">DIN</a>、<a href="../survey-deep-learning-recsys/index.html">DL 综述</a></span></dd></div>
+<div class="t"><dt>稀疏 / 稠密特征<small>Sparse / Dense</small></dt><dd>稀疏特征是类别型（如商品 ID、城市），先 one-hot 或 multi-hot 编码再查 embedding；稠密特征是数值型（如计数、比例），可直接输入。<span class="where">出现在：<a href="../wide-and-deep/index.html">Wide&amp;Deep</a>、<a href="../din/index.html">DIN</a>、<a href="../hstu/index.html">HSTU</a></span></dd></div>
+<div class="t"><dt>MLP<small>Multi-Layer Perceptron</small></dt><dd>多层全连接网络。Embedding&amp;MLP 是深度 CTR 模型的基本骨架：embedding 拼起来，送进 MLP 打分。<span class="where">出现在：<a href="../wide-and-deep/index.html">Wide&amp;Deep</a>、<a href="../din/index.html">DIN</a></span></dd></div>
+<div class="t"><dt>双塔<small>Two-Tower</small></dt><dd>用户塔和物品塔各自编码成向量，最后用内积或余弦相似度匹配。物品向量可离线算好建索引，适合召回。<span class="where">出现在：<a href="../dssm-two-tower/index.html">双塔 DSSM</a>、<a href="../youtube-dnn/index.html">YouTubeDNN</a></span></dd></div>
+<div class="t"><dt>近邻搜索（ANN）<small>Approximate Nearest Neighbor</small></dt><dd>给定一个向量，在海量向量里快速找最相似的若干个，允许少量误差以换取速度。双塔召回的在线环节。<span class="where">出现在：<a href="../youtube-dnn/index.html">YouTubeDNN</a>、<a href="../dssm-two-tower/index.html">双塔 DSSM</a></span></dd></div>
+<div class="t"><dt>注意力<small>Attention</small></dt><dd>给一组输入各分配一个权重再加权求和，让模型「重点看相关的部分」。<span class="where">出现在：<a href="../din/index.html">DIN</a>、<a href="../sasrec/index.html">SASRec</a></span></dd></div>
+<div class="t"><dt>Target Attention</dt><dd>用「候选物品」当 query，对用户历史行为做注意力：只激活与当前候选相关的历史。DIN 提出。<span class="where">出现在：<a href="../din/index.html">DIN</a>、<a href="../hstu/index.html">HSTU</a></span></dd></div>
+<div class="t"><dt>自注意力<small>Self-Attention</small></dt><dd>query、key、value 都来自同一个序列：序列里每个位置去关注序列里的其他位置。Transformer 的核心。<span class="where">出现在：<a href="../sasrec/index.html">SASRec</a>、<a href="../hstu/index.html">HSTU</a></span></dd></div>
+<div class="t"><dt>因果掩码<small>Causal Mask</small></dt><dd>在自注意力里遮住「未来」位置，保证预测第 t+1 项时只能看到前 t 项，不能偷看答案。<span class="where">出现在：<a href="../sasrec/index.html">SASRec</a></span></dd></div>
+<div class="t"><dt>位置编码<small>Positional Embedding</small></dt><dd>自注意力本身不知道顺序，所以要额外加上表示位置的向量。<span class="where">出现在：<a href="../sasrec/index.html">SASRec</a></span></dd></div>
+<div class="t"><dt>softmax</dt><dd>把一组分数变成和为 1 的概率分布。DIN 与 HSTU 都刻意不对注意力权重做 softmax，以保留「兴趣强度」这一信息。<span class="where">出现在：<a href="../din/index.html">DIN</a>、<a href="../hstu/index.html">HSTU</a>、<a href="../youtube-dnn/index.html">YouTubeDNN</a></span></dd></div>
+<div class="t"><dt>GRU / RNN</dt><dd>按时间步一步步处理序列的循环网络，难以并行。DIEN 用它建模兴趣的演化。<span class="where">出现在：<a href="../dien/index.html">DIEN</a>、<a href="../sasrec/index.html">SASRec</a></span></dd></div>
+<div class="t"><dt>Transformer</dt><dd>基于自注意力的网络，可并行处理序列。SASRec、TIGER、HSTU、OneRec 都以它为骨架。<span class="where">出现在：<a href="../sasrec/index.html">SASRec</a>、<a href="../tiger/index.html">TIGER</a>、<a href="../hstu/index.html">HSTU</a>、<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>Encoder-Decoder</dt><dd>编码器把输入压成表示，解码器据此逐步生成输出。TIGER 和 OneRec 采用，输入是用户历史，输出是物品的语义 ID。<span class="where">出现在：<a href="../tiger/index.html">TIGER</a>、<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>MoE<small>Mixture of Experts</small></dt><dd>由多个「专家」子网络组成，每次只激活其中一部分，用较小的计算量换更大的模型容量。OneRec 的解码器使用。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a></span></dd></div>
+</dl></section>
+<section class="gs"><h2>训练与优化</h2><dl class="g">
+<div class="t"><dt>交叉熵 / BCE<small>Binary Cross-Entropy</small></dt><dd>分类任务最常用的损失，衡量预测概率与真实标签的差距。CTR 模型和 SASRec 的二分类损失都是它。<span class="where">出现在：<a href="../din/index.html">DIN</a>、<a href="../sasrec/index.html">SASRec</a></span></dd></div>
+<div class="t"><dt>负采样<small>Negative Sampling</small></dt><dd>不可能对所有没点击的物品都算一遍损失，所以随机抽少量作为负样本。DSSM 抽 4 个，YouTubeDNN 抽几千个。<span class="where">出现在：<a href="../dssm-two-tower/index.html">双塔 DSSM</a>、<a href="../youtube-dnn/index.html">YouTubeDNN</a>、<a href="../sasrec/index.html">SASRec</a></span></dd></div>
+<div class="t"><dt>过拟合 / 正则<small>Overfitting / Regularization</small></dt><dd>模型把训练集「背下来」而不会泛化。正则化（L2、dropout）是常用对策；DIN 针对十亿级稀疏参数设计了 mini-batch aware 正则。<span class="where">出现在：<a href="../din/index.html">DIN</a></span></dd></div>
+<div class="t"><dt>辅助损失<small>Auxiliary Loss</small></dt><dd>在主任务之外加一个额外监督，帮中间层学到更好的表示。DIEN 用「下一个点击」监督每个隐状态。<span class="where">出现在：<a href="../dien/index.html">DIEN</a></span></dd></div>
+<div class="t"><dt>Next-item Prediction</dt><dd>给定前面的物品序列，预测下一个。序列推荐与生成式推荐的基本训练目标。<span class="where">出现在：<a href="../sasrec/index.html">SASRec</a>、<a href="../tiger/index.html">TIGER</a>、<a href="../hstu/index.html">HSTU</a></span></dd></div>
+<div class="t"><dt>自回归生成<small>Autoregressive</small></dt><dd>一个 token 接一个 token 地生成，后一个以前面的输出为条件。语言模型的生成方式，TIGER、OneRec 用它生成语义 ID。<span class="where">出现在：<a href="../tiger/index.html">TIGER</a>、<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>Beam Search</dt><dd>生成时同时保留若干个得分最高的候选序列，逐步扩展，最后得到 Top-K 结果。<span class="where">出现在：<a href="../tiger/index.html">TIGER</a></span></dd></div>
+<div class="t"><dt>Scaling Law</dt><dd>模型效果随参数量、数据量、算力增加而可预测地提升（常呈幂律）。HSTU 证明推荐也有。<span class="where">出现在：<a href="../hstu/index.html">HSTU</a>、<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>强化学习（RL）<small>Reinforcement Learning</small></dt><dd>让模型根据奖励信号改进自己的输出，而不只是拟合历史数据。OneRec 用它对齐用户偏好。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a>、<a href="../survey-deep-learning-recsys/index.html">DL 综述</a></span></dd></div>
+<div class="t"><dt>GRPO / ECPO</dt><dd>GRPO 是一种 RL 方法：对同一用户采样多个输出，按相对优势更新。ECPO 是 OneRec 对它的改进，对负优势样本提前剪裁以稳定训练。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>DPO<small>Direct Preference Optimization</small></dt><dd>用「偏好对」（好 / 差样本）直接优化模型，无需显式训练奖励模型再做 RL。OneRec 原始论文中用于偏好对齐。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a></span></dd></div>
+</dl></section>
+<section class="gs"><h2>语义 ID 与生成式</h2><dl class="g">
+<div class="t"><dt>语义 ID<small>Semantic ID</small></dt><dd>用一串有语义的离散码字表示一个物品，相似物品共享前缀。相比随机 ID，更利于冷启动和缩小输出词表。<span class="where">出现在：<a href="../tiger/index.html">TIGER</a>、<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>RQ-VAE<small>Residual-Quantized VAE</small></dt><dd>逐级对向量的残差做量化，得到由粗到细的码字元组，用来生成语义 ID。TIGER 使用。<span class="where">出现在：<a href="../tiger/index.html">TIGER</a></span></dd></div>
+<div class="t"><dt>RQ-Kmeans</dt><dd>与 RQ-VAE 同属残差量化，但每层直接对残差做 K-means 得到码本。OneRec 采用，称重建与码本利用率更好。<span class="where">出现在：<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>码本 / 码字<small>Codebook / Codeword</small></dt><dd>量化时用的一组「中心向量」叫码本，其中每一个是码字。物品最终由各层码字的编号组成 ID。<span class="where">出现在：<a href="../tiger/index.html">TIGER</a>、<a href="../onerec/index.html">OneRec</a></span></dd></div>
+<div class="t"><dt>生成式检索<small>Generative Retrieval</small></dt><dd>不做「向量近邻搜索」，而是让模型直接生成目标物品的 ID，模型参数本身就是索引。TIGER 提出。<span class="where">出现在：<a href="../tiger/index.html">TIGER</a></span></dd></div>
+<div class="t"><dt>序列转导<small>Sequential Transduction</small></dt><dd>把一个序列转成另一个序列的建模任务。HSTU 把推荐的排序与召回统一表述为序列转导。<span class="where">出现在：<a href="../hstu/index.html">HSTU</a></span></dd></div>
+<div class="t"><dt>生成式推荐<small>Generative Recommendation</small></dt><dd>把推荐重新表述为「生成」而不是「打分」。综述里的外延很宽，凡是流水线某环节用了生成式模型都算。<span class="where">出现在：<a href="../survey-generative-recsys/index.html">生成式综述</a>、<a href="../hstu/index.html">HSTU</a>、<a href="../onerec/index.html">OneRec</a></span></dd></div>
+</dl></section>
+<footer>术语速查 · 推荐算法演进系列。释义面向入门读者，力求准确但并非严格定义；以各篇原文为准。<a href="../index.html">回到总览导航</a></footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

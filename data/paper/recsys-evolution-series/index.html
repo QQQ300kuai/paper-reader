@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Evolution of Recommender Systems: from DIN to OneRec">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>推荐算法演进 · 系列总览导航</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a class="current" href="index.html">总览导航</a>
+<a href="glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="youtube-dnn/index.html">YouTubeDNN</a>
+<a href="dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="din/index.html">DIN</a>
+<a href="dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="tiger/index.html">TIGER</a>
+<a href="hstu/index.html">HSTU</a>
+<a href="onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">系列总览 · 11 篇导读</div>
+<h1>推荐算法的演进：从 DIN 到 OneRec</h1>
+<p class="sub">给零基础读者的一条学习路线：先搭地图，再补召回和排序基础，然后沿着「用户兴趣 → 序列 → 生成式」一路读到端到端的 OneRec。</p>
+<div class="tldr"><b class="t">一句话主线</b><p>推荐模型的演进，其实是在回答同一个问题的不同层面：<b>怎样更准地表示一个用户</b>。DIN 让表示随候选变化，DIEN 让它沿时间演化，SASRec 让它由序列自注意力产生，HSTU 把它放大到可 scaling，OneRec 干脆让模型直接「生成」要推荐的内容。</p></div>
+</header>
+
+<div class="so"><b>遇到不认识的词？</b>先看 <a href="glossary/index.html">术语速查</a>：CTR、AUC、召回 / 排序、embedding、语义 ID 等 55 个常用词，每个都标出了在哪几篇里出现。顶部导航条也随时可以点进去。</div>
+
+<section id="map">
+<h2>路线图</h2>
+<p>点击任意节点即可跳转到对应导读页。每页顶部也有同样的导航条，可随时回到这里。</p>
+<div class="diagram">
+<svg viewBox="0 0 800 330" xmlns="http://www.w3.org/2000/svg" font-family="Inter,'Noto Sans SC',sans-serif" font-size="13">
+<defs><marker id="m" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#b35c1e"/></marker></defs>
+<g text-anchor="middle">
+<text x="400" y="18" fill="#8a7e66" font-size="12">① 地图与基础</text>
+<a href="survey-deep-learning-recsys/index.html"><rect x="20" y="30" width="150" height="46" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="95" y="58" font-weight="700">DL 推荐综述</text></a>
+<a href="wide-and-deep/index.html"><rect x="210" y="30" width="150" height="46" rx="8" fill="#f4ead7" stroke="#e0d2b4"/><text x="285" y="52" font-weight="700">Wide&amp;Deep</text><text x="285" y="68" font-size="11" fill="#5b5142">排序基础</text></a>
+<a href="youtube-dnn/index.html"><rect x="400" y="30" width="150" height="46" rx="8" fill="#f4ead7" stroke="#e0d2b4"/><text x="475" y="52" font-weight="700">YouTubeDNN</text><text x="475" y="68" font-size="11" fill="#5b5142">召回 + 排序</text></a>
+<a href="dssm-two-tower/index.html"><rect x="590" y="30" width="150" height="46" rx="8" fill="#f4ead7" stroke="#e0d2b4"/><text x="665" y="52" font-weight="700">双塔 DSSM</text><text x="665" y="68" font-size="11" fill="#5b5142">召回基础</text></a>
+<path d="M170 53 H205" stroke="#b35c1e" stroke-width="2" marker-end="url(#m)"/><path d="M360 53 H395" stroke="#b35c1e" stroke-width="2" marker-end="url(#m)"/><path d="M550 53 H585" stroke="#b35c1e" stroke-width="2" marker-end="url(#m)"/>
+<text x="400" y="116" fill="#8a7e66" font-size="12">② 用户兴趣建模（排序阶段）</text>
+<a href="din/index.html"><rect x="200" y="126" width="170" height="52" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="285" y="150" font-weight="700">DIN</text><text x="285" y="167" font-size="11" fill="#5b5142">候选激活历史</text></a>
+<a href="dien/index.html"><rect x="430" y="126" width="170" height="52" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="515" y="150" font-weight="700">DIEN</text><text x="515" y="167" font-size="11" fill="#5b5142">兴趣随时间演化</text></a>
+<path d="M370 152 H425" stroke="#b35c1e" stroke-width="2" marker-end="url(#m)"/>
+<text x="400" y="216" fill="#8a7e66" font-size="12">③ 序列推荐 → 生成式 → 端到端</text>
+<a href="sasrec/index.html"><rect x="20" y="226" width="140" height="52" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="90" y="250" font-weight="700">SASRec</text><text x="90" y="267" font-size="11" fill="#5b5142">自注意力序列</text></a>
+<a href="tiger/index.html"><rect x="205" y="226" width="140" height="52" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="275" y="250" font-weight="700">TIGER</text><text x="275" y="267" font-size="11" fill="#5b5142">语义 ID</text></a>
+<a href="hstu/index.html"><rect x="390" y="226" width="140" height="52" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="460" y="250" font-weight="700">HSTU</text><text x="460" y="267" font-size="11" fill="#5b5142">推荐的 scaling</text></a>
+<a href="onerec/index.html"><rect x="575" y="226" width="140" height="52" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="645" y="250" font-weight="700">OneRec</text><text x="645" y="267" font-size="11" fill="#5b5142">端到端 + RL</text></a>
+<path d="M160 252 H200" stroke="#b35c1e" stroke-width="2" marker-end="url(#m)"/><path d="M345 252 H385" stroke="#b35c1e" stroke-width="2" marker-end="url(#m)"/><path d="M530 252 H570" stroke="#b35c1e" stroke-width="2" marker-end="url(#m)"/>
+<a href="survey-generative-recsys/index.html"><rect x="300" y="294" width="200" height="30" rx="8" fill="#f4ead7" stroke="#e0d2b4"/><text x="400" y="314" font-weight="700">生成式推荐综述（回望）</text></a>
+</g>
+<path d="M515 180 C515 200 150 200 90 224" fill="none" stroke="#8a7e66" stroke-dasharray="4 3" marker-end="url(#m)"/>
+</svg>
+<div class="cap">虚线表示 DIEN → SASRec 的衔接：二者都在建模行为序列，但前者是排序（CTR 打分），后者是「预测下一个」。</div>
+</div>
+</section>
+
+<section id="why">
+<h2>为什么这样排：对你原定路线的两处补充</h2>
+<p>你最初的路线是 DIN → DIEN → SASRec → HSTU → OneRec，主线本身是通的。但对入门者，有两处会出现断层，所以我补了节点：</p>
+<div class="two">
+<div class="panel"><h4>断层一：不知道「召回 / 排序」是什么</h4><p>DIN 属于排序，SASRec 偏召回，OneRec 要取代整个级联。没有前置知识，会读不懂每篇论文在流水线的哪个位置。所以前面加了 <b>Wide&amp;Deep、YouTubeDNN、双塔 DSSM</b> 三篇基础和一篇入门综述。</p></div>
+<div class="panel"><h4>断层二：SASRec 到 HSTU / OneRec 缺一个概念</h4><p>OneRec 的核心依赖「语义 ID」。<b>TIGER</b> 是它的直接前身，补上它，OneRec 的分词器部分才好理解。最后再用<b>生成式推荐综述</b>回望全局。</p></div>
+</div>
+</section>
+
+<section id="list">
+<h2>11 篇一览</h2>
+<table>
+<tr><th>#</th><th>导读</th><th>一句话</th><th>它回答了什么</th></tr>
+<tr><td>1</td><td><a href="survey-deep-learning-recsys/index.html">DL 推荐综述</a></td><td>按网络类型给 2017 年前的深度学习推荐分类</td><td>推荐系统在解决什么问题，深度学习为什么值得用</td></tr>
+<tr><td>2</td><td><a href="wide-and-deep/index.html">Wide&amp;Deep</a></td><td>线性记忆 + 深度泛化，联合训练</td><td>排序模型如何兼顾记忆与泛化</td></tr>
+<tr><td>3</td><td><a href="youtube-dnn/index.html">YouTubeDNN</a></td><td>召回当作百万类分类，排序逼近观看时长</td><td>工业推荐的两段式怎么搭、有哪些隐蔽的坑</td></tr>
+<tr><td>4</td><td><a href="dssm-two-tower/index.html">双塔 DSSM</a></td><td>两塔各自编码，余弦匹配</td><td>召回为什么都用双塔，以及它的局限</td></tr>
+<tr><td>5</td><td><a href="din/index.html">DIN</a></td><td>用候选对历史行为做注意力</td><td>一个定长向量装不下多样兴趣</td></tr>
+<tr><td>6</td><td><a href="dien/index.html">DIEN</a></td><td>GRU 抽兴趣，AUGRU 追踪相关兴趣的演化</td><td>兴趣会漂移、会演化</td></tr>
+<tr><td>7</td><td><a href="sasrec/index.html">SASRec</a></td><td>因果自注意力预测下一项</td><td>序列推荐如何并行且自适应视野</td></tr>
+<tr><td>8</td><td><a href="tiger/index.html">TIGER</a></td><td>语义 ID + 生成下一个物品的码字</td><td>ID embedding 的冷启动与索引问题</td></tr>
+<tr><td>9</td><td><a href="hstu/index.html">HSTU</a></td><td>统一特征为序列，逐点注意力，万亿参数</td><td>推荐能不能像 LLM 一样 scale</td></tr>
+<tr><td>10</td><td><a href="onerec/index.html">OneRec</a></td><td>端到端生成取代级联，RL 对齐偏好</td><td>整个召回排序漏斗能不能被一个模型替代</td></tr>
+<tr><td>11</td><td><a href="survey-generative-recsys/index.html">生成式推荐综述</a></td><td>数据、模型、任务三层框架</td><td>这个范式的全景与尚未解决的问题</td></tr>
+</table>
+</section>
+
+<section id="how">
+<h2>给小白的阅读建议</h2>
+<p>读的时候随时翻 <a href="glossary/index.html">术语速查</a>。</p>
+<div class="card open"><button class="card-head"><span><span class="ti">时间有限：最小可行路线（5 篇）</span><span class="de">只想抓住主线的话</span></span><span class="ar">▶</span></button>
+<div class="card-body"><p>Wide&amp;Deep → DIN → SASRec → TIGER → OneRec。顺序读完，你会知道：排序模型的基本形态、候选注意力、序列自注意力、语义 ID、端到端生成。</p></div></div>
+<div class="card"><button class="card-head"><span><span class="ti">完整路线：按编号顺序读</span><span class="de">每篇约 10 到 15 分钟</span></span><span class="ar">▶</span></button>
+<div class="card-body"><p>按 1 到 11 的顺序读。每页末尾有「在演进线上的位置」一节，告诉你它承接了什么、留下了什么问题，下一篇是接着回答哪个问题。</p></div></div>
+<div class="card"><button class="card-head"><span><span class="ti">读每一页时可以抓的三个问题</span><span class="de">帮你把零散的论文串成线</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<ol>
+<li>它在流水线的哪个位置（召回、排序，还是整条链路）？</li>
+<li>它怎么表示用户（平均池化、候选注意力、序列、生成）？</li>
+<li>它依赖什么前提（ID embedding、内容特征、巨量数据、奖励系统）？</li>
+</ol>
+</div></div>
+</section>
+
+<section id="note">
+<h2>关于这套导读</h2>
+<p>每页均为中文导读，保留指向原文的链接；有 arXiv 版本的论文，图片直接引用原文图，并附中文图注；原文没有可引用图片的页面（Wide&amp;Deep、YouTubeDNN、DSSM 的部分示意）为自绘示意图，页内已标注。数字以原文为准，如有出入请以原文为准。</p>
+</section>
+<footer>系列：推荐算法演进。每篇均为独立的中文导读页，顶部导航条可在篇目间跳转。图片与数据版权归原作者所有。</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

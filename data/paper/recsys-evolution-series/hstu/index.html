@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HSTU · 论文导读（推荐算法演进 9/11）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="../tiger/index.html">TIGER</a>
+<a class="current" href="../hstu/index.html">HSTU</a>
+<a href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">推荐算法演进 · 第 9 / 11 篇 · 生成式</div>
+<h1>HSTU：把整个推荐系统改写成一个序列转导问题，并且它真的能 scale</h1>
+<p class="sub">Meta 的生成式推荐器（GR）：统一特征空间、重新设计注意力、1.5 万亿参数、遵循幂律 scaling。</p>
+<div class="meta">Zhai 等 · Meta · ICML 2024 · <a href="https://arxiv.org/abs/2402.17152" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+<div class="tldr"><b class="t">TL;DR</b><p>工业界的深度学习推荐模型（DLRM）靠成千上万个人工特征，<b>加算力不涨效果</b>。HSTU 的回答是两件事：① <b>重新定义问题</b>：把用户的所有特征和行为统一成一条时间序列，排序与召回都变成「序列转导」；② <b>重新设计架构</b>：HSTU 层用逐点（pointwise）注意力、门控和随机长度，让它在高基数、非平稳的推荐场景里既准又快。</p><p>结果：NDCG 最高提升 65.8%；8192 长度下比 FlashAttention2 版 Transformer 快 5.3 到 15.2 倍；线上 A/B 提升 12.4%；模型达 1.5 万亿参数，质量随训练算力呈幂律增长。</p></div>
+<div class="pathbar">路线：<a class="s" style="text-decoration:none;color:inherit" href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>→<a class="s" style="text-decoration:none;color:inherit" href="../wide-and-deep/index.html">Wide&Deep</a>→<a class="s" style="text-decoration:none;color:inherit" href="../youtube-dnn/index.html">YouTubeDNN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dssm-two-tower/index.html">双塔 DSSM</a>→<a class="s" style="text-decoration:none;color:inherit" href="../din/index.html">DIN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dien/index.html">DIEN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../sasrec/index.html">SASRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../tiger/index.html">TIGER</a>→<span class="on">HSTU</span>→<a class="s" style="text-decoration:none;color:inherit" href="../onerec/index.html">OneRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../survey-generative-recsys/index.html">生成式综述</a></div>
+</header>
+<section id="why">
+<h2><span class="n">1</span>问题：为什么推荐模型「不吃算力」</h2>
+<p>先用 NLP 对照一下。语言模型的故事是：数据越多、模型越大、算力越多，效果就可预测地越好（scaling law）。推荐的主流模型 DLRM（Wide&amp;Deep、DIN、DIEN 的工业后代）却不是这样：论文指出，即便数据量巨大、特征数以千计，大多数工业 DLRM 在增加算力时<b>扩展性很差</b>。</p>
+<p>作者归结出推荐问题与语言的两点本质差异：</p>
+<div class="two">
+<div class="panel"><h4>特征异构</h4><p>类别特征（用户 ID、创作者 ID）、数值特征（计数、比例、衰减 CTR）混在一起，需要大量人工特征工程，并有专门的特征交互模块。</p></div>
+<div class="panel"><h4>词表巨大且不断变化</h4><p>物品是十亿级、每分钟都在新增的「动态词表」，而语言模型的词表是 10 万级、静态的。</p></div>
+</div>
+<div class="so"><b>作者的关键洞察：</b>推荐的核心任务（排序、召回）可以在「合适的新特征空间」里被当作<b>生成式建模</b>来做；并且这样能系统地利用特征冗余、做算力摊销，让训练和推理都变快。</div>
+</section>
+
+<section id="gr">
+<h2><span class="n">2</span>第一步：把推荐重写成序列转导（Generative Recommenders）</h2>
+<h3>统一特征空间</h3>
+<p>做法是把所有特征放进<b>一条按时间排列的主序列</b>：</p>
+<ul>
+<li><b>类别特征</b>：以「用户交互过的物品」序列为主序列；关注的创作者、人口属性等变化很慢，只在每段连续区间内保留最早一条，合并进主序列，因此不会显著拉长序列。</li>
+<li><b>数值特征</b>（如过去对某主题的 CTR 计数）：变化很快，无法完全序列化，但论文认为，只要序列足够长、模型足够强，这些聚合特征可以被序列模型<b>隐式学出来</b>，因此可以去掉。</li>
+</ul>
+<p>随着序列长度趋于无穷，这种表示可以逼近完整的 DLRM 特征空间。</p>
+<div class="diagram">
+<svg viewBox="0 0 760 210" xmlns="http://www.w3.org/2000/svg" font-family="Inter,'Noto Sans SC',sans-serif" font-size="13">
+<rect x="10" y="20" width="230" height="170" rx="10" fill="#fff" stroke="#e0d2b4"/>
+<text x="125" y="44" text-anchor="middle" font-weight="700">传统 DLRM</text>
+<rect x="28" y="58" width="94" height="28" rx="6" fill="#f4ead7" stroke="#e0d2b4"/><text x="75" y="77" text-anchor="middle">类别特征</text>
+<rect x="128" y="58" width="94" height="28" rx="6" fill="#f4ead7" stroke="#e0d2b4"/><text x="175" y="77" text-anchor="middle">数值特征</text>
+<rect x="28" y="98" width="194" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="125" y="116" text-anchor="middle">特征交互 / 变换（MoE 等）</text>
+<rect x="28" y="134" width="194" height="26" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="125" y="152" text-anchor="middle">多任务预测头</text>
+<text x="125" y="180" text-anchor="middle" fill="#8a7e66" font-size="12">异构模块拼装，人工特征多</text>
+<path d="M255 105 H305" stroke="#b35c1e" stroke-width="2" marker-end="url(#a)"/>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#b35c1e"/></marker></defs>
+<rect x="320" y="20" width="430" height="170" rx="10" fill="#fffaf0" stroke="#d68b53"/>
+<text x="535" y="44" text-anchor="middle" font-weight="700">Generative Recommender（HSTU）</text>
+<g font-size="12" text-anchor="middle">
+<rect x="336" y="60" width="52" height="26" rx="5" fill="#f4ead7" stroke="#e0d2b4"/><text x="362" y="78">Φ₀</text>
+<rect x="392" y="60" width="52" height="26" rx="5" fill="#ece0c7" stroke="#e0d2b4"/><text x="418" y="78">a₀</text>
+<rect x="448" y="60" width="52" height="26" rx="5" fill="#f4ead7" stroke="#e0d2b4"/><text x="474" y="78">Φ₁</text>
+<rect x="504" y="60" width="52" height="26" rx="5" fill="#ece0c7" stroke="#e0d2b4"/><text x="530" y="78">a₁</text>
+<rect x="560" y="60" width="52" height="26" rx="5" fill="#f4ead7" stroke="#e0d2b4"/><text x="586" y="78">Φ₂</text>
+<text x="640" y="78" font-size="14">…</text>
+</g>
+<text x="535" y="108" text-anchor="middle" fill="#5b5142">物品 Φ 与用户动作 a 交错排成同一条序列</text>
+<rect x="336" y="122" width="400" height="30" rx="6" fill="#ece0c7" stroke="#e0d2b4"/><text x="536" y="142" text-anchor="middle">多层 HSTU（单一模块替代特征提取 + 交互 + 变换）</text>
+<text x="535" y="176" text-anchor="middle" fill="#8a7e66" font-size="12">一个模型同时做排序与召回</text>
+</svg>
+<div class="cap">示意图（自绘，依据论文第 2、3 节与表 1）：把异构特征序列化，并把物品与用户动作交错，是 GR 的输入形式。</div>
+</div>
+<h3>两个任务怎么变成「下一个 token」</h3>
+<ul>
+<li><b>召回</b>：学习分布 \(p(\Phi_{i+1}\mid u_i)\)。与标准自回归不同的是，监督信号不一定是下一个物品，因为用户可能对它给了负反馈，所以只有被正向互动的物品作为目标。</li>
+<li><b>排序</b>：工业排序要求 <b>target-aware</b>，即候选与历史特征要尽早交互（DIN 的核心）。标准自回归的「交互」发生在末尾，做不到。解法是把物品与动作<b>交错</b>：预测 \(p(a_{i+1}\mid \Phi_0,a_0,\dots,\Phi_{i+1})\)，候选 \(\Phi_{i+1}\) 紧贴在历史后面，在注意力里与全部历史交互。</li>
+</ul>
+<div class="so"><b>所以呢？</b>这条路线统一了 DIN（target-aware）、SASRec（next-item 序列预测）和 TIGER（生成式），把它们放在同一个「序列转导」框架下。同时，排序与召回共用一个模型、同一套训练，这是 OneRec 想继续往前走的方向。</div>
+<h3>生成式训练摊销：训练成本不再随候选数增长</h3>
+<p>传统做法是「每个曝光一个样本」，有 \(n\) 次曝光就要前向 \(n\) 次。GR 把整个序列放进一次前向，一次计算同时对所有位置产生监督。若按「曝光」逐条训练，总开销是 \(O(N^3 d+N^2 d^2)\)，对推荐场景高不可攀；GR 以 \(1/n_i\) 的比例对用户采样（等价于在每次请求或会话结束时产出一条训练样本），把编码器成本摊销到序列内的所有目标上，降到 \(O(N^2 d+N d^2)\)，少了一个 \(O(N)\) 因子。</p>
+</section>
+
+<section id="hstu">
+<h2><span class="n">3</span>第二步：HSTU 层的三个设计</h2>
+<p>每个 HSTU 层有三个子层：逐点投影、空间聚合、逐点变换。</p>
+\[ U,V,Q,K=\mathrm{Split}\big(\phi_1(f_1(X))\big),\quad A\cdot V=\phi_2\big(QK^\top+\mathrm{rab}^{p,t}\big)V,\quad Y=f_2\big(\mathrm{Norm}(A V)\odot U\big) \]
+<p>读法：先一次线性投影出四份东西（门控 \(U\)、值 \(V\)、查询 \(Q\)、键 \(K\)）；再做注意力聚合；最后用门控 \(U\) 逐元素相乘后输出。\(\phi\) 用 SiLU，\(\mathrm{rab}^{p,t}\) 是融合了位置和时间的相对注意力偏置。</p>
+<div class="diagram">
+<svg viewBox="0 0 760 150" xmlns="http://www.w3.org/2000/svg" font-family="Inter,'Noto Sans SC',sans-serif" font-size="13">
+<defs><marker id="b" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#b35c1e"/></marker></defs>
+<rect x="10" y="40" width="120" height="60" rx="8" fill="#f4ead7" stroke="#e0d2b4"/><text x="70" y="66" text-anchor="middle" font-weight="700">逐点投影</text><text x="70" y="86" text-anchor="middle" font-size="12" fill="#5b5142">U, V, Q, K</text>
+<path d="M135 70 H178" stroke="#b35c1e" stroke-width="2" marker-end="url(#b)"/>
+<rect x="182" y="40" width="190" height="60" rx="8" fill="#fffaf0" stroke="#d68b53"/><text x="277" y="62" text-anchor="middle" font-weight="700">空间聚合（核心）</text><text x="277" y="82" text-anchor="middle" font-size="12" fill="#5b5142">SiLU(QKᵀ + rab) V，无 softmax</text>
+<path d="M377 70 H420" stroke="#b35c1e" stroke-width="2" marker-end="url(#b)"/>
+<rect x="424" y="40" width="130" height="60" rx="8" fill="#f4ead7" stroke="#e0d2b4"/><text x="489" y="62" text-anchor="middle" font-weight="700">LayerNorm</text><text x="489" y="82" text-anchor="middle" font-size="12" fill="#5b5142">稳定逐点池化</text>
+<path d="M559 70 H602" stroke="#b35c1e" stroke-width="2" marker-end="url(#b)"/>
+<rect x="606" y="40" width="144" height="60" rx="8" fill="#f4ead7" stroke="#e0d2b4"/><text x="678" y="62" text-anchor="middle" font-weight="700">⊙ U 门控 → 线性</text><text x="678" y="82" text-anchor="middle" font-size="12" fill="#5b5142">取代 FFN</text>
+<path d="M70 38 C70 8, 678 8, 678 38" fill="none" stroke="#8a7e66" stroke-dasharray="4 3"/><text x="374" y="18" text-anchor="middle" font-size="12" fill="#8a7e66">U 直接作为门控绕到末端</text>
+<text x="380" y="132" text-anchor="middle" fill="#8a7e66" font-size="12">一个 HSTU 层 = 常规 Transformer 的「注意力 + FFN」合并为单一模块</text>
+</svg>
+<div class="cap">示意图（自绘，依据论文式 1–3）：HSTU 层的数据流。</div>
+</div>
+<h3>设计一：逐点注意力，去掉 softmax</h3>
+<p>这和 DIN 当年「去掉 softmax 以保留兴趣强度」几乎是同一个思想，这里给出了更完整的论证：</p>
+<ul>
+<li>与目标相关的历史行为<b>数量</b>本身，就是用户偏好强度的强特征（比如要预测停留时长），softmax 归一化会把它抹掉；</li>
+<li>softmax 对噪声鲁棒，但不适合<b>非平稳的流式词表</b>：新物品不断出现，归一化项就一直在变。</li>
+</ul>
+<p>论文在服从狄利克雷过程的合成数据上模拟了这种场景，softmax 与逐点注意力的差距可达 44.7%。注意：去掉 softmax 后必须在池化后加 LayerNorm 来稳定训练。</p>
+<h3>设计二：Stochastic Length，按随机长度稀疏化</h3>
+<p>用户行为在多个时间尺度上重复，因此可以<b>人为增加序列稀疏性而不显著伤害质量</b>。做法是当序列过长时，以一定概率把它替换成较短的子序列，让编码器成本 \(\Theta(\sum_i n_i^2)\) 大幅下降。</p>
+<h3>设计三：内存与推理优化</h3>
+<ul>
+<li>用单层线性投影和融合 kernel 减少激活内存，论文称在相同条件下可以把网络做得更深（相比 Transformer 可深 2 倍以上）。</li>
+<li><b>M-FALCON</b>：推理时给 \(m\) 个候选共用同一份历史计算，通过修改注意力掩码，让批内候选互不可见，同时共享前缀。按论文的说法，这让 285 倍更复杂的 target-aware 交叉注意力模型，在固定推理预算下达到 1.5 到 3 倍吞吐。</li>
+</ul>
+</section>
+
+<section id="exp">
+<h2><span class="n">4</span>结果：质量、速度，以及 scaling</h2>
+<div class="grid">
+<div class="metric"><div class="v">65.8%</div><div class="l">合成与公开数据集上 NDCG 的最大提升</div></div>
+<div class="metric"><div class="v">5.3–15.2×</div><div class="l">8192 序列长度下，比 FlashAttention2 版 Transformer 快</div></div>
+<div class="metric"><div class="v">+12.4%</div><div class="l">线上 A/B 指标提升</div></div>
+<div class="metric"><div class="v">1.5 万亿</div><div class="l">已上线的 GR 参数规模</div></div>
+</div>
+<div class="card"><button class="card-head"><span><span class="ti">最值得记住的一张结论：推荐也有 scaling law</span><span class="de">点开看论文怎么说，以及该怎么读它</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>在论文设置下，召回的 Hit Rate@100/500 与排序的 NE，都随训练算力呈<b>幂律</b>改善，跨越三个数量级，直到最大的测试模型（序列长度 8192、嵌入维度 1024、24 层 HSTU），此时年化训练算力已接近 GPT-3 与 LLaMa-2 的量级。论文自己称之为推荐系统可能的「ChatGPT 时刻」。</p>
+<p>与之对照，论文里的 DLRM 在相同条件下很快饱和。</p>
+<p><b>怀疑者会问：</b>这个结论建立在 Meta 的内部数据和线上 A/B 之上，外部难以复现；公开数据集上的提升相对小。所以更稳妥的读法是：它证明了「<b>序列化 + 生成式 + 逐点注意力</b>」这条路上限更高，而不是证明某个具体数字能被搬到你的业务上。</p>
+</div></div>
+<div class="card"><button class="card-head"><span><span class="ti">为什么「只用交互物品」的序列推荐器不行？</span><span class="de">与 SASRec 的差别</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>论文做了对照：只保留用户交互过的物品（即 SASRec 风格的输入），排序变体比完整 GR 在 NE 上差 2.6%。意思是<b>负反馈、动作类型、上下文</b>这些信息，对工业推荐不是可有可无的。这是 GR 相对 SASRec 的实质性扩展。</p>
+</div></div>
+</section>
+
+<section id="next">
+<h2><span class="n">5</span>在演进线上的位置</h2>
+<table><tr><th>承接</th><th>本篇贡献</th><th>留下的问题</th></tr>
+<tr><td><a href="../sasrec/index.html">SASRec</a>：序列 + 预测下一项；<a href="../din/index.html">DIN</a>：target-aware；<a href="../tiger/index.html">TIGER</a>：生成式</td><td>统一特征与任务；HSTU 架构；证明推荐可以 scale</td><td>输出仍是对物品库打分，召回/排序/重排的级联还在 → <a href="../onerec/index.html">OneRec</a> 尝试端到端生成</td></tr></table>
+</section>
+<div class="next"><a href="../tiger/index.html"><small>← 上一篇</small>TIGER</a><a href="../onerec/index.html" style="text-align:right"><small>下一篇 →</small>OneRec</a></div>
+<footer>
+原文：<a href="https://arxiv.org/abs/2402.17152" target="_blank" rel="noopener">Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations</a> · Zhai 等 · Meta · ICML 2024<br>
+本页为中文导读，图片与数据版权归原作者所有；如与原文不一致，以原文为准。系列：推荐算法演进（11 篇），<a href="../index.html">回到总览导航</a>。
+</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>

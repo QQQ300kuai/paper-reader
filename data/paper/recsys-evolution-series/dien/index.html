@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="paper-title" content="Deep Interest Evolution Network for Click-Through Rate Prediction">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIEN · 论文导读（推荐算法演进 6/11）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+:root{--bg:#fbf6ea;--bg-2:#f4ead7;--bg-3:#ece0c7;--line:#e0d2b4;--ink:#2a2418;--ink-soft:#5b5142;--ink-mute:#8a7e66;--accent:#b35c1e;--accent-soft:#d68b53;--shadow:0 1px 2px rgba(60,40,10,.06),0 6px 20px rgba(60,40,10,.04)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+a{color:var(--accent)}
+.seriesnav{background:var(--bg-3);border-bottom:1px solid var(--line);font-size:13px;position:sticky;top:0;z-index:50}
+.seriesnav-inner{max-width:1040px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.seriesnav .lbl{color:var(--ink-mute);font-weight:500;margin-right:2px}
+.seriesnav a{color:var(--ink-soft);text-decoration:none;padding:3px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.seriesnav a:hover{border-color:var(--line);background:var(--bg-2)}
+.seriesnav a.current{background:var(--accent);color:var(--bg);font-weight:600}
+.seriesnav .grp{color:var(--ink-mute);font-size:11px;font-weight:500;letter-spacing:.04em;margin:0 0 0 8px;white-space:nowrap}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-mute);font-weight:600;text-transform:uppercase}
+h1{font-size:34px;line-height:1.3;margin:10px 0 12px;letter-spacing:-.01em}
+.sub{color:var(--ink-soft);font-size:17px;margin:0 0 16px}
+.meta{font-size:13px;color:var(--ink-mute)}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent-soft)}
+.tldr{background:var(--bg-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:18px 22px;margin:26px 0 0}
+.tldr b.t{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:6px}
+.tldr p{margin:6px 0}
+.pathbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute);margin-top:18px}
+.pathbar .on{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:999px;font-weight:600}
+.pathbar span.s{padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg-2)}
+section{padding:36px 0 6px}
+h2{font-size:24px;line-height:1.4;margin:0 0 14px;padding-top:6px}
+h2 .n{color:var(--accent);font-weight:700;margin-right:8px}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:12px 0}
+ul,ol{padding-left:22px}li{margin:6px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg-3);padding:1px 6px;border-radius:4px}
+pre{background:#2a2418;color:#f4ead7;padding:16px 18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0;color:inherit}
+figure{margin:22px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+figure img{max-width:100%;display:block;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+figcaption .src{color:var(--ink-mute);font-size:12px;display:block;margin-top:4px}
+.diagram{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px 0;overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.diagram .cap{font-size:13.5px;color:var(--ink-soft);margin-top:10px}
+blockquote{margin:18px 0;padding:10px 18px;border-left:3px solid var(--accent-soft);background:var(--bg-2);color:var(--ink-soft);border-radius:0 8px 8px 0}
+.so{background:#fff;border:1px dashed var(--accent-soft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:15px}
+.so b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.metric .v{font-size:28px;font-weight:700;color:var(--accent);line-height:1.2}
+.metric .l{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.panel h4{margin:0 0 6px;font-size:15px}
+.panel.hl{border-color:var(--accent-soft);background:#fffaf0}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:#fff;border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--bg-3);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.card-head{width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.card-head:hover{background:var(--bg-2)}
+.card-head .ti{font-weight:600}.card-head .de{display:block;font-size:13.5px;color:var(--ink-soft);font-weight:400}
+.card-head .ar{color:var(--accent);transition:transform .25s;font-size:14px}
+.card.open .ar{transform:rotate(90deg)}
+.card-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease;padding:0 18px}
+.card.open .card-body{max-height:2400px;opacity:1;padding:2px 18px 16px}
+.timeline{border-left:2px solid var(--line);margin:18px 0 18px 8px;padding-left:20px}
+.timeline .it{position:relative;margin:0 0 18px}
+.timeline .it:before{content:"";position:absolute;left:-27px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:12px;color:var(--accent);font-weight:700}
+.gsearch{width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;margin:14px 0 4px}
+.gsearch:focus{outline:2px solid var(--accent-soft)}
+dl.g{margin:8px 0}
+dl.g .t{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:10px 0}
+dl.g dt{font-weight:700}
+dl.g dt small{font-weight:400;color:var(--ink-mute);margin-left:6px}
+dl.g dd{margin:4px 0 0;color:var(--ink-soft);font-size:15px}
+dl.g dd .where{display:block;margin-top:4px;font-size:13px;color:var(--ink-mute)}
+.hide{display:none}
+.next{display:flex;justify-content:space-between;gap:12px;margin:40px 0 0;padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.next a{text-decoration:none;background:var(--bg-2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:var(--ink)}
+.next a:hover{border-color:var(--accent-soft)}
+.next small{display:block;color:var(--ink-mute);font-size:12px}
+footer{padding:24px 0 60px;font-size:13px;color:var(--ink-mute);line-height:1.8}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (max-width:880px){table{display:block;overflow-x:auto}.two{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 18px}.seriesnav-inner{padding:9px 16px}}
+</style>
+</head>
+<body>
+<div class="seriesnav"><div class="seriesnav-inner">
+<span class="lbl">系列 · 推荐算法演进</span>
+<a href="../index.html">总览导航</a>
+<a href="../glossary/index.html">术语速查</a>
+<span class="grp">地图</span>
+<a href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>
+<span class="grp">基础：排序</span>
+<a href="../wide-and-deep/index.html">Wide&Deep</a>
+<span class="grp">基础：召回</span>
+<a href="../youtube-dnn/index.html">YouTubeDNN</a>
+<a href="../dssm-two-tower/index.html">双塔 DSSM</a>
+<span class="grp">用户兴趣</span>
+<a href="../din/index.html">DIN</a>
+<a class="current" href="../dien/index.html">DIEN</a>
+<span class="grp">序列推荐</span>
+<a href="../sasrec/index.html">SASRec</a>
+<span class="grp">生成式</span>
+<a href="../tiger/index.html">TIGER</a>
+<a href="../hstu/index.html">HSTU</a>
+<a href="../onerec/index.html">OneRec</a>
+<span class="grp">回望</span>
+<a href="../survey-generative-recsys/index.html">生成式综述</a>
+</div></div>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">推荐算法演进 · 第 6 / 11 篇 · 用户兴趣</div>
+<h1>DIEN：兴趣会演化，要沿时间轴追踪「与候选相关的那条兴趣线」</h1>
+<p class="sub">在 DIN 的 attention 之上加入 GRU 序列建模，再用辅助损失和 AUGRU 解决兴趣抽取与漂移。</p>
+<div class="meta">Zhou 等 · 阿里巴巴 · AAAI 2019 · <a href="https://arxiv.org/abs/1809.03672" target="_blank" rel="noopener">阅读原文 ↗</a></div>
+<div class="tldr"><b class="t">TL;DR</b><p>DIN 把历史行为当作「集合」来加权，没有用到顺序。DIEN 补上了这一点，并拆成两步：<b>① 兴趣抽取层</b>用 GRU 把行为序列变成兴趣序列，并用辅助损失监督每个隐状态；<b>② 兴趣演化层</b>用 AUGRU 让 attention 分数控制 GRU 的更新门，只沿着「与候选相关」的兴趣线演化。</p><p>线上 A/B（淘宝展示广告，2018-06 至 07）：CTR +20.7%，eCPM +17.1%，PPC −3.0%。</p></div>
+<div class="pathbar">路线：<a class="s" style="text-decoration:none;color:inherit" href="../survey-deep-learning-recsys/index.html">DL 推荐综述</a>→<a class="s" style="text-decoration:none;color:inherit" href="../wide-and-deep/index.html">Wide&Deep</a>→<a class="s" style="text-decoration:none;color:inherit" href="../youtube-dnn/index.html">YouTubeDNN</a>→<a class="s" style="text-decoration:none;color:inherit" href="../dssm-two-tower/index.html">双塔 DSSM</a>→<a class="s" style="text-decoration:none;color:inherit" href="../din/index.html">DIN</a>→<span class="on">DIEN</span>→<a class="s" style="text-decoration:none;color:inherit" href="../sasrec/index.html">SASRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../tiger/index.html">TIGER</a>→<a class="s" style="text-decoration:none;color:inherit" href="../hstu/index.html">HSTU</a>→<a class="s" style="text-decoration:none;color:inherit" href="../onerec/index.html">OneRec</a>→<a class="s" style="text-decoration:none;color:inherit" href="../survey-generative-recsys/index.html">生成式综述</a></div>
+</header>
+<section id="why">
+<h2><span class="n">1</span>DIN 留下了什么问题</h2>
+<p>上一篇 <a href="../din/index.html">DIN</a> 的结尾提到：它试过 LSTM，没有提升，并把「如何专门处理行为序列」留给了未来。DIEN 就是这个未来。</p>
+<p>DIEN 对「直接把序列丢给 RNN」为什么不行，给出了两点判断：</p>
+<div class="two">
+<div class="panel"><h4>问题一：隐状态没人管</h4><p>常规 RNN 方案把隐状态直接当作「兴趣」，但训练信号只来自最终的点击标签，位于序列中间的隐状态<b>没有任何针对「兴趣」的监督</b>。</p></div>
+<div class="panel"><h4>问题二：兴趣会漂移</h4><p>用户这一阵子看书，下一阵子买衣服。相邻两次访问意图可能完全不同。RNN 把所有依赖一视同仁地往后传，<b>无关兴趣会污染与候选相关的演化过程</b>。</p></div>
+</div>
+<div class="so"><b>直觉：</b>你想预测她会不会点一款新手袋。真正有用的，是「她对包的兴趣如何一步步变化」这条线，而不是她所有行为的完整时间线。DIEN 想做的就是把这条线单独拎出来。</div>
+</section>
+
+<section id="method">
+<h2><span class="n">2</span>整体结构：行为 → 兴趣序列 → 与候选相关的演化</h2>
+<figure>
+<img src="https://ar5iv.labs.arxiv.org/html/1809.03672/assets/image/dein.png" alt="DIEN 网络结构" loading="lazy">
+<figcaption>图 1：DIEN 的结构。底部 Behavior Layer 把行为按时间排序并转成 embedding；中间 Interest Extractor Layer 用 GRU 抽出每个时刻的兴趣状态 \(h_t\)，并用辅助损失监督；上方 Interest Evolving Layer 用带 attention 的 AUGRU，沿时间演化出<b>最终兴趣状态</b>，与其他特征一起进入 MLP。<span class="src">Figure 1 from the original paper (arXiv:1809.03672)</span></figcaption>
+</figure>
+<p>读图顺序：从下往上。一句话概括三层：<b>行为层</b>只是查 embedding；<b>抽取层</b>回答「每个时刻用户真正的兴趣是什么」；<b>演化层</b>回答「这些兴趣里，和候选有关的那部分是怎么演变到现在的」。</p>
+
+<h3>第一步：兴趣抽取层 + 辅助损失</h3>
+<p>抽取层用 GRU（比 LSTM 更快，更适合线上）处理行为序列，得到每一步的隐状态 \(h_t\)。关键在于<b>怎么让 \(h_t\) 真的代表兴趣</b>。</p>
+<div class="so"><b>作者的原则：</b>「兴趣直接导致下一次行为」。所以用<b>下一个被点击的商品</b>去监督当前隐状态：\(h_t\) 应该与真正点击的下一个商品 \(e_{t+1}\) 接近，与随机采样的未点击商品远离。</div>
+\[ L_{aux}=-\frac{1}{N}\sum_{i}\sum_{t}\Big(\log\sigma(\mathbf{h}_t^i,\mathbf{e}_b^i[t+1])+\log\big(1-\sigma(\mathbf{h}_t^i,\hat{\mathbf{e}}_b^i[t+1])\big)\Big) \]
+<p>这个式子想表达的是：每个时间步都做一次「正样本打高分、负样本打低分」的二分类。论文列出了它的三个好处：让每个隐状态更能代表兴趣；给长序列的 GRU 提供额外梯度，降低反向传播的难度；让 embedding 层学到更好的语义。</p>
+<p>总损失为 \(L = L_{target} + \alpha L_{aux}\)。</p>
+
+<h3>第二步：兴趣演化层 + AUGRU</h3>
+<p>现在有了兴趣序列 \(h_1,\dots,h_T\)。接下来要用候选 \(e_a\) 做「过滤」：先算每个时刻的 attention 分数 \(a_t\)（用 \(h_t\) 与候选的相关度，经 softmax），再把它<b>放进 GRU 的更新机制</b>。论文比较了三种放法：</p>
+<table>
+<tr><th>方式</th><th>怎么放</th><th>问题</th></tr>
+<tr><td>AIGRU</td><td>先把输入乘 \(a_t\) 再送入 GRU</td><td>即使输入为 0，隐状态也会被更新（偏置项等），弱相关兴趣仍有影响</td></tr>
+<tr><td>AGRU</td><td>用标量 \(a_t\) 直接替换更新门 \(u_t\)</td><td>标量替换向量，丢掉了「各维度重要性不同」的信息</td></tr>
+<tr><td><b>AUGRU</b></td><td>用 \(a_t\) <b>缩放</b>更新门的每一维</td><td>保留各维度差异；\(a_t\) 小时几乎不更新，直接保留上一状态</td></tr>
+</table>
+\[ \tilde{\mathbf{u}}'_t=a_t\cdot\mathbf{u}'_t,\qquad \mathbf{h}'_t=(1-\tilde{\mathbf{u}}'_t)\circ\mathbf{h}'_{t-1}+\tilde{\mathbf{u}}'_t\circ\tilde{\mathbf{h}}'_t \]
+<p>白话：当某个时刻的兴趣与候选无关（\(a_t\) 接近 0），更新门被压到接近 0，隐状态原封不动地「穿过」这一步，漂移的干扰就被屏蔽了。当兴趣相关时，才按正常 GRU 的方式更新。</p>
+<div class="so"><b>所以呢？</b>AUGRU 的效果等于：<b>针对每个候选，动态挑出一条时间线</b>。这比 DIN 的加权求和多了「顺序与演化」，也比普通 GRU 多了「只追踪相关的线」。</div>
+</section>
+
+<section id="exp">
+<h2><span class="n">3</span>效果：AUGRU 和辅助损失各自贡献多少</h2>
+<div class="grid">
+<div class="metric"><div class="v">+20.7%</div><div class="l">线上 CTR，对比 Base Model</div></div>
+<div class="metric"><div class="v">+17.1%</div><div class="l">线上 eCPM</div></div>
+<div class="metric"><div class="v">0.6541</div><div class="l">工业数据集 AUC（DIN 为 0.6428，Base Model 为 0.6350）</div></div>
+</div>
+<p>消融实验的读法（Amazon Electronics 数据集）：Base Model 0.7435 → 两层 GRU attention 0.7605 → 换成 AUGRU 0.7640 → 再加辅助损失（即完整 DIEN）0.7792。可以看到辅助损失的增量比 AUGRU 本身更大，说明「让隐状态真的代表兴趣」是这篇论文很重要的一环。</p>
+<div class="card"><button class="card-head"><span><span class="ti">一个有意思的现象：为什么辅助损失用的是「下一个点击」？</span><span class="de">点开看这个监督信号的局限</span></span><span class="ar">▶</span></button>
+<div class="card-body">
+<p>辅助损失的训练信号来自「同一用户的下一次点击」。这一步其实已经带有「next-item prediction」的味道，和后面 <a href="../sasrec/index.html">SASRec</a> 的训练目标很接近。区别是：DIEN 把它当作辅助项，主任务还是 CTR；SASRec 把它变成了主任务本身。</p>
+<p>这也是整条演进线上第一次出现「序列内逐步预测下一个」的思想。后面你会看到，生成式推荐就是把这个思想推到极致。</p>
+</div></div>
+<h3>它的代价</h3>
+<ul>
+<li><b>序列计算：</b>GRU 必须按时间顺序一步步算，难以并行；论文也专门讲了线上部署的优化（如并行化、延迟压缩）。</li>
+<li><b>仍在 CTR 框架内：</b>它优化的是「给定候选的点击概率」，依然需要对每个候选重算一遍。</li>
+</ul>
+</section>
+
+<section id="next">
+<h2><span class="n">4</span>在演进线上的位置</h2>
+<table><tr><th>承接</th><th>本篇贡献</th><th>留下的问题</th></tr>
+<tr><td><a href="../din/index.html">DIN</a>：候选 attention，但不管顺序</td><td>GRU 抽兴趣 + 辅助损失监督；AUGRU 沿候选相关的兴趣线演化</td><td>RNN 难以并行、长序列受限 → 用自注意力替换 → <a href="../sasrec/index.html">SASRec</a></td></tr></table>
+</section>
+<div class="next"><a href="../din/index.html"><small>← 上一篇</small>DIN</a><a href="../sasrec/index.html" style="text-align:right"><small>下一篇 →</small>SASRec</a></div>
+<footer>
+原文：<a href="https://arxiv.org/abs/1809.03672" target="_blank" rel="noopener">Deep Interest Evolution Network for Click-Through Rate Prediction</a> · Zhou 等 · 阿里巴巴 · AAAI 2019<br>
+本页为中文导读，图片与数据版权归原作者所有；如与原文不一致，以原文为准。系列：推荐算法演进（11 篇），<a href="../index.html">回到总览导航</a>。
+</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('gq');if(!q)return;q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('dl.g .t').forEach(function(t){t.classList.toggle('hide',v!==''&&t.textContent.toLowerCase().indexOf(v)<0);});document.querySelectorAll('section.gs').forEach(function(sec){var any=sec.querySelector('.t:not(.hide)');sec.classList.toggle('hide',!any);});});})();
+document.querySelectorAll('.card-head').forEach(function(b){b.addEventListener('click',function(){b.parentElement.classList.toggle('open');});});
+</script>
+</body>
+</html>
