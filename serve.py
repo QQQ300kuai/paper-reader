@@ -97,7 +97,7 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 # Reverse proxy sub-path this app is mounted under. nginx strips this prefix
 # before forwarding, so routing below stays prefix-free; only URLs embedded in
 # generated HTML/JS need it prepended.
-BASE_PATH = "/paper-reader"
+BASE_PATH = os.environ.get("BASE_PATH", "/paper-reader")  # local: BASE_PATH= (empty)
 # Categories in this whitelist track read status; others have no read feature.
 # Order matters: the first one present becomes the default tab.
 READ_CATEGORIES = ["paper"]
@@ -428,10 +428,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         def esc(s: str) -> str:
             return html_lib.escape(s, quote=True)
 
+        # A "series": a directory entry (href ends with "/") that has other
+        # entries nested under it. Members fold under their series head.
+        dir_hrefs = [e[1] for e in entries if e[1].endswith("/")]
+        heads = {
+            h for h in dir_hrefs
+            if any(o[1] != h and o[1].startswith(h) for o in entries)
+        }
+
+        def parent_of(href: str) -> str:
+            cands = [h for h in heads if h != href and href.startswith(h)]
+            return max(cands, key=len) if cands else ""
+
         def render_item(name, href, mtime, title, cat):
             is_read = href in read_keys
-            show_rd = cat in READ_CATEGORIES
-            show_subcat = cat in SUBCATEGORY_CATEGORIES
+            is_head = href in heads
+            parent = parent_of(href)
+            # heads show a read counter instead of a checkbox; members inherit
+            # the head's sub-category, so they get no selector of their own
+            show_rd = cat in READ_CATEGORIES and not is_head
+            show_subcat = cat in SUBCATEGORY_CATEGORIES and not parent
             ts = added_ts(href, mtime)  # added time: stable sort/display key
             rd_html = (
                 f'<input type="checkbox" class="rd" data-key="{esc(href)}"'
@@ -450,11 +466,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return (
                 f'<li data-name="{esc((name + " " + title).lower())}" data-mtime="{ts:.0f}"'
                 f' data-cat="{esc(cat)}"'
+                f'{" data-head=\"" + esc(href) + "\"" if is_head else ""}'
+                f'{" data-parent=\"" + esc(parent) + "\"" if parent else ""}'
                 f' data-subcat="{subcat_id if subcat_id is not None else ""}"'
                 f' data-read="{1 if is_read else 0}"'
                 f'{" class=\"read\"" if is_read else ""}>'
                 f'<div class="meta">'
+                f'<span class="line">'
+                f'{"<button type=\"button\" class=\"fold\" title=\"展开/收起\">▸</button>" if is_head else ""}'
                 f'<a href="{BASE_PATH}{href}">{esc(name)}</a>'
+                f'{"<span class=\"badge\"></span>" if is_head else ""}'
+                f'</span>'
                 f'{("<span class=\"title\">" + esc(title) + "</span>") if title else ""}'
                 f'</div>'
                 f'<time>{datetime.fromtimestamp(ts, TZ_CN).strftime("%Y-%m-%d %H:%M")}</time>'
