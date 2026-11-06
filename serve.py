@@ -12,7 +12,7 @@ import socketserver
 import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 # Load .env from deploy/ if present
 _env_file = Path(__file__).parent / "deploy" / ".env"
@@ -290,14 +290,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def do_GET(self):
-        if self.path in ("/", "/index", "/index.html"):
+        path = urlsplit(self.path).path
+        if path in ("/", "/index", "/index.html"):
             return self._send_index()
-        if self.path == "/favicon.svg":
+        if path == "/favicon.svg":
             return self._send_favicon()
-        if self.path.startswith("/static/"):
-            return self._send_static(self.path[len("/static/"):])
+        if path.startswith("/static/"):
+            return self._send_static(path[len("/static/"):])
         # auto-serve index.html for directories
-        rel = self.path.lstrip("/").split("?", 1)[0]
+        rel = path.lstrip("/")
         target = DATA_ROOT / rel
         if target.is_dir():
             idx = target / "index.html"
