@@ -28,9 +28,9 @@ The server creates the database and table automatically on startup: if the targe
 ## Run
 
 ```bash
-python3 serve.py                 # default http://127.0.0.1:8765
-python3 serve.py -p 9000         # custom port
-python3 serve.py --host 0.0.0.0  # listen on all interfaces
+python3.12 serve.py                 # default http://127.0.0.1:8765
+python3.12 serve.py -p 9000         # custom port
+python3.12 serve.py --host 0.0.0.0  # listen on all interfaces for IP:port access
 ```
 
 Open `http://127.0.0.1:8765/` for the paper list.
@@ -46,7 +46,7 @@ docker compose logs -f      # logs
 docker compose down         # stop
 ```
 
-`data/output/` is mounted read-only; new papers are served without restarting.
+The container publishes port 8765 on the host. Open `http://<server-ip>:8765/` from another machine.
 
 ## Notes
 

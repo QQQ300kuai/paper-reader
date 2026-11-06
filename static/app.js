@@ -6,7 +6,6 @@ const q=document.getElementById('q'),sort=document.getElementById('sort'),
       subtabs=document.getElementById('subtabs'),catManage=document.getElementById('catManage'),
       catList=document.getElementById('catList'),catAdd=document.getElementById('catAdd');
 
-const BASE=CONFIG.BASE;
 const SUBCAT_CATS=CONFIG.SUBCAT_CATS;
 let page=1,activeCat=CONFIG.defaultCat,activeSubcat='';
 function updateSubtabsVisibility(){
@@ -38,7 +37,7 @@ subtabs.addEventListener('click',e=>{
 catAdd.addEventListener('click',async()=>{
   const name=prompt('新分类名称:');
   if(!name)return;
-  const r=await fetch(BASE+'/api/categories',{method:'POST',headers:{'Content-Type':'application/json'},
+  const r=await fetch('/api/categories',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({name})});
   if(r.ok)location.reload();else alert('创建失败');
 });
@@ -48,12 +47,12 @@ catList.addEventListener('click',async e=>{
   if(e.target.classList.contains('rename')){
     const name=prompt('新名称:');
     if(!name)return;
-    const r=await fetch(BASE+'/api/categories/rename',{method:'POST',headers:{'Content-Type':'application/json'},
+    const r=await fetch('/api/categories/rename',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({id,name})});
     if(r.ok)location.reload();else alert('改名失败');
   }else if(e.target.classList.contains('del')){
     if(!confirm('删除该分类？其下论文会变为未分类。'))return;
-    const r=await fetch(BASE+'/api/categories/delete',{method:'POST',headers:{'Content-Type':'application/json'},
+    const r=await fetch('/api/categories/delete',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({id})});
     if(r.ok)location.reload();else alert('删除失败');
   }
@@ -210,7 +209,7 @@ list.addEventListener('change',async e=>{
     li.classList.toggle('read',read);
     li.dataset.read=read?'1':'0';updateBadges();
     try{
-      const r=await fetch(BASE+'/api/read',{method:'POST',headers:{'Content-Type':'application/json'},
+      const r=await fetch('/api/read',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({key:cb.dataset.key,read})});
       if(!r.ok)throw new Error(r.status);
     }catch(err){
@@ -224,7 +223,7 @@ list.addEventListener('change',async e=>{
     const li=sel.closest('li'),prev=li.dataset.subcat,category_id=sel.value;
     li.dataset.subcat=category_id;
     try{
-      const r=await fetch(BASE+'/api/category',{method:'POST',headers:{'Content-Type':'application/json'},
+      const r=await fetch('/api/category',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({key:sel.dataset.key,category_id:category_id||null})});
       if(!r.ok)throw new Error(r.status);
       apply();

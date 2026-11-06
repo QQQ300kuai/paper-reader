@@ -94,10 +94,6 @@ ROOT = DATA_ROOT  # served as document root
 MIGRATIONS_DIR = Path(__file__).parent / "db"
 STATIC_DIR = Path(__file__).parent / "static"
 TEMPLATES_DIR = Path(__file__).parent / "templates"
-# Reverse proxy sub-path this app is mounted under. nginx strips this prefix
-# before forwarding, so routing below stays prefix-free; only URLs embedded in
-# generated HTML/JS need it prepended.
-BASE_PATH = os.environ.get("BASE_PATH", "/paper-reader")  # local: BASE_PATH= (empty)
 # Categories in this whitelist track read status; others have no read feature.
 # Order matters: the first one present becomes the default tab.
 READ_CATEGORIES = ["paper"]
@@ -479,7 +475,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 f'<div class="meta">'
                 f'<span class="line">'
                 f'{"<button type=\"button\" class=\"fold\" title=\"展开/收起\">▸</button>" if is_head else ""}'
-                f'<a href="{BASE_PATH}{href}">{esc(name)}</a>'
+                f'<a href="{href}">{esc(name)}</a>'
                 f'{"<span class=\"badge\"></span>" if is_head else ""}'
                 f'</span>'
                 f'{("<span class=\"title\">" + esc(title) + "</span>") if title else ""}'
@@ -519,7 +515,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         placeholder = "搜索..." if len(categories) > 1 else "搜索论文..."
 
         app_config_json = json.dumps({
-            "BASE": BASE_PATH,
             "SUBCAT_CATS": [c for c in categories if c in SUBCATEGORY_CATEGORIES],
             "defaultCat": default_cat,
         }).replace("</", "<\\/")
@@ -528,7 +523,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         html = (
             template
             .replace("__ASSET_V__", asset_version())
-            .replace("__BASE_PATH__", BASE_PATH)
             .replace("__LOGO_SVG__", LOGO_SVG)
             .replace("__COUNT__", str(len(entries)))
             .replace("__TAB_BTNS__", tab_btns)

@@ -5,18 +5,14 @@ services:
       dockerfile: deploy/Dockerfile
     image: registry.cn-hangzhou.aliyuncs.com/fs1124/phil:latest
     container_name: paper-reader
-    expose:
-      - "8765"
+    ports:
+      - "8765:8765"
     env_file: .env
     restart: unless-stopped
     networks:
       - pg-data
-      - nginx-edge
 
 networks:
   pg-data:
     name: pg-data
-    external: true
-  nginx-edge:
-    name: nginx-edge
     external: true
