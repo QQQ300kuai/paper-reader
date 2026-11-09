@@ -3,7 +3,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: registry.cn-hangzhou.aliyuncs.com/fs1124/phil:latest
+    # image: registry.cn-hangzhou.aliyuncs.com/fs1124/phil:latest
     container_name: paper-reader
     ports:
       - "8765:8765"
