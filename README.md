@@ -41,12 +41,14 @@ Deployment files live in `deploy/` (`Dockerfile`, `docker-compose.yml`, `.env`).
 
 ```bash
 cd deploy
-docker compose up -d        # start, http://localhost:8765
-docker compose logs -f      # logs
-docker compose down         # stop
+docker compose up -d --build  # build locally and start, http://localhost:8765
+docker compose logs -f        # logs
+docker compose down           # stop
 ```
 
 The container publishes port 8765 on the host. Open `http://<server-ip>:8765/` from another machine.
+
+Deploy updates manually by pulling the latest source code on the server and running `docker compose up -d --build` from `deploy/`. The GitHub Actions deployment workflow is disabled and preserved as `.github/workflows/deploy.yml.disabled`; rename it back to `deploy.yml` to re-enable it.
 
 ## Notes
 
