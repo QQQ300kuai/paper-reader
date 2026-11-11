@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="paper-title" content="Context as Infrastructure: Knowledge Compilation for Retrieval in Agentic Systems with Harnesses">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把上下文当作基础设施：Agent 检索系统的知识编译</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf7ef;--paper:#fffdf8;--ink:#292821;--muted:#706d63;--line:#ded7c8;--soft:#f2ead9;--accent:#9b5b32;--max:920px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 Inter,"Noto Sans SC",sans-serif}a{color:var(--accent);text-underline-offset:3px}header{border-bottom:1px solid var(--line);background:var(--paper)}.top{max-width:var(--max);padding:16px 24px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:20px}.brand{font-weight:700;font-size:14px}.top a{font-size:14px;font-weight:600}.wrap{max-width:var(--max);padding:44px 24px 80px;margin:auto}.eyebrow{font:12px "JetBrains Mono",monospace;color:var(--muted);text-transform:uppercase}h1{font-size:clamp(32px,4vw,46px);line-height:1.25;max-width:800px;margin:12px 0 18px}h2{font-size:27px;line-height:1.35;margin:0 0 18px}h3{font-size:19px;line-height:1.45;margin:0 0 10px}p{margin:12px 0}.dek{font-size:18px;line-height:1.7;color:#514e46;max-width:790px}.byline{font-size:13px;color:var(--muted);margin:18px 0 26px}.quick{border-left:3px solid var(--accent);padding:14px 18px;background:var(--soft);margin:26px 0 38px}.quick b{display:block;margin-bottom:5px}.toc{display:flex;flex-wrap:wrap;gap:8px 18px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:42px;font-size:13px}.toc a{text-decoration:none;color:var(--ink)}section{margin:0 0 52px;scroll-margin-top:24px}.lead{font-size:18px}.figure{margin:24px 0 10px;padding:18px;background:var(--paper);border:1px solid var(--line)}.figure svg{display:block;width:100%;height:auto}.caption{font-size:13px;color:var(--muted);margin:9px 2px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.item{padding:15px 16px;border:1px solid var(--line);background:var(--paper)}.item p{font-size:14px;margin:6px 0 0}.number{font:600 27px "JetBrains Mono",monospace;color:var(--accent)}table{width:100%;border-collapse:collapse;margin:18px 0;background:var(--paper);font-size:14px}th,td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--line)}th{background:var(--soft);font-weight:600}.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:20px 0}.step{padding:12px 10px;background:var(--soft);border-top:2px solid var(--accent);font-size:13px}.step b{display:block;margin-bottom:4px}.note{font-size:14px;color:var(--muted)}.quote{font-size:20px;line-height:1.6;padding:20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:26px 0}footer{border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:13px}.bar-row{display:grid;grid-template-columns:140px 1fr 80px;align-items:center;gap:10px;margin:10px 0;font-size:13px}.track{height:18px;background:#eee7da;position:relative}.bar{height:100%;background:#a96a42}.bar.neg{margin-left:auto;background:#a96a42}.bar.pos{background:#766d5d}.legend{font-size:12px;color:var(--muted)}
+@media(max-width:880px){.wrap{padding:32px 18px 60px}.grid{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,1fr)}.top{padding:13px 18px}.figure{padding:10px}h2{font-size:24px}.bar-row{grid-template-columns:105px 1fr 60px;gap:7px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">论文导读 · 检索系统</div><a href="https://arxiv.org/abs/2610.41172" target="_blank" rel="noopener">阅读原文 ↗</a></div></header>
+<main class="wrap">
+<div class="eyebrow">arXiv:2610.41172 · 2026 年 10 月</div>
+<h1>把上下文当作基础设施：Agent 检索系统需要怎样的知识编译</h1>
+<p class="dek">当 Agent 已经能反复搜索、改写查询并判断何时停止，瓶颈就不再只是“找得准不准”，而是“每轮到底该读多少、读什么”。这篇论文提出：把可验证的证据预先编译出来，按需送进上下文。</p>
+<div class="byline">Zhichang Yu、Baining Cao、Sbaaoui Idriss 等 · InfiniFlow、华东师范大学 · RAGFlow</div>
+<div class="quick"><b>30 秒抓住主旨</b>作者主张把知识编译看成检索系统的供给层：摄取时生成带原文出处的原子事实、关系、时间线等；查询时由 harness 控制何时取用。实验最扎实的收益不是准确率提升，而是“证据足够时少读”：FRAMES 上命中时 token 减少 91%，不够时增加 1.9%，总体减少 38%。代价是更多检索轮次可能拉高延迟；结构化树、图、wiki 并没有因此提高基准准确率。</div>
+<nav class="toc"><a href="#problem">问题变了</a><a href="#idea">编译供给层</a><a href="#mechanism">证据叶子</a><a href="#harness">Harness 如何控场</a><a href="#evidence">实验与边界</a><a href="#takeaway">适用判断</a></nav>
+
+<section id="problem"><h2>问题从“找不到”转向“读太多”</h2>
+<p>传统 RAG 把重点放在召回：切块、向量、排序，希望一次检索就给模型正确段落。Agentic 检索把这个过程变成循环：模型写查询、读结果、改写关键词，再决定是否已经有答案。只要循环本身足够能干，BM25 和 grep 也能逐步定位证据。</p>
+<p>但能找到，不代表能高效回答。没有约束的循环会重复搜同一组词、反复打开同一文档，把大量“看起来相关”的段落塞进上下文。作者据此把两件事分开：检索 harness 负责控制过程；知识编译负责提前整理可供读取的上下文。二者的边界很重要，因为更好的索引不能修复一个不懂停止、也不丢弃无用结果的循环。</p>
+<div class="grid"><div class="item"><div class="number">85%</div><p>仅 BM25/grep + MiniMax M3，在 BrowseComp-Plus 上的回答正确率。</p></div><div class="item"><div class="number">91%</div><p>同一 harness 在多跳 FRAMES 上的正确率。两个 benchmark 不可直接横比。</p></div><div class="item"><div class="number">0</div><p>这套 harness 没有向量索引或稠密检索分支。</p></div></div>
+<p class="note">这些数值是作者报告的运行结果，不能推出“稠密检索普遍无用”。论文只说：在其 harness、模型和数据设置中，增加 dense leg 反而降低准确率；核心比较全程使用词法检索。</p></section>
+
+<section id="idea"><h2>把整理工作前移：编译不是另一种排序器</h2>
+<p>“知识编译”在这里指对语料做与具体查询无关的摄取期转换，产出有类型、带版本、能追溯到原文片段的制品。直觉上，它更像先给资料建一套可核验的索引与工作底稿，而不是替 Agent 决定答案。树、实体关系图、ontology、wiki、时间线、思维导图和会话记忆，是不同用途的制品模板。</p>
+<p>下面重绘论文 Figure 1。箭头表示上下文如何流动：底部原始语料经编译形成供给层；工具负责连接供给与查询；顶部 harness 才决定读取什么、是否足够以及何时结束。作者特别强调，派生文本不能写回原始来源，否则后续编译会把模型摘要误当成事实源。</p>
+<figure class="figure"><svg viewBox="0 0 820 410" role="img" aria-label="知识编译、工具与检索 harness 的三层关系">
+<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#766d5d"/></marker></defs>
+<rect x="15" y="15" width="790" height="105" rx="4" fill="#f2ead9" stroke="#ded7c8"/><text x="32" y="40" font-size="14" font-weight="700" fill="#292821">控制层 · 检索 Harness（查询时）</text>
+<rect x="38" y="55" width="215" height="45" fill="#fffdf8" stroke="#b6a68a"/><text x="145" y="74" text-anchor="middle" font-size="13" fill="#292821">工具准入 · 证据预取</text><text x="145" y="91" text-anchor="middle" font-size="12" fill="#706d63">充分性判断 · 预算循环 · 引用绑定</text>
+<rect x="300" y="55" width="215" height="45" fill="#fffdf8" stroke="#b6a68a"/><text x="407" y="74" text-anchor="middle" font-size="13" fill="#292821">并行、受预算约束的工具循环</text><text x="407" y="91" text-anchor="middle" font-size="12" fill="#706d63">重搜 / 深读 / 停止</text>
+<rect x="562" y="55" width="215" height="45" fill="#fffdf8" stroke="#b6a68a"/><text x="669" y="74" text-anchor="middle" font-size="13" fill="#292821">回退合成 · 异常关闭</text><text x="669" y="91" text-anchor="middle" font-size="12" fill="#706d63">每次查询都收束为答案或失败</text>
+<rect x="15" y="145" width="790" height="90" rx="4" fill="#fffdf8" stroke="#ded7c8"/><text x="32" y="170" font-size="14" font-weight="700" fill="#292821">接口层 · 工具（只读、带出处）</text>
+<g fill="#f7f2e8" stroke="#ded7c8"><rect x="38" y="184" width="170" height="34"/><rect x="226" y="184" width="170" height="34"/><rect x="414" y="184" width="170" height="34"/><rect x="602" y="184" width="175" height="34"/></g><g font-size="12" text-anchor="middle" fill="#292821"><text x="123" y="206">定位 · BM25 / grep</text><text x="311" y="206">召回主张与证据</text><text x="499" y="206">元数据范围 · 深读原文</text><text x="689" y="206">关系探索 · 诊断零结果</text></g>
+<rect x="15" y="260" width="790" height="112" rx="4" fill="#f2ead9" stroke="#ded7c8"/><text x="32" y="285" font-size="14" font-weight="700" fill="#292821">供给层 · 知识编译（摄取时）</text>
+<g fill="#fffdf8" stroke="#b6a68a"><rect x="38" y="300" width="225" height="48"/><rect x="297" y="300" width="225" height="48"/><rect x="556" y="300" width="221" height="48"/></g><g font-size="12" text-anchor="middle" fill="#292821"><text x="150" y="320">导航树：原子主张 + 原文证据</text><text x="150" y="338" fill="#9b5b32">本文实测机制</text><text x="409" y="320">实体图 · ontology · wiki</text><text x="409" y="338" fill="#706d63">关系、治理与整合</text><text x="666" y="320">时间线 · 思维导图 · 记忆</text><text x="666" y="338" fill="#706d63">时间定位与连续性</text></g>
+<rect x="15" y="388" width="790" height="20" fill="#fffdf8" stroke="#ded7c8"/><text x="410" y="403" text-anchor="middle" font-size="11" fill="#706d63">原始语料保持独立；每个派生单元链接到来源版本与精确片段</text>
+<path d="M410 145 L410 123" stroke="#766d5d" stroke-width="1.4" marker-end="url(#arr)"/><path d="M410 260 L410 238" stroke="#766d5d" stroke-width="1.4" marker-end="url(#arr)"/><path d="M410 385 L410 374" stroke="#766d5d" stroke-width="1.4" marker-end="url(#arr)"/>
+</svg><figcaption class="caption">图 1（依据原文 Figure 1 重绘）：编译供给上下文，harness 决定上下文何时进入模型。结构化制品本身不负责排序或停止。</figcaption></figure>
+<p>非显然之处是：结构化并不自动带来更好的召回。摘要树、目录树或关系图如果只是重新描述已经可被 Agent 搜到的信息，就没有增加证据；它们反而可能多出一个路由决策和一轮工具调用。论文把结构定位为“承载物”，把可引用的证据内容看作真正能影响模型输入的负载。</p></section>
+
+<section id="mechanism"><h2>可测的核心机制：主张旁边必须有原文证据</h2>
+<p>每个叶子不是一段自由改写的摘要，而是一组 <b>原子主张 + 支持它的逐字证据 + 来源位置 + 有效性元数据</b>。提取模型可以提出主张，但系统只保留能在原文精确定位的证据句；找不到原句就丢弃。这样编译结果在表达上可以压缩，在出处上必须无损。</p>
+<p>这一步解决了一个关键风险：摘要可能流畅却丢掉限定词、条件或精确措辞。证据叶子若不足以回答问题，harness 仍能回到已定位的原始 chunk。因此编译的收益来自“把足够的句子先挑出来”，不是让生成模型凭空补充知识。</p>
+<div class="flow"><div class="step"><b>1 · 解析</b>保留标题、表格、页码锚点</div><div class="step"><b>2 · 切块</b>按自然边界切，基线共用</div><div class="step"><b>3 · 丰富</b>小模型抽取主张、实体、事件</div><div class="step"><b>4 · 校验</b>证据须精确存在于来源</div><div class="step"><b>5 · 组装</b>聚成树、图、时间线或 wiki</div><div class="step"><b>6 · 注册</b>保存版本、偏移、权限与状态</div></div>
+<p class="note">论文的 FRAMES 树模板使用 glm-4-flash 抽取 claim–evidence，并以 span_match 校验证据；解析器与 chunker 和未编译基线相同，因此比较聚焦在“抽取、校验、组装”带来的差别。</p>
+<h3>三种服务方式，改变的是读取路径</h3><table><thead><tr><th>模式</th><th>查询时怎么做</th><th>作者观察</th></tr></thead><tbody><tr><td>证据优先</td><td>直接词法检索主张证据，定位到原 chunk 后再补读。</td><td>比“先找文档再沿树往下走”少一跳；树不一定能在文档内选对 chunk。</td></tr><tr><td>证据替换</td><td>原有搜索定位不变；将即将读入的 chunk 替换成对应证据叶，门控判断是否需回读原文。</td><td>RAGFlow 默认方式；尽量只改变阅读成本，不改原检索行为。</td></tr><tr><td>决策门控</td><td>轻量判定模型先看问题与已定位证据，再决定是否值得深读原文。</td><td>门控改变“何时读深”，编译改变“读什么”；门控判断错仍有质量风险。</td></tr></tbody></table>
+</section>
+
+<section id="harness"><h2>Harness 的工作，是让搜索循环收敛</h2>
+<p>论文把 Agent 与框架的职责拆开：模型擅长理解模糊问题、改写词语、判断相关性和指出缺口；框架擅长执行预算、去重、绑定引用、筛掉不适用工具，以及在异常结束时交付一个有根据的结果。让模型自己保证不超预算、或让引擎判断语义充分性，都是职责错配。</p>
+<p>查询按五个站点推进：先检查语料是否有可用制品；全库预取证据；用数量、来源多样性和问题覆盖判断是否充分；不足时才进入受步数与时间限制的工具循环；最后由确定性关闭逻辑保证得到答案或明确失败。零结果也不能直接当成“知识库没有答案”，因为过滤器或工具配置出错同样会产生零命中，系统应先放宽条件、退回原始词法检索等。</p>
+<div class="quote">关键转变：索引决定“能找到什么”，harness 决定“找到之后能不能变成答案”。</div>
+<p class="note">这套流程里，证据不足时会丢弃整块预取内容，避免“既然已经付出读取成本就继续塞进 prompt”的沉没成本心理。作者还要求引用由框架在交付时绑定到来源，而不是依赖模型自行编号。</p></section>
+
+<section id="evidence"><h2>实验给出的正结果是成本，不是准确率</h2>
+<p>作者在 FRAMES（200 个多跳问题）上比较同一 BM25/grep harness 下的结构化制品。RAPTOR 摘要树、PageIndex 目录、LLM wiki、实体关系图都没有显示可区分于运行波动的准确率提升；PageIndex 在小规模中性，在 FRAMES 规模下出现负面表现。作者解释，错误路由会把问题集中到错误分支，而开放式词法搜索仍能继续探索。</p>
+<p>证据替换的结果则呈现强烈不对称：判断证据足够时，token 减少 91%；不足时只增加 1.9%；FRAMES 平均减少 38%。原因是命中时只读少量原文句子，不命中时付出的额外成本主要是一次投影，然后仍回读 chunk。作者由此推算，平均节省对应的充分率约 43%，而在无限查询期的 token 成本上，充分率超过约 2% 即可抵消失败分支的开销。</p>
+<figure class="figure"><div class="bar-row"><span>证据足够</span><div class="track"><div class="bar neg" style="width:76%"></div></div><b>−91%</b></div><div class="bar-row"><span>证据不足</span><div class="track"><div class="bar pos" style="width:5%"></div></div><b>+1.9%</b></div><div class="bar-row"><span>FRAMES 平均</span><div class="track"><div class="bar neg" style="width:32%"></div></div><b>−38%</b></div><div class="legend">相对未编译 BM25/grep harness 的总查询 token 变化；负值代表节省。</div><figcaption class="caption">图 2 上半部分（按原文 Figure 2 重绘）。平均值掩盖了命中与未命中分支的差异，部署时应测自己的证据充分率。</figcaption></figure>
+<div class="grid"><div class="item"><h3>准确率</h3><p>结构制品未带来可检测提升；作者将其称为“准确率中性”，不等于证明绝对零影响。</p></div><div class="item"><h3>延迟</h3><p>带决策门的证据臂均值由 140 秒降至 30 秒；但证据替换可能用更多检索轮次换更少 token。</p></div><div class="item"><h3>规模外推</h3><p>BrowseComp-Plus 的 85% 是 harness 基线规模检查，不是知识编译对比。</p></div></div>
+<p>这里的推导有明确前提：用作者测得的命中节省 −91% 与未命中惩罚 +1.9%，得到期望变化 (0.019 - 0.929p)，令其小于零便得到约 2% 的 break-even 充分率。这个门槛只讨论查询 token，不含编译成本、延迟约束和错误接受风险。有限查询量下，编译也要先赚回摄取开销；论文给出的成本模型要求把编译成本折算成等价查询成本。</p>
+<p><b>最重要的限制：</b>这些数字来自英文 Wikipedia 类数据、一个 FRAMES 运行设置和特定模型/harness。结构基线只运行一次，作者没有给出置信区间；“中性”表示本实验无法区分提升与运行波动。门控的充分率不是“判断正确率”，论文也没有在 benchmark 规模测出 false-accept rate。企业扫描件、表格、领域术语可能降低抽取质量。作者定义了生产部署评估台账，但写作时没有任何部署行达到预注册目标。</p></section>
+
+<section id="takeaway"><h2>什么时候值得采用这套思路</h2>
+<p>如果同一批语料会被反复查询，且大多数答案可以由少数可定位的句子支撑，那么先抽取“主张—原文证据”，再在查询时门控读取，可能是直接的上下文成本优化。上线前应分开测：充分率、未命中惩罚、编译成本、每题检索轮数、端到端延迟，以及被门控接受但实际不充分的比例。只看平均 token 节省，会漏掉最关键的质量与时延风险。</p>
+<p>如果你的问题依赖跨源关系、术语治理、时间版本或团队知识连续性，图、ontology、时间线、记忆等制品可能仍有价值；但这篇论文没有用受控基准证明这些部署收益。它建议按各自用途建立独立指标，而不是拿 QA 准确率替所有结构背书。</p>
+<p class="note">论文结论可以压成一句：Agent 检索系统未来可能不只返回一串候选段落，而是提供一组小而足够、来源明确、可治理的上下文；harness 再决定什么时候把它交给模型。作者称这种供给方式为“agent-native database”，这是架构提案，不是已经由生产评估验证的数据库范式。</p></section>
+<footer><p>原文：<a href="https://arxiv.org/abs/2610.41172" target="_blank" rel="noopener">Context as Infrastructure: Knowledge Compilation for Retrieval in Agentic Systems with Harnesses</a> · arXiv:2610.41172 · Zhichang Yu、Baining Cao、Sbaaoui Idriss 等</p><p>本文为中文阅读辅助。图 1、图 2 依据原文重绘；数值与实验限制依照论文正文，非作者制作。</p></footer>
+</main>
+</body></html>
