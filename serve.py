@@ -8,7 +8,6 @@ import logging
 import mimetypes
 import os
 import re
-import socketserver
 import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -285,7 +284,14 @@ def asset_version() -> str:
     return str(max((int(f.stat().st_mtime) for f in STATIC_DIR.iterdir() if f.is_file()), default=0))
 
 
+class PaperReaderServer(http.server.ThreadingHTTPServer):
+    # Browsers can pre-open idle sockets; each connection needs its own handler.
+    request_queue_size = 128
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
+    timeout = 30
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
@@ -552,8 +558,7 @@ def main():
         raise SystemExit(f"missing {DATA_ROOT}")
 
     init_db()
-    socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer((args.host, args.port), Handler) as srv:
+    with PaperReaderServer((args.host, args.port), Handler) as srv:
         log.info("root: %s", ROOT)
         log.info("listening: http://%s:%d/", args.host, args.port)
         try:
