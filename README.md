@@ -48,7 +48,15 @@ docker compose down           # stop
 
 The container publishes port 8765 on the host. Open `http://<server-ip>:8765/` from another machine.
 
-Deploy updates manually by pulling the latest source code on the server and running `docker compose up -d --build` from `deploy/`. The GitHub Actions deployment workflow is disabled and preserved as `.github/workflows/deploy.yml.disabled`; rename it back to `deploy.yml` to re-enable it.
+## Automatic home deployment
+
+Pushes to `main` (or a manual run of **Build and deploy home server** in GitHub Actions) build an amd64 image on a GitHub-hosted runner and publish it privately to `ghcr.io/qqq300kuai/paper-reader`. A repository-scoped self-hosted runner with the `paper-reader-home` label then deploys that exact image digest.
+
+The home server keeps its own `compose.yml`, `.env`, `.image.env`, and `deploy.sh` under `/data/deploy/paper-reader/`. These files preserve port 8765 and the existing external `pg-data` network. Database credentials stay on the server; registry authentication uses the job's temporary `GITHUB_TOKEN`. The deployment pulls the image before replacing the container and checks the HTTP homepage; a failed update attempts to restore the previous image. Database migrations are not rolled back.
+
+The runner runs as the `github-runner-paper-reader` systemd user service for `phil`, with lingering enabled for startup without an interactive login. Inspect it with `systemctl --user status github-runner-paper-reader` and `journalctl --user -u github-runner-paper-reader` on the server.
+
+The existing `deploy/docker-compose.yml` remains available for local builds and other environments. The disabled legacy workflow is retained for reference.
 
 ## Notes
 
